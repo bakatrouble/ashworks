@@ -7,7 +7,7 @@
 
 use ffdec_lib::graph::graph::handle_switch::SwitchInputs;
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataInputs;
-use ffdec_lib::graph::graph::print_stack_ref::PrintGraphArgs;
+use ffdec_lib::graph::graph::print_stack_ref::PrintGraphInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -100,17 +100,19 @@ fn print_graph_linear_appends_script_end() {
 
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        print_graph(PrintGraphArgs {
-            graph: &mut graph,
-            cx: &mut cx,
-            stack: &mut stack,
-            parent: None,
-            part: Some(p0.clone()),
-            stop_part: None,
-            stop_part_kind: None,
-            ret: None,
-            recursion_level: 0,
-        })
+        print_graph(
+            &mut graph,
+            &mut cx,
+            &mut stack,
+            &PrintGraphInputs {
+                parent: None,
+                part: Some(p0.clone()),
+                stop_part: None,
+                stop_part_kind: None,
+                ret: None,
+                recursion_level: 0,
+            },
+        )
     };
     let items = sl_snapshot(&ret);
     assert!(
@@ -145,17 +147,19 @@ fn print_graph_self_loop_wraps_body_in_loop_item() {
     let mut stack = TranslateStack::new(None);
     let ret = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        print_graph(PrintGraphArgs {
-            graph: &mut graph,
-            cx: &mut cx,
-            stack: &mut stack,
-            parent: None,
-            part: Some(p0.clone()),
-            stop_part: None,
-            stop_part_kind: None,
-            ret: None,
-            recursion_level: 0,
-        })
+        print_graph(
+            &mut graph,
+            &mut cx,
+            &mut stack,
+            &PrintGraphInputs {
+                parent: None,
+                part: Some(p0.clone()),
+                stop_part: None,
+                stop_part_kind: None,
+                ret: None,
+                recursion_level: 0,
+            },
+        )
     };
     let items = sl_snapshot(&ret);
     let loop_item = items

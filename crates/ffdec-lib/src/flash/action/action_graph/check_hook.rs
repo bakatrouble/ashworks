@@ -13,7 +13,7 @@
 //! print context and the ported body ignores it).
 
 use crate::graph::graph::handle_switch::SwitchInputs;
-use crate::graph::graph::print_stack_ref::PrintGraphArgs;
+use crate::graph::graph::print_stack_ref::PrintGraphInputs;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
@@ -158,17 +158,19 @@ pub(super) fn check_impl(
             ret.push(ti_item);
         } else {
             let cell = stmt_list_from(ret);
-            let printed = print_graph(PrintGraphArgs {
+            let printed = print_graph(
                 graph,
                 cx,
                 stack,
-                parent: None,
-                part: Some(next_ref),
-                stop_part: Some(stop_part.to_vec()),
-                stop_part_kind: Some(stop_part_kind.to_vec()),
-                ret: Some(cell.clone()),
-                recursion_level: 0,
-            });
+                &PrintGraphInputs {
+                    parent: None,
+                    part: Some(next_ref),
+                    stop_part: Some(stop_part.to_vec()),
+                    stop_part_kind: Some(stop_part_kind.to_vec()),
+                    ret: Some(cell.clone()),
+                    recursion_level: 0,
+                },
+            );
             let _ = printed;
             ret = sl_take_items(&cell);
         }

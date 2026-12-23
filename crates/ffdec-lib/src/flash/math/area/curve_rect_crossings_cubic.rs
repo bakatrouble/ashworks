@@ -22,7 +22,8 @@ struct RectCubicEarlyExitArgs {
     pub level: i32,
 }
 
-pub struct RectCrossingsForCubicArgs {
+/// Read-only inputs of [`rect_crossings_for_cubic`].
+pub struct RectCrossingsForCubicInputs {
     pub crossings_in: i32,
     pub bounds: Rect2d,
     pub x0: f64,
@@ -31,9 +32,6 @@ pub struct RectCrossingsForCubicArgs {
     pub yc0_in: f64,
     pub xc1_in: f64,
     pub yc1_in: f64,
-    pub x1: f64,
-    pub y1: f64,
-    pub level: i32,
 }
 
 impl Curve {
@@ -117,20 +115,21 @@ impl Curve {
     }
 
     #[must_use]
-    pub fn rect_crossings_for_cubic(args: &RectCrossingsForCubicArgs) -> i32 {
-        let RectCrossingsForCubicArgs {
-            crossings_in,
-            bounds,
-            x0,
-            y0,
-            xc0_in,
-            yc0_in,
-            xc1_in,
-            yc1_in,
-            x1,
-            y1,
-            level,
-        } = *args;
+    pub fn rect_crossings_for_cubic(
+        x1: f64,
+        y1: f64,
+        level: i32,
+        inputs: &RectCrossingsForCubicInputs,
+    ) -> i32 {
+        let crossings_in = inputs.crossings_in;
+        let bounds = inputs.bounds;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let xc0_in = inputs.xc0_in;
+        let yc0_in = inputs.yc0_in;
+        let xc1_in = inputs.xc1_in;
+        let yc1_in = inputs.yc1_in;
+
         let mut crossings = crossings_in;
         let (mut xc0, mut yc0, mut xc1, mut yc1) = (xc0_in, yc0_in, xc1_in, yc1_in);
         if let Some(done) = Self::rect_cubic_early_exit(&RectCubicEarlyExitArgs {
@@ -162,33 +161,37 @@ impl Curve {
         if mid.x.is_nan() || mid.y.is_nan() {
             return 0;
         }
-        crossings = Self::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
-            crossings_in: crossings,
-            bounds,
-            x0,
-            y0,
-            xc0_in: xc0,
-            yc0_in: yc0,
-            xc1_in: left_mid.x,
-            yc1_in: left_mid.y,
-            x1: mid.x,
-            y1: mid.y,
-            level: level + 1,
-        });
-        if crossings != RECT_INTERSECTS {
-            crossings = Self::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
+        crossings = Self::rect_crossings_for_cubic(
+            mid.x,
+            mid.y,
+            level + 1,
+            &RectCrossingsForCubicInputs {
                 crossings_in: crossings,
                 bounds,
-                x0: mid.x,
-                y0: mid.y,
-                xc0_in: right_mid.x,
-                yc0_in: right_mid.y,
-                xc1_in: xc1,
-                yc1_in: yc1,
+                x0,
+                y0,
+                xc0_in: xc0,
+                yc0_in: yc0,
+                xc1_in: left_mid.x,
+                yc1_in: left_mid.y,
+            },
+        );
+        if crossings != RECT_INTERSECTS {
+            crossings = Self::rect_crossings_for_cubic(
                 x1,
                 y1,
-                level: level + 1,
-            });
+                level + 1,
+                &RectCrossingsForCubicInputs {
+                    crossings_in: crossings,
+                    bounds,
+                    x0: mid.x,
+                    y0: mid.y,
+                    xc0_in: right_mid.x,
+                    yc0_in: right_mid.y,
+                    xc1_in: xc1,
+                    yc1_in: yc1,
+                },
+            );
         }
         crossings
     }

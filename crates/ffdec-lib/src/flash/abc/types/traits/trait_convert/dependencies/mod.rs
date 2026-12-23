@@ -12,9 +12,11 @@
 use crate::flash::abc::types::traits::trait_convert::dependencies::class_deps::{
     ClassDependenciesInputs, ClassDependenciesOutputs,
 };
-use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameArgs;
 use crate::flash::exporters::script::dependency_parser::method_info::{
     ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
+};
+use crate::flash::exporters::script::dependency_parser::{
+    ParseDependenciesFromMultinameInputs, ParseDependenciesFromMultinameOutputs,
 };
 use std::rc::Rc;
 
@@ -67,17 +69,18 @@ pub(super) fn base_dependencies(args: BaseDependenciesArgs) {
         ignore_package,
         uses,
     } = args;
-    parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        multiname_index: i32::try_from(trait_.name).unwrap_or(0),
-        ignore_package,
-        dependency_type: DependencyType::Namespace,
-        uses,
-    });
+    parse_dependencies_from_multiname(
+        &ParseDependenciesFromMultinameInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            multiname_index: i32::try_from(trait_.name).unwrap_or(0),
+            ignore_package,
+            dependency_type: DependencyType::Namespace,
+        },
+        &mut ParseDependenciesFromMultinameOutputs { dependencies, uses },
+    );
 }
 
 /// Read-only inputs of [`method_info_dependencies`].
@@ -208,17 +211,18 @@ pub fn trait_get_dependencies(
             uses,
         });
         match trait_.tag() {
-            0 | 6 => parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
-                abc_index,
-                abc,
-                script_index,
-                class_index,
-                dependencies,
-                multiname_index: i32::try_from(trait_.type_or_target).unwrap_or(0),
-                ignore_package: own_package.as_ref(),
-                dependency_type: DependencyType::Signature,
-                uses,
-            }),
+            0 | 6 => parse_dependencies_from_multiname(
+                &ParseDependenciesFromMultinameInputs {
+                    abc_index,
+                    abc,
+                    script_index,
+                    class_index,
+                    multiname_index: i32::try_from(trait_.type_or_target).unwrap_or(0),
+                    ignore_package: own_package.as_ref(),
+                    dependency_type: DependencyType::Signature,
+                },
+                &mut ParseDependenciesFromMultinameOutputs { dependencies, uses },
+            ),
             1..=3 => method_info_dependencies(
                 &MethodInfoDependenciesInputs {
                     abc_index,

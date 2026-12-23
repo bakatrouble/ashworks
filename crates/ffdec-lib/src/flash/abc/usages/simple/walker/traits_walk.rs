@@ -3,9 +3,11 @@
 //! ABCWalker.java:214-255; split of the `walker`
 //! module for the layout limit).
 
-use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodInfoArgs;
 use crate::flash::abc::usages::simple::walker::optional::{
     OptionalHandleClassInputs, OptionalHandleClassOutputs,
+};
+use crate::flash::abc::usages::simple::walker::optional::{
+    OptionalHandleMethodInfoInputs, OptionalHandleMethodInfoOutputs,
 };
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -106,20 +108,24 @@ fn walk_one_trait<S: BuildHasher + Clone>(
         }
         1..=3 => walk_one_trait_method(walk_type, inputs, outputs, indices, i, trait_),
         5 => {
-            optional_handle_method_info(OptionalHandleMethodInfoArgs {
-                walker: outputs.walker,
-                abc: inputs.abc,
-                handled_bodies: outputs.handled_bodies,
-                handled_infos: outputs.handled_infos,
-                index: i32::try_from(trait_.method_info()).unwrap_or(-1),
-                script_index: inputs.script_index,
-                script_trait_index: indices.script,
-                class_index: inputs.class_index,
-                trait_index: i,
-                walk_type,
-                initializer: false,
-                call_stack: &mut Vec::new(),
-            });
+            optional_handle_method_info(
+                &OptionalHandleMethodInfoInputs {
+                    abc: inputs.abc,
+                    index: i32::try_from(trait_.method_info()).unwrap_or(-1),
+                    script_index: inputs.script_index,
+                    script_trait_index: indices.script,
+                    class_index: inputs.class_index,
+                    trait_index: i,
+                    walk_type,
+                    initializer: false,
+                },
+                &mut OptionalHandleMethodInfoOutputs {
+                    walker: outputs.walker,
+                    handled_bodies: outputs.handled_bodies,
+                    handled_infos: outputs.handled_infos,
+                    call_stack: &mut Vec::new(),
+                },
+            );
             outputs
                 .walker
                 .handle_trait_function(HandleTraitFunctionArgs {
@@ -161,20 +167,24 @@ fn walk_one_trait_method<S: BuildHasher + Clone>(
     i: i32,
     trait_: &Trait,
 ) {
-    optional_handle_method_info(OptionalHandleMethodInfoArgs {
-        walker: outputs.walker,
-        abc: inputs.abc,
-        handled_bodies: outputs.handled_bodies,
-        handled_infos: outputs.handled_infos,
-        index: i32::try_from(trait_.method_info()).unwrap_or(-1),
-        script_index: inputs.script_index,
-        script_trait_index: indices.script,
-        class_index: inputs.class_index,
-        trait_index: i,
-        walk_type,
-        initializer: false,
-        call_stack: &mut Vec::new(),
-    });
+    optional_handle_method_info(
+        &OptionalHandleMethodInfoInputs {
+            abc: inputs.abc,
+            index: i32::try_from(trait_.method_info()).unwrap_or(-1),
+            script_index: inputs.script_index,
+            script_trait_index: indices.script,
+            class_index: inputs.class_index,
+            trait_index: i,
+            walk_type,
+            initializer: false,
+        },
+        &mut OptionalHandleMethodInfoOutputs {
+            walker: outputs.walker,
+            handled_bodies: outputs.handled_bodies,
+            handled_infos: outputs.handled_infos,
+            call_stack: &mut Vec::new(),
+        },
+    );
     outputs
         .walker
         .handle_trait_method_getter_setter(HandleTraitMethodGetterSetterArgs {

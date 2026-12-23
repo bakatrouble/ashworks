@@ -158,31 +158,39 @@ pub fn parse_dependencies_from_method_info(
     let method = method.clone();
     outputs.visited_methods.push(method_index);
     if method.return_type != 0 {
-        super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index,
-            dependencies: &mut *outputs.dependencies,
-            multiname_index: i32::try_from(method.return_type).unwrap_or(0),
-            ignore_package,
-            dependency_type: DependencyType::Signature,
-            uses: &mut *outputs.uses,
-        });
-    }
-    for param in &method.params {
-        if *param != 0 {
-            super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
+        super::parse_dependencies_from_multiname(
+            &super::ParseDependenciesFromMultinameInputs {
                 abc_index,
                 abc,
                 script_index,
                 class_index,
-                dependencies: &mut *outputs.dependencies,
-                multiname_index: i32::try_from(*param).unwrap_or(0),
+                multiname_index: i32::try_from(method.return_type).unwrap_or(0),
                 ignore_package,
                 dependency_type: DependencyType::Signature,
+            },
+            &mut super::ParseDependenciesFromMultinameOutputs {
+                dependencies: &mut *outputs.dependencies,
                 uses: &mut *outputs.uses,
-            });
+            },
+        );
+    }
+    for param in &method.params {
+        if *param != 0 {
+            super::parse_dependencies_from_multiname(
+                &super::ParseDependenciesFromMultinameInputs {
+                    abc_index,
+                    abc,
+                    script_index,
+                    class_index,
+                    multiname_index: i32::try_from(*param).unwrap_or(0),
+                    ignore_package,
+                    dependency_type: DependencyType::Signature,
+                },
+                &mut super::ParseDependenciesFromMultinameOutputs {
+                    dependencies: &mut *outputs.dependencies,
+                    uses: &mut *outputs.uses,
+                },
+            );
         }
     }
 
@@ -230,17 +238,18 @@ fn parse_method_body_deps(
         },
     );
     for exception in &body.exceptions {
-        super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index,
-            dependencies,
-            multiname_index: i32::try_from(exception.type_name).unwrap_or(0),
-            ignore_package,
-            dependency_type: DependencyType::Expression,
-            uses,
-        });
+        super::parse_dependencies_from_multiname(
+            &super::ParseDependenciesFromMultinameInputs {
+                abc_index,
+                abc,
+                script_index,
+                class_index,
+                multiname_index: i32::try_from(exception.type_name).unwrap_or(0),
+                ignore_package,
+                dependency_type: DependencyType::Expression,
+            },
+            &mut super::ParseDependenciesFromMultinameOutputs { dependencies, uses },
+        );
     }
 
     if let Some(code) = decode(abc, method_u32) {

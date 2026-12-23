@@ -8,7 +8,7 @@
 //! A graph without `init()` yields an empty result here
 //! (Java dereferences `heads`).
 
-use crate::graph::graph::print_stack_ref::PrintGraphArgs;
+use crate::graph::graph::print_stack_ref::PrintGraphInputs;
 use crate::graph::graph_part::reachability::LeadsToArgs;
 use crate::graph::loop_detector::DetectLoopsArgs;
 use std::cell::RefCell;
@@ -39,8 +39,55 @@ use crate::graph::loop_detector::LoopDetector;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::second_pass_exception::SecondPassException;
 use crate::graph::throw_state::ThrowState;
+use crate::graph::translate_stack::TranslateStack;
 use crate::helpers::reference::Reference;
 use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
+
+/// First-pass print of [`translate`]; returns the
+/// printed statements and found goto labels.
+fn first_pass_print(
+    graph: &mut GraphContext,
+    stack: &mut TranslateStack,
+    heads: &[GraphPartRef],
+    loops: &mut Vec<LoopRef>,
+    inputs: PrintInputs<'_>,
+) -> (Vec<crate::ir::Stmt>, Vec<Option<String>>) {
+    let mut gotos: Vec<Option<String>> = Vec::new();
+    let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
+    let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
+    let mut visited: Vec<GraphPartRef> = Vec::new();
+    let ret_cell = stmt_list_new();
+    {
+        // Nested prints (newfunction renders) budget
+        // against this graph's own size; see
+        // `BudgetSessionGuard`.
+        let _budget_session = BudgetSessionGuard::enter(inputs.all_parts.len());
+        let mut cx = PrintCx {
+            output: PrintOutput {
+                found_gotos: &mut gotos,
+                part_codes: &mut part_codes,
+                part_code_pos: &mut part_code_pos,
+                visited: &mut visited,
+                loops,
+            },
+            inputs,
+        };
+        let _ = print_graph(
+            graph,
+            &mut cx,
+            stack,
+            &PrintGraphInputs {
+                parent: None,
+                part: heads.first().cloned(),
+                stop_part: None,
+                stop_part_kind: None,
+                ret: Some(ret_cell.clone()),
+                recursion_level: 0,
+            },
+        );
+    }
+    (sl_take_items(&ret_cell), gotos)
+}
 
 pub fn translate(
     graph: &mut GraphContext,
@@ -84,46 +131,20 @@ pub fn translate(
 
     // First pass print.
     let has_empty_stack_pops = Reference::new(false);
-    let mut gotos: Vec<Option<String>> = Vec::new();
-    let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
-    let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
-    let mut visited: Vec<GraphPartRef> = Vec::new();
-    let ret_cell = stmt_list_new();
-    {
-        // Nested prints (newfunction renders) budget
-        // against this graph's own size; see
-        // `BudgetSessionGuard`.
-        let _budget_session = BudgetSessionGuard::enter(all_parts.len());
-        let mut cx = PrintCx {
-            output: PrintOutput {
-                found_gotos: &mut gotos,
-                part_codes: &mut part_codes,
-                part_code_pos: &mut part_code_pos,
-                visited: &mut visited,
-                loops: &mut loops,
-            },
-            inputs: PrintInputs {
-                has_empty_stack_pops: &has_empty_stack_pops,
-                local_data,
-                all_parts: &all_parts,
-                throw_states: &mut throw_states,
-                static_operation,
-                path,
-            },
-        };
-        let _ = print_graph(PrintGraphArgs {
-            graph,
-            cx: &mut cx,
-            stack: &mut stack,
-            parent: None,
-            part: heads.first().cloned(),
-            stop_part: None,
-            stop_part_kind: None,
-            ret: Some(ret_cell.clone()),
-            recursion_level: 0,
-        });
-    }
-    let mut ret = sl_take_items(&ret_cell);
+    let (mut ret, gotos) = first_pass_print(
+        graph,
+        &mut stack,
+        &heads,
+        &mut loops,
+        PrintInputs {
+            has_empty_stack_pops: &has_empty_stack_pops,
+            local_data,
+            all_parts: &all_parts,
+            throw_states: &mut throw_states,
+            static_operation,
+            path,
+        },
+    );
 
     if !second_pass_present {
         let prepared =

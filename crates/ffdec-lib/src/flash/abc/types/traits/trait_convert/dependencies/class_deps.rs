@@ -6,9 +6,11 @@ use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenc
 use crate::flash::abc::types::traits::trait_convert::dependencies::{
     TraitsGetDependenciesInputs, TraitsGetDependenciesOutputs,
 };
-use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameArgs;
 use crate::flash::exporters::script::dependency_parser::method_info::{
     ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
+};
+use crate::flash::exporters::script::dependency_parser::{
+    ParseDependenciesFromMultinameInputs, ParseDependenciesFromMultinameOutputs,
 };
 use std::rc::Rc;
 
@@ -55,30 +57,32 @@ fn class_hierarchy_deps(
         uses,
     } = args;
     if instance.super_name > 0 {
-        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index: outer_class_index,
-            dependencies,
-            multiname_index: i32::try_from(instance.super_name).unwrap_or(0),
-            ignore_package: package_name,
-            dependency_type: DependencyType::Inheritance,
-            uses,
-        });
+        parse_dependencies_from_multiname(
+            &ParseDependenciesFromMultinameInputs {
+                abc_index,
+                abc,
+                script_index,
+                class_index: outer_class_index,
+                multiname_index: i32::try_from(instance.super_name).unwrap_or(0),
+                ignore_package: package_name,
+                dependency_type: DependencyType::Inheritance,
+            },
+            &mut ParseDependenciesFromMultinameOutputs { dependencies, uses },
+        );
     }
     for interface in &instance.interfaces {
-        parse_dependencies_from_multiname(ParseDependenciesFromMultinameArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index: outer_class_index,
-            dependencies,
-            multiname_index: i32::try_from(*interface).unwrap_or(0),
-            ignore_package: package_name,
-            dependency_type: DependencyType::Inheritance,
-            uses,
-        });
+        parse_dependencies_from_multiname(
+            &ParseDependenciesFromMultinameInputs {
+                abc_index,
+                abc,
+                script_index,
+                class_index: outer_class_index,
+                multiname_index: i32::try_from(*interface).unwrap_or(0),
+                ignore_package: package_name,
+                dependency_type: DependencyType::Inheritance,
+            },
+            &mut ParseDependenciesFromMultinameOutputs { dependencies, uses },
+        );
     }
 }
 

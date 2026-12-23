@@ -4,13 +4,17 @@
 //! (split of `method_info` for the layout
 //! gate; see `super::method_info` module doc).
 
-use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameMemberArgs;
 use crate::flash::exporters::script::dependency_parser::method_info::{
     ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
 };
-use crate::flash::exporters::script::dependency_parser::namespace::ParseDependenciesFromNsArgs;
+use crate::flash::exporters::script::dependency_parser::namespace::{
+    ParseDependenciesFromNsInputs, ParseDependenciesFromNsOutputs,
+};
 use crate::flash::exporters::script::dependency_parser::scan_types::{
     ParseCallPropertyReturnTypeInputs, ParseCallPropertyReturnTypeOutputs,
+};
+use crate::flash::exporters::script::dependency_parser::{
+    ParseDependenciesFromMultinameMemberInputs, ParseDependenciesFromMultinameMemberOutputs,
 };
 use std::rc::Rc;
 
@@ -302,17 +306,19 @@ fn scan_operands(walk: &mut ScanWalk, index: usize) {
                             | op::ConstructProp
                     );
                     parse_dependencies_from_multiname_member(
-                        ParseDependenciesFromMultinameMemberArgs {
+                        &ParseDependenciesFromMultinameMemberInputs {
                             abc_index: walk.abc_index,
                             abc: walk.abc,
                             script_index: walk.script_index,
                             class_index: walk.class_index,
-                            dependencies: walk.dependencies,
                             multiname_index: operand,
                             ignore_package: walk.ignore_package,
                             dependency_type: DependencyType::Expression,
-                            uses: walk.uses,
                             member_access,
+                        },
+                        &mut ParseDependenciesFromMultinameMemberOutputs {
+                            dependencies: walk.dependencies,
+                            uses: walk.uses,
                         },
                     );
                 }
@@ -323,21 +329,25 @@ fn scan_operands(walk: &mut ScanWalk, index: usize) {
             && operand > 0
             && operand < pool.get_namespace_count()
         {
-            parse_dependencies_from_ns(ParseDependenciesFromNsArgs {
-                abc_index: walk.abc_index,
-                abc: walk.abc,
-                script_index: walk.script_index,
-                class_index: walk.class_index,
-                dependencies: walk.dependencies,
-                namespace_index: operand,
-                ignore_package: walk.ignore_package,
-                name: "",
-                namespace_suffix: "",
-                dependency_type: DependencyType::Namespace,
-                uses: walk.uses,
-                open_namespace: false,
-                member_access: false,
-            });
+            parse_dependencies_from_ns(
+                DependencyType::Namespace,
+                false,
+                false,
+                &ParseDependenciesFromNsInputs {
+                    abc_index: walk.abc_index,
+                    abc: walk.abc,
+                    script_index: walk.script_index,
+                    class_index: walk.class_index,
+                    namespace_index: operand,
+                    ignore_package: walk.ignore_package,
+                    name: "",
+                    namespace_suffix: "",
+                },
+                &mut ParseDependenciesFromNsOutputs {
+                    dependencies: walk.dependencies,
+                    uses: walk.uses,
+                },
+            );
         }
         if *operand_kind == DAT_NUMBER_CONTEXT {
             *walk.number_context = Some(operand);

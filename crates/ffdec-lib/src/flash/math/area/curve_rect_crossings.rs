@@ -3,7 +3,7 @@
 //! `curve_crossings_path.rs` (Java `Curve`
 //! rectangle-crossing statics).
 use super::curve::{Curve, RECT_INTERSECTS};
-use super::curve_rect_crossings_cubic::RectCrossingsForCubicArgs;
+use super::curve_rect_crossings_cubic::RectCrossingsForCubicInputs;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
@@ -85,19 +85,21 @@ impl RectWalkState {
                 self.current = end;
             }
             PathSegment::CubicTo(c1, c2, end) => {
-                self.crossings = Curve::rect_crossings_for_cubic(&RectCrossingsForCubicArgs {
-                    crossings_in: self.crossings,
-                    bounds: self.bounds,
-                    x0: self.current.x,
-                    y0: self.current.y,
-                    xc0_in: c1.x,
-                    yc0_in: c1.y,
-                    xc1_in: c2.x,
-                    yc1_in: c2.y,
-                    x1: end.x,
-                    y1: end.y,
-                    level: 0,
-                });
+                self.crossings = Curve::rect_crossings_for_cubic(
+                    end.x,
+                    end.y,
+                    0,
+                    &RectCrossingsForCubicInputs {
+                        crossings_in: self.crossings,
+                        bounds: self.bounds,
+                        x0: self.current.x,
+                        y0: self.current.y,
+                        xc0_in: c1.x,
+                        yc0_in: c1.y,
+                        xc1_in: c2.x,
+                        yc1_in: c2.y,
+                    },
+                );
                 self.current = end;
             }
             PathSegment::Close => {

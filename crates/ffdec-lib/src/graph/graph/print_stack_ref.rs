@@ -34,11 +34,8 @@ impl StackRef<'_> {
     }
 }
 
-/// Arguments for [`print_graph`].
-pub struct PrintGraphArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`print_graph`].
+pub struct PrintGraphInputs {
     pub parent: Option<GraphPartRef>,
     pub part: Option<GraphPartRef>,
     pub stop_part: Option<Vec<GraphPartRef>>,
@@ -48,18 +45,19 @@ pub struct PrintGraphArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn print_graph(args: PrintGraphArgs) -> StmtList {
-    let PrintGraphArgs {
-        graph,
-        cx,
-        stack,
-        parent,
-        part,
-        stop_part,
-        stop_part_kind,
-        ret,
-        recursion_level,
-    } = args;
+pub fn print_graph(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &PrintGraphInputs,
+) -> StmtList {
+    let parent = inputs.parent.clone();
+    let part = inputs.part.clone();
+    let stop_part = inputs.stop_part.clone();
+    let stop_part_kind = inputs.stop_part_kind.clone();
+    let ret = inputs.ret.clone();
+    let recursion_level = inputs.recursion_level;
+
     print_graph_inner(PrintGraphInnerArgs {
         graph,
         cx,

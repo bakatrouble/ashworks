@@ -7,7 +7,7 @@ use crate::flash::abc::usages::simple::walker::traits_walk::{WalkTraitsInputs, W
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
-use ash_abc_core::structured::Abc;
+use ash_abc_core::structured::{Abc, Class, Instance};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_METHOD_INDEX;
@@ -46,7 +46,6 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
     let handled_classes = inputs.handled_classes;
     let index = inputs.index;
     let script_index = inputs.script_index;
-    let script_trait_index = inputs.script_trait_index;
     let trait_index = inputs.trait_index;
     let walk_type = inputs.walk_type;
     let walker = &mut *outputs.walker;
@@ -68,20 +67,50 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
     else {
         return true;
     };
-    optional_handle_method_info(OptionalHandleMethodInfoArgs {
+    handle_class_traits(
+        inputs,
+        instance,
+        class,
         walker,
-        abc,
         handled_bodies,
         handled_infos,
-        index: i32::try_from(instance.init_method).unwrap_or(-1),
-        script_index,
-        script_trait_index,
-        class_index: index,
-        trait_index: -1,
-        walk_type: WalkType::Instance,
-        initializer: true,
-        call_stack: &mut Vec::new(),
-    });
+    );
+    true
+}
+
+/// Instance/class trait walks of
+/// [`optional_handle_class`].
+fn handle_class_traits<S: BuildHasher + Clone>(
+    inputs: &OptionalHandleClassInputs<'_, S>,
+    instance: &Instance,
+    class: &Class,
+    walker: &mut dyn AbcWalker,
+    handled_bodies: &mut HashSet<i32, S>,
+    handled_infos: &mut HashSet<i32, S>,
+) {
+    let abc = inputs.abc;
+    let handled_classes = inputs.handled_classes;
+    let index = inputs.index;
+    let script_index = inputs.script_index;
+    let script_trait_index = inputs.script_trait_index;
+    optional_handle_method_info(
+        &OptionalHandleMethodInfoInputs {
+            abc,
+            index: i32::try_from(instance.init_method).unwrap_or(-1),
+            script_index,
+            script_trait_index,
+            class_index: index,
+            trait_index: -1,
+            walk_type: WalkType::Instance,
+            initializer: true,
+        },
+        &mut OptionalHandleMethodInfoOutputs {
+            walker: &mut *walker,
+            handled_bodies: &mut *handled_bodies,
+            handled_infos: &mut *handled_infos,
+            call_stack: &mut Vec::new(),
+        },
+    );
     walk_traits(
         WalkType::Instance,
         &WalkTraitsInputs {
@@ -95,26 +124,30 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
             handled_classes,
         },
         &mut WalkTraitsOutputs {
-            walker,
-            handled_bodies,
-            handled_infos,
+            walker: &mut *walker,
+            handled_bodies: &mut *handled_bodies,
+            handled_infos: &mut *handled_infos,
             call_stack: &mut Vec::new(),
         },
     );
-    optional_handle_method_info(OptionalHandleMethodInfoArgs {
-        walker,
-        abc,
-        handled_bodies,
-        handled_infos,
-        index: i32::try_from(class.init_method).unwrap_or(-1),
-        script_index,
-        script_trait_index,
-        class_index: index,
-        trait_index: -1,
-        walk_type: WalkType::Class,
-        initializer: true,
-        call_stack: &mut Vec::new(),
-    });
+    optional_handle_method_info(
+        &OptionalHandleMethodInfoInputs {
+            abc,
+            index: i32::try_from(class.init_method).unwrap_or(-1),
+            script_index,
+            script_trait_index,
+            class_index: index,
+            trait_index: -1,
+            walk_type: WalkType::Class,
+            initializer: true,
+        },
+        &mut OptionalHandleMethodInfoOutputs {
+            walker: &mut *walker,
+            handled_bodies: &mut *handled_bodies,
+            handled_infos: &mut *handled_infos,
+            call_stack: &mut Vec::new(),
+        },
+    );
     walk_traits(
         WalkType::Class,
         &WalkTraitsInputs {
@@ -128,21 +161,17 @@ pub fn optional_handle_class<S: BuildHasher + Clone>(
             handled_classes,
         },
         &mut WalkTraitsOutputs {
-            walker,
-            handled_bodies,
-            handled_infos,
+            walker: &mut *walker,
+            handled_bodies: &mut *handled_bodies,
+            handled_infos: &mut *handled_infos,
             call_stack: &mut Vec::new(),
         },
     );
-    true
 }
 
-/// Arguments for [`optional_handle_method_info`].
-pub struct OptionalHandleMethodInfoArgs<'a, S> {
-    pub walker: &'a mut dyn AbcWalker,
+/// Read-only inputs of [`optional_handle_method_info`].
+pub struct OptionalHandleMethodInfoInputs<'a> {
     pub abc: &'a Abc,
-    pub handled_bodies: &'a mut HashSet<i32, S>,
-    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -150,26 +179,35 @@ pub struct OptionalHandleMethodInfoArgs<'a, S> {
     pub trait_index: i32,
     pub walk_type: WalkType,
     pub initializer: bool,
+}
+
+/// Mutable outputs of [`optional_handle_method_info`].
+pub struct OptionalHandleMethodInfoOutputs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
     pub call_stack: &'a mut Vec<i32>,
 }
 
 /// Optional method-info handling (Java
 /// `optionalHandleMethodInfo`, ABCWalker.java:145-164).
-pub fn optional_handle_method_info<S: BuildHasher + Clone>(args: OptionalHandleMethodInfoArgs<S>) {
-    let OptionalHandleMethodInfoArgs {
-        walker,
-        abc,
-        handled_bodies,
-        handled_infos,
-        index,
-        script_index,
-        script_trait_index,
-        class_index,
-        trait_index,
-        walk_type,
-        initializer,
-        call_stack,
-    } = args;
+pub fn optional_handle_method_info<S: BuildHasher + Clone>(
+    inputs: &OptionalHandleMethodInfoInputs<'_>,
+    outputs: &mut OptionalHandleMethodInfoOutputs<'_, S>,
+) {
+    let abc = inputs.abc;
+    let index = inputs.index;
+    let script_index = inputs.script_index;
+    let script_trait_index = inputs.script_trait_index;
+    let class_index = inputs.class_index;
+    let trait_index = inputs.trait_index;
+    let walk_type = inputs.walk_type;
+    let initializer = inputs.initializer;
+    let walker = &mut *outputs.walker;
+    let handled_bodies = &mut *outputs.handled_bodies;
+    let handled_infos = &mut *outputs.handled_infos;
+    let call_stack = &mut *outputs.call_stack;
+
     if handled_infos.contains(&index) {
         return;
     }
@@ -193,30 +231,31 @@ pub fn optional_handle_method_info<S: BuildHasher + Clone>(args: OptionalHandleM
     );
     let body_index = find_body_index(abc, index);
     if body_index > -1 {
-        optional_handle_method_body(OptionalHandleMethodBodyArgs {
-            walker,
-            abc,
-            handled_bodies,
-            handled_infos,
-            index: body_index,
-            script_index,
-            script_trait_index,
-            class_index,
-            trait_index,
-            walk_type,
-            initializer,
-            call_stack,
-        });
+        optional_handle_method_body(
+            &OptionalHandleMethodBodyInputs {
+                abc,
+                index: body_index,
+                script_index,
+                script_trait_index,
+                class_index,
+                trait_index,
+                walk_type,
+                initializer,
+            },
+            &mut OptionalHandleMethodBodyOutputs {
+                walker,
+                handled_bodies,
+                handled_infos,
+                call_stack,
+            },
+        );
     }
     call_stack.pop();
 }
 
-/// Arguments for [`optional_handle_method_body`].
-pub struct OptionalHandleMethodBodyArgs<'a, S> {
-    pub walker: &'a mut dyn AbcWalker,
+/// Read-only inputs of [`optional_handle_method_body`].
+pub struct OptionalHandleMethodBodyInputs<'a> {
     pub abc: &'a Abc,
-    pub handled_bodies: &'a mut HashSet<i32, S>,
-    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -224,6 +263,13 @@ pub struct OptionalHandleMethodBodyArgs<'a, S> {
     pub trait_index: i32,
     pub walk_type: WalkType,
     pub initializer: bool,
+}
+
+/// Mutable outputs of [`optional_handle_method_body`].
+pub struct OptionalHandleMethodBodyOutputs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
     pub call_stack: &'a mut Vec<i32>,
 }
 
@@ -235,21 +281,23 @@ pub struct OptionalHandleMethodBodyArgs<'a, S> {
 /// differs only for a body-trait class whose index
 /// enters the infos set during the same body-trait
 /// walk; documented deviation).
-pub fn optional_handle_method_body<S: BuildHasher + Clone>(args: OptionalHandleMethodBodyArgs<S>) {
-    let OptionalHandleMethodBodyArgs {
-        walker,
-        abc,
-        handled_bodies,
-        handled_infos,
-        index,
-        script_index,
-        script_trait_index,
-        class_index,
-        trait_index,
-        walk_type,
-        initializer,
-        call_stack,
-    } = args;
+pub fn optional_handle_method_body<S: BuildHasher + Clone>(
+    inputs: &OptionalHandleMethodBodyInputs<'_>,
+    outputs: &mut OptionalHandleMethodBodyOutputs<'_, S>,
+) {
+    let abc = inputs.abc;
+    let index = inputs.index;
+    let script_index = inputs.script_index;
+    let script_trait_index = inputs.script_trait_index;
+    let class_index = inputs.class_index;
+    let trait_index = inputs.trait_index;
+    let walk_type = inputs.walk_type;
+    let initializer = inputs.initializer;
+    let walker = &mut *outputs.walker;
+    let handled_bodies = &mut *outputs.handled_bodies;
+    let handled_infos = &mut *outputs.handled_infos;
+    let call_stack = &mut *outputs.call_stack;
+
     if handled_bodies.contains(&index) {
         return;
     }
@@ -274,20 +322,24 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(args: OptionalHandleM
         for (operand_pos, operand_kind) in ins.definition.operands.iter().enumerate() {
             if *operand_kind == DAT_METHOD_INDEX {
                 let operand = ins.operands.get(operand_pos).copied().unwrap_or(0);
-                optional_handle_method_info(OptionalHandleMethodInfoArgs {
-                    walker,
-                    abc,
-                    handled_bodies,
-                    handled_infos,
-                    index: operand,
-                    script_index,
-                    script_trait_index,
-                    class_index,
-                    trait_index,
-                    walk_type,
-                    initializer,
-                    call_stack,
-                });
+                optional_handle_method_info(
+                    &OptionalHandleMethodInfoInputs {
+                        abc,
+                        index: operand,
+                        script_index,
+                        script_trait_index,
+                        class_index,
+                        trait_index,
+                        walk_type,
+                        initializer,
+                    },
+                    &mut OptionalHandleMethodInfoOutputs {
+                        walker,
+                        handled_bodies,
+                        handled_infos,
+                        call_stack,
+                    },
+                );
             }
         }
     }

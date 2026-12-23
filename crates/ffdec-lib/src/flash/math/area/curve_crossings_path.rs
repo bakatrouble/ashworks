@@ -11,8 +11,8 @@ use crate::flash::math::point2d::Point2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::numconv::exact_eq;
 
-/// Arguments for [`point_crossings_for_cubic`].
-pub struct PointCrossingsForCubicArgs {
+/// Read-only inputs of [`point_crossings_for_cubic`].
+pub struct PointCrossingsForCubicInputs {
     pub px: f64,
     pub py: f64,
     pub x0: f64,
@@ -21,13 +21,10 @@ pub struct PointCrossingsForCubicArgs {
     pub yc0_in: f64,
     pub xc1_in: f64,
     pub yc1_in: f64,
-    pub x1: f64,
-    pub y1: f64,
-    pub level: i32,
 }
 
-/// Arguments for [`point_crossings_for_quad`].
-pub struct PointCrossingsForQuadArgs {
+/// Read-only inputs of [`point_crossings_for_quad`].
+pub struct PointCrossingsForQuadInputs {
     pub px: f64,
     pub py: f64,
     pub x0: f64,
@@ -36,7 +33,6 @@ pub struct PointCrossingsForQuadArgs {
     pub yc_in: f64,
     pub x1: f64,
     pub y1: f64,
-    pub level: i32,
 }
 
 impl Curve {
@@ -68,33 +64,37 @@ impl Curve {
                     current = pt;
                 }
                 PathSegment::QuadTo(ctrl, end) => {
-                    crossings += Self::point_crossings_for_quad(&PointCrossingsForQuadArgs {
-                        px,
-                        py,
-                        x0: current.x,
-                        y0: current.y,
-                        xc_in: ctrl.x,
-                        yc_in: ctrl.y,
-                        x1: end.x,
-                        y1: end.y,
-                        level: 0,
-                    });
+                    crossings += Self::point_crossings_for_quad(
+                        0,
+                        &PointCrossingsForQuadInputs {
+                            px,
+                            py,
+                            x0: current.x,
+                            y0: current.y,
+                            xc_in: ctrl.x,
+                            yc_in: ctrl.y,
+                            x1: end.x,
+                            y1: end.y,
+                        },
+                    );
                     current = end;
                 }
                 PathSegment::CubicTo(c1, c2, end) => {
-                    crossings += Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
-                        px,
-                        py,
-                        x0: current.x,
-                        y0: current.y,
-                        xc0_in: c1.x,
-                        yc0_in: c1.y,
-                        xc1_in: c2.x,
-                        yc1_in: c2.y,
-                        x1: end.x,
-                        y1: end.y,
-                        level: 0,
-                    });
+                    crossings += Self::point_crossings_for_cubic(
+                        end.x,
+                        end.y,
+                        0,
+                        &PointCrossingsForCubicInputs {
+                            px,
+                            py,
+                            x0: current.x,
+                            y0: current.y,
+                            xc0_in: c1.x,
+                            yc0_in: c1.y,
+                            xc1_in: c2.x,
+                            yc1_in: c2.y,
+                        },
+                    );
                     current = end;
                 }
                 PathSegment::Close => {
@@ -137,18 +137,16 @@ impl Curve {
     /// Quad point crossings (Java
     /// `pointCrossingsForQuad`).
     #[must_use]
-    pub fn point_crossings_for_quad(args: &PointCrossingsForQuadArgs) -> i32 {
-        let PointCrossingsForQuadArgs {
-            px,
-            py,
-            x0,
-            y0,
-            xc_in,
-            yc_in,
-            x1,
-            y1,
-            level,
-        } = *args;
+    pub fn point_crossings_for_quad(level: i32, inputs: &PointCrossingsForQuadInputs) -> i32 {
+        let px = inputs.px;
+        let py = inputs.py;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let xc_in = inputs.xc_in;
+        let yc_in = inputs.yc_in;
+        let x1 = inputs.x1;
+        let y1 = inputs.y1;
+
         let (mut xc, mut yc) = (xc_in, yc_in);
         if (py < y0 && py < yc && py < y1) || (py >= y0 && py >= yc && py >= y1) {
             return 0;
@@ -182,46 +180,51 @@ impl Curve {
         if xc.is_nan() || yc.is_nan() {
             return 0;
         }
-        Self::point_crossings_for_quad(&PointCrossingsForQuadArgs {
-            px,
-            py,
-            x0,
-            y0,
-            xc_in: x0c,
-            yc_in: y0c,
-            x1: xc,
-            y1: yc,
-            level: level + 1,
-        }) + Self::point_crossings_for_quad(&PointCrossingsForQuadArgs {
-            px,
-            py,
-            x0: xc,
-            y0: yc,
-            xc_in: xc1,
-            yc_in: yc1,
-            x1,
-            y1,
-            level: level + 1,
-        })
+        Self::point_crossings_for_quad(
+            level + 1,
+            &PointCrossingsForQuadInputs {
+                px,
+                py,
+                x0,
+                y0,
+                xc_in: x0c,
+                yc_in: y0c,
+                x1: xc,
+                y1: yc,
+            },
+        ) + Self::point_crossings_for_quad(
+            level + 1,
+            &PointCrossingsForQuadInputs {
+                px,
+                py,
+                x0: xc,
+                y0: yc,
+                xc_in: xc1,
+                yc_in: yc1,
+                x1,
+                y1,
+            },
+        )
     }
 
     /// Cubic point crossings (Java
     /// `pointCrossingsForCubic`).
     #[must_use]
-    pub fn point_crossings_for_cubic(args: &PointCrossingsForCubicArgs) -> i32 {
-        let PointCrossingsForCubicArgs {
-            px,
-            py,
-            x0,
-            y0,
-            xc0_in,
-            yc0_in,
-            xc1_in,
-            yc1_in,
-            x1,
-            y1,
-            level,
-        } = *args;
+    pub fn point_crossings_for_cubic(
+        x1: f64,
+        y1: f64,
+        level: i32,
+        inputs: &PointCrossingsForCubicInputs,
+    ) -> i32 {
+        let px = inputs.px;
+        let py = inputs.py;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let xc0_in = inputs.xc0_in;
+        let yc0_in = inputs.yc0_in;
+        let xc1_in = inputs.xc1_in;
+        let yc1_in = inputs.yc1_in;
+
         let (mut xc0, mut yc0, mut xc1, mut yc1) = (xc0_in, yc0_in, xc1_in, yc1_in);
         if (py < y0 && py < yc0 && py < yc1 && py < y1)
             || (py >= y0 && py >= yc0 && py >= yc1 && py >= y1)
@@ -262,30 +265,34 @@ impl Curve {
         if mid.x.is_nan() || mid.y.is_nan() {
             return 0;
         }
-        Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
-            px,
-            py,
-            x0,
-            y0,
-            xc0_in: xc0,
-            yc0_in: yc0,
-            xc1_in: left_mid.x,
-            yc1_in: left_mid.y,
-            x1: mid.x,
-            y1: mid.y,
-            level: level + 1,
-        }) + Self::point_crossings_for_cubic(&PointCrossingsForCubicArgs {
-            px,
-            py,
-            x0: mid.x,
-            y0: mid.y,
-            xc0_in: right_mid.x,
-            yc0_in: right_mid.y,
-            xc1_in: xc1,
-            yc1_in: yc1,
+        Self::point_crossings_for_cubic(
+            mid.x,
+            mid.y,
+            level + 1,
+            &PointCrossingsForCubicInputs {
+                px,
+                py,
+                x0,
+                y0,
+                xc0_in: xc0,
+                yc0_in: yc0,
+                xc1_in: left_mid.x,
+                yc1_in: left_mid.y,
+            },
+        ) + Self::point_crossings_for_cubic(
             x1,
             y1,
-            level: level + 1,
-        })
+            level + 1,
+            &PointCrossingsForCubicInputs {
+                px,
+                py,
+                x0: mid.x,
+                y0: mid.y,
+                xc0_in: right_mid.x,
+                yc0_in: right_mid.y,
+                xc1_in: xc1,
+                yc1_in: yc1,
+            },
+        )
     }
 }

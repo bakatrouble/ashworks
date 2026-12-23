@@ -3,7 +3,7 @@
 //! `getHorizontalParams`/`split` statics split
 //! from `order3.rs` (Java `Order3`).
 
-use crate::flash::math::area::order3::Order3CurveArgs;
+use crate::flash::math::area::order3::Order3CurveInputs;
 use std::rc::Rc;
 
 use super::curve::{Curve, DECREASING};
@@ -128,29 +128,33 @@ impl Order3Curve {
         let x1 = inputs.x1;
 
         if y0 > y1 {
-            curves.push(Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
-                x0: x1,
-                y0: y1,
-                cx0: cx1,
-                cy0_in: cy1,
-                cx1: cx0,
-                cy1_in: cy0,
-                x1: x0,
-                y1: y0,
-                direction: -direction,
-            }))));
+            curves.push(Rc::new(Curve::Order3(Order3Curve::new(
+                -direction,
+                &Order3CurveInputs {
+                    x0: x1,
+                    y0: y1,
+                    cx0: cx1,
+                    cy0_in: cy1,
+                    cx1: cx0,
+                    cy1_in: cy0,
+                    x1: x0,
+                    y1: y0,
+                },
+            ))));
         } else if y1 > y0 {
-            curves.push(Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
-                x0,
-                y0,
-                cx0,
-                cy0_in: cy0,
-                cx1,
-                cy1_in: cy1,
-                x1,
-                y1,
+            curves.push(Rc::new(Curve::Order3(Order3Curve::new(
                 direction,
-            }))));
+                &Order3CurveInputs {
+                    x0,
+                    y0,
+                    cx0,
+                    cy0_in: cy0,
+                    cx1,
+                    cy1_in: cy1,
+                    x1,
+                    y1,
+                },
+            ))));
         }
     }
 

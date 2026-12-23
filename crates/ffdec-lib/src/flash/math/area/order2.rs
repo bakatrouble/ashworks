@@ -47,17 +47,16 @@ pub struct AddInstanceArgs<'a1> {
     pub direction: i32,
 }
 
-/// Arguments for [`insert`].
-pub struct Order2InsertArgs<'a1, 'a2> {
-    pub curves: &'a1 mut Vec<Rc<Curve>>,
-    pub coords_in: &'a2 [f64],
+/// Read-only inputs of [`insert`].
+pub struct Order2InsertInputs<'a> {
+    pub curves: &'a mut Vec<Rc<Curve>>,
+    pub coords_in: &'a [f64],
     pub x0: f64,
     pub y0: f64,
     pub cx0: f64,
     pub cy0: f64,
     pub x1: f64,
     pub y1: f64,
-    pub direction: i32,
 }
 
 impl Order2Curve {
@@ -94,18 +93,16 @@ impl Order2Curve {
     /// at horizontal tangents (Java
     /// `Order2.insert` + `addInstance`; `coords`
     /// holds `[cx, cy, x1, y1, ...]` scratch).
-    pub fn insert(args: Order2InsertArgs<'_, '_>) {
-        let Order2InsertArgs {
-            curves,
-            coords_in,
-            x0,
-            y0,
-            cx0,
-            cy0,
-            x1,
-            y1,
-            direction,
-        } = args;
+    pub fn insert(direction: i32, inputs: &mut Order2InsertInputs<'_>) {
+        let curves = &mut *inputs.curves;
+        let coords_in = inputs.coords_in;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let cx0 = inputs.cx0;
+        let cy0 = inputs.cy0;
+        let x1 = inputs.x1;
+        let y1 = inputs.y1;
+
         let mut tmp = [0.0_f64; 10];
         let numparams = Self::get_horizontal_params(y0, cy0, y1, &mut tmp);
         if numparams == 0 {

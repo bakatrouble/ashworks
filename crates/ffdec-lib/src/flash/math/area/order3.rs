@@ -86,8 +86,8 @@ impl Clone for Order3Curve {
     }
 }
 
-/// Arguments for [`new`].
-pub struct Order3CurveArgs {
+/// Read-only inputs of [`new`].
+pub struct Order3CurveInputs {
     pub x0: f64,
     pub y0: f64,
     pub cx0: f64,
@@ -96,25 +96,22 @@ pub struct Order3CurveArgs {
     pub cy1_in: f64,
     pub x1: f64,
     pub y1: f64,
-    pub direction: i32,
 }
 
 impl Order3Curve {
     /// New cubic curve (Java `Order3`; control
     /// Y values clamped into range).
     #[must_use]
-    pub fn new(args: &Order3CurveArgs) -> Self {
-        let Order3CurveArgs {
-            x0,
-            y0,
-            cx0,
-            cy0_in,
-            cx1,
-            cy1_in,
-            x1,
-            y1,
-            direction,
-        } = *args;
+    pub fn new(direction: i32, inputs: &Order3CurveInputs) -> Self {
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let cx0 = inputs.cx0;
+        let cy0_in = inputs.cy0_in;
+        let cx1 = inputs.cx1;
+        let cy1_in = inputs.cy1_in;
+        let x1 = inputs.x1;
+        let y1 = inputs.y1;
+
         let mut cy0 = cy0_in;
         let mut cy1 = cy1_in;
         if cy0 < y0 {
@@ -210,17 +207,19 @@ impl Order3Curve {
     /// Reversed curve (Java `getReversedCurve`).
     #[must_use]
     pub fn reversed(&self) -> Rc<Curve> {
-        Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
-            x0: self.x0,
-            y0: self.y0,
-            cx0: self.cx0,
-            cy0_in: self.cy0,
-            cx1: self.cx1,
-            cy1_in: self.cy1,
-            x1: self.x1,
-            y1: self.y1,
-            direction: -self.direction,
-        })))
+        Rc::new(Curve::Order3(Order3Curve::new(
+            -self.direction,
+            &Order3CurveInputs {
+                x0: self.x0,
+                y0: self.y0,
+                cx0: self.cx0,
+                cy0_in: self.cy0,
+                cx1: self.cx1,
+                cy1_in: self.cy1,
+                x1: self.x1,
+                y1: self.y1,
+            },
+        )))
     }
 
     /// Sub-curve between Y bounds (Java
@@ -251,17 +250,19 @@ impl Order3Curve {
             Self::split(&mut eqn, 0, t0 / t1);
             6
         };
-        Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
-            x0: eqn[i],
-            y0: ystart,
-            cx0: eqn[i + 2],
-            cy0_in: eqn[i + 3],
-            cx1: eqn[i + 4],
-            cy1_in: eqn[i + 5],
-            x1: eqn[i + 6],
-            y1: yend,
-            direction: dir,
-        })))
+        Rc::new(Curve::Order3(Order3Curve::new(
+            dir,
+            &Order3CurveInputs {
+                x0: eqn[i],
+                y0: ystart,
+                cx0: eqn[i + 2],
+                cy0_in: eqn[i + 3],
+                cx1: eqn[i + 4],
+                cy1_in: eqn[i + 5],
+                x1: eqn[i + 6],
+                y1: yend,
+            },
+        )))
     }
 
     /// Y coefficients (Java package fields used

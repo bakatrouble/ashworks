@@ -122,7 +122,7 @@ mech-name|flash/abc/usages/multiname_usage_detector/mod.rs|1|pending dissolution
 mech-name|flash/abc/usages/simple/detector/expand.rs|1|pending dissolution in flash/abc/usages/simple/detector/expand.rs
 mech-name|flash/abc/usages/simple/detector/hooks.rs|1|pending dissolution in flash/abc/usages/simple/detector/hooks.rs
 mech-name|flash/abc/usages/simple/walker/mod.rs|4|pending dissolution in flash/abc/usages/simple/walker/mod.rs
-mech-name|flash/abc/usages/simple/walker/optional.rs|3|pending dissolution in flash/abc/usages/simple/walker/optional.rs
+mech-name|flash/abc/usages/simple/walker/optional.rs|1|pending dissolution in flash/abc/usages/simple/walker/optional.rs
 mech-name|flash/action/action_graph/before_loops.rs|1|pending dissolution in flash/action/action_graph/before_loops.rs
 mech-name|flash/action/action_graph/check_hook.rs|3|pending dissolution in flash/action/action_graph/check_hook.rs
 mech-name|flash/action/action_graph/make_commands.rs|2|pending dissolution in flash/action/action_graph/make_commands.rs
@@ -195,8 +195,7 @@ mech-name|flash/exporters/amf/amf3/render_containers_args.rs|4|pending dissoluti
 mech-name|flash/exporters/script/as3_script_exporter/mxml/xml_pretty.rs|1|pending dissolution in flash/exporters/script/as3_script_exporter/mxml/xml_pretty.rs
 mech-name|flash/exporters/script/dependency_parser/abc_helpers.rs|1|pending dissolution in flash/exporters/script/dependency_parser/abc_helpers.rs
 mech-name|flash/exporters/script/dependency_parser/method_info.rs|1|pending dissolution in flash/exporters/script/dependency_parser/method_info.rs
-mech-name|flash/exporters/script/dependency_parser/mod.rs|5|pending dissolution in flash/exporters/script/dependency_parser/mod.rs
-mech-name|flash/exporters/script/dependency_parser/namespace.rs|1|pending dissolution in flash/exporters/script/dependency_parser/namespace.rs
+mech-name|flash/exporters/script/dependency_parser/mod.rs|3|pending dissolution in flash/exporters/script/dependency_parser/mod.rs
 mech-name|flash/exporters/shape/mod.rs|1|pending dissolution in flash/exporters/shape/mod.rs
 mech-name|flash/exporters/shape/svg_helpers.rs|1|pending dissolution in flash/exporters/shape/svg_helpers.rs
 mech-name|flash/helpers/jpeg_fixer.rs|1|pending dissolution in flash/helpers/jpeg_fixer.rs
@@ -208,12 +207,10 @@ mech-name|flash/identifiers_deobfuscation/rename_usages.rs|1|pending dissolution
 mech-name|flash/importers/amf/amf3/amf3_importer/materialize.rs|1|pending dissolution in flash/importers/amf/amf3/amf3_importer/materialize.rs
 mech-name|flash/importers/amf/amf_lexer/mod.rs|1|pending dissolution in flash/importers/amf/amf_lexer/mod.rs
 mech-name|flash/math/area/crossings.rs|1|pending dissolution in flash/math/area/crossings.rs
-mech-name|flash/math/area/curve_crossings_path.rs|2|pending dissolution in flash/math/area/curve_crossings_path.rs
 mech-name|flash/math/area/curve_find_intersect.rs|1|pending dissolution in flash/math/area/curve_find_intersect.rs
 mech-name|flash/math/area/curve_rect_crossings.rs|2|pending dissolution in flash/math/area/curve_rect_crossings.rs
-mech-name|flash/math/area/curve_rect_crossings_cubic.rs|2|pending dissolution in flash/math/area/curve_rect_crossings_cubic.rs
-mech-name|flash/math/area/order2.rs|2|pending dissolution in flash/math/area/order2.rs
-mech-name|flash/math/area/order3.rs|1|pending dissolution in flash/math/area/order3.rs
+mech-name|flash/math/area/curve_rect_crossings_cubic.rs|1|pending dissolution in flash/math/area/curve_rect_crossings_cubic.rs
+mech-name|flash/math/area/order2.rs|1|pending dissolution in flash/math/area/order2.rs
 mech-name|flash/math/bezier_edge_eval.rs|1|pending dissolution in flash/math/bezier_edge_eval.rs
 mech-name|flash/math/bezier_edge_intersect.rs|2|pending dissolution in flash/math/bezier_edge_intersect.rs
 mech-name|flash/swf_output_stream/records.rs|1|pending dissolution in flash/swf_output_stream/records.rs
@@ -279,7 +276,6 @@ mech-name|graph/graph/print_helpers.rs|3|pending dissolution in graph/graph/prin
 mech-name|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in graph/graph/print_if_branch_helpers.rs
 mech-name|graph/graph/print_loop_boundary.rs|1|pending dissolution in graph/graph/print_loop_boundary.rs
 mech-name|graph/graph/print_part_tail.rs|3|pending dissolution in graph/graph/print_part_tail.rs
-mech-name|graph/graph/print_stack_ref.rs|1|pending dissolution in graph/graph/print_stack_ref.rs
 mech-name|graph/graph/print_state.rs|1|pending dissolution in graph/graph/print_state.rs
 mech-name|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
 mech-name|graph/graph/process_one_if_late.rs|1|pending dissolution in graph/graph/process_one_if_late.rs
@@ -455,7 +451,6 @@ mega:ObjectType|flash/amf/amf3/types/object_type/mod.rs|1|pending dissolution in
 mega:Order2Curve|flash/math/area/order2.rs|1|pending dissolution in flash/math/area/order2.rs
 mega:Order3Curve|flash/math/area/order3.rs|1|pending dissolution in flash/math/area/order3.rs
 mega:PackedBinaryData|flash/tags/base/packed_binary_data.rs|1|pending dissolution in flash/tags/base/packed_binary_data.rs
-mega:ParseDependenciesFromNsArgs|flash/exporters/script/dependency_parser/namespace.rs|1|pending dissolution in flash/exporters/script/dependency_parser/namespace.rs
 mega:PixlImage|flash/tags/profiles/pixl_image.rs|1|pending dissolution in flash/tags/profiles/pixl_image.rs
 mega:PlaceFields|flash/tags/place_object4_tag/mod.rs|1|pending dissolution in flash/tags/place_object4_tag/mod.rs
 mega:PlaceObject2Tag|flash/tags/place_object2_tag.rs|1|pending dissolution in flash/tags/place_object2_tag.rs

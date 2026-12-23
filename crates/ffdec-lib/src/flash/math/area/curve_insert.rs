@@ -2,7 +2,7 @@
 //! `Curve.insert*` statics split from
 //! `curve.rs` (Java `Curve` insertion helpers).
 
-use crate::flash::math::area::order2::Order2InsertArgs;
+use crate::flash::math::area::order2::Order2InsertInputs;
 use crate::flash::math::area::order3_insert::InsertInputs;
 use crate::flash::math::point2d::Point2d;
 use std::rc::Rc;
@@ -39,31 +39,35 @@ impl Curve {
     pub fn insert_quad(curves: &mut Vec<Rc<Curve>>, start: Point2d, coords: &[f64]) {
         let y1 = coords[3];
         if start.y > y1 {
-            Order2Curve::insert(Order2InsertArgs {
-                curves,
-                coords_in: coords,
-                x0: coords[2],
-                y0: y1,
-                cx0: coords[0],
-                cy0: coords[1],
-                x1: start.x,
-                y1: start.y,
-                direction: DECREASING,
-            });
+            Order2Curve::insert(
+                DECREASING,
+                &mut Order2InsertInputs {
+                    curves,
+                    coords_in: coords,
+                    x0: coords[2],
+                    y0: y1,
+                    cx0: coords[0],
+                    cy0: coords[1],
+                    x1: start.x,
+                    y1: start.y,
+                },
+            );
         } else if exact_eq(start.y, y1) && exact_eq(start.y, coords[1]) {
             // Do not add horizontal lines.
         } else {
-            Order2Curve::insert(Order2InsertArgs {
-                curves,
-                coords_in: coords,
-                x0: start.x,
-                y0: start.y,
-                cx0: coords[0],
-                cy0: coords[1],
-                x1: coords[2],
-                y1,
-                direction: INCREASING,
-            });
+            Order2Curve::insert(
+                INCREASING,
+                &mut Order2InsertInputs {
+                    curves,
+                    coords_in: coords,
+                    x0: start.x,
+                    y0: start.y,
+                    cx0: coords[0],
+                    cy0: coords[1],
+                    x1: coords[2],
+                    y1,
+                },
+            );
         }
     }
 

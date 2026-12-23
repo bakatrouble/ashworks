@@ -19,7 +19,7 @@ use super::print_helpers::can_be_commaised;
 use super::print_if_branch::{
     expr_contains_pop, last_is_continue, last_is_push, push_value_as_ternar_branch,
 };
-use super::print_stack_ref::{PrintGraphArgs, print_graph};
+use super::print_stack_ref::{PrintGraphInputs, print_graph};
 use super::print_stmt_connected::make_all_commands_cmd;
 
 /// Arguments for [`handle_if_print_one_branch`].
@@ -69,17 +69,19 @@ pub(super) fn handle_if_print_one_branch(args: IfBranchPrintArgs) -> StmtList {
             path: cx.inputs.path,
         },
     };
-    print_graph(PrintGraphArgs {
+    print_graph(
         graph,
-        cx: &mut branch_cx,
+        &mut branch_cx,
         stack,
-        parent: Some(parent.clone()),
-        part: Some(part.clone()),
-        stop_part: Some(stop2),
-        stop_part_kind: Some(kinds2),
-        ret: None,
-        recursion_level: recursion_level + 1,
-    })
+        &PrintGraphInputs {
+            parent: Some(parent.clone()),
+            part: Some(part.clone()),
+            stop_part: Some(stop2),
+            stop_part_kind: Some(kinds2),
+            ret: None,
+            recursion_level: recursion_level + 1,
+        },
+    )
 }
 
 /// Ternary phase of [`handle_if_branch`]; returns the

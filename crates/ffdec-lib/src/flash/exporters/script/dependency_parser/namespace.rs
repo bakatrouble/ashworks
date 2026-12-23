@@ -166,41 +166,44 @@ fn pool_namespace_id(abc: &Abc, kind: i32, name: &str) -> i32 {
     0
 }
 
-/// Arguments for [`parse_dependencies_from_ns`].
-pub(super) struct ParseDependenciesFromNsArgs<'a> {
+/// Read-only inputs of [`parse_dependencies_from_ns`].
+pub(super) struct ParseDependenciesFromNsInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub namespace_index: i32,
     pub ignore_package: Option<&'a DottedChain>,
     pub name: &'a str,
     pub namespace_suffix: &'a str,
-    pub dependency_type: DependencyType,
+}
+
+/// Mutable outputs of [`parse_dependencies_from_ns`].
+pub(super) struct ParseDependenciesFromNsOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
-    pub open_namespace: bool,
-    pub member_access: bool,
 }
 
 /// Dependencies from one namespace (Java
 /// `parseDependenciesFromNS`).
-pub(super) fn parse_dependencies_from_ns(args: ParseDependenciesFromNsArgs) {
-    let ParseDependenciesFromNsArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        namespace_index,
-        ignore_package,
-        name,
-        namespace_suffix,
-        dependency_type,
-        uses,
-        open_namespace,
-        member_access,
-    } = args;
+pub(super) fn parse_dependencies_from_ns(
+    dependency_type: DependencyType,
+    open_namespace: bool,
+    member_access: bool,
+    inputs: &ParseDependenciesFromNsInputs<'_>,
+    outputs: &mut ParseDependenciesFromNsOutputs<'_>,
+) {
+    let abc_index = inputs.abc_index;
+    let abc = inputs.abc;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let namespace_index = inputs.namespace_index;
+    let ignore_package = inputs.ignore_package;
+    let name = inputs.name;
+    let namespace_suffix = inputs.namespace_suffix;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+
     let pool = Avm2ConstantPool::new(abc.clone());
     let kind = pool.namespace_kind(namespace_index);
     if kind == KIND_NAMESPACE || kind == KIND_PACKAGE_INTERNAL {

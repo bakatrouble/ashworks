@@ -2,7 +2,7 @@
 //! Switch case ordering and per-case printing of
 //! `handleSwitch` (split of `Graph.java`).
 
-use crate::graph::graph::print_stack_ref::PrintGraphArgs;
+use crate::graph::graph::print_stack_ref::PrintGraphInputs;
 use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
@@ -182,17 +182,19 @@ pub(crate) fn print_switch_case_commands(
         // so each case gets its own local scope stack copy.
         let branch_data = prepare_branch_local_data(graph, cx.inputs.local_data);
         let mut branch_cx = branch_cx(cx, &branch_data);
-        let commands_cell = print_graph(PrintGraphArgs {
+        let commands_cell = print_graph(
             graph,
-            cx: &mut branch_cx,
-            stack: &mut sub_stack,
-            parent: None,
-            part: Some(case_bodies[i].clone()),
-            stop_part: Some(stop2x),
-            stop_part_kind: Some(kinds2x),
-            ret: None,
-            recursion_level: 0,
-        });
+            &mut branch_cx,
+            &mut sub_stack,
+            &PrintGraphInputs {
+                parent: None,
+                part: Some(case_bodies[i].clone()),
+                stop_part: Some(stop2x),
+                stop_part_kind: Some(kinds2x),
+                ret: None,
+                recursion_level: 0,
+            },
+        );
         let mut items = sl_take_items(&commands_cell);
         // Java `handleSwitch`: `printGraph` has already
         // drained leftover stack values into the case
