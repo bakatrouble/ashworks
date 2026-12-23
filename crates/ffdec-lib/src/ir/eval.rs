@@ -41,10 +41,10 @@ pub const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
 ];
 
 pub use super::eval_ctx::{CACHE_CAP, EvalCtx};
-use crate::flash::abc::types::float4::Float4;
 use crate::graph::ecma::EcmaType;
 use crate::graph::ecma::array_type::ArrayType;
 use crate::graph::ecma::object_type::ObjectType;
+use crate::graph::float4::Float4;
 use crate::numconv::{count_f64_i64, sat_i64};
 
 /// Static evaluation (Java `getResult`).
