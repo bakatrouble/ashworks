@@ -6,12 +6,12 @@
 use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
+use crate::flash::action::container_impls::header_size_of;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::asm_parsed_symbol::ASMParsedSymbol;
 use crate::graph::flasm_lexer::FlasmLexer;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
 use crate::graph::graph_source_item_container::TranslateContainerInputs;
-use crate::graph::graph_source_item_container::header_size_of;
 
 impl GraphSourceItemContainer for ActionTry {
     fn get_header_size(&self) -> i64 {

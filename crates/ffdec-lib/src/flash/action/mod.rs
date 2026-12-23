@@ -42,6 +42,8 @@ pub mod as2;
 pub mod cleaners;
 pub mod constant_pool_aware_action;
 pub mod constant_pool_too_big_exception;
+pub mod container_impls;
+pub mod container_try;
 pub mod deobfuscation;
 pub mod depth_state_object_adapter;
 pub mod display_object;

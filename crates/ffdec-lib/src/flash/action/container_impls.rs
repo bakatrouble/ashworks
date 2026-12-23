@@ -1,97 +1,22 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port of `com.jpexs.decompiler.graph.GraphSourceItemContainer`:
-//! container source items whose bodies are sub-ranges of the
-//! action list (Java interface, `GraphSourceItemContainer.java:28-96`).
-//!
-//! Java implementors are the four AS1/2 container actions
-//! (`ActionDefineFunction`, `ActionWith`,
-//! `ActionDefineFunction2`, `ActionTry`); their impls live
-//! here (the concrete types live in
-//! `flash::action::swf5`/`swf7`). Until the pcode port, the
-//! header/sizes half of this interface was reached only
-//! through the `GraphSourceItem::container_window` hook and
-//! `Action::action_container_window` /
-//! `action_translate_container`; the remaining Java methods
-//! (`parseDivision` consuming the `FlasmLexer`, container
-//! size setters, ASM-between text, register names, container
-//! name) are ported here in full.
-//!
-//! Documented deviations:
-//! - `setContainerSize`'s Java `IllegalArgumentException`
-//!   ports as `Err(String)` with the upstream message.
-//! - `translateContainer`'s Java `HashMap` arguments port
-//!   as the shared-cell types already used by
-//!   `Action::action_translate_container` (slice 6e-62),
-//!   and the method delegates to it.
-//! - `getName`'s Java `null` ports as `None`.
-//! - The trait is also the dispatch surface for
-//!   `ASMParser`: [`parse_division_for_action`] downcasts a
-//!   boxed action to its container impl.
+//! `GraphSourceItemContainer` impls for the AS1/2 container
+//! actions (`ActionDefineFunction`, `ActionWith`,
+//! `ActionDefineFunction2`; `ActionTry` in
+//! `container_try`): dialect-side behavior over the
+//! graph-defined container trait.
 
 use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action::ActionBase;
-use crate::flash::action::action_graph_source::{SharedActionItems, SharedRegNames};
 use crate::flash::action::swf5::ActionWith;
 use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::flasm_lexer::FlasmLexer;
-use crate::graph::ir::Stmt;
-use crate::graph::item_arena::ItemId;
-use crate::graph::item_arena::SourceId;
-use crate::graph::translate_stack::TranslateStack;
+use crate::graph::graph_source_item_container::GraphSourceItemContainer;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 use crate::numconv::wrap_i32;
-
-/// `ActionTry` container impl (split for the <400-line
-/// layout limit; mapping in the port map).
-pub(super) mod try_container;
-
-/// Arguments for
-/// [`GraphSourceItemContainer::translate_container`] and
-/// `Action::action_translate_container` (identical
-/// working sets; the container trait delegates).
-pub struct TranslateContainerInputs<'a> {
-    pub contents: Vec<Vec<Stmt>>,
-    pub line_start_item: Option<SourceId>,
-    pub stack: &'a mut TranslateStack,
-    pub output: &'a mut Vec<ItemId>,
-    pub reg_names: &'a SharedRegNames,
-    pub variables: &'a SharedActionItems,
-    pub functions: &'a SharedActionItems,
-}
-
-/// Container for source items (Java
-/// `GraphSourceItemContainer` interface).
-pub trait GraphSourceItemContainer: std::fmt::Debug {
-    /// Header size in bytes (Java `getHeaderSize`,
-    /// `GraphSourceItemContainer.java:35`).
-    fn get_header_size(&self) -> i64;
-    /// Container part sizes (Java `getContainerSizes`, `:42`).
-    fn get_container_sizes(&self) -> Vec<i64>;
-    /// Sets a container part size (Java `setContainerSize`,
-    /// `:50`); `Err` carries the Java
-    /// `IllegalArgumentException` message.
-    fn set_container_size(&mut self, index: i32, size: i64) -> Result<(), String>;
-    /// ASM source between parts (Java
-    /// `getASMSourceBetween`, `:58`).
-    fn get_asm_source_between(&self, pos: i32) -> String;
-    /// Parses a division at a block end (Java
-    /// `parseDivision`, `:67`): records part sizes from the
-    /// total `size` and the lexer; `true` keeps the
-    /// container open for another division (ActionTry
-    /// catch/finally), `false` closes it.
-    fn parse_division(&mut self, size: i64, lexer: &mut FlasmLexer) -> bool;
-    /// Register names (Java `getRegNames`, `:75`).
-    fn get_reg_names(&self) -> HashMap<i32, String>;
-    /// Translates the container (Java `translateContainer`,
-    /// `:88`); delegates to `Action::action_translate_container`.
-    fn translate_container(&self, args: TranslateContainerInputs);
-    /// Container name (Java `getName`, `:95`); Java `null`
-    /// ports as `None`.
-    fn get_name(&self) -> Option<String>;
-}
 
 /// Whether the action is a Java `GraphSourceItemContainer`
 /// (Java `instanceof GraphSourceItemContainer` checks in
@@ -136,7 +61,7 @@ pub fn parse_division_for_action(
 
 /// `getHeaderSize()` shared body (Java: `getBytesLength()`
 /// — content bytes plus the action header).
-fn header_size_of(base: &ActionBase, content_length: i32) -> i64 {
+pub(crate) fn header_size_of(base: &ActionBase, content_length: i32) -> i64 {
     i64::from(base.bytes_length_for(content_length))
 }
 

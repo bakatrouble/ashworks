@@ -26,10 +26,10 @@ use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_list::ActionList;
+use crate::flash::action::container_impls::{is_container_action, parse_division_for_action};
 use crate::flash::action::special::{ActionEnd, ActionNop};
 use crate::flash::action::swf4::jump_if::ActionIf;
 use crate::flash::action::swf5::field::ActionConstantPool;
-use crate::graph::graph_source_item_container::{is_container_action, parse_division_for_action};
 use crate::graph::print::print_state::format_address;
 
 use super::action_parse_exception::ActionParseException;

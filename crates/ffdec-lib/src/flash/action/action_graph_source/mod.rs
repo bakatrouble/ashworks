@@ -27,22 +27,20 @@
 //!   invalidated by `set`, as upstream.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 mod action_source_trait;
 
 use super::action::Action;
 use super::action_list::ActionList;
-use crate::graph::item_arena::ItemId;
 
 /// Shared action list cell (Java `List<Action>`).
 pub type SharedActions = Rc<RefCell<Vec<Box<dyn Action>>>>;
-/// Shared register-name map cell (Java `regNames`).
-pub type SharedRegNames = Rc<RefCell<HashMap<i32, String>>>;
-/// Shared variable/function map cell (Java
-/// `variables`/`functions`).
-pub type SharedActionItems = Rc<RefCell<HashMap<String, ItemId>>>;
+/// Register-name/variable/function registry cells (defined
+/// in `graph::action_graph_source` beside the container
+/// translation inputs); re-exported here for the existing
+/// paths.
+pub use crate::graph::action_graph_source::{SharedActionItems, SharedRegNames};
 
 /// AS2 graph source (Java `ActionGraphSource`).
 pub struct ActionGraphSource {
