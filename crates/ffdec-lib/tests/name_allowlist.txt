@@ -9,9 +9,6 @@ bigstruct|bin/ashworks/src/flex/tool_doc/args.rs|1|DocArgs are clap CLI surface 
 bigstruct|bin/ashworks/src/flex/tool_font.rs|1|FontArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 bigstruct|crates/compiler/src/compc/arg_defs/mod.rs|1|ClapArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 bigstruct|crates/compiler/src/mxmlc/cli/arg_defs/mxmlc_arg_defs.rs|1|MxmlcArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
-bigstruct|crates/ffdec-lib/src/flash/abc/avm2/deobfuscation/get_set_walk.rs|1|GetSetWalk is a walk-state context seeded once and driven by methods over owned accumulators; field splitting would recreate this context at every call
-bigstruct|crates/ffdec-lib/src/flash/abc/avm2/deobfuscation/register_search_walk.rs|1|VisitWalk is a walk-state context seeded once and driven by visit methods over owned queues/stacks
-bigstruct|crates/ffdec-lib/src/flash/abc/avm2/graph/check_try_detect_walk.rs|1|TryDetectWalk is a walk-state context seeded from the graph owner and driven by detection methods
 bigstruct|crates/ffdec-lib/src/flash/exporters/shape/shape_export_data.rs|1|EdgeWalk is shape-export walk state seeded with style tables and driven by edge-walk methods
 bigstruct|crates/ffdec-lib/src/flash/xfl/converter/shape_walk.rs|1|ShapePlaneWalk is shape-plane conversion walk-state driven by plane-walk methods
 bigstruct|crates/ffdec-lib/src/flash/xfl/converter/text.rs|1|StaticRunsWalk is static-text run walk-state driven by text-run methods
@@ -43,17 +40,6 @@ mech-name|crates/compiler/src/mxmlc/cli/arg_defs/mxmlc_arg_defs.rs|1|clap derive
 mech-name|crates/config-derive/src/model.rs|1|mirrors the num_args flex attribute key in the flex string vocabulary: NumArgs
 mech-name|crates/css/src/matching.rs|2|servo selectors::Element trait method name dictated by the upstream trait: imported_part, is_part
 mech-name|crates/fdb/src/ws_types.rs|1|generated AsyncAPI schema name is observable wire output; renaming the type changes the checked-in spec document: ErrorBody
-mech-name|crates/ffdec-lib/src/flash/abc/abc_method_indexing.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: find_method_body
-mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/avm2_graph_source.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
-mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
-mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/part_checks.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
-mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/simple_hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/throw_state_queries.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: nearest_non_empty_part, part_has_push_byte_only
-mech-name|crates/ffdec-lib/src/flash/abc/types/method_body/mod.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: convert_method_body
-mech-name|crates/ffdec-lib/src/flash/abc/types/mod.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: method_body
-mech-name|crates/ffdec-lib/src/flash/abc/usages/simple/detector/expand.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: handle_usage_method_body
-mech-name|crates/ffdec-lib/src/flash/abc/usages/simple/walker/mod.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: handle_method_body
-mech-name|crates/ffdec-lib/src/flash/abc/usages/simple/walker/optional.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: optional_handle_method_body
 mech-name|crates/ffdec-lib/src/flash/action/action_graph/check_hook.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: find_part, resolve_default_part
 mech-name|crates/ffdec-lib/src/flash/action/action_graph_source/action_source_trait.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
 mech-name|crates/inspect/src/cli/args.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: SwcArgs
