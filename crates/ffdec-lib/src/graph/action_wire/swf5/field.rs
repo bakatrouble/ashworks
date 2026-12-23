@@ -24,11 +24,11 @@ use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::swf_input_stream::SwfInputStream;
 
-use crate::flash::action::execute::execute_action;
-use crate::flash::action::local_data_area::LocalDataArea;
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action_execute::execute_action;
 use crate::graph::action_model::function_action_item::FunctionActionItem;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::local_data_area::LocalDataArea;
 use crate::graph::unit_arena::must_source_rc;
 
 /// Constant pool declaration (Java

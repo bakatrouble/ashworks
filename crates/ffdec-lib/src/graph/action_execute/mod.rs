@@ -20,28 +20,28 @@
 /// bodies.
 pub mod ops;
 
-use crate::flash::EcmaValue;
-use crate::flash::action::action::Action;
-use crate::flash::action::special::ActionEnd;
-use crate::flash::action::swf4::ActionGetVariable;
-use crate::flash::action::swf4::ActionPop;
-use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
-use crate::flash::action::swf4::push::{ActionPush, PushValue};
-use crate::flash::action::swf5::ActionDefineLocal;
-use crate::flash::action::swf5::field::ActionConstantPool;
-use crate::flash::action::swf5::register::ActionReturn;
+use crate::graph::action::Action;
+use crate::graph::action_special::ActionEnd;
+use crate::graph::action_wire::swf4::ActionGetVariable;
+use crate::graph::action_wire::swf4::ActionPop;
+use crate::graph::action_wire::swf4::jump_if::{ActionIf, ActionJump};
+use crate::graph::action_wire::swf4::push::{ActionPush, PushValue};
+use crate::graph::action_wire::swf5::ActionDefineLocal;
+use crate::graph::action_wire::swf5::field::ActionConstantPool;
+use crate::graph::action_wire::swf5::register::ActionReturn;
+use crate::graph::eval_value::EcmaValue;
 
-use super::local_data_area::{LocalDataArea, ScriptValue};
-use super::script_value::{value_to_number_as2, value_to_string};
+use crate::graph::local_data_area::{LocalDataArea, ScriptValue};
+use crate::graph::script_value::{value_to_number_as2, value_to_string};
 
 /// Re-exported `Action.MAX_UNKNOWN_ARGUMENTS`
 /// (Java `Action.java:117`).
 pub use super::action::MAX_UNKNOWN_ARGUMENTS;
-use crate::flash::action::swf4::ActionSetVariable;
-use crate::flash::action::swf5::ActionCallFunction;
-use crate::flash::action::swf5::ActionInitArray;
-use crate::flash::action::swf5::ActionInitObject;
-use crate::flash::action::swf5::ActionPushDuplicate;
+use crate::graph::action_wire::swf4::ActionSetVariable;
+use crate::graph::action_wire::swf5::ActionCallFunction;
+use crate::graph::action_wire::swf5::ActionInitArray;
+use crate::graph::action_wire::swf5::ActionInitObject;
+use crate::graph::action_wire::swf5::ActionPushDuplicate;
 use crate::numconv::{count_f64_i64, sat_i32};
 
 /// Literal push value to ECMA primitive (Java
@@ -114,7 +114,7 @@ fn execute_if(if_action: &ActionIf, lda: &mut LocalDataArea) -> bool {
         return false;
     }
     let condition = lda.pop();
-    if super::script_value::value_to_boolean(&condition) {
+    if crate::graph::script_value::value_to_boolean(&condition) {
         lda.jump = Some(if_action.get_target_address());
     }
     true

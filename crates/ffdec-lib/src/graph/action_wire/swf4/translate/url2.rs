@@ -3,11 +3,11 @@
 //! ported: loadVariables/loadTarget flags, `_levelN`
 //! targets, print/fscommand URL schemes.
 
-use crate::flash::EcmaValue;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::operations::StringAddActionItem;
 use crate::graph::action_wire::swf4::field::ActionGetURL2;
 use crate::graph::action_wire::swf4::push::PushValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 
@@ -239,8 +239,8 @@ impl UrlScheme {
 }
 
 fn url_scheme(url_string: ItemId) -> UrlScheme {
-    use crate::flash::EcmaValue;
     use crate::graph::action_model::operations::StringAddActionItem;
+    use crate::graph::eval_value::EcmaValue;
     use crate::graph::item_enum::GraphItem;
 
     let url_rc = must_rc(url_string);

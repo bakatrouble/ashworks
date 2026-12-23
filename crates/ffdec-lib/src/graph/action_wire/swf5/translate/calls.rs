@@ -3,8 +3,8 @@
 //! init-family, ImplementsOp, FSCommand2) plus
 //! `popLong`-driven argument collection.
 
-use crate::flash::action::action::Action;
 use crate::flash::action::action_local_data::ActionLocalData;
+use crate::graph::action::Action;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::{
     CallFunctionActionItem, CallMethodActionItem, FSCommand2ActionItem, GetMemberActionItem,

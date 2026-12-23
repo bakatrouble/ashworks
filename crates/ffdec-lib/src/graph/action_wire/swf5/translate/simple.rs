@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple SWF5/SWF6/SWF7 translations.
 
-use crate::flash::action::action::Action;
+use crate::graph::action::Action;
 use crate::graph::action_model::operations::{
     AddActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem, EqActionItem, GtActionItem,
     InstanceOfActionItem, LShiftActionItem, LtActionItem, ModuloActionItem, RShiftActionItem,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple SWF4 translations (binary/unary ops, outputs).
 
-use crate::flash::action::action::Action;
+use crate::graph::action::Action;
 use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::operations::{
     AddActionItem, AndActionItem, DivideActionItem, EqActionItem, LtActionItem, MultiplyActionItem,
@@ -25,7 +25,6 @@ use crate::graph::model::true_item::TrueItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
-use crate::flash::ecma::to_number_as2;
 use crate::graph::action_wire::swf4::ActionAnd;
 use crate::graph::action_wire::swf4::ActionAsciiToChar;
 use crate::graph::action_wire::swf4::ActionCharToAscii;
@@ -47,6 +46,7 @@ use crate::graph::action_wire::swf4::ActionStringLess;
 use crate::graph::action_wire::swf4::ActionSubtract;
 use crate::graph::action_wire::swf4::ActionToInteger;
 use crate::graph::action_wire::swf4::ActionTrace;
+use crate::graph::ecma::to_number_as2;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;

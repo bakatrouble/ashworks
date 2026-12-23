@@ -20,9 +20,9 @@ use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::swf_input_stream::SwfInputStream;
 
-use crate::flash::action::execute::execute_action;
-use crate::flash::action::local_data_area::LocalDataArea;
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action_execute::execute_action;
+use crate::graph::local_data_area::LocalDataArea;
 
 /// Unconditional jump (Java `ActionJump`).
 #[derive(Debug, Clone)]

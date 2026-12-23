@@ -6,29 +6,29 @@
 //! are reused over primitive-converted operands,
 //! see `execute` module doc).
 
-use crate::flash::EcmaValue;
-use crate::flash::action::action::Action;
-use crate::flash::action::model::operations::add_action_item::AddActionItem;
-use crate::flash::action::model::operations::arithmetic::{
+use crate::graph::action::Action;
+use crate::graph::action_model::operations::add_action_item::AddActionItem;
+use crate::graph::action_model::operations::arithmetic::{
     divide_result, modulo_result, urshift_result,
 };
-use crate::flash::action::model::operations::bitwise::{bit_and_result, bit_or_result};
-use crate::flash::action::model::operations::comparisons::eq_result;
-use crate::flash::action::model::operations::relational::lt_result;
-use crate::flash::action::model::unary_action_items::{ascii_to_char_result, char_to_ascii_result};
-use crate::flash::action::swf4::{
+use crate::graph::action_model::operations::bitwise::{bit_and_result, bit_or_result};
+use crate::graph::action_model::operations::comparisons::eq_result;
+use crate::graph::action_model::operations::relational::lt_result;
+use crate::graph::action_model::unary_action_items::{ascii_to_char_result, char_to_ascii_result};
+use crate::graph::action_wire::swf4::{
     ActionAdd, ActionAnd, ActionAsciiToChar, ActionCharToAscii, ActionDivide, ActionEquals,
     ActionLess, ActionMBAsciiToChar, ActionMBStringLength, ActionMultiply, ActionNot, ActionOr,
     ActionStringAdd, ActionStringEquals, ActionStringLength, ActionStringLess, ActionSubtract,
     ActionToInteger,
 };
-use crate::flash::action::swf5::{
+use crate::graph::action_wire::swf5::{
     ActionAdd2, ActionBitAnd, ActionBitLShift, ActionBitOr, ActionBitRShift, ActionBitURShift,
     ActionBitXor, ActionDecrement, ActionEquals2, ActionIncrement, ActionLess2, ActionModulo,
     ActionToNumber, ActionToString, ActionTypeOf,
 };
-use crate::flash::action::swf6::{ActionGreater, ActionStringGreater};
-use crate::flash::ecma::{ecma_compare, to_number_as2};
+use crate::graph::action_wire::swf6::{ActionGreater, ActionStringGreater};
+use crate::graph::ecma::{ecma_compare, to_number_as2};
+use crate::graph::eval_value::EcmaValue;
 
 use super::super::local_data_area::{LocalDataArea, ScriptValue};
 use super::super::script_value::{value_to_ecma_primitive, value_typeof_name};

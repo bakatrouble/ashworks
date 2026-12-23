@@ -18,11 +18,11 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 use crate::swf_input_stream::SwfInputStream;
 
-use crate::flash::action::execute::execute_action;
-use crate::flash::action::local_data_area::LocalDataArea;
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action_execute::execute_action;
 use crate::graph::action_model::ReturnActionItem;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::local_data_area::LocalDataArea;
 
 /// Return (Java `ActionReturn`): pops the value and
 /// exits the script.

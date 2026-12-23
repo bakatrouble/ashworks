@@ -20,7 +20,7 @@ pub mod simple;
 pub mod url2;
 pub mod vars;
 
-use crate::flash::action::action::Action;
+use crate::graph::action::Action;
 use crate::graph::action_model::GetTimeActionItem;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;

@@ -29,7 +29,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::swf_input_stream::SwfInputStream;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
-use crate::flash::action::execute::execute_action;
+use crate::graph::action_execute::execute_action;
 use crate::graph::action_wire::swf4::ActionJump;
 use crate::graph::local_data_area::LocalDataArea;
 

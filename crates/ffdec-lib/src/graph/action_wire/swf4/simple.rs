@@ -11,7 +11,7 @@ use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
-use crate::flash::action::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
 
 macro_rules! simple_action {
     ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $kind:expr, $doc:expr) => {

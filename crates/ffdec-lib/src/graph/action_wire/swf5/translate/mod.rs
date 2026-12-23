@@ -21,7 +21,7 @@ pub mod set_member;
 pub mod simple;
 pub mod vars;
 
-use crate::flash::action::action::Action;
+use crate::graph::action::Action;
 use crate::graph::action_wire::swf4::translate::pop_required;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
