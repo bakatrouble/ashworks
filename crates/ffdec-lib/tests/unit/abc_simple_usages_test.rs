@@ -7,7 +7,7 @@ use std::rc::Rc;
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::usages::simple::walker::{
-    AbcWalker, HandleMethodBodyArgs, HandleMethodInfoArgs, WalkType, walk_abc,
+    AbcWalker, HandleMethodBodyArgs, HandleMethodInfoInputs, WalkType, walk_abc,
 };
 use ffdec_lib::flash::abc::usages::simple::{AbcCleaner, AbcSimpleUsageDetector, ItemKind};
 
@@ -138,9 +138,9 @@ impl AbcWalker for RecordingWalker {
         self.classes.push(index);
     }
 
-    fn handle_method_info(&mut self, args: HandleMethodInfoArgs<'_, '_>) {
+    fn handle_method_info(&mut self, _call_stack: &[i32], inputs: &HandleMethodInfoInputs<'_>) {
         self.method_infos
-            .push((args.index, args.walk_type, args.initializer));
+            .push((inputs.index, inputs.walk_type, inputs.initializer));
     }
 
     fn handle_method_body(&mut self, args: HandleMethodBodyArgs<'_>) {

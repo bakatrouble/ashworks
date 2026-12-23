@@ -3,7 +3,7 @@
 //! (call function/method, new object/method, init
 //! array/object, function).
 
-use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemArgs;
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemInputs;
 use std::collections::HashMap;
 
 use ffdec_lib::flash::EcmaValue;
@@ -198,21 +198,23 @@ fn as2_init_array_and_object_items() {
 
 #[test]
 fn as2_function_item() {
-    let function = FunctionActionItem::new(FunctionActionItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: "foo".to_string(),
-        param_names: vec!["a".to_string(), String::new()],
-        reg_names: HashMap::new(),
-        actions: vec![],
-        constants: vec![],
-        reg_start: 1,
-        variables: vec![],
-        inner_functions: vec![],
-        has_eval: false,
-        param_positions: vec![],
-        param_registers: None,
-    });
+    let function = FunctionActionItem::new(
+        vec![],
+        vec![],
+        false,
+        vec![],
+        None,
+        &FunctionActionItemInputs {
+            instruction: None,
+            line_start_ins: None,
+            function_name: "foo".to_string(),
+            param_names: vec!["a".to_string(), String::new()],
+            reg_names: HashMap::new(),
+            actions: vec![],
+            constants: vec![],
+            reg_start: 1,
+        },
+    );
     // Formatting-only diff accepted with the token migration:
     // the multiline quote template collapses the empty body
     // block to `{}` (the old writer emitted a newline inside).

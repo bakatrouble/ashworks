@@ -27,16 +27,19 @@ use crate::graph::model::compoundable_binary_op::binary_op_sides;
 use crate::graph::model::compoundable_binary_op::is_compoundable_binary_op;
 use crate::graph::unit_arena::must_rc;
 
-/// Arguments for [`handle_set_member_inner`].
-pub(super) struct HandleSetMemberInnerArgs<'a> {
+/// Read-only inputs of [`handle_set_member_inner`].
+pub(super) struct HandleSetMemberInnerInputs<'a> {
     pub setter: bool,
     pub value: ItemId,
     pub member_name: ItemId,
     pub object: ItemId,
     pub src: Option<&'a SourceId>,
     pub line: Option<&'a SourceId>,
+}
+
+/// Mutable outputs of [`handle_set_member_inner`].
+pub(super) struct HandleSetMemberInnerOutputs<'a> {
     pub local_data: &'a mut dyn BaseLocalData,
-    pub stack: &'a mut TranslateStack,
     pub output: &'a mut Vec<ItemId>,
 }
 
@@ -56,18 +59,20 @@ struct SetMemberWalk<'a> {
     member_name_rc: ItemRc,
 }
 
-pub(super) fn handle_set_member_inner(args: HandleSetMemberInnerArgs) {
-    let HandleSetMemberInnerArgs {
-        setter,
-        value,
-        member_name,
-        object,
-        src,
-        line,
-        local_data,
-        stack,
-        output,
-    } = args;
+pub(super) fn handle_set_member_inner(
+    stack: &mut TranslateStack,
+    inputs: &HandleSetMemberInnerInputs<'_>,
+    outputs: &mut HandleSetMemberInnerOutputs<'_>,
+) {
+    let setter = inputs.setter;
+    let value = inputs.value;
+    let member_name = inputs.member_name;
+    let object = inputs.object;
+    let src = inputs.src;
+    let line = inputs.line;
+    let local_data = &mut *outputs.local_data;
+    let output = &mut *outputs.output;
+
     let mut walk = SetMemberWalk {
         setter,
         value,

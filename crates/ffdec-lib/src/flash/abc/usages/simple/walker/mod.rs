@@ -46,8 +46,9 @@ pub enum WalkType {
 }
 
 /// Arguments for [`AbcWalker::handle_method_info`].
-pub struct HandleMethodInfoArgs<'a1, 'a2> {
-    pub abc: &'a1 Abc,
+/// Read-only inputs of [`handle_method_info`].
+pub struct HandleMethodInfoInputs<'a> {
+    pub abc: &'a Abc,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -55,7 +56,6 @@ pub struct HandleMethodInfoArgs<'a1, 'a2> {
     pub trait_index: i32,
     pub walk_type: WalkType,
     pub initializer: bool,
-    pub call_stack: &'a2 [i32],
 }
 
 /// Arguments for [`AbcWalker::handle_method_body`].
@@ -73,7 +73,7 @@ pub struct HandleMethodBodyArgs<'a1> {
 /// ABCWalker.java:270-387; all default to no-ops).
 pub trait AbcWalker {
     /// Handle method info (Java `handleMethodInfo`).
-    fn handle_method_info(&mut self, _args: HandleMethodInfoArgs<'_, '_>) {}
+    fn handle_method_info(&mut self, _call_stack: &[i32], _inputs: &HandleMethodInfoInputs<'_>) {}
 
     /// Handle method body (Java `handleMethodBody`).
     fn handle_method_body(&mut self, _args: HandleMethodBodyArgs<'_>) {}
@@ -94,7 +94,13 @@ pub trait AbcWalker {
 
     /// Handle trait slot const (Java
     /// `handleTraitSlotConst`).
-    fn handle_trait_slot_const(&mut self, _args: HandleTraitSlotConstArgs) {}
+    fn handle_trait_slot_const(
+        &mut self,
+        _walk_type: WalkType,
+        _call_stack: &[i32],
+        _inputs: &HandleTraitSlotConstInputs<'_>,
+    ) {
+    }
 
     /// Handle trait method/getter/setter (Java
     /// `handleTraitMethodGetterSetter`).
@@ -118,11 +124,12 @@ pub trait AbcWalker {
     }
 
     /// Handle metadata info (Java `handleMetadataInfo`).
-    fn handle_metadata_info(&mut self, _args: HandleMetadataInfoArgs<'_, '_>) {}
+    fn handle_metadata_info(&mut self, _inputs: &HandleMetadataInfoInputs<'_>) {}
 }
 
 /// Arguments for [`AbcWalker::handle_trait_slot_const`].
-pub struct HandleTraitSlotConstArgs<'a> {
+/// Read-only inputs of [`handle_trait_slot_const`].
+pub struct HandleTraitSlotConstInputs<'a> {
     pub abc: &'a Abc,
     pub trait_: &'a Trait,
     pub script_index: i32,
@@ -131,8 +138,6 @@ pub struct HandleTraitSlotConstArgs<'a> {
     pub trait_index: i32,
     pub body_index: i32,
     pub body_trait_index: i32,
-    pub walk_type: WalkType,
-    pub call_stack: &'a [i32],
 }
 
 /// Arguments for [`AbcWalker::handle_trait_method_getter_setter`].
@@ -158,15 +163,13 @@ pub struct HandleTraitFunctionArgs<'a1, 'a2> {
 }
 
 /// Arguments for [`AbcWalker::handle_metadata_info`].
-pub struct HandleMetadataInfoArgs<'a1, 'a2> {
-    pub abc: &'a1 Abc,
+/// Read-only inputs of [`handle_metadata_info`].
+pub struct HandleMetadataInfoInputs<'a> {
+    pub abc: &'a Abc,
     pub index: i32,
-    pub trait_: &'a2 Trait,
     pub script_index: i32,
     pub script_trait_index: i32,
-    pub class_index: i32,
     pub trait_index: i32,
-    pub trait_metadata_index: i32,
     pub walk_type: WalkType,
 }
 

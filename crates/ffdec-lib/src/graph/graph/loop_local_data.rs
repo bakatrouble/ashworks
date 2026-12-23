@@ -50,8 +50,8 @@ pub struct LoopLocalData {
     pub s_pre_loop: Option<TranslateStack>,
 }
 
-/// Arguments for [`new`].
-pub struct LoopLocalDataArgs {
+/// Read-only inputs of [`new`].
+pub struct LoopLocalDataInputs {
     pub part: Option<GraphPartRef>,
     pub is_loop: bool,
     pub loop_item: Option<Stmt>,
@@ -60,32 +60,28 @@ pub struct LoopLocalDataArgs {
     pub current_loop: Option<LoopRef>,
     pub loop_type_found: bool,
     pub do_while_candidate: bool,
-    pub precontinue_commands: StmtList,
-    pub stop_part: Vec<GraphPartRef>,
-    pub stop_part_kind: Vec<StopPartKind>,
-    pub ret: StmtList,
-    pub s_pre_loop: Option<TranslateStack>,
 }
 
 impl LoopLocalData {
     /// Constructs the saved state (Java constructor).
     #[must_use]
-    pub fn new(args: LoopLocalDataArgs) -> Self {
-        let LoopLocalDataArgs {
-            part,
-            is_loop,
-            loop_item,
-            commands,
-            li,
-            current_loop,
-            loop_type_found,
-            do_while_candidate,
-            precontinue_commands,
-            stop_part,
-            stop_part_kind,
-            ret,
-            s_pre_loop,
-        } = args;
+    pub fn new(
+        precontinue_commands: StmtList,
+        stop_part: Vec<GraphPartRef>,
+        stop_part_kind: Vec<StopPartKind>,
+        ret: StmtList,
+        s_pre_loop: Option<TranslateStack>,
+        inputs: &LoopLocalDataInputs,
+    ) -> Self {
+        let part = inputs.part.clone();
+        let is_loop = inputs.is_loop;
+        let loop_item = inputs.loop_item.clone();
+        let commands = inputs.commands.clone();
+        let li = inputs.li.clone();
+        let current_loop = inputs.current_loop.clone();
+        let loop_type_found = inputs.loop_type_found;
+        let do_while_candidate = inputs.do_while_candidate;
+
         Self {
             loop_item,
             commands,

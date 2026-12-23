@@ -3,7 +3,7 @@
 //! `curve.rs` (Java `Curve` insertion helpers).
 
 use crate::flash::math::area::order2::Order2InsertArgs;
-use crate::flash::math::area::order3_insert::InsertArgs;
+use crate::flash::math::area::order3_insert::InsertInputs;
 use crate::flash::math::point2d::Point2d;
 use std::rc::Rc;
 
@@ -72,36 +72,40 @@ impl Curve {
     pub fn insert_cubic(curves: &mut Vec<Rc<Curve>>, start: Point2d, coords: &[f64]) {
         let y1 = coords[5];
         if start.y > y1 {
-            Order3Curve::insert(InsertArgs {
-                curves,
-                x0: coords[4],
-                y0: y1,
-                cx0: coords[2],
-                cy0: coords[3],
-                cx1: coords[0],
-                cy1: coords[1],
-                x1: start.x,
-                y1: start.y,
-                direction: DECREASING,
-            });
+            Order3Curve::insert(
+                start.y,
+                DECREASING,
+                &mut InsertInputs {
+                    curves,
+                    x0: coords[4],
+                    y0: y1,
+                    cx0: coords[2],
+                    cy0: coords[3],
+                    cx1: coords[0],
+                    cy1: coords[1],
+                    x1: start.x,
+                },
+            );
         } else if exact_eq(start.y, y1)
             && exact_eq(start.y, coords[1])
             && exact_eq(start.y, coords[3])
         {
             // Do not add horizontal lines.
         } else {
-            Order3Curve::insert(InsertArgs {
-                curves,
-                x0: start.x,
-                y0: start.y,
-                cx0: coords[0],
-                cy0: coords[1],
-                cx1: coords[2],
-                cy1: coords[3],
-                x1: coords[4],
+            Order3Curve::insert(
                 y1,
-                direction: INCREASING,
-            });
+                INCREASING,
+                &mut InsertInputs {
+                    curves,
+                    x0: start.x,
+                    y0: start.y,
+                    cx0: coords[0],
+                    cy0: coords[1],
+                    cx1: coords[2],
+                    cy1: coords[3],
+                    x1: coords[4],
+                },
+            );
         }
     }
 }

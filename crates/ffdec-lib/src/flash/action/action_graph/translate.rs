@@ -12,8 +12,8 @@
 //! `ActionSecondPassData`); `ActionScript2ClassDetector`
 //! is deferred (see the module doc).
 
-use crate::flash::action::action_graph::MakeGraphArgs;
-use crate::flash::action::action_local_data::NewWithAllArgs;
+use crate::flash::action::action_graph::MakeGraphInputs;
+use crate::flash::action::action_local_data::NewWithAllInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -184,21 +184,23 @@ fn restore_items(cell: &SharedActionItems, backup: Vec<(String, ItemId)>) {
 fn translate_via_graph_once(
     params: &TranslateViaGraphParams,
 ) -> Result<TranslateResult, Box<ActionSecondPassFailure>> {
-    let (mut graph, state) = ActionGraph::make_graph(MakeGraphArgs {
-        needs_uninitialized_class_fields_detection: params
-            .needs_uninitialized_class_fields_detection,
-        uninitialized_class_traits: params.uninitialized_class_traits.clone(),
-        path: &params.path,
-        inside_do_init_action: params.inside_do_init_action,
-        inside_function: params.inside_function,
-        code: params.code.clone(),
-        register_names: params.register_names.clone(),
-        variables: params.variables.clone(),
-        functions: params.functions.clone(),
-        version: params.version,
-        charset: &params.charset,
-        start_ip: params.start_ip,
-    });
+    let (mut graph, state) = ActionGraph::make_graph(
+        params.functions.clone(),
+        params.version,
+        &params.charset,
+        params.start_ip,
+        &MakeGraphInputs {
+            needs_uninitialized_class_fields_detection: params
+                .needs_uninitialized_class_fields_detection,
+            uninitialized_class_traits: params.uninitialized_class_traits.clone(),
+            path: &params.path,
+            inside_do_init_action: params.inside_do_init_action,
+            inside_function: params.inside_function,
+            code: params.code.clone(),
+            register_names: params.register_names.clone(),
+            variables: params.variables.clone(),
+        },
+    );
     if let Some(complete) = &params.complete_code {
         state.source.set_complete_actions(complete.clone());
     }
@@ -208,17 +210,19 @@ fn translate_via_graph_once(
         .second_pass_data
         .as_ref()
         .map(|data| data.base.clone());
-    let mut local_data = ActionLocalData::new_with_all(NewWithAllArgs {
-        second_pass_data: base_data,
-        inside_do_init_action: params.inside_do_init_action,
-        reg_names: params.register_names.clone(),
-        variables: params.variables.clone(),
-        functions: params.functions.clone(),
-        uninitialized_class_traits: params.uninitialized_class_traits.clone(),
-        used_deobfuscations: params.used_deobfuscations.clone(),
-        switch_cases: Vec::new(),
-        switch_breaks: Vec::new(),
-    });
+    let mut local_data = ActionLocalData::new_with_all(
+        Vec::new(),
+        &NewWithAllInputs {
+            second_pass_data: base_data,
+            inside_do_init_action: params.inside_do_init_action,
+            reg_names: params.register_names.clone(),
+            variables: params.variables.clone(),
+            functions: params.functions.clone(),
+            uninitialized_class_traits: params.uninitialized_class_traits.clone(),
+            used_deobfuscations: params.used_deobfuscations.clone(),
+            switch_cases: Vec::new(),
+        },
+    );
     local_data.action_second_pass_data = params
         .second_pass_data
         .as_ref()

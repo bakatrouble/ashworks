@@ -107,8 +107,8 @@ pub struct NewFunctionAvm2Item {
     pub scope_stack: Option<Rc<ScopeStack>>,
 }
 
-/// Arguments for [`new`].
-pub struct NewFunctionAvm2ItemArgs {
+/// Read-only inputs of [`new`].
+pub struct NewFunctionAvm2ItemInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub function_name: String,
@@ -117,26 +117,25 @@ pub struct NewFunctionAvm2ItemArgs {
     pub script_index: i32,
     pub class_index: i32,
     pub abc: Rc<Abc>,
-    pub method_index: i32,
-    pub scope_stack: Option<Rc<ScopeStack>>,
 }
 
 impl NewFunctionAvm2Item {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(args: NewFunctionAvm2ItemArgs) -> Self {
-        let NewFunctionAvm2ItemArgs {
-            instruction,
-            line_start_ins,
-            function_name,
-            path,
-            is_static,
-            script_index,
-            class_index,
-            abc,
-            method_index,
-            scope_stack,
-        } = args;
+    pub fn new(
+        method_index: i32,
+        scope_stack: Option<Rc<ScopeStack>>,
+        inputs: &NewFunctionAvm2ItemInputs,
+    ) -> Self {
+        let instruction = inputs.instruction.clone();
+        let line_start_ins = inputs.line_start_ins.clone();
+        let function_name = inputs.function_name.clone();
+        let path = inputs.path.clone();
+        let is_static = inputs.is_static;
+        let script_index = inputs.script_index;
+        let class_index = inputs.class_index;
+        let abc = inputs.abc.clone();
+
         Self {
             avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
             function_name,

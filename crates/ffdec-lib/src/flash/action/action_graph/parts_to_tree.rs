@@ -23,7 +23,7 @@
 use crate::flash::action::action_graph::container::{
     HandleContainerInputs, HandleContainerOutputs,
 };
-use crate::flash::action::action_local_data::NewWithAllArgs;
+use crate::flash::action::action_local_data::NewWithAllInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -96,17 +96,19 @@ fn make_inner_cell(
             borrowed.line_start_instruction(),
         )
     };
-    let mut inner = ActionLocalData::new_with_all(NewWithAllArgs {
-        second_pass_data: spd_base,
-        inside_do_init_action: state.source.inside_do_init_action,
-        reg_names: state.source.register_names.clone(),
-        variables: state.source.variables.clone(),
-        functions: state.source.functions.clone(),
-        uninitialized_class_traits: state.get_uninitialized_class_traits(),
-        used_deobfuscations,
-        switch_cases: Vec::new(),
-        switch_breaks: Vec::new(),
-    });
+    let mut inner = ActionLocalData::new_with_all(
+        Vec::new(),
+        &NewWithAllInputs {
+            second_pass_data: spd_base,
+            inside_do_init_action: state.source.inside_do_init_action,
+            reg_names: state.source.register_names.clone(),
+            variables: state.source.variables.clone(),
+            functions: state.source.functions.clone(),
+            uninitialized_class_traits: state.get_uninitialized_class_traits(),
+            used_deobfuscations,
+            switch_cases: Vec::new(),
+        },
+    );
     inner.action_second_pass_data = spd_action;
     if let Some(stack_data) = &stack.local_data {
         let max_temp = stack_data.borrow().max_temp_index().get_val();

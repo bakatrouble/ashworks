@@ -6,7 +6,7 @@
 //! gate).
 
 use ffdec_lib::graph::graph::handle_switch::SwitchInputs;
-use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataArgs;
+use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataInputs;
 use ffdec_lib::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -248,21 +248,23 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
         line: 0,
     };
     sl_push(&ret, universal.clone());
-    let data = LoopLocalData::new(LoopLocalDataArgs {
-        part: Some(b_part),
-        is_loop: true,
-        loop_item: Some(universal.clone()),
-        commands: stmt_list_new(),
-        li: None,
-        current_loop: Some(outer.clone()),
-        loop_type_found: false,
-        do_while_candidate: false,
-        precontinue_commands: stmt_list_new(),
-        stop_part: Vec::new(),
-        stop_part_kind: Vec::new(),
+    let data = LoopLocalData::new(
+        stmt_list_new(),
+        Vec::new(),
+        Vec::new(),
         ret,
-        s_pre_loop: None,
-    });
+        None,
+        &LoopLocalDataInputs {
+            part: Some(b_part),
+            is_loop: true,
+            loop_item: Some(universal.clone()),
+            commands: stmt_list_new(),
+            li: None,
+            current_loop: Some(outer.clone()),
+            loop_type_found: false,
+            do_while_candidate: false,
+        },
+    );
     let local_data = local_data_cell();
     let mut storage = CxStorage::new();
     storage.loops = vec![outer.clone(), inner.clone()];

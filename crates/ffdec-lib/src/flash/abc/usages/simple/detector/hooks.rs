@@ -8,8 +8,8 @@ use std::fmt::Write as _;
 use ash_abc_core::structured::{Abc, Trait};
 
 use super::super::walker::{
-    AbcWalker, HandleMetadataInfoArgs, HandleMethodInfoArgs, HandleTraitFunctionArgs,
-    HandleTraitMethodGetterSetterArgs, HandleTraitSlotConstArgs, WalkType,
+    AbcWalker, HandleMetadataInfoInputs, HandleMethodInfoInputs, HandleTraitFunctionArgs,
+    HandleTraitMethodGetterSetterArgs, HandleTraitSlotConstInputs, WalkType,
 };
 use super::expand::{
     handle_usage_method_info, handle_usage_multiname, handle_usage_namespace,
@@ -28,18 +28,14 @@ impl AbcWalker for DetectorWalker<'_> {
     /// description always starts with the script
     /// prefix upstream, even for orphan/Class walks;
     /// preserved as written.
-    fn handle_metadata_info(&mut self, args: HandleMetadataInfoArgs<'_, '_>) {
-        let HandleMetadataInfoArgs {
-            abc,
-            index,
-            trait_: _trait_,
-            script_index,
-            script_trait_index,
-            class_index: _class_index,
-            trait_index,
-            trait_metadata_index: _trait_metadata_index,
-            walk_type,
-        } = args;
+    fn handle_metadata_info(&mut self, inputs: &HandleMetadataInfoInputs<'_>) {
+        let abc = inputs.abc;
+        let index = inputs.index;
+        let script_index = inputs.script_index;
+        let script_trait_index = inputs.script_trait_index;
+        let trait_index = inputs.trait_index;
+        let walk_type = inputs.walk_type;
+
         let mut description = format!("si{script_index}/traits/t{script_trait_index}");
         if walk_type == WalkType::Class && trait_index > -1 {
             let _ = write!(description, "/class_info/traits/t{trait_index}");
@@ -188,19 +184,21 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleTraitSlotConst` override
     /// (ABCSimpleUsageDetector.java:435-470).
-    fn handle_trait_slot_const(&mut self, args: HandleTraitSlotConstArgs) {
-        let HandleTraitSlotConstArgs {
-            abc,
-            trait_,
-            script_index,
-            script_trait_index,
-            class_index,
-            trait_index,
-            body_index,
-            body_trait_index,
-            walk_type,
-            call_stack,
-        } = args;
+    fn handle_trait_slot_const(
+        &mut self,
+        walk_type: WalkType,
+        call_stack: &[i32],
+        inputs: &HandleTraitSlotConstInputs<'_>,
+    ) {
+        let abc = inputs.abc;
+        let trait_ = inputs.trait_;
+        let script_index = inputs.script_index;
+        let script_trait_index = inputs.script_trait_index;
+        let class_index = inputs.class_index;
+        let trait_index = inputs.trait_index;
+        let body_index = inputs.body_index;
+        let body_trait_index = inputs.body_trait_index;
+
         let mut description = String::new();
         if call_stack.len() > 1 {
             if body_trait_index != -1 {
@@ -260,18 +258,16 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleMethodInfo` override
     /// (ABCSimpleUsageDetector.java:472-520).
-    fn handle_method_info(&mut self, args: HandleMethodInfoArgs<'_, '_>) {
-        let HandleMethodInfoArgs {
-            abc,
-            index,
-            script_index,
-            script_trait_index,
-            class_index,
-            trait_index,
-            walk_type,
-            initializer,
-            call_stack,
-        } = args;
+    fn handle_method_info(&mut self, call_stack: &[i32], inputs: &HandleMethodInfoInputs<'_>) {
+        let abc = inputs.abc;
+        let index = inputs.index;
+        let script_index = inputs.script_index;
+        let script_trait_index = inputs.script_trait_index;
+        let class_index = inputs.class_index;
+        let trait_index = inputs.trait_index;
+        let walk_type = inputs.walk_type;
+        let initializer = inputs.initializer;
+
         if call_stack.len() > 1 {
             // Anonymous submethod (Java
             // ABCSimpleUsageDetector.java:474-478).

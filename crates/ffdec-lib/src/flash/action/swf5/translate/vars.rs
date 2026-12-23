@@ -14,7 +14,9 @@ use crate::flash::action::model::{
     PostIncrementActionItem,
 };
 use crate::flash::action::swf4::translate::pop_required;
-use crate::flash::action::swf5::translate::vars_inner::HandleSetMemberInnerArgs;
+use crate::flash::action::swf5::translate::vars_inner::{
+    HandleSetMemberInnerInputs, HandleSetMemberInnerOutputs,
+};
 
 use super::vars_inner::handle_set_member_inner;
 
@@ -179,17 +181,18 @@ pub fn handle_set_member(
     }
     // Try body (the setter finally below runs on every
     // exit path through it, as in Java).
-    handle_set_member_inner(HandleSetMemberInnerArgs {
-        setter,
-        value,
-        member_name,
-        object,
-        src: src.as_ref(),
-        line: line.as_ref(),
-        local_data,
+    handle_set_member_inner(
         stack,
-        output,
-    });
+        &HandleSetMemberInnerInputs {
+            setter,
+            value,
+            member_name,
+            object,
+            src: src.as_ref(),
+            line: line.as_ref(),
+        },
+        &mut HandleSetMemberInnerOutputs { local_data, output },
+    );
     if setter {
         stack.finish_block(output);
         if let Some(last) = output.pop() {

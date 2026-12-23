@@ -35,7 +35,7 @@ use syn::visit::Visit;
 const EXPECTED_LIFETIME: usize = 0;
 
 /// Big-bundle-struct offenders permitted now.
-const EXPECTED_BIGSTRUCT: usize = 52;
+const EXPECTED_BIGSTRUCT: usize = 40;
 
 struct Collector {
     file: String,

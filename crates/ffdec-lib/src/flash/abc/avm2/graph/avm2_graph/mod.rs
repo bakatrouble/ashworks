@@ -97,8 +97,8 @@ pub struct Avm2Graph {
     pub abc_index: Option<Rc<dyn Any>>,
 }
 
-/// Arguments for [`make_graph`].
-pub struct MakeGraphArgs {
+/// Read-only inputs of [`make_graph`].
+pub struct MakeGraphInputs {
     pub swf_version: i32,
     pub abc_index: Option<Rc<dyn Any>>,
     pub code: Rc<RefCell<Avm2Code>>,
@@ -107,12 +107,6 @@ pub struct MakeGraphArgs {
     pub is_static: bool,
     pub script_index: i32,
     pub class_index: i32,
-    pub local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
-    pub scope_stack: Rc<RefCell<ScopeStack>>,
-    pub local_scope_stack: Rc<RefCell<ScopeStack>>,
-    pub local_reg_names: HashMap<i32, String>,
-    pub fully_qualified_names: Vec<DottedChain>,
-    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
 }
 
 impl Avm2Graph {
@@ -149,23 +143,22 @@ impl Avm2Graph {
     /// are unused upstream (they travel on the local
     /// data instead) and kept for signature parity.
     #[must_use]
-    pub fn make_graph(args: MakeGraphArgs) -> GraphContext {
-        let MakeGraphArgs {
-            swf_version,
-            abc_index,
-            code,
-            abc,
-            body,
-            is_static,
-            script_index,
-            class_index,
-            local_regs,
-            scope_stack: _scope_stack,
-            local_scope_stack: _local_scope_stack,
-            local_reg_names,
-            fully_qualified_names,
-            local_reg_assignment_ips,
-        } = args;
+    pub fn make_graph(
+        local_regs: Rc<RefCell<FastHashMap<i32, ItemId>>>,
+        local_reg_names: HashMap<i32, String>,
+        fully_qualified_names: Vec<DottedChain>,
+        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
+        inputs: &MakeGraphInputs,
+    ) -> GraphContext {
+        let swf_version = inputs.swf_version;
+        let abc_index = inputs.abc_index.clone();
+        let code = inputs.code.clone();
+        let abc = inputs.abc.clone();
+        let body = inputs.body.clone();
+        let is_static = inputs.is_static;
+        let script_index = inputs.script_index;
+        let class_index = inputs.class_index;
+
         let source = Avm2GraphSource::new(
             fully_qualified_names,
             local_reg_assignment_ips,
@@ -262,22 +255,22 @@ pub fn translate_via_graph(args: TranslateViaGraphArgs<'_>) -> TranslateViaGraph
         seen_methods,
     } = args;
     let local_scope_stack = Rc::new(RefCell::new(ScopeStack::new(true)));
-    let mut graph = Avm2Graph::make_graph(MakeGraphArgs {
-        swf_version,
-        abc_index: abc_index.clone(),
-        code: code.clone(),
-        abc: abc.clone(),
-        body: body.clone(),
-        is_static,
-        script_index,
-        class_index,
-        local_regs: local_regs.clone(),
-        scope_stack: scope_stack.clone(),
-        local_scope_stack: local_scope_stack.clone(),
-        local_reg_names: local_reg_names.clone(),
-        fully_qualified_names: fully_qualified_names.clone(),
-        local_reg_assignment_ips: local_reg_assignment_ips.clone(),
-    });
+    let mut graph = Avm2Graph::make_graph(
+        local_regs.clone(),
+        local_reg_names.clone(),
+        fully_qualified_names.clone(),
+        local_reg_assignment_ips.clone(),
+        &MakeGraphInputs {
+            swf_version,
+            abc_index: abc_index.clone(),
+            code: code.clone(),
+            abc: abc.clone(),
+            body: body.clone(),
+            is_static,
+            script_index,
+            class_index,
+        },
+    );
 
     let mut local_data = Avm2LocalData::new();
     local_data.base.set_second_pass_data(second_pass_data);

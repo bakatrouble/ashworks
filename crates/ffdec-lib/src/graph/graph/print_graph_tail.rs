@@ -2,7 +2,7 @@
 //! Loop-snapshot/label/precontinue helpers of `printGraph`
 //! (split of `Graph.java`; step-7 flip onto `StmtList`).
 
-use crate::graph::graph::loop_local_data::LoopLocalDataArgs;
+use crate::graph::graph::loop_local_data::LoopLocalDataInputs;
 use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
 use crate::graph::graph_target_item::target_base::PRINT_DEPTH;
 use std::rc::Rc;
@@ -47,21 +47,23 @@ pub(crate) fn snapshot_loop_data(
     ret: &StmtList,
     commands: &StmtList,
 ) -> LoopLocalData {
-    LoopLocalData::new(LoopLocalDataArgs {
-        part: Some(part.clone()),
-        is_loop: state.is_loop,
-        loop_item: state.loop_item.clone(),
-        commands: commands.clone(),
-        li: state.li.clone(),
-        current_loop: state.current_loop.clone(),
-        loop_type_found: state.loop_type_found,
-        do_while_candidate: state.do_while_candidate,
-        precontinue_commands: state.precontinue_commands.clone(),
-        stop_part: stop_part.to_vec(),
-        stop_part_kind: stop_part_kind.to_vec(),
-        ret: ret.clone(),
-        s_pre_loop: state.s_pre_loop.clone(),
-    })
+    LoopLocalData::new(
+        state.precontinue_commands.clone(),
+        stop_part.to_vec(),
+        stop_part_kind.to_vec(),
+        ret.clone(),
+        state.s_pre_loop.clone(),
+        &LoopLocalDataInputs {
+            part: Some(part.clone()),
+            is_loop: state.is_loop,
+            loop_item: state.loop_item.clone(),
+            commands: commands.clone(),
+            li: state.li.clone(),
+            current_loop: state.current_loop.clone(),
+            loop_type_found: state.loop_type_found,
+            do_while_candidate: state.do_while_candidate,
+        },
+    )
 }
 
 pub(crate) fn ensure_part_label(

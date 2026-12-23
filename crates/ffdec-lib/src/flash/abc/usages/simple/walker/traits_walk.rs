@@ -14,8 +14,8 @@ use ash_abc_core::structured::{Abc, Trait};
 
 use super::optional::{optional_handle_class, optional_handle_method_info};
 use super::{
-    AbcWalker, HandleMetadataInfoArgs, HandleTraitFunctionArgs, HandleTraitMethodGetterSetterArgs,
-    HandleTraitSlotConstArgs, WalkType,
+    AbcWalker, HandleMetadataInfoInputs, HandleTraitFunctionArgs,
+    HandleTraitMethodGetterSetterArgs, HandleTraitSlotConstInputs, WalkType,
 };
 
 /// Read-only inputs of [`walk_traits`].
@@ -133,9 +133,10 @@ fn walk_one_trait<S: BuildHasher + Clone>(
                 });
         }
         0 | 6 => {
-            outputs
-                .walker
-                .handle_trait_slot_const(HandleTraitSlotConstArgs {
+            outputs.walker.handle_trait_slot_const(
+                walk_type,
+                outputs.call_stack,
+                &HandleTraitSlotConstInputs {
                     abc: inputs.abc,
                     trait_,
                     script_index: inputs.script_index,
@@ -144,9 +145,8 @@ fn walk_one_trait<S: BuildHasher + Clone>(
                     trait_index: indices.current,
                     body_index: inputs.body_index,
                     body_trait_index: indices.body,
-                    walk_type,
-                    call_stack: outputs.call_stack,
-                });
+                },
+            );
         }
         _ => {}
     }
@@ -200,18 +200,17 @@ fn walk_trait_metadata<S: BuildHasher + Clone>(
     if trait_.has_metadata()
         && let Some(metadata) = &trait_.metadata
     {
-        for (m_pos, md_index) in metadata.iter().enumerate() {
-            outputs.walker.handle_metadata_info(HandleMetadataInfoArgs {
-                abc: inputs.abc,
-                index: i32::try_from(*md_index).unwrap_or(-1),
-                trait_,
-                script_index: inputs.script_index,
-                script_trait_index: indices.script,
-                class_index: inputs.class_index,
-                trait_index: i,
-                trait_metadata_index: i32::try_from(m_pos).unwrap_or(i32::MAX),
-                walk_type,
-            });
+        for md_index in metadata.as_slice() {
+            outputs
+                .walker
+                .handle_metadata_info(&HandleMetadataInfoInputs {
+                    abc: inputs.abc,
+                    index: i32::try_from(*md_index).unwrap_or(-1),
+                    script_index: inputs.script_index,
+                    script_trait_index: indices.script,
+                    trait_index: i,
+                    walk_type,
+                });
         }
     }
 }

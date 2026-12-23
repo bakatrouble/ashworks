@@ -4,7 +4,7 @@
 //! path roots, and `ClassActionItem` uninitialized-var
 //! detection through `this.*` variable items.
 
-use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemArgs;
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemInputs;
 use std::collections::{HashMap, HashSet};
 
 use ffdec_lib::flash::action::model::as2_class_member_scope::{As2ClassMemberScope, path};
@@ -51,21 +51,23 @@ fn func_with(name: &str, actions: Vec<GraphItem>) -> FunctionActionItem {
         .into_iter()
         .map(|a| arena.borrow_mut().alloc(a))
         .collect();
-    FunctionActionItem::new(FunctionActionItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: name.to_string(),
-        param_names: Vec::new(),
-        reg_names: HashMap::new(),
-        actions,
-        constants: Vec::new(),
-        reg_start: 1,
-        variables: Vec::new(),
-        inner_functions: Vec::new(),
-        has_eval: false,
-        param_positions: Vec::new(),
-        param_registers: Some(Vec::new()),
-    })
+    FunctionActionItem::new(
+        Vec::new(),
+        Vec::new(),
+        false,
+        Vec::new(),
+        Some(Vec::new()),
+        &FunctionActionItemInputs {
+            instruction: None,
+            line_start_ins: None,
+            function_name: name.to_string(),
+            param_names: Vec::new(),
+            reg_names: HashMap::new(),
+            actions,
+            constants: Vec::new(),
+            reg_start: 1,
+        },
+    )
 }
 
 #[test]

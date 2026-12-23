@@ -80,8 +80,8 @@ pub struct FunctionActionItem {
     pub param_registers: Option<Vec<i32>>,
 }
 
-/// Arguments for [`new`].
-pub struct FunctionActionItemArgs {
+/// Read-only inputs of [`new`].
+pub struct FunctionActionItemInputs {
     pub instruction: Option<SourceId>,
     pub line_start_ins: Option<SourceId>,
     pub function_name: String,
@@ -90,11 +90,6 @@ pub struct FunctionActionItemArgs {
     pub actions: Vec<ItemId>,
     pub constants: Vec<String>,
     pub reg_start: i32,
-    pub variables: Vec<ItemId>,
-    pub inner_functions: Vec<ItemId>,
-    pub has_eval: bool,
-    pub param_positions: Vec<i32>,
-    pub param_registers: Option<Vec<i32>>,
 }
 
 impl FunctionActionItem {
@@ -123,22 +118,23 @@ impl FunctionActionItem {
 
     /// Full constructor (Java explicit constructor).
     #[must_use]
-    pub fn new(args: FunctionActionItemArgs) -> Self {
-        let FunctionActionItemArgs {
-            instruction,
-            line_start_ins,
-            function_name,
-            param_names,
-            reg_names,
-            actions,
-            constants,
-            reg_start,
-            variables,
-            inner_functions,
-            has_eval,
-            param_positions,
-            param_registers,
-        } = args;
+    pub fn new(
+        variables: Vec<ItemId>,
+        inner_functions: Vec<ItemId>,
+        has_eval: bool,
+        param_positions: Vec<i32>,
+        param_registers: Option<Vec<i32>>,
+        inputs: &FunctionActionItemInputs,
+    ) -> Self {
+        let instruction = inputs.instruction;
+        let line_start_ins = inputs.line_start_ins;
+        let function_name = inputs.function_name.clone();
+        let param_names = inputs.param_names.clone();
+        let reg_names = inputs.reg_names.clone();
+        let actions = inputs.actions.clone();
+        let constants = inputs.constants.clone();
+        let reg_start = inputs.reg_start;
+
         Self {
             action_item: ActionItemBase::with_precedence(
                 instruction,

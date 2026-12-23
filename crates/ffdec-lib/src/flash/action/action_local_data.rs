@@ -86,8 +86,8 @@ fn base_with(
     base
 }
 
-/// Arguments for [`new_with_all`].
-pub struct NewWithAllArgs {
+/// Read-only inputs of [`new_with_all`].
+pub struct NewWithAllInputs {
     pub second_pass_data: Option<SecondPassData>,
     pub inside_do_init_action: bool,
     pub reg_names: RegNames,
@@ -96,7 +96,6 @@ pub struct NewWithAllArgs {
     pub uninitialized_class_traits: UninitializedClassTraits,
     pub used_deobfuscations: HashSet<String>,
     pub switch_cases: Vec<Vec<GraphPartRef>>,
-    pub switch_breaks: Vec<GraphPartRef>,
 }
 
 impl ActionLocalData {
@@ -160,18 +159,16 @@ impl ActionLocalData {
     /// Constructs sharing all registries (Java third
     /// constructor).
     #[must_use]
-    pub fn new_with_all(args: NewWithAllArgs) -> Self {
-        let NewWithAllArgs {
-            second_pass_data,
-            inside_do_init_action,
-            reg_names,
-            variables,
-            functions,
-            uninitialized_class_traits,
-            used_deobfuscations,
-            switch_cases,
-            switch_breaks,
-        } = args;
+    pub fn new_with_all(switch_breaks: Vec<GraphPartRef>, inputs: &NewWithAllInputs) -> Self {
+        let second_pass_data = inputs.second_pass_data.clone();
+        let inside_do_init_action = inputs.inside_do_init_action;
+        let reg_names = inputs.reg_names.clone();
+        let variables = inputs.variables.clone();
+        let functions = inputs.functions.clone();
+        let uninitialized_class_traits = inputs.uninitialized_class_traits.clone();
+        let used_deobfuscations = inputs.used_deobfuscations.clone();
+        let switch_cases = inputs.switch_cases.clone();
+
         Self {
             base: base_with(
                 second_pass_data,

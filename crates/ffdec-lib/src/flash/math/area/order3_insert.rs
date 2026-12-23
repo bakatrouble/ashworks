@@ -23,9 +23,9 @@ pub struct AddInstanceInputs<'a> {
     pub x1: f64,
 }
 
-/// Arguments for [`insert`].
-pub struct InsertArgs<'a1> {
-    pub curves: &'a1 mut Vec<Rc<Curve>>,
+/// Read-only inputs of [`insert`].
+pub struct InsertInputs<'a> {
+    pub curves: &'a mut Vec<Rc<Curve>>,
     pub x0: f64,
     pub y0: f64,
     pub cx0: f64,
@@ -33,26 +33,21 @@ pub struct InsertArgs<'a1> {
     pub cx1: f64,
     pub cy1: f64,
     pub x1: f64,
-    pub y1: f64,
-    pub direction: i32,
 }
 
 impl Order3Curve {
     /// Inserts a cubic into `curves` (Java
     /// `Order3.insert` + `addInstance`).
-    pub fn insert(args: InsertArgs<'_>) {
-        let InsertArgs {
-            curves,
-            x0,
-            y0,
-            cx0,
-            cy0,
-            cx1,
-            cy1,
-            x1,
-            y1,
-            direction,
-        } = args;
+    pub fn insert(y1: f64, direction: i32, inputs: &mut InsertInputs<'_>) {
+        let curves = &mut *inputs.curves;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let cx0 = inputs.cx0;
+        let cy0 = inputs.cy0;
+        let cx1 = inputs.cx1;
+        let cy1 = inputs.cy1;
+        let x1 = inputs.x1;
+
         let mut tmp = [0.0_f64; 24];
         let mut numparams = Self::get_horizontal_params(y0, cy0, cy1, y1, &mut tmp);
         if numparams == 0 {

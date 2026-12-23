@@ -16,7 +16,7 @@
 //! - [`straight_line`]: ~106k-action straight-line comma
 //!   list (row 14815 pattern).
 
-use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemArgs;
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItemInputs;
 use ffdec_lib::graph::item_arena::{ItemId, alloc_current};
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 
@@ -30,37 +30,41 @@ fn int_item(value: i32) -> ItemId {
 pub fn nested_functions(depth: usize) -> ItemId {
     use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
 
-    let mut current = alloc_current(Box::new(FunctionActionItem::new(FunctionActionItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: "f0".to_string(),
-        param_names: Vec::new(),
-        reg_names: std::collections::HashMap::new(),
-        actions: vec![int_item(0)],
-        constants: Vec::new(),
-        reg_start: 0,
-        variables: Vec::new(),
-        inner_functions: Vec::new(),
-        has_eval: false,
-        param_positions: Vec::new(),
-        param_registers: None,
-    })));
-    for level in 1..depth {
-        current = alloc_current(Box::new(FunctionActionItem::new(FunctionActionItemArgs {
+    let mut current = alloc_current(Box::new(FunctionActionItem::new(
+        Vec::new(),
+        Vec::new(),
+        false,
+        Vec::new(),
+        None,
+        &FunctionActionItemInputs {
             instruction: None,
             line_start_ins: None,
-            function_name: format!("f{level}"),
+            function_name: "f0".to_string(),
             param_names: Vec::new(),
             reg_names: std::collections::HashMap::new(),
-            actions: vec![current, int_item(i32::try_from(level).unwrap_or(i32::MAX))],
+            actions: vec![int_item(0)],
             constants: Vec::new(),
             reg_start: 0,
-            variables: Vec::new(),
-            inner_functions: Vec::new(),
-            has_eval: false,
-            param_positions: Vec::new(),
-            param_registers: None,
-        })));
+        },
+    )));
+    for level in 1..depth {
+        current = alloc_current(Box::new(FunctionActionItem::new(
+            Vec::new(),
+            Vec::new(),
+            false,
+            Vec::new(),
+            None,
+            &FunctionActionItemInputs {
+                instruction: None,
+                line_start_ins: None,
+                function_name: format!("f{level}"),
+                param_names: Vec::new(),
+                reg_names: std::collections::HashMap::new(),
+                actions: vec![current, int_item(i32::try_from(level).unwrap_or(i32::MAX))],
+                constants: Vec::new(),
+                reg_start: 0,
+            },
+        )));
     }
     current
 }

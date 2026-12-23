@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::loop_local_data::LoopLocalDataArgs;
+use crate::graph::graph::loop_local_data::LoopLocalDataInputs;
 use crate::graph::graph_part::reachability::LeadsToArgs;
 
 use crate::graph::graph::GraphContext;
@@ -253,21 +253,23 @@ pub(super) fn detect_break_create_loop(
     };
     sl_push(current_ret, new_loop_stmt.clone());
     if let Some(current) = &state.current_loop {
-        let loop_data = LoopLocalData::new(LoopLocalDataArgs {
-            part: None,
-            is_loop: state.is_loop,
-            loop_item: state.loop_item.clone(),
-            commands: current_ret.clone(),
-            li: state.li.clone(),
-            current_loop: Some(current.clone()),
-            loop_type_found: state.loop_type_found,
-            do_while_candidate: state.do_while_candidate,
-            precontinue_commands: state.precontinue_commands.clone(),
-            stop_part: stop_part.to_vec(),
-            stop_part_kind: stop_part_kind.to_vec(),
-            ret: ret_local.clone(),
-            s_pre_loop: state.s_pre_loop.clone(),
-        });
+        let loop_data = LoopLocalData::new(
+            state.precontinue_commands.clone(),
+            stop_part.to_vec(),
+            stop_part_kind.to_vec(),
+            ret_local.clone(),
+            state.s_pre_loop.clone(),
+            &LoopLocalDataInputs {
+                part: None,
+                is_loop: state.is_loop,
+                loop_item: state.loop_item.clone(),
+                commands: current_ret.clone(),
+                li: state.li.clone(),
+                current_loop: Some(current.clone()),
+                loop_type_found: state.loop_type_found,
+                do_while_candidate: state.do_while_candidate,
+            },
+        );
         handle_loop(graph, cx, loop_data, recursion_level);
         current.borrow_mut().phase = 1;
     }

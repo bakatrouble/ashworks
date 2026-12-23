@@ -33,6 +33,7 @@
 //!   `removeTraps` edits cloned bodies only.
 
 pub mod batch;
+pub mod deobfuscate;
 pub mod heuristic_names;
 pub mod reachable;
 pub mod source;
@@ -59,6 +60,9 @@ pub use batch::{
     BatchBodyError, BatchBodyOutcome, BatchDecompileError, all_body_indices,
     decompile_abc_bodies_parallel, decompile_abc_bodies_sequential, decompile_bodies_parallel,
     decompile_bodies_sequential, install_panic_message_hook, panic_message,
+};
+pub use deobfuscate::{
+    MethodBodyDeobfuscateInputs, MethodBodyDeobfuscateOutputs, method_body_deobfuscate,
 };
 pub use heuristic_names::heuristic_local_names;
 pub use reachable::{decompile_abc_reachable_bodies_parallel, reachable_body_indices};
@@ -251,53 +255,6 @@ pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs) -> i32 {
     })
 }
 
-/// Arguments for [`method_body_deobfuscate`].
-pub struct MethodBodyDeobfuscateArgs<'a> {
-    pub code: &'a mut Avm2Code,
-    pub body: &'a mut MethodBody,
-    pub abc: &'a Rc<Abc>,
-    pub level: DeobfuscationLevel,
-    pub trait_: Option<&'a Trait>,
-    pub script_index: i32,
-    pub class_index: i32,
-    pub is_static: bool,
-    pub path: &'a str,
-}
-
-/// Deobfuscation dispatch (Java
-/// `MethodBody.deobfuscate`; the parent-tag
-/// modified flag has no port counterpart).
-pub fn method_body_deobfuscate(args: MethodBodyDeobfuscateArgs) {
-    let MethodBodyDeobfuscateArgs {
-        code,
-        body,
-        abc,
-        level,
-        trait_,
-        script_index,
-        class_index,
-        is_static,
-        path,
-    } = args;
-    match level {
-        DeobfuscationLevel::RemoveDeadCode => {
-            code.remove_dead_code(body);
-        }
-        DeobfuscationLevel::RemoveTraps => {
-            let _ = method_body_remove_traps(MethodBodyRemoveTrapsArgs {
-                code,
-                body,
-                abc,
-                trait_,
-                script_index,
-                class_index,
-                is_static,
-                path,
-            });
-        }
-    }
-}
-
 /// Arguments for [`convert_method_body`].
 pub struct ConvertMethodBodyArgs<'a> {
     pub abc: &'a Rc<Abc>,
@@ -352,17 +309,21 @@ pub fn convert_method_body(args: &ConvertMethodBodyArgs) -> (MethodBody, Avm2Cod
         return (converted, code, warnings);
     };
     let attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        method_body_deobfuscate(MethodBodyDeobfuscateArgs {
-            code: &mut code,
-            body: &mut converted,
-            abc,
-            level,
-            trait_,
-            script_index,
-            class_index,
-            is_static,
-            path,
-        });
+        method_body_deobfuscate(
+            &MethodBodyDeobfuscateInputs {
+                abc,
+                level,
+                trait_,
+                script_index,
+                class_index,
+                is_static,
+                path,
+            },
+            &mut MethodBodyDeobfuscateOutputs {
+                code: &mut code,
+                body: &mut converted,
+            },
+        );
         if level == DeobfuscationLevel::RemoveTraps {
             code.remove_labels_and_debug_line(Some(&mut converted));
         }

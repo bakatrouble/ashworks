@@ -4,7 +4,7 @@
 //! `NameValuePair`), return/throw exit items.
 
 use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemArgs;
-use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemInputs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -27,6 +27,30 @@ use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
+
+fn nf_item(
+    method_index: i32,
+    name: &str,
+    path: &str,
+    script_index: i32,
+    class_index: i32,
+    abc: Rc<ash_abc_core::structured::Abc>,
+) -> NewFunctionAvm2Item {
+    NewFunctionAvm2Item::new(
+        method_index,
+        None,
+        &NewFunctionAvm2ItemInputs {
+            instruction: None,
+            line_start_ins: None,
+            function_name: name.to_string(),
+            path: path.to_string(),
+            is_static: false,
+            script_index,
+            class_index,
+            abc,
+        },
+    )
+}
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
 use ffdec_lib::graph::item_arena::alloc_current;
@@ -128,18 +152,7 @@ fn call_and_new_function_printing() {
     );
     assert_eq!(render(&boxed(call.arena_copy()), &local_data), "_loc3_(2)");
 
-    let new_function = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: "foo".to_string(),
-        path: "path".to_string(),
-        is_static: false,
-        script_index: -1,
-        class_index: -1,
-        abc: abc_rc.clone(),
-        method_index: 7,
-        scope_stack: None,
-    });
+    let new_function = nf_item(7, "foo", "path", -1, -1, abc_rc.clone());
     let rendered = render(&boxed(new_function.arena_copy()), &local_data);
     assert!(rendered.contains("function foo()"), "got: {rendered}");
     assert!(!boxed(new_function.arena_copy()).is_empty());
@@ -154,18 +167,7 @@ fn call_and_new_function_printing() {
         None,
         None,
         alloc_current(local_reg(1)),
-        alloc_current(boxed(NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
-            instruction: None,
-            line_start_ins: None,
-            function_name: "bar".to_string(),
-            path: "path".to_string(),
-            is_static: false,
-            script_index: -1,
-            class_index: -1,
-            abc: abc_rc.clone(),
-            method_index: 8,
-            scope_stack: None,
-        }))),
+        alloc_current(boxed(nf_item(8, "bar", "path", -1, -1, abc_rc.clone()))),
         Vec::new(),
     );
     let rendered = render(&boxed(call_function.arena_copy()), &local_data);
@@ -288,18 +290,7 @@ fn new_function_prints_params_and_body() {
         scripts: vec![],
         bodies: vec![body(0, vec![0x47]), body(1, vec![0x24, 5, 0x47])],
     });
-    let item = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: "foo".to_string(),
-        path: "test".to_string(),
-        is_static: false,
-        script_index: 0,
-        class_index: -1,
-        abc: abc_rc.clone(),
-        method_index: 1,
-        scope_stack: None,
-    });
+    let item = nf_item(1, "foo", "test", 0, -1, abc_rc.clone());
     let mut data = LocalDataParts::new();
     data.shared.abc = Some(abc_rc);
     let writer = boxed(item.arena_copy()).tokens(&data.shared, &data.state);
@@ -368,18 +359,7 @@ fn new_function_render_cache_separates_seen_contexts() {
     // Method 7: `newfunction 8; returnvoid`. Method 8: `returnvoid`.
     abc.bodies = vec![body(7, vec![0x40, 8, 0x47]), body(8, vec![0x47])];
     let abc_rc = Rc::new(abc);
-    let item = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
-        instruction: None,
-        line_start_ins: None,
-        function_name: "outer".to_string(),
-        path: "path".to_string(),
-        is_static: false,
-        script_index: -1,
-        class_index: -1,
-        abc: abc_rc.clone(),
-        method_index: 7,
-        scope_stack: None,
-    });
+    let item = nf_item(7, "outer", "path", -1, -1, abc_rc.clone());
     let plain = make_local_data(&abc_rc);
     let full = render(&boxed(item.arena_copy()), &plain);
     assert!(full.contains("function outer"), "got: {full}");
