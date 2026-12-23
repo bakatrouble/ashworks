@@ -17,9 +17,10 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::action::action_list::ActionList;
-use crate::flash::swf::Swf;
-use crate::graph::item_arena::ItemId;
+use ffdec_swf::swf::Swf;
+
+use crate::action_list::ActionList;
+use crate::item_arena::ItemId;
 
 /// Decompiler plugin listener (Java
 /// `SWFDecompilerListener`; Java adapter = these

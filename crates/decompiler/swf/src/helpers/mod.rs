@@ -3,9 +3,40 @@
 //! (`com.jpexs.helpers`), ported only where the decompiler part needs
 //! them.
 
+pub mod code_formatting;
 pub mod file_name;
+pub mod jpeg_fixer;
 pub mod md5_crypt;
 pub mod reference;
+
+use std::collections::HashMap;
+
+/// Counter-backed generated identifier (Java
+/// `Helper.getNextId`, `Helper.java:1790-1804`):
+/// first call for a prefix puts 1 and returns the
+/// prefix (suffixed `_1` when `add_first`),
+/// later calls increment.
+#[must_use]
+pub fn get_next_id<S: std::hash::BuildHasher>(
+    str: &str,
+    last_ids: &mut HashMap<String, i32, S>,
+    add_first: bool,
+) -> String {
+    match last_ids.get_mut(str) {
+        None => {
+            last_ids.insert(str.to_string(), 1);
+            if add_first {
+                format!("{str}_1")
+            } else {
+                str.to_string()
+            }
+        }
+        Some(count) => {
+            *count += 1;
+            format!("{str}_{count}")
+        }
+    }
+}
 
 /// Last element of a slice the caller has already
 /// checked non-empty. Invariant: the guarded length

@@ -33,11 +33,11 @@ use ffdec_lib::flash::action::swf5::{
     ActionAdd2, ActionCallFunction, ActionEquals2, ActionIncrement, ActionInitArray,
     ActionInitObject, ActionLess2,
 };
-use ffdec_lib::flash::helpers::collections::FixItemCounterStack;
 use ffdec_lib::flash::timeline::builder::Timeline;
 use ffdec_lib::flash::timeline::depth_state::DepthState;
 use ffdec_lib::flash::timeline::frame::Frame;
 use ffdec_lib::graph::stage::TimelineLike;
+use ffdec_lib::numconv::fix_item_counter_stack::FixItemCounterStack;
 
 fn stage_cell() -> Rc<RefCell<Stage>> {
     Rc::new(RefCell::new(Stage::new(None)))

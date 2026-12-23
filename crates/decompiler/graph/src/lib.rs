@@ -112,6 +112,7 @@ pub mod source_generator_local_data;
 pub mod stage;
 pub mod stop_part_kind;
 pub mod structure;
+pub mod swf_decompiler_plugin;
 pub mod switches;
 pub mod throw_prev_next_walker;
 pub mod throw_state;

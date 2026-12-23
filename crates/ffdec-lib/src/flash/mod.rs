@@ -34,7 +34,20 @@ pub use crate::graph::final_process_local_data;
 /// Harman packer (defined in `ffdec-swf`); re-exported
 /// here for the existing path.
 pub use ffdec_swf::harman;
-pub mod helpers;
+/// Writer-side helper re-exports (definitions in
+/// `ffdec-swf::helpers`, `ffdec-graph`, and `numconv`);
+/// kept here for the existing `flash::helpers::` paths.
+pub mod helpers {
+    pub use crate::graph::hilight;
+    pub use crate::numconv::byte_array_range;
+    pub use crate::numconv::byte_hex::byte_to_hex;
+    pub use crate::numconv::utf8_codec;
+    pub use ffdec_graph::swf_decompiler_plugin;
+    pub use ffdec_swf::helpers::code_formatting;
+    pub use ffdec_swf::helpers::get_next_id;
+    pub use ffdec_swf::helpers::jpeg_fixer;
+    pub use ffdec_swf::helpers::md5_crypt;
+}
 pub mod identifiers_deobfuscation;
 /// AMF importer (defined in `ffdec_swf::amf_importer`,
 /// the leaf container crate); re-exported here for
