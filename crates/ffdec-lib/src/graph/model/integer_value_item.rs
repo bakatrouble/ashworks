@@ -6,6 +6,9 @@ use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Expr as As2Expr;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -86,12 +89,6 @@ impl SimpleValue for IntegerValueItem {
     }
 }
 
-impl IntegerValueItem {
-    fn tokens_text(&self, _local_data: &LocalData) -> String {
-        self.int_value.to_string()
-    }
-}
-
 impl GraphTargetItem for IntegerValueItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -111,10 +108,13 @@ impl GraphTargetItem for IntegerValueItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
+                self.int_value.to_string(),
+            )))
+        } else {
+            ItemTokens::as2_expr(As2Expr::integer(self.int_value))
+        }
     }
 
     fn is_compile_time(&self) -> bool {

@@ -189,7 +189,7 @@ impl SimpleValue for TypeItem {
 }
 
 impl TypeItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
+    fn printable_name(&self, local_data: &LocalData) -> String {
         // Java TypeItem.appendTo (TypeItem.java:168): fully
         // qualified -> printable chain, else printable last
         // identifier. `as3` is `constantsAvm2 != null` upstream.
@@ -234,10 +234,12 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        let name = self.printable_name(local_data);
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_expr(ItemTokens::literal_as3(&name).expr_as3())
+        } else {
+            ItemTokens::as2_expr(ItemTokens::literal_as2(&name).expr_as2())
+        }
     }
 
     fn has_return_value(&self) -> bool {

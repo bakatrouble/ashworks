@@ -5,6 +5,10 @@ use std::any::Any;
 
 use std::rc::Rc;
 
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
@@ -63,12 +67,6 @@ impl SimpleValue for ScriptEndItem {
 
 impl ExitItem for ScriptEndItem {}
 
-impl ScriptEndItem {
-    fn tokens_text() -> String {
-        "return;".to_string()
-    }
-}
-
 impl GraphTargetItem for ScriptEndItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -91,10 +89,17 @@ impl GraphTargetItem for ScriptEndItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            Self::tokens_text(),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Return {
+                expr: None,
+                span: ash_ast::as3::Span::ZERO,
+            }))
+        } else {
+            ItemTokens::as2_stmt(As2Spanned::new(
+                As2Span::default(),
+                As2StatementKind::Return(Vec::new()),
+            ))
+        }
     }
 
     fn needs_semicolon(&self) -> bool {

@@ -4,6 +4,11 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_ASSIGNMENT;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -125,36 +130,52 @@ impl SimpleValue for SetTemporaryItem {
 }
 
 impl SetTemporaryItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
+    fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
         if let Some(value) = self.value() {
             let val = unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
-                    return dialect
-                        .temporary_declaration_tokens(local_data, suffix, self.temp_index, val)
-                        .into_as3();
+                    return dialect.temporary_declaration_tokens(
+                        local_data,
+                        suffix,
+                        self.temp_index,
+                        val,
+                    );
                 }
-                return String::new();
+                return ItemTokens::empty(as3);
             }
         }
-        let suffix_toks: String = (if SHOW_SUFFIX {
-            // Single interpolation is the StaticLiteral ->
-            // Tokens<L> conversion (no generic literal ctor).
-            Some(self.suffix().to_string())
-        } else {
-            None
-        })
-        .unwrap_or_default();
-        let value_toks: String = self.value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| {
-                value
-                    .tokens_try_with(__value_id, local_data, "", false)
-                    .into_as3()
+        let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
+        let name = format!("_temp{suffix}_{}", self.temp_index);
+        let value = self.value().and_then(|value_id| {
+            with_item(value_id, |value| {
+                value.tokens_try_with(value_id, local_data, "", false)
             })
-            .unwrap_or_default()
         });
-        format!("_temp{suffix_toks}_{} = {value_toks}", self.temp_index)
+        if as3 {
+            let value_expr = value.map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
+                op: AssignOp::Eq,
+                target: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name)))),
+                value: Box::new(value_expr),
+            }))
+        } else {
+            let value_expr =
+                value.map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+            ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::BinaryOperator(
+                    BinaryOperator::Assign,
+                    Box::new(As2Expr::ident(name)),
+                    Box::new(value_expr),
+                ),
+            ))
+        }
     }
 }
 
@@ -180,10 +201,7 @@ impl GraphTargetItem for SetTemporaryItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        self.tokens_fragment(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

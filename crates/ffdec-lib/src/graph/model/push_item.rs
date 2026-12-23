@@ -6,6 +6,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::Expr as As2Expr;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -82,25 +85,6 @@ impl SimpleValue for PushItem {
     }
 }
 
-impl PushItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        // Java: value.appendTry(localData) in both branches.
-        let value_toks: String = self.value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| {
-                value
-                    .tokens_try_with(__value_id, local_data, "", false)
-                    .into_as3()
-            })
-            .unwrap_or_default()
-        });
-        if self.as_comment {
-            value_toks
-        } else {
-            format!("§§push({value_toks})")
-        }
-    }
-}
-
 impl GraphTargetItem for PushItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -123,10 +107,33 @@ impl GraphTargetItem for PushItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+        // Java: value.appendTry(localData) in both branches.
+        let value = self.value().and_then(|value_id| {
+            with_item(value_id, |value| {
+                value.tokens_try_with(value_id, local_data, "", false)
+            })
+        });
+        match (as3, value) {
+            (true, Some(tokens)) if self.as_comment => ItemTokens::as3_expr(tokens.expr_as3()),
+            (true, Some(tokens)) => {
+                ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                    name: "§§push".to_string(),
+                    args: vec![tokens.expr_as3()],
+                }))
+            }
+            (true, None) if self.as_comment => ItemTokens::empty(true),
+            (true, None) => ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                name: "§§push".to_string(),
+                args: Vec::new(),
+            })),
+            (false, Some(tokens)) if self.as_comment => ItemTokens::as2_expr(tokens.expr_as2()),
+            (false, Some(tokens)) => {
+                ItemTokens::as2_expr(As2Expr::pseudo_call("§§push", vec![tokens.expr_as2()]))
+            }
+            (false, None) if self.as_comment => ItemTokens::empty(false),
+            (false, None) => ItemTokens::as2_expr(As2Expr::pseudo_call("§§push", Vec::new())),
+        }
     }
 
     fn has_return_value(&self) -> bool {

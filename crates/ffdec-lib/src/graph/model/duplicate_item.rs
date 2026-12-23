@@ -4,6 +4,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Expr as As2Expr;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -99,24 +103,6 @@ impl SimpleValue for DuplicateItem {
     }
 }
 
-impl DuplicateItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        if self.temp_index == 0 {
-            let value_toks: String = self.value().map_or_default(|__value_id| {
-                with_item(__value_id, |value| {
-                    value
-                        .tokens_try_with(__value_id, local_data, "", false)
-                        .into_as3()
-                })
-                .unwrap_or_default()
-            });
-            format!("§§dup({value_toks})")
-        } else {
-            format!("_temp_{}", self.temp_index)
-        }
-    }
-}
-
 impl GraphTargetItem for DuplicateItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -142,10 +128,45 @@ impl GraphTargetItem for DuplicateItem {
     fn visit_children(&self, _visitor: &mut dyn GraphTargetVisitorInterface) {}
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+        if self.temp_index == 0 {
+            // Java: `§§dup(<value>)` pseudo-call.
+            if as3 {
+                let args = self.value().map_or_else(Vec::new, |value_id| {
+                    with_item(value_id, |value| {
+                        vec![
+                            value
+                                .tokens_try_with(value_id, local_data, "", false)
+                                .expr_as3(),
+                        ]
+                    })
+                    .unwrap_or_default()
+                });
+                ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                    name: "§§dup".to_string(),
+                    args,
+                }))
+            } else {
+                let args = self.value().map_or_else(Vec::new, |value_id| {
+                    with_item(value_id, |value| {
+                        vec![
+                            value
+                                .tokens_try_with(value_id, local_data, "", false)
+                                .expr_as2(),
+                        ]
+                    })
+                    .unwrap_or_default()
+                });
+                ItemTokens::as2_expr(As2Expr::pseudo_call("§§dup", args))
+            }
+        } else {
+            let name = format!("_temp_{}", self.temp_index);
+            if as3 {
+                ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name))))
+            } else {
+                ItemTokens::as2_expr(As2Expr::ident(name))
+            }
+        }
     }
 
     fn is_compile_time(&self) -> bool {

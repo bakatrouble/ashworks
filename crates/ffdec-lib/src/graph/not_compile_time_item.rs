@@ -85,16 +85,6 @@ impl SimpleValue for NotCompileTimeItem {
     }
 }
 
-impl NotCompileTimeItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        // Java: object.toString(localData) (NPEs on null).
-        let inner: String = self.object.map_or_default(|object| {
-            with_item(object, |item| item.tokens(local_data)).map_or_default(ItemTokens::into_as3)
-        });
-        inner
-    }
-}
-
 impl GraphTargetItem for NotCompileTimeItem {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
@@ -113,9 +103,13 @@ impl GraphTargetItem for NotCompileTimeItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
+        // Java: object.toString(localData) (NPEs on null).
+        self.object.map_or_else(
+            || ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), local_data)),
+            |object| {
+                with_item(object, |item| item.tokens(local_data))
+                    .unwrap_or_else(|| ItemTokens::empty(local_data.is_as3()))
+            },
         )
     }
 

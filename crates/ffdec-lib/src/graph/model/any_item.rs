@@ -5,6 +5,9 @@ use std::any::Any;
 
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Expr as As2Expr;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
@@ -66,14 +69,6 @@ impl SimpleValue for AnyItem {
     }
 }
 
-impl AnyItem {
-    fn tokens_text() -> String {
-        // Single interpolation is the StaticLiteral ->
-        // Tokens<L> conversion (no generic literal ctor).
-        "§§any()".to_string()
-    }
-}
-
 impl GraphTargetItem for AnyItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -92,10 +87,14 @@ impl GraphTargetItem for AnyItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            Self::tokens_text(),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                name: "§§any".to_string(),
+                args: Vec::new(),
+            }))
+        } else {
+            ItemTokens::as2_expr(As2Expr::pseudo_call("§§any", Vec::new()))
+        }
     }
 
     fn has_return_value(&self) -> bool {

@@ -70,13 +70,6 @@ impl SimpleValue for LabelItem {
     }
 }
 
-impl LabelItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        let _ = local_data;
-        format!("{}:", self.label_name)
-    }
-}
-
 impl GraphTargetItem for LabelItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -95,8 +88,13 @@ impl GraphTargetItem for LabelItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        // Deferred structured conversion: stmt fragments
+        // render a trailing `;`, but the fragment contract
+        // is the unsuffixed legacy `name:` text (and there
+        // is no bare-label node form). Converts with the
+        // final Text-variant deletion.
         ItemTokens::shared(
-            self.tokens_text(local_data),
+            format!("{}:", self.label_name),
             shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }

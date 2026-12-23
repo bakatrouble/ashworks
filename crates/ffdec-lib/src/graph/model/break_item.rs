@@ -102,15 +102,25 @@ impl SimpleValue for BreakItem {
 }
 
 impl BreakItem {
-    fn tokens_text(&self, _local_data: &LocalData) -> String {
-        if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end {
-            return "return".to_string();
-        }
-        if self.label_required.get() {
-            format!("break loop{}", self.loop_id)
-        } else {
-            "break".to_string()
-        }
+    fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
+        // Deferred structured conversion: Break/Return stmt
+        // fragments render their own `;`, but the fragment
+        // contract here is unsuffixed legacy text
+        // (`needs_semicolon` writers append `;`). Converts
+        // with the final Text-variant deletion.
+        let text =
+            if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end
+            {
+                "return".to_string()
+            } else if self.label_required.get() {
+                format!("break loop{}", self.loop_id)
+            } else {
+                "break".to_string()
+            };
+        ItemTokens::shared(
+            text,
+            shared_is_as3(self.base().dialect.as_deref(), local_data),
+        )
     }
 }
 
@@ -136,10 +146,7 @@ impl GraphTargetItem for BreakItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        self.tokens_fragment(local_data)
     }
 
     fn has_return_value(&self) -> bool {

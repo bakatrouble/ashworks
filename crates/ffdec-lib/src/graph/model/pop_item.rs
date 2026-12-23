@@ -7,6 +7,10 @@ use std::any::Any;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -102,23 +106,6 @@ impl SimpleValue for PopItem {
     }
 }
 
-impl PopItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
-        if let Some(resolved) = self.resolved_value.and_then(item_rc) {
-            let inner = resolved.tokens(local_data).into_as3();
-            if resolved.get_precedence() > PRECEDENCE_PRIMARY {
-                format!("({inner})")
-            } else {
-                inner
-            }
-        } else {
-            // Single interpolation is the StaticLiteral ->
-            // Tokens<L> conversion (no generic literal ctor).
-            "§§pop()".to_string()
-        }
-    }
-}
-
 impl GraphTargetItem for PopItem {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -147,10 +134,33 @@ impl GraphTargetItem for PopItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+        let resolved = self.resolved_value.and_then(item_rc);
+        match (as3, resolved) {
+            (true, Some(item)) => {
+                let expr = item.tokens(local_data).expr_as3();
+                let expr = if item.get_precedence() > PRECEDENCE_PRIMARY {
+                    As3Expr::spanless(As3ExprKind::Paren(vec![expr]))
+                } else {
+                    expr
+                };
+                ItemTokens::as3_expr(expr)
+            }
+            (true, None) => ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                name: "§§pop".to_string(),
+                args: Vec::new(),
+            })),
+            (false, Some(item)) => {
+                let expr = item.tokens(local_data).expr_as2();
+                let expr = if item.get_precedence() > PRECEDENCE_PRIMARY {
+                    As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)))
+                } else {
+                    expr
+                };
+                ItemTokens::as2_expr(expr)
+            }
+            (false, None) => ItemTokens::as2_expr(As2Expr::pseudo_call("§§pop", Vec::new())),
+        }
     }
 
     fn has_return_value(&self) -> bool {
