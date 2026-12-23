@@ -4,11 +4,11 @@
 
 use std::collections::HashMap;
 
-use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
+use crate::identifiers::string_escape::escape_pcode_string;
 
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_modifier::CharacterModifier;

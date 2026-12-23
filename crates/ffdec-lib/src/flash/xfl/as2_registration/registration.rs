@@ -3,6 +3,7 @@
 //! `As2ComponentConverter.hasRegistration`).
 //! Step-7 flip onto IR statements.
 
+use crate::flash::action::reader::read_action_list_from_bytes;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::xfl::component_definition::ComponentDefinition;
@@ -22,7 +23,11 @@ pub fn has_registration(swf: &Swf, character_id: i32, definition: &ComponentDefi
         if init.sprite_id != character_id {
             continue;
         }
-        let Some(tree) = tree_for(init.actions(swf.version), swf.version, true) else {
+        let Some(tree) = tree_for(
+            read_action_list_from_bytes(&init.action_bytes.get_range_data(), swf.version),
+            swf.version,
+            true,
+        ) else {
             continue;
         };
         for item in &tree {

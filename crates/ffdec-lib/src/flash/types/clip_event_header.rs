@@ -3,9 +3,9 @@
 //! `ClipEventFlags` (split of `clip_event_flags.rs`
 //! for the layout limit).
 
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::exporters::exported_file::make_file_name;
 use crate::flash::types::clip_actions::key_to_string;
+use crate::identifiers::string_escape::escape_action_script_string;
 
 use super::clip_event_flags::ClipEventFlags;
 

@@ -3,6 +3,7 @@
 //! `ClipActions.records_data` (Java
 //! `readCLIPACTIONS`/`readCLIPACTIONRECORD` framing).
 
+use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::action::special::ActionEnd;
 use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
 use ffdec_lib::flash::types::clip_actions::ClipActions;
@@ -25,7 +26,7 @@ fn records_v5_single_load_record() {
     assert!(records[0].event_flags.clip_event_load());
     assert!(!records[0].event_flags.clip_event_initialize());
     assert_eq!(records[0].key_code, None);
-    let list = records[0].get_actions(5);
+    let list = read_action_list_from_bytes(&records[0].action_bytes.get_range_data(), 5);
     assert_eq!(list.actions.len(), 1);
     assert!(
         list.actions[0]

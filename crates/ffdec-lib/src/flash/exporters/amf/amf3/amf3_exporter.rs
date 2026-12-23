@@ -20,7 +20,7 @@ use crate::flash::amf::amf3::list_map::ListMap;
 use crate::flash::ecma::number_to_string;
 
 use super::render;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string as string_avm2_item_escape_action_script_string;
+use crate::identifiers::string_escape::escape_action_script_string as string_avm2_item_escape_action_script_string;
 use crate::numconv::{count_f64_i64, exact_eq, sat_i32, sat_i64, wrap_i32};
 
 /// Populates all object instances and their references and

@@ -12,7 +12,6 @@ use std::collections::HashSet;
 use crate::app_resources;
 use crate::dotted_chain::DottedChain;
 use crate::graph::action_model::random_number_action_item::java_random_next_int;
-use crate::graph::avm2_instructions::asm_render::escape_pcode_string;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::doc_comment_item::DocCommentItem;
@@ -20,6 +19,7 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::identifiers::escape::escape_o_identifier;
 use crate::identifiers::natural_compare::natural_compare;
 use crate::identifiers::print::print_identifier;
+use crate::identifiers::string_escape::escape_pcode_string;
 use crate::identifiers::valid::{
     assign_deobfuscated_identifier, suggest_embed_dollar_hyphen_replacement,
 };

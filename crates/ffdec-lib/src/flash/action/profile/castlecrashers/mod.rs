@@ -20,7 +20,6 @@
 //! from the reader path).
 
 use crate::flash::EcmaValue;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::action::Action;
 use crate::flash::action::action_local_data::ActionLocalData;
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
@@ -32,6 +31,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::translate_stack::TranslateStack;
+use crate::identifiers::string_escape::escape_action_script_string;
 
 pub mod push_define_local;
 pub mod push_get_member;

@@ -3,9 +3,9 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NameSpaceAVM2Item`
 //! (`toSource` has no Java counterpart here; `IdentifiersDeobfuscation.printIdentifier` is the existing identity stand-in, and `spaceBeforeCallParenthesis` has no plain-core writer hook, as in sibling items.)
 
-use super::string_avm2_item::escape_action_script_string;
 use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
+use crate::identifiers::string_escape::escape_action_script_string;
 use std::rc::Rc;
 
 use crate::graph::avm2_instructions::Avm2Instruction;

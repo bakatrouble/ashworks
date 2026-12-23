@@ -27,9 +27,9 @@ use crate::flash::abc::types::method_body::panic_message;
 
 use super::batch::{BatchPackError, BatchPackOutcome};
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::types::method_cache::MethodRenderSeed;
 use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
+use crate::identifiers::string_escape::escape_action_script_string;
 
 /// Exporter settings carried into batch renders
 /// (mirrors the `ConvertData` seeding in the AS3

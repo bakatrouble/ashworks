@@ -10,6 +10,7 @@
 pub mod escape;
 pub mod natural_compare;
 pub mod print;
+pub mod string_escape;
 pub mod valid;
 
 /// Prefix for safe string identifiers (Java

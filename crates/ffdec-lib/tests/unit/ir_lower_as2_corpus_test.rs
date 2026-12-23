@@ -153,8 +153,12 @@ fn lower_as2_corpus_renders_without_panic() {
         let version = swf.version;
         for tag in &swf.tags {
             let action_list = match tag {
-                ResolvedTag::DoAction(t) => t.actions(version),
-                ResolvedTag::DoInitAction(t) => t.actions(version),
+                ResolvedTag::DoAction(t) => {
+                    read_action_list_from_bytes(&t.action_bytes.get_range_data(), version)
+                }
+                ResolvedTag::DoInitAction(t) => {
+                    read_action_list_from_bytes(&t.action_bytes.get_range_data(), version)
+                }
                 _ => continue,
             };
             if action_list.actions.is_empty() {

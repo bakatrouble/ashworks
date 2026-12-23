@@ -13,10 +13,10 @@
 use std::any::Any;
 
 use crate::end_of_stream_exception::EndOfStreamException;
-use crate::graph::avm2_model::string_avm2_item::escape_action_script_string;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
+use crate::identifiers::string_escape::escape_action_script_string;
 use crate::swf_input_stream::SwfInputStream;
 
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};

@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
+use crate::identifiers::string_escape::escape_pcode_string;
 
 /// Import-assets tag (Java `ImportTag` interface).
 pub trait ImportTag {

@@ -54,7 +54,6 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
@@ -64,6 +63,7 @@ use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::identifiers::string_escape::escape_action_script_string;
 use jobs::{ExportJob, collect_export_jobs};
 use script3_prep::{ExportPrep, export_script3_prep, export_script3_render_outcomes};
 

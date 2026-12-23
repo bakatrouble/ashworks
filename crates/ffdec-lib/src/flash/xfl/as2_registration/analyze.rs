@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 
 use crate::flash::action::Action;
+use crate::flash::action::reader::read_action_list_from_bytes;
 use crate::flash::action::special::ActionEnd;
 use crate::flash::action::swf5::field::ActionConstantPool;
 use crate::flash::swf::Swf;
@@ -121,8 +122,7 @@ impl As2RegistrationAnalysis {
             // on(initialize) causes compiler errors on
             // save (Java rationale).
             if flags.clip_event_initialize()
-                && record
-                    .get_actions(swf.version)
+                && read_action_list_from_bytes(&record.action_bytes.get_range_data(), swf.version)
                     .actions
                     .iter()
                     .all(|action| is_end_or_constant_pool(action.as_ref()))
@@ -134,7 +134,11 @@ impl As2RegistrationAnalysis {
         let Some(definition) = definition else {
             return true;
         };
-        let Some(tree) = tree_for(record.get_actions(swf.version), swf.version, false) else {
+        let Some(tree) = tree_for(
+            read_action_list_from_bytes(&record.action_bytes.get_range_data(), swf.version),
+            swf.version,
+            false,
+        ) else {
             return false;
         };
         let mut values: Vec<(String, String)> = Vec::new();

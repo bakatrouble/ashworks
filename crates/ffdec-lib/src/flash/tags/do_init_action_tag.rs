@@ -15,8 +15,6 @@ use crate::flash::types::has_character_id::HasCharacterId;
 use super::base::character_id_tag::CharacterIdTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
-use crate::flash::action::ActionList;
-use crate::flash::action::reader::read_action_list_from_bytes;
 
 /// DoInitAction tag (Java `DoInitActionTag`).
 #[derive(Debug, Clone)]
@@ -77,15 +75,6 @@ impl DoInitActionTag {
     /// Sets the script name (Java `setScriptName`).
     pub fn set_script_name(&mut self, script_name: &str) {
         self.script_name = script_name.to_string();
-    }
-
-    /// Parses the action bytes with the minimal
-    /// sequential reader (6e-59; the full reader lands
-    /// with the action-model slices). The byte window
-    /// is copied out of the shared backing array.
-    #[must_use]
-    pub fn actions(&self, version: i32) -> ActionList {
-        read_action_list_from_bytes(&self.action_bytes.get_range_data(), version)
     }
 }
 

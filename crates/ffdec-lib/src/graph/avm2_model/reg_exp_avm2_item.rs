@@ -19,11 +19,11 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use super::string_avm2_item::escape_action_script_string;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
+use crate::identifiers::string_escape::escape_action_script_string;
 
 /// Regular-expression item (Java `RegExpAvm2Item`).
 #[derive(Debug)]

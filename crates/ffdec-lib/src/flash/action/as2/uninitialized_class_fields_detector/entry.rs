@@ -13,6 +13,7 @@ use crate::flash::action::action_graph::translate::{TranslateViaGraphParams, tra
 use crate::flash::action::action_local_data::UninitializedClassTraits;
 use crate::flash::action::as2::action_script2_classes::ActionScript2Classes;
 use crate::flash::action::as2::trait_::Trait;
+use crate::flash::action::reader::read_action_list_from_bytes;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
@@ -92,8 +93,12 @@ fn enumerate_scripts(swf: &Swf) -> Vec<ScriptEntry> {
 /// tree as upstream's catch-all).
 fn script_tree(swf: &Swf, entry: &ScriptEntry, tag_index: usize) -> Vec<crate::ir::Stmt> {
     let actions = match &swf.tags[tag_index] {
-        ResolvedTag::DoInitAction(doi) => doi.actions(swf.version),
-        ResolvedTag::DoAction(doa) => doa.actions(swf.version),
+        ResolvedTag::DoInitAction(doi) => {
+            read_action_list_from_bytes(&doi.action_bytes.get_range_data(), swf.version)
+        }
+        ResolvedTag::DoAction(doa) => {
+            read_action_list_from_bytes(&doa.action_bytes.get_range_data(), swf.version)
+        }
         _ => return Vec::new(),
     };
     let params = TranslateViaGraphParams {

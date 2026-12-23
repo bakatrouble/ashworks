@@ -3,11 +3,11 @@
 //! `super` for the layout limit; Java
 //! InstanceInfo.java:225-293).
 
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::exporters::exported_file::make_file_name;
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_font4_tag::DefineFont4Tag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::identifiers::string_escape::escape_action_script_string;
 
 /// Arguments for [`font_embed_lines`].
 pub(super) struct FontEmbedLinesInputs<'a> {

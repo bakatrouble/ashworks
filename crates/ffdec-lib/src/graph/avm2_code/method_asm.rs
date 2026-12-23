@@ -10,9 +10,9 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 use super::Avm2Code;
 use crate::dotted_chain::DottedChain;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
-use crate::graph::avm2_instructions::asm_render::escape_pcode_string;
 use crate::graph::ecma::number_to_string;
 use crate::graph::value_kind::value_kind_as_string;
+use crate::identifiers::string_escape::escape_pcode_string;
 
 use crate::graph::avm2_instructions::multiname_render::multiname_to_string;
 use crate::graph::identifiers::print::print_identifier;

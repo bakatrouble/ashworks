@@ -8,7 +8,6 @@ use ash_abc_core::constant_pool::Multiname;
 use crate::dotted_chain::DottedChain;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
-use super::asm_render::escape_pcode_string;
 use crate::graph::avm2_constant_pool::KIND_EXPLICIT;
 use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::avm2_constant_pool::KIND_PACKAGE;
@@ -16,6 +15,7 @@ use crate::graph::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
 use crate::graph::avm2_constant_pool::KIND_PRIVATE;
 use crate::graph::avm2_constant_pool::KIND_PROTECTED;
 use crate::graph::avm2_constant_pool::KIND_STATIC_PROTECTED;
+use crate::identifiers::string_escape::escape_pcode_string;
 
 /// Namespace kind display name (Java
 /// `Namespace.getKindStr`).

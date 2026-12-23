@@ -14,6 +14,7 @@ use std::rc::Rc;
 use ffdec_lib::flash::action::action_graph::translate::TranslateViaGraphParams;
 use ffdec_lib::flash::action::action_graph::translate::translate_via_graph;
 use ffdec_lib::flash::action::cleaners::clean_actions::actions_to_tree;
+use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
@@ -81,8 +82,12 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
         let version = swf.version;
         for tag in &swf.tags {
             let action_list = match tag {
-                ResolvedTag::DoAction(t) => t.actions(version),
-                ResolvedTag::DoInitAction(t) => t.actions(version),
+                ResolvedTag::DoAction(t) => {
+                    read_action_list_from_bytes(&t.action_bytes.get_range_data(), version)
+                }
+                ResolvedTag::DoInitAction(t) => {
+                    read_action_list_from_bytes(&t.action_bytes.get_range_data(), version)
+                }
                 _ => continue,
             };
             if action_list.actions.is_empty() {

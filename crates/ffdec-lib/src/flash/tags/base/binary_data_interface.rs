@@ -234,7 +234,7 @@ impl DefineBinaryDataTag {
     /// prints the dotted chain).
     #[must_use]
     pub fn get_name(&self) -> String {
-        use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
+        use crate::identifiers::string_escape::escape_pcode_string;
         let mut props: Vec<String> = Vec::new();
         if self.character_id > -1 {
             props.push(format!("chid: {}", self.character_id));

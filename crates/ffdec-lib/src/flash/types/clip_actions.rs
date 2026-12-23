@@ -22,8 +22,6 @@
 //!   `SWF.getCachedActionList` cache not modeled, as
 //!   with `DoInitActionTag::actions`).
 
-use crate::flash::action::ActionList;
-use crate::flash::action::reader::read_action_list_from_bytes;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -153,14 +151,6 @@ impl ClipActionRecord {
             key_code: None,
             action_bytes: ByteArrayRange::empty(),
         }
-    }
-
-    /// Reads the actions (Java `getActions` over
-    /// `SWF.getCachedActionList`; cache not modeled —
-    /// see the module doc).
-    #[must_use]
-    pub fn get_actions(&self, version: i32) -> ActionList {
-        read_action_list_from_bytes(&self.action_bytes.get_range_data(), version)
     }
 
     /// Key code to display name (Java static

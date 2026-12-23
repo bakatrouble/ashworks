@@ -27,30 +27,6 @@ use genco_lang_avmasm::{InstructionItem, Operand};
 
 use super::multiname_render::{multiname_to_string, namespace_to_string};
 
-/// Escapes a string for PCode output (Java
-/// `Helper.escapePCodeString`).
-#[must_use]
-pub fn escape_pcode_string(value: &str) -> String {
-    let mut ret = String::with_capacity(value.len());
-    for c in value.chars() {
-        match c {
-            '\n' => ret.push_str("\\n"),
-            '\r' => ret.push_str("\\r"),
-            '\t' => ret.push_str("\\t"),
-            '\u{8}' => ret.push_str("\\b"),
-            '\u{c}' => ret.push_str("\\f"),
-            '\\' => ret.push_str("\\\\"),
-            '"' => ret.push_str("\\\""),
-            '\'' => ret.push_str("\\'"),
-            c if (c as u32) < 32 => {
-                let _ = core::fmt::Write::write_fmt(&mut ret, format_args!("\\x{:02x}", c as u32));
-            }
-            c => ret.push(c),
-        }
-    }
-    ret
-}
-
 impl Avm2Instruction {
     /// Java `getParams`, as structured operands
     /// (pool resolution stays here; rendering is

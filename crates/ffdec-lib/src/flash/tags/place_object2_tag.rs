@@ -21,7 +21,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::depth_tag::DepthTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
-use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
+use crate::identifiers::string_escape::escape_pcode_string;
 
 /// PlaceObject2 tag (Java `PlaceObject2Tag`).
 #[expect(

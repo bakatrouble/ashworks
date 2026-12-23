@@ -85,7 +85,7 @@ impl ButtonCondAction {
     #[must_use]
     pub fn header(&self) -> String {
         use super::clip_actions::key_to_string;
-        use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+        use crate::identifiers::string_escape::escape_action_script_string;
 
         let mut events: Vec<String> = Vec::new();
         if self.cond_over_up_to_over_down {

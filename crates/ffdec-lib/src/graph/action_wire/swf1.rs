@@ -13,7 +13,7 @@
 use std::any::Any;
 
 use crate::end_of_stream_exception::EndOfStreamException;
-use crate::graph::avm2_model::string_avm2_item::escape_action_script_string;
+use crate::identifiers::string_escape::escape_action_script_string;
 use crate::swf_input_stream::SwfInputStream;
 
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
