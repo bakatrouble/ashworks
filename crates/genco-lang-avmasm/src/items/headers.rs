@@ -11,6 +11,8 @@
 //! compose them freely inside [`crate::ListingItem`] or
 //! [`crate::MethodListingItem`] blocks.
 
+use serde::Serialize;
+
 use crate::FormatOptions;
 use crate::items::{ItemFormat, KeywordLine, quoted};
 use genco::fmt;
@@ -18,7 +20,7 @@ use genco::fmt;
 /// Method header lines (`MethodInfo.toASMSource` shape):
 /// `name`, `flag`×n, `param`×n, `paramname`×n,
 /// `optional`×n, `returns`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct MethodHeaderItem {
     /// Method name (raw string, quoted by the item), or
     /// `None` for `name null`.
@@ -92,7 +94,7 @@ impl ItemFormat for MethodHeaderItem {
 
 /// Method-body numeric header lines: `maxstack`,
 /// `localcount`, `initscopedepth`, `maxscopedepth`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct BodyHeaderItem {
     /// Maximum stack size.
     pub max_stack: u32,
@@ -138,7 +140,7 @@ impl ItemFormat for BodyHeaderItem {
 }
 
 /// Trait kind keyword (`trait <kind> <name>`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub enum TraitKind {
     /// `trait slot …` (then `slotid`, `type`, optional `value`).
     Slot,
@@ -175,7 +177,7 @@ impl TraitKind {
 /// One trait metadata block: `metadata "<name>"`, then
 /// `item <key> <value>` lines (`null` for `None`), then
 /// `end ; metadata`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct TraitMetadata {
     /// Metadata name (raw string, quoted by the item).
     pub name: String,
@@ -185,7 +187,7 @@ pub struct TraitMetadata {
 }
 
 /// The instance block nested in a class trait header.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct ClassInfo {
     /// Instance name text (multiname text).
     pub instance: String,
@@ -203,7 +205,7 @@ pub struct ClassInfo {
 /// shape): `trait <kind> <name>`, flag lines, metadata
 /// blocks, then the kind-specific tail (`dispid` /
 /// `slotid` / `type` / `value` / class block).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct TraitHeaderItem {
     /// Trait kind.
     pub kind: TraitKind,

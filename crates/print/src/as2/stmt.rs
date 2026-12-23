@@ -117,7 +117,14 @@ impl Printer<'_> {
                 implements,
                 members,
             } => self.class_doc(true, name, extends.as_ref(), implements, members),
-            StatementKind::InlinePCode(raw) => Doc::text(format!("@PCode {{{raw}}}")),
+            StatementKind::InlinePCode(lines) => Doc::text(format!(
+                "@PCode {{{}}}",
+                lines
+                    .iter()
+                    .map(pcode_line_text)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )),
             StatementKind::Error => {
                 if tail_semi {
                     Doc::text(";")
@@ -347,6 +354,33 @@ impl Printer<'_> {
                 ),
             ]),
         }
+    }
+}
+
+/// One structured pcode listing line as printed text.
+fn pcode_line_text(line: &genco_lang_avmasm::Line) -> String {
+    match line {
+        genco_lang_avmasm::Line::Instruction(item) => item.render(),
+        genco_lang_avmasm::Line::Label(label) => label.render().to_string(),
+        genco_lang_avmasm::Line::Comment(comment) => format!(";{}", comment.0),
+        genco_lang_avmasm::Line::Keyword(keyword) => keyword.render(),
+        genco_lang_avmasm::Line::Try(try_item) => try_item.render(),
+        genco_lang_avmasm::Line::ConstantPool(pool) => pool.render(),
+        genco_lang_avmasm::Line::Block(block) => format!(
+            "{} {{\n{}\n}}",
+            block.header.render(),
+            block
+                .lines
+                .iter()
+                .map(pcode_line_text)
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+        header_line => genco_lang_avmasm::FormatOptions::default()
+            .format(&header_line.tokens())
+            .unwrap_or_default()
+            .trim_end_matches('\n')
+            .to_string(),
     }
 }
 

@@ -7,6 +7,8 @@
 //! consuming utility's job (it owns addresses); this crate
 //! only carries the names.
 
+use serde::Serialize;
+
 use crate::FormatOptions;
 use crate::items::{ItemFormat, quoted};
 use core::fmt::Write as _;
@@ -15,7 +17,7 @@ use genco::fmt;
 /// A label: full label text including the trailing colon
 /// (`ofs0145:`, `loc0345:`), exactly as supplied by the
 /// caller.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct LabelItem(pub String);
 
 impl LabelItem {
@@ -57,7 +59,7 @@ impl ItemFormat for LabelItem {
 /// Used for whole-line comments and for per-instruction
 /// hex comment lines in hex-annotated listings (the hex
 /// text itself is the caller's composition).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct CommentItem(pub String);
 
 impl CommentItem {
@@ -92,7 +94,7 @@ impl ItemFormat for CommentItem {
 /// `code`, `}`-style markers composed by callers) or
 /// `keyword rest` (`end ; code`, `flag FINAL`,
 /// `maxstack 2`). The `rest` is caller-rendered text.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct KeywordLine {
     /// Directive keyword.
     pub keyword: String,
@@ -146,7 +148,7 @@ impl ItemFormat for KeywordLine {
 /// <name> end`. The range endpoints are caller-supplied
 /// label names; `ty`/`name` are caller-rendered multiname
 /// texts or `null`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct TryItem {
     /// Range start label name.
     pub from: String,
@@ -207,7 +209,7 @@ impl ItemFormat for TryItem {
 /// pcode-escaped. Callers emit it only when the script
 /// uses a constant pool; an empty pool renders the bare
 /// keyword.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct ConstantPoolItem {
     /// Pool values in pool order (unquoted raw strings).
     pub values: Vec<String>,

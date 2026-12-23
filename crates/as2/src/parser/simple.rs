@@ -206,7 +206,12 @@ pub(crate) fn block_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
 ///  decision); the AST node is kept for parity.
 pub(crate) fn pcode_stmt<'a>() -> BP<'a, Statement> {
     tok(TokenKind::PCode)
-        .map(|t| Statement::new(t.span, StatementKind::InlinePCode(t.raw.to_owned())))
+        .map(|t| {
+            Statement::new(
+                t.span,
+                StatementKind::InlinePCode(super::pcode_lines::parse_pcode_lines(t.raw)),
+            )
+        })
         .boxed()
 }
 

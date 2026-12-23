@@ -17,6 +17,8 @@
 //! the consuming utility's own composition around this
 //! item.
 
+use serde::Serialize;
+
 use crate::FormatOptions;
 use crate::items::{ItemFormat, LabelItem, quoted};
 use core::cmp::Ordering;
@@ -36,7 +38,7 @@ use genco::fmt;
 /// the `f` suffix, registers/constants print
 /// `register<N>`/`constant<N>`, and non-finite floats use
 /// the lexer's `NaN`/`Infinity` spellings.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum Operand {
     /// Already-rendered operand text (multiname, namespace,
     /// decimal text, a pre-rendered float4 tail, …).
@@ -247,7 +249,7 @@ impl Hash for Operand {
 }
 
 /// Structured instruction item.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct InstructionItem {
     /// Inline label printed immediately before the mnemonic
     /// with no intervening space (AVM1 `loc0345:SetMember`

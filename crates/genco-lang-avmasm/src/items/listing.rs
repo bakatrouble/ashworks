@@ -11,6 +11,8 @@
 //! formatter indentation state flows through composites
 //! unchanged.
 
+use serde::Serialize;
+
 use crate::FormatOptions;
 use crate::items::{
     BodyHeaderItem, CommentItem, ConstantPoolItem, InstructionItem, ItemFormat, KeywordLine,
@@ -20,7 +22,7 @@ use genco::fmt;
 
 /// One line (or block) inside a [`ListingItem`],
 /// [`BlockItem`] or [`MethodListingItem`].
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub enum Line {
     /// An instruction or action line.
     Instruction(InstructionItem),
@@ -72,7 +74,7 @@ impl Line {
 }
 
 /// A flat block of listing lines, one per line.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct ListingItem {
     /// Lines in order.
     pub lines: Vec<Line>,
@@ -115,7 +117,7 @@ impl ItemFormat for ListingItem {
 /// function/try/with body shape. Indentation of the body
 /// is whatever the surrounding stream carries; the item
 /// itself adds none.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct BlockItem {
     /// Header instruction (e.g. `DefineFunction2 …`).
     pub header: InstructionItem,
@@ -165,7 +167,7 @@ impl ItemFormat for BlockItem {
 /// headers, the `code` section (label lines dedented
 /// three levels, as in the upstream listing format), and
 /// exception ranges after `end ; code`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 pub struct MethodListingItem {
     /// Method header, when the listing carries method
     /// framing (`method … end ; method`); `None` for a

@@ -16,6 +16,7 @@ path = "src/lib.rs"
 # the workspace table only when a second member needs them).
 chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
 ash-ast = { workspace = true }
+genco-lang-avmasm = { workspace = true }
 ash-ids = { workspace = true }
 ash-source = { workspace = true }
 logos = "0.16.1"

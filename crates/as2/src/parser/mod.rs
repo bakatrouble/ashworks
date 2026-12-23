@@ -30,6 +30,7 @@ pub(crate) mod control;
 pub(crate) mod decl;
 pub(crate) mod expr;
 pub(crate) mod operator;
+pub(crate) mod pcode_lines;
 pub(crate) mod recover;
 pub(crate) mod simple;
 pub(crate) mod steps;

@@ -13,6 +13,7 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
+genco-lang-avmasm = { workspace = true }
 ash-asc-parser = { workspace = true }
 ash-as2 = { workspace = true }
 ash-ast = { workspace = true }

@@ -61,8 +61,13 @@ fn raw_text_prints_verbatim_with_canonical_semi() {
 
 #[test]
 fn inline_pcode_and_error_print() {
-    let document = stmt_document(StatementKind::InlinePCode(" Push 1 ".to_string()));
-    assert_eq!(print(&document), "@PCode { Push 1 }\n");
+    let document = stmt_document(StatementKind::InlinePCode(vec![
+        genco_lang_avmasm::Line::Instruction(genco_lang_avmasm::InstructionItem::new(
+            "Push",
+            vec![genco_lang_avmasm::Operand::Raw("1".to_string())],
+        )),
+    ]));
+    assert_eq!(print(&document), "@PCode {Push 1}\n");
     let document = stmt_document(StatementKind::Error);
     assert_eq!(print(&document), ";\n");
 }

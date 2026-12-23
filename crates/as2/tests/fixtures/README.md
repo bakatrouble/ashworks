@@ -34,3 +34,9 @@ Version 2.0 (see the repository root `LICENSE` and `NOTICE`,
 - Upstream `samples/as2_pcode/` (`.pcode` text fixtures) is
   deliberately not ported: the port keeps only the internal
   `Action` IR (decision, design §10 Q6).
+- Divergence (2026-12-23): `rascal-oracle/ast/samples/as2/inline_pcode.txt`
+  and `rascal-oracle/hir/samples/as2/inline_pcode.txt` are regenerated
+  from this port, not Rascal: `InlinePCode` now carries structured
+  `genco-lang-avmasm` instruction items instead of the raw block
+  string, so the Debug dumps differ in that one payload (all other
+  samples remain byte-identical Rascal oracle).

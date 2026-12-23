@@ -38,7 +38,36 @@ Program {
                                 },
                             ),
                             InlinePCode(
-                                "\n        Push \"message\"\n        GetVariable\n        Trace\n    ",
+                                [
+                                    Instruction(
+                                        InstructionItem {
+                                            label: None,
+                                            name: "Push",
+                                            operands: [
+                                                Raw(
+                                                    "\"message\"",
+                                                ),
+                                            ],
+                                            comment: None,
+                                        },
+                                    ),
+                                    Instruction(
+                                        InstructionItem {
+                                            label: None,
+                                            name: "GetVariable",
+                                            operands: [],
+                                            comment: None,
+                                        },
+                                    ),
+                                    Instruction(
+                                        InstructionItem {
+                                            label: None,
+                                            name: "Trace",
+                                            operands: [],
+                                            comment: None,
+                                        },
+                                    ),
+                                ],
                             ),
                             Expr(
                                 Spanned {

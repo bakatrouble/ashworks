@@ -189,6 +189,7 @@ dependencies = [
  "ash-ids",
  "ash-source",
  "chumsky",
+ "genco-lang-avmasm",
  "indexmap",
  "logos",
  "serde",
@@ -275,6 +276,7 @@ name = "ash-ast"
 version = "0.1.0"
 dependencies = [
  "ash-ids",
+ "genco-lang-avmasm",
  "serde",
 ]
 
@@ -620,6 +622,7 @@ dependencies = [
  "ash-doc-ir",
  "ash-ids",
  "ash-xml",
+ "genco-lang-avmasm",
  "golden-harness",
  "proptest",
 ]
@@ -1653,6 +1656,7 @@ name = "genco-lang-avmasm"
 version = "0.1.0"
 dependencies = [
  "genco",
+ "serde",
 ]
 
 [[package]]

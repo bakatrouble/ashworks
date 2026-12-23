@@ -19,6 +19,7 @@ serde = ["ash-ids/serde"]
 
 [dependencies]
 ash-ids = { workspace = true }
+genco-lang-avmasm = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 
 [lints]

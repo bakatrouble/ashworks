@@ -183,7 +183,7 @@ pub enum StatementKind {
         target: Expr,
         body: Box<StatementKind>,
     },
-    InlinePCode(String),
+    InlinePCode(Vec<genco_lang_avmasm::Line>),
     With {
         target: Expr,
         body: Box<StatementKind>,
