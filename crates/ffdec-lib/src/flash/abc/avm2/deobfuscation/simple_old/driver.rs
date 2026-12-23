@@ -4,7 +4,9 @@
 //!): Java `removeObfuscationIfs`
 //! driver loop over `execute_instructions`.
 
-use crate::flash::abc::avm2::deobfuscation::simple_old::execute::ExecuteInstructionsArgs;
+use crate::flash::abc::avm2::deobfuscation::simple_old::execute::{
+    CodeUnderEdit, RegisterTracking, WalkInputs,
+};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -140,23 +142,30 @@ pub fn remove_obfuscation_ifs(args: RemoveObfuscationIfsArgs) {
                 continue;
             }
             registers.reset();
-            let (changed, min_changed) = execute::execute_instructions(ExecuteInstructionsArgs {
+            let _ = (script_index, class_index);
+            let mut code_ctx = CodeUnderEdit {
                 replacements: &mut replacements,
+                body: &mut *body,
                 important_offsets: &mut important_offsets,
+            };
+            let mut register_ctx = RegisterTracking {
                 static_regs: &mut static_regs,
                 static_reg_ir: &mut static_reg_ir,
-                body,
-                abc,
                 local_data: &mut local_data,
                 registers: &mut registers,
-                start: i,
-                code_rc,
-                inline_ins,
-                jump_targets: &targets,
-                is_static,
-                script_index,
-                class_index,
-            });
+            };
+            let (changed, min_changed) = execute::execute_instructions(
+                &mut code_ctx,
+                &mut register_ctx,
+                &WalkInputs {
+                    abc,
+                    code_rc,
+                    inline_ins,
+                    jump_targets: &targets,
+                    is_static,
+                },
+                i,
+            );
             if changed && min_changed >= 0 && min_changed < i32::try_from(i + 1).unwrap_or(i32::MAX)
             {
                 i = usize::try_from(min_changed).unwrap_or(0);

@@ -7,8 +7,6 @@ bigstruct|flash/abc/avm2/avm2_code/to_graph_target_items_args.rs|1|pending lifet
 bigstruct|flash/abc/avm2/deobfuscation/get_set_walk.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/get_set_walk.rs
 bigstruct|flash/abc/avm2/deobfuscation/registers_old_walk.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/registers_old_walk.rs
 bigstruct|flash/abc/avm2/deobfuscation/simple_old/branch.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/simple_old/branch.rs
-bigstruct|flash/abc/avm2/deobfuscation/simple_old/execute/args.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/simple_old/execute/args.rs
-bigstruct|flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs
 bigstruct|flash/abc/avm2/graph/avm2_graph/check_collect.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/check_collect.rs
 bigstruct|flash/abc/avm2/graph/avm2_graph/check_hook.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/check_hook.rs
 bigstruct|flash/abc/avm2/graph/avm2_graph/check_hook_finish.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/check_hook_finish.rs

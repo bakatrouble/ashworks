@@ -3,7 +3,6 @@ borrowed-bundle|flash/abc/avm2/avm2_code/inject_handlers_ir_args.rs|2|pending di
 borrowed-bundle|flash/abc/avm2/avm2_code/to_graph_ir_promote_loop.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_promote_loop.rs
 borrowed-bundle|flash/abc/avm2/avm2_code/to_graph_ir_promote_loop_helpers.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_promote_loop_helpers.rs
 borrowed-bundle|flash/abc/avm2/deobfuscation/simple_old/branch.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/branch.rs
-borrowed-bundle|flash/abc/avm2/deobfuscation/simple_old/execute/args.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/args.rs
 borrowed-bundle|flash/abc/avm2/graph/avm2_graph/check_hook.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_hook.rs
 borrowed-bundle|flash/abc/avm2/graph/avm2_graph/check_hook_finish.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_hook_finish.rs
 borrowed-bundle|flash/abc/avm2/graph/avm2_graph/check_try_catch_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_catch_helpers.rs
@@ -93,8 +92,7 @@ mech-name|flash/abc/avm2/deobfuscation/registers_old_walk.rs|1|pending dissoluti
 mech-name|flash/abc/avm2/deobfuscation/simple/execute_walk.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple/execute_walk.rs
 mech-name|flash/abc/avm2/deobfuscation/simple_old/branch.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/branch.rs
 mech-name|flash/abc/avm2/deobfuscation/simple_old/driver.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/driver.rs
-mech-name|flash/abc/avm2/deobfuscation/simple_old/execute/args.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/args.rs
-mech-name|flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs
+mech-name|flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs|2|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs
 mech-name|flash/abc/avm2/deobfuscation/simple_old/mod.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/mod.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/before_loops.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/before_loops.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/branch_hooks.rs|5|pending dissolution in flash/abc/avm2/graph/avm2_graph/branch_hooks.rs
@@ -538,8 +536,6 @@ mega:DetectBreakCreateArgs|graph/graph/print_branches_detect.rs|1|pending dissol
 mega:DirectValueActionItem|flash/action/model/direct_value_action_item/mod.rs|1|pending dissolution in flash/action/model/direct_value_action_item/mod.rs
 mega:DottedChain|graph/dotted_chain/mod.rs|1|pending dissolution in graph/dotted_chain/mod.rs
 mega:EdgeWalk|flash/exporters/shape/shape_export_data.rs|1|pending dissolution in flash/exporters/shape/shape_export_data.rs
-mega:ExecuteInstructionsArgs|flash/abc/avm2/deobfuscation/simple_old/execute/args.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/args.rs
-mega:ExecuteWalk|flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/simple_old/execute/walk.rs
 mega:FastActionList|flash/action/fastactionlist/fast_action_list.rs|1|pending dissolution in flash/action/fastactionlist/fast_action_list.rs
 mega:FinalProcessLocalData|flash/final_process_local_data.rs|1|pending dissolution in flash/final_process_local_data.rs
 mega:FinallyAfterArgs|flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs
