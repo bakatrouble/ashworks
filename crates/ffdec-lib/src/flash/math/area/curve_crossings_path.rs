@@ -5,14 +5,11 @@
 //! `PathSegment` slices, and the missing-
 //! initial-moveto `IllegalPathStateException`
 //! ports as a panic).
-#![expect(
-    clippy::float_cmp,
-    reason = "path crossing tests compare copied endpoint coordinates for exact identity along the path"
-)]
 
 use super::curve::Curve;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
+use crate::numconv::exact_eq;
 
 /// Arguments for [`point_crossings_for_cubic`].
 pub struct PointCrossingsForCubicArgs {
@@ -60,7 +57,7 @@ impl Curve {
         for seg in &segments[1..] {
             match *seg {
                 PathSegment::MoveTo(pt) => {
-                    if current.y != move_to.y {
+                    if !exact_eq(current.y, move_to.y) {
                         crossings += Self::point_crossings_for_line(probe, current, move_to);
                     }
                     move_to = pt;
@@ -101,14 +98,14 @@ impl Curve {
                     current = end;
                 }
                 PathSegment::Close => {
-                    if current.y != move_to.y {
+                    if !exact_eq(current.y, move_to.y) {
                         crossings += Self::point_crossings_for_line(probe, current, move_to);
                     }
                     current = move_to;
                 }
             }
         }
-        if current.y != move_to.y {
+        if !exact_eq(current.y, move_to.y) {
             crossings += Self::point_crossings_for_line(probe, current, move_to);
         }
         crossings

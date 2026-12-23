@@ -8,6 +8,7 @@ use crate::flash::tags::resolved_tag::ResolvedTag;
 
 use super::character::character_id;
 use crate::flash::types::matrix::Matrix;
+use crate::numconv::exact_eq_f32;
 
 /// Multi-usage morph shapes (Java
 /// `getMultiUsageMorphShapes` +
@@ -114,12 +115,13 @@ pub(super) fn insert_placed(ret: &mut HashSet<i32>, has_character: bool, charact
     }
 }
 
-#[expect(clippy::float_cmp, reason = "MATRIX.isEmpty scale/skew zero checks")]
 pub(super) fn matrix_nonempty(matrix: &Matrix) -> bool {
     matrix.translate_x != 0
         || matrix.translate_y != 0
-        || (matrix.has_scale && (matrix.scale_x != 1.0 || matrix.scale_y != 1.0))
-        || (matrix.has_rotate && (matrix.rotate_skew0 != 0.0 || matrix.rotate_skew1 != 0.0))
+        || (matrix.has_scale
+            && (!exact_eq_f32(matrix.scale_x, 1.0) || !exact_eq_f32(matrix.scale_y, 1.0)))
+        || (matrix.has_rotate
+            && (!exact_eq_f32(matrix.rotate_skew0, 0.0) || !exact_eq_f32(matrix.rotate_skew1, 0.0)))
 }
 
 /// Character id referenced by a tag, when it

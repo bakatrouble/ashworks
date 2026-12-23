@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `enlarge`/`getSegment`/debug rendering split
 //! from `curve.rs` (Java `Curve`).
-#![expect(
-    clippy::float_cmp,
-    reason = "segment tests use exact zero and integer-valued checks on computed distances and parameters"
-)]
 
 use super::curve::{Curve, DECREASING, INCREASING};
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
-use crate::numconv::wrap_usize_i32;
+use crate::numconv::{exact_eq, wrap_usize_i32};
 
 impl Curve {
     /// Grows `rect` to include this curve (Java
@@ -28,7 +24,7 @@ impl Curve {
                     // -xcoeff1/(2*xcoeff2) via dx derivative root:
                     // reuse next_vertical math through stored coeffs.
                     let d = c.dx_for_t(0.0, 2);
-                    if d == 0.0 {
+                    if exact_eq(d, 0.0) {
                         f64::NAN
                     } else {
                         -c.dx_for_t(0.0, 1) / d
@@ -178,7 +174,7 @@ pub fn rect_add(rect: &mut Rect2d, x: f64, y: f64) {
 }
 
 fn java_num(v: f64) -> String {
-    if v.is_finite() && v == v.trunc() && v.abs() < 1e7 {
+    if v.is_finite() && exact_eq(v, v.trunc()) && v.abs() < 1e7 {
         format!("{v:.1}")
     } else {
         format!("{v}")

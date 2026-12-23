@@ -2,12 +2,8 @@
 //! `NonZero.record` split from `crossings.rs`
 //! (Java `Crossings.NonZero`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "nonzero crossing tests compare y-range endpoints and directions exactly at shared scanline bounds"
-)]
-
 use super::crossings::{Crossings, set_at, set_at_i32};
+use crate::numconv::exact_eq;
 
 impl Crossings {
     pub(super) fn nz_remove(&mut self, cur: usize) {
@@ -37,7 +33,7 @@ impl Crossings {
             let mut rdir = self.crosscounts[cur / 2];
             let mut yrlo = self.yranges[cur];
             let mut yrhi = self.yranges[cur + 1];
-            if yrhi == ystart && rdir == direction {
+            if exact_eq(yrhi, ystart) && rdir == direction {
                 if cur + 2 == self.yranges.len() {
                     self.yranges[cur + 1] = yend;
                     return;
@@ -52,7 +48,7 @@ impl Crossings {
                 self.nz_insert(cur, ystart, yend, direction);
                 return;
             }
-            if yend == yrlo && rdir == direction {
+            if exact_eq(yend, yrlo) && rdir == direction {
                 self.yranges[cur] = ystart;
                 return;
             }

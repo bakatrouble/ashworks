@@ -7,12 +7,8 @@
 //! become `None` (the caller discards all roots,
 //! matching the catch in `Intersections`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "quartic solves branch on derivatives and parameters being exactly 0.0/1.0 for root isolation"
-)]
-
 use super::polynomial::Polynomial;
+use crate::numconv::exact_eq;
 
 /// Java `sign(x)` for non-null `x`: `-1.0` when
 /// negative, `1.0` otherwise.
@@ -41,15 +37,15 @@ fn newton_secant_bisection(
     }
     let mut y_atmin = poly.eval(min);
     let mut y_atmax = poly.eval(max);
-    if sign(y_atmin) == sign(y_atmax) {
+    if exact_eq(sign(y_atmin), sign(y_atmax)) {
         return None;
     }
     let mut prev_dfx = 0.0;
     let mut prev_x_ef_correction = 0.0;
     for _ in 0..max_iterations {
         let mut dfx = deriv.eval(x);
-        if dfx == 0.0 {
-            if prev_dfx == 0.0 {
+        if exact_eq(dfx, 0.0) {
+            if exact_eq(prev_dfx, 0.0) {
                 return None;
             }
             dfx = prev_dfx;
@@ -59,14 +55,14 @@ fn newton_secant_bisection(
         let x_correction = y / dfx;
         let mut x_new = x - x_correction;
         let is_enough = x_correction.abs() <= min_correction_factor * x.abs()
-            || prev_x_ef_correction == (x - x_correction) - x;
+            || exact_eq(prev_x_ef_correction, (x - x_correction) - x);
         if is_enough {
             break;
         }
-        if sign(y) == sign(y_atmax) {
+        if exact_eq(sign(y), sign(y_atmax)) {
             max = x;
             y_atmax = y;
-        } else if sign(y) == sign(y_atmin) {
+        } else if exact_eq(sign(y), sign(y_atmin)) {
             min = x;
             y_atmin = y;
         } else {
@@ -74,14 +70,14 @@ fn newton_secant_bisection(
             break;
         }
         if x_new < min || x_new > max {
-            if sign(y_atmin) == sign(y_atmax) {
+            if exact_eq(sign(y_atmin), sign(y_atmax)) {
                 break;
             }
             let ratio_limit = 50.0;
             let aimed_bisect_offset = 0.25;
             let dy = y_atmax - y_atmin;
             let dx = max - min;
-            let x_correction2 = if dy == 0.0 {
+            let x_correction2 = if exact_eq(dy, 0.0) {
                 x - (min + dx * 0.5)
             } else if (dy / y_atmin.min(y_atmax)).abs() > ratio_limit {
                 x - (min
@@ -96,7 +92,7 @@ fn newton_secant_bisection(
             };
             x_new = x - x_correction2;
             let is_enough2 = x_correction2.abs() <= min_correction_factor * x.abs()
-                || prev_x_ef_correction == (x - x_correction2) - x;
+                || exact_eq(prev_x_ef_correction, (x - x_correction2) - x);
             if is_enough2 {
                 break;
             }
@@ -143,26 +139,28 @@ pub fn quartic_roots(poly_in: &Polynomial) -> Vec<f64> {
     if !derrt.is_empty() {
         let nr = derrt.len() - 1;
         let mut i: usize = 0;
-        if dery[0] == 0.0 {
+        if exact_eq(dery[0], 0.0) {
             results.push(derrt[0]);
             results.push(derrt[0]);
             i += 1;
-        } else if sign(dery[0]) != sign(poly.eval(derrt[0] - dx) - dery[0]) {
+        } else if !exact_eq(sign(dery[0]), sign(poly.eval(derrt[0] - dx) - dery[0])) {
             guesses.push(derrt[0] - dx);
             minmax.push([rb.min_x, derrt[0]]);
         }
         while i < nr {
-            if dery[i + 1] == 0.0 {
+            if exact_eq(dery[i + 1], 0.0) {
                 results.push(derrt[i + 1]);
                 results.push(derrt[i + 1]);
                 i += 1;
-            } else if sign(dery[i]) != sign(dery[i + 1]) {
+            } else if !exact_eq(sign(dery[i]), sign(dery[i + 1])) {
                 guesses.push(f64::midpoint(derrt[i], derrt[i + 1]));
                 minmax.push([derrt[i], derrt[i + 1]]);
             }
             i += 1;
         }
-        if dery[nr] != 0.0 && sign(dery[nr]) != sign(poly.eval(derrt[nr] + dx) - dery[nr]) {
+        if !exact_eq(dery[nr], 0.0)
+            && !exact_eq(sign(dery[nr]), sign(poly.eval(derrt[nr] + dx) - dery[nr]))
+        {
             guesses.push(derrt[nr] + dx);
             minmax.push([derrt[nr], rb.max_x]);
         }

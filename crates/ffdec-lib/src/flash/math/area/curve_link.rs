@@ -4,16 +4,13 @@
 //! (Java linked-list node ports as
 //! `Rc<RefCell<CurveLink>>`; `InternalError`
 //! throws port as panics).
-#![expect(
-    clippy::float_cmp,
-    reason = "shared-endpoint tests compare copied curve coordinates for exact identity; near-equal coordinates are distinct endpoints by construction"
-)]
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::curve::Curve;
 use super::order0::Order0Curve;
+use crate::numconv::exact_eq;
 
 /// Shared curve-link node (Java `CurveLink`).
 pub type CurveLinkRef = Rc<RefCell<CurveLink>>;
@@ -94,7 +91,7 @@ impl CurveLink {
     #[must_use]
     pub fn is_empty_link(this: &CurveLinkRef) -> bool {
         let me = this.borrow();
-        me.ytop == me.ybot
+        exact_eq(me.ytop, me.ybot)
     }
 
     /// Sub-curve for this link (Java
@@ -105,7 +102,7 @@ impl CurveLink {
             let me = this.borrow();
             (Rc::clone(&me.curve), me.ytop, me.ybot, me.etag)
         };
-        if ytop == curve.get_y_top() && ybot == curve.get_y_bot() {
+        if exact_eq(ytop, curve.get_y_top()) && exact_eq(ybot, curve.get_y_bot()) {
             Curve::with_direction(&curve, etag)
         } else {
             Curve::sub_curve(&curve, ytop, ybot, etag)

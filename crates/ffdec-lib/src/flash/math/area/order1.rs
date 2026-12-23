@@ -4,14 +4,11 @@
 //! (line curve variant of `Curve`; the
 //! `compareTo` fast path lives in `curve.rs`
 //! dispatch).
-#![expect(
-    clippy::float_cmp,
-    reason = "linear-order area solve branches on the exactly-zero denominator of the degenerate segment"
-)]
 
 use std::rc::Rc;
 
 use super::curve::Curve;
+use crate::numconv::exact_eq;
 
 /// Order-1 (line) curve data; endpoints are
 /// stored top-to-bottom (Java `x0,y0` top,
@@ -53,7 +50,7 @@ impl Order1Curve {
     /// X at `y` (Java `XforY`).
     #[must_use]
     pub fn x_for_y(&self, y: f64) -> f64 {
-        if self.x0 == self.x1 || y <= self.y0 {
+        if exact_eq(self.x0, self.x1) || y <= self.y0 {
             return self.x0;
         }
         if y >= self.y1 {
@@ -122,7 +119,7 @@ impl Order1Curve {
     /// `getSubCurve`).
     #[must_use]
     pub fn sub_curve(&self, ystart: f64, yend: f64, dir: i32) -> Rc<Curve> {
-        if self.x0 == self.x1 {
+        if exact_eq(self.x0, self.x1) {
             return Rc::new(Curve::Order1(Self::new(
                 self.x0, ystart, self.x1, yend, dir,
             )));
@@ -147,7 +144,11 @@ impl Order1Curve {
             yrange[1]
         );
         if self.xmax <= other.xmin {
-            return if self.xmin == other.xmax { 0 } else { -1 };
+            return if exact_eq(self.xmin, other.xmax) {
+                0
+            } else {
+                -1
+            };
         }
         if self.xmin >= other.xmax {
             return 1;
@@ -157,7 +158,7 @@ impl Order1Curve {
         let dxb = other.x1 - other.x0;
         let dyb = other.y1 - other.y0;
         let denom = dxb * dya - dxa * dyb;
-        let y: f64 = if denom == 0.0 {
+        let y: f64 = if exact_eq(denom, 0.0) {
             // Lines are parallel: choose any common y for comparison.
             self.y0.max(other.y0)
         } else {

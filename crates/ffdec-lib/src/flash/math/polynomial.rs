@@ -10,13 +10,8 @@
 //! `Intersections` catches the same throw and
 //! discards all roots).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "polynomial solves branch on coefficients being exactly 0.0 or 1.0 for degree reduction"
-)]
-
 use super::polynomial_quartic::quartic_roots;
-use crate::numconv::{count_f64, wrap_i32_usize, wrap_usize_i32};
+use crate::numconv::{count_f64, exact_eq, wrap_i32_usize, wrap_usize_i32};
 
 /// Polynomial with ascending coefficients
 /// (Java `coefs[0]` is the constant term; the
@@ -67,7 +62,7 @@ impl Polynomial {
     fn get_linear_root(&self) -> Vec<f64> {
         let mut result = Vec::new();
         let alpha = self.coefs[1];
-        if alpha != 0.0 {
+        if !exact_eq(alpha, 0.0) {
             result.push(-self.coefs[0] / alpha);
         }
         result
@@ -84,7 +79,7 @@ impl Polynomial {
                 let epsilon = delta.sqrt();
                 results.push(f64::midpoint(-beta, epsilon));
                 results.push(0.5 * (-beta - epsilon));
-            } else if delta == 0.0 {
+            } else if exact_eq(delta, 0.0) {
                 results.push(0.5 * -beta);
             }
         }
@@ -95,7 +90,7 @@ impl Polynomial {
         let ax = &self.coefs;
         let term_count = ax.len() - 1;
         let an = ax[term_count];
-        let alpha: Vec<f64> = if an == 1.0 {
+        let alpha: Vec<f64> = if exact_eq(an, 1.0) {
             ax.clone()
         } else {
             ax.iter().map(|v_input| v_input / an).collect()
@@ -163,12 +158,12 @@ impl Polynomial {
             max_x: urb[1],
             max_y: 0.0,
         };
-        if urb[0] == 0.0 && urb[1] == 0.0 {
+        if exact_eq(urb[0], 0.0) && exact_eq(urb[1], 0.0) {
             return rb;
         }
-        if urb[0] == 0.0 {
+        if exact_eq(urb[0], 0.0) {
             rb.min_x = self.bounds_lower_real_fujiwara()[1];
-        } else if urb[1] == 0.0 {
+        } else if exact_eq(urb[1], 0.0) {
             rb.max_x = self.bounds_lower_real_fujiwara()[0];
         }
         if rb.min_x > rb.max_x {

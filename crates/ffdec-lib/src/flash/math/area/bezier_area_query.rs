@@ -4,13 +4,9 @@
 //! isPolygonal/isRectangular/isSingular/
 //! contains/intersects).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "endpoint coordinates copied between curves are compared for exact identity in area queries"
-)]
-
 use super::bezier_area::BezierArea;
 use super::crossings::Crossings;
+use crate::numconv::exact_eq;
 
 impl BezierArea {
     /// All-line geometry (Java `isPolygonal`).
@@ -37,10 +33,10 @@ impl BezierArea {
         if c1.get_order() != 1 || c2.get_order() != 1 {
             return false;
         }
-        if c1.get_x_top() != c1.get_x_bot() || c2.get_x_top() != c2.get_x_bot() {
+        if !exact_eq(c1.get_x_top(), c1.get_x_bot()) || !exact_eq(c2.get_x_top(), c2.get_x_bot()) {
             return false;
         }
-        if c1.get_y_top() != c2.get_y_top() || c1.get_y_bot() != c2.get_y_bot() {
+        if !exact_eq(c1.get_y_top(), c2.get_y_top()) || !exact_eq(c1.get_y_bot(), c2.get_y_bot()) {
             return false;
         }
         true

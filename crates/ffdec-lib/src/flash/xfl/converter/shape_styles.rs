@@ -15,7 +15,7 @@ use super::shape::{UNIT_DIVISOR, compose_matrices};
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::line_style::LineStyle;
 use crate::flash::types::line_style_array::LineStyleArray;
-use crate::numconv::exact_eq;
+use crate::numconv::{exact_eq, exact_eq_f32};
 
 fn rgba_hex(color: &Rgba) -> String {
     format!("#{:02X}{:02X}{:02X}", color.red, color.green, color.blue)
@@ -190,10 +190,6 @@ pub(crate) fn convert_line_style1(
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "exact float comparisons for miter/alpha by design"
-)]
 pub(crate) fn convert_line_style2(
     converter: &mut Converter<'_>,
     mat: &Matrix,
@@ -229,7 +225,7 @@ pub(crate) fn convert_line_style2(
         }
         LineStyle2::MITER_JOIN => {
             raw.insert("joints".to_string(), "miter".to_string());
-            if ls.miter_limit_factor != 3.0 {
+            if !exact_eq_f32(ls.miter_limit_factor, 3.0) {
                 raw.insert(
                     "miterLimit".to_string(),
                     format!("{}", f64::from(ls.miter_limit_factor)),

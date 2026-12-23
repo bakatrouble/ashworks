@@ -5,11 +5,6 @@
 //! `handleBewList`/`detectOverlappingEdges`/
 //! `normalizeEdges`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "collinearity tests use the exact zero cross product of copied edge vectors"
-)]
-
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -17,6 +12,7 @@ use std::rc::Rc;
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::java_round;
 use crate::flash::math::point2d::{Point2d, Rect2d};
+use crate::numconv::exact_eq;
 
 #[derive(Debug)]
 struct Bew {
@@ -171,7 +167,7 @@ fn handle_layer(entry: &[Rc<Bew>], shapes: &mut [Vec<BezierEdge>], was_small: bo
         split_t.sort_by(f64::total_cmp);
         let real_split_t: Vec<f64> = split_t
             .into_iter()
-            .filter(|t| *t != 0.0 && *t != 1.0)
+            .filter(|t| !exact_eq(*t, 0.0) && !exact_eq(*t, 1.0))
             .collect();
         if !real_split_t.is_empty() {
             let parts = bew.edge.split_list(&real_split_t);
@@ -244,15 +240,15 @@ pub(super) fn normalize_edges_pub(shapes: &mut [Vec<BezierEdge>]) {
                 let dy = control.y - start.y;
                 let ex = end.x - start.x;
                 let ey = end.y - start.y;
-                if dx * ey - dy * ex == 0.0 {
-                    let denominator = if dx == 0.0 {
+                if exact_eq(dx * ey - dy * ex, 0.0) {
+                    let denominator = if exact_eq(dx, 0.0) {
                         2.0 * dy - ey
                     } else {
                         2.0 * dx - ex
                     };
-                    let t = if denominator == 0.0 {
+                    let t = if exact_eq(denominator, 0.0) {
                         0.0
-                    } else if dx != 0.0 {
+                    } else if !exact_eq(dx, 0.0) {
                         dx / denominator
                     } else {
                         dy / denominator

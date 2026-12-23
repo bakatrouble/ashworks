@@ -5,16 +5,12 @@
 //! subclasses as one struct with a kind tag;
 //! `print()` debug output dropped).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "crossing collection tests copied segment coordinates for exact identity at shared scanline bounds"
-)]
-
 use std::rc::Rc;
 
 use super::curve::Curve;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
+use crate::numconv::exact_eq;
 
 pub(super) fn set_at(v: &mut Vec<f64>, i: usize, x: f64) {
     if i == v.len() {
@@ -169,7 +165,7 @@ impl Crossings {
         if from.x >= self.xhi && to.x >= self.xhi {
             return false;
         }
-        if from.y == to.y {
+        if exact_eq(from.y, to.y) {
             return from.x >= self.xlo || to.x >= self.xlo;
         }
         let dx = to.x - from.x;
@@ -319,7 +315,7 @@ impl Crossings {
         for seg in segments {
             match *seg {
                 PathSegment::MoveTo(pt) => {
-                    if move_to.y != current.y && cross.accumulate_line(current, move_to) {
+                    if !exact_eq(move_to.y, current.y) && cross.accumulate_line(current, move_to) {
                         return None;
                     }
                     move_to = pt;
@@ -346,14 +342,14 @@ impl Crossings {
                     current = end;
                 }
                 PathSegment::Close => {
-                    if move_to.y != current.y && cross.accumulate_line(current, move_to) {
+                    if !exact_eq(move_to.y, current.y) && cross.accumulate_line(current, move_to) {
                         return None;
                     }
                     current = move_to;
                 }
             }
         }
-        if move_to.y != current.y && cross.accumulate_line(current, move_to) {
+        if !exact_eq(move_to.y, current.y) && cross.accumulate_line(current, move_to) {
             return None;
         }
         Some(cross)

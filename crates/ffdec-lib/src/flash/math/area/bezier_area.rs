@@ -7,11 +7,6 @@
 //! AWT `FlatteningPathIterator` by midpoint
 //! subdivision to the requested flatness).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "adjacent curve endpoint coordinates are copied values compared for exact identity when joining path segments"
-)]
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -22,7 +17,7 @@ use super::curve::Curve;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
-use crate::numconv::sat_i32;
+use crate::numconv::{exact_eq, sat_i32};
 
 /// 2x3 affine transform (Java
 /// `AffineTransform` adapter: `x' = m00*x +
@@ -282,8 +277,8 @@ impl BezierArea {
                     let next_curve = Rc::clone(&self.curves[index]);
                     let join = prevcurve.as_ref().is_some_and(|prev| {
                         next_curve.get_order() != 0
-                            && prev.get_x1() == next_curve.get_x0()
-                            && prev.get_y1() == next_curve.get_y0()
+                            && exact_eq(prev.get_x1(), next_curve.get_x0())
+                            && exact_eq(prev.get_y1(), next_curve.get_y0())
                     });
                     thiscurve = Some(next_curve);
                     if join {

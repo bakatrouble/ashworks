@@ -12,6 +12,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::query::canonical_type_key_from_item;
+use crate::numconv::exact_eq;
 
 /// Whether the old item has visited children (opaque
 /// legality: childless pure-text only).
@@ -86,10 +87,6 @@ pub fn convert_ty_opt(item: Option<ItemId>) -> Option<TypeExpr> {
 }
 
 /// Records one old-vs-new eval cross-check.
-#[expect(
-    clippy::float_cmp,
-    reason = "NaN-aware Ecma equality (exact == semantics)"
-)]
 pub fn check_eval(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str, converted: &ExprRef) {
     if !ctx.check_eval {
         return;
@@ -99,7 +96,7 @@ pub fn check_eval(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str, conver
     let new = eval::eval_const(converted, &mut ctx.eval);
     let equal = match (&old, &new) {
         (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
-            a == b || (a.is_nan() && b.is_nan())
+            exact_eq(*a, *b) || (a.is_nan() && b.is_nan())
         }
         _ => old == new,
     };

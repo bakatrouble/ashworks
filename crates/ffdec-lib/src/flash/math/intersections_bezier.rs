@@ -4,14 +4,10 @@
 //! `intersectBezier2Bezier2*` /
 //! `intersectBezier2Line*`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "bezier intersection tests compare copied control points and parameters for exact identity"
-)]
-
 use super::intersections::{FLATNESS, Intersections, add, dot, lerp, max_pt, min_pt, multiply};
 use super::point2d::Point2d;
 use super::polynomial::Polynomial;
+use crate::numconv::exact_eq;
 
 impl Intersections {
     /// Bezier/Bezier intersection (Java
@@ -152,11 +148,11 @@ impl Intersections {
                 let p4 = lerp(p1, p2, time_param);
                 let p5 = lerp(p2, p3, time_param);
                 let p6 = lerp(&p4, &p5, time_param);
-                if a1.x == a2.x {
+                if exact_eq(a1.x, a2.x) {
                     if min.y <= p6.y && p6.y <= max.y {
                         result.push(p6);
                     }
-                } else if a1.y == a2.y {
+                } else if exact_eq(a1.y, a2.y) {
                     if min.x <= p6.x && p6.x <= max.x {
                         result.push(p6);
                     }

@@ -4,11 +4,6 @@
 //! pruning; `InternalError` throws port as
 //! panics, debug prints dropped).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "prune tests compare copied endpoint coordinates for exact identity before dropping degenerate segments"
-)]
-
 use std::rc::Rc;
 
 use super::area_op::{
@@ -18,15 +13,16 @@ use super::chain_end::ChainEnd;
 use super::curve::Curve;
 use super::curve_link::{CurveLink, CurveLinkRef};
 use super::edge::Edge;
+use crate::numconv::exact_eq;
 
 type ChainEndRef = super::chain_end::ChainEndRef;
 
 fn yx_top_cmp(a: &Rc<Edge>, b: &Rc<Edge>) -> std::cmp::Ordering {
     let (c1, c2) = (&a.curve, &b.curve);
     let (y1, y2) = (c1.get_y_top(), c2.get_y_top());
-    if y1 == y2 {
+    if exact_eq(y1, y2) {
         let (x1, x2) = (c1.get_x_top(), c2.get_x_top());
-        if x1 == x2 {
+        if exact_eq(x1, x2) {
             return std::cmp::Ordering::Equal;
         }
         return x1.total_cmp(&x2);
@@ -262,12 +258,12 @@ pub(super) fn resolve_links(
             let link_ref = crate::helpers::expect_some(link.as_ref(), "link present");
             connectchains = curchain % 2 == 0
                 && nextchain.as_ref().is_some_and(|next_ref| {
-                    ChainEnd::get_x(chain_ref) == ChainEnd::get_x(next_ref)
+                    exact_eq(ChainEnd::get_x(chain_ref), ChainEnd::get_x(next_ref))
                 });
             connectlinks = curlink % 2 == 0
                 && nextlink
                     .as_ref()
-                    .is_some_and(|next_ref| link_x(link_ref) == link_x(next_ref));
+                    .is_some_and(|next_ref| exact_eq(link_x(link_ref), link_x(next_ref)));
             if !connectchains && !connectlinks {
                 let cx = ChainEnd::get_x(chain_ref);
                 let lx = link_x(link_ref);

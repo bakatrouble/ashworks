@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `Curve.insert*` statics split from
 //! `curve.rs` (Java `Curve` insertion helpers).
-#![expect(
-    clippy::float_cmp,
-    reason = "insertion endpoint tests compare the copied start coordinate against segment coordinates for exact identity"
-)]
 
 use crate::flash::math::area::order2::Order2InsertArgs;
 use crate::flash::math::area::order3_insert::InsertArgs;
@@ -16,6 +12,7 @@ use super::order0::Order0Curve;
 use super::order1::Order1Curve;
 use super::order2::Order2Curve;
 use super::order3::Order3Curve;
+use crate::numconv::exact_eq;
 
 impl Curve {
     /// Inserts a moveto point (Java `insertMove`).
@@ -53,7 +50,7 @@ impl Curve {
                 y1: start.y,
                 direction: DECREASING,
             });
-        } else if start.y == y1 && start.y == coords[1] {
+        } else if exact_eq(start.y, y1) && exact_eq(start.y, coords[1]) {
             // Do not add horizontal lines.
         } else {
             Order2Curve::insert(Order2InsertArgs {
@@ -87,7 +84,10 @@ impl Curve {
                 y1: start.y,
                 direction: DECREASING,
             });
-        } else if start.y == y1 && start.y == coords[1] && start.y == coords[3] {
+        } else if exact_eq(start.y, y1)
+            && exact_eq(start.y, coords[1])
+            && exact_eq(start.y, coords[3])
+        {
             // Do not add horizontal lines.
         } else {
             Order3Curve::insert(InsertArgs {

@@ -12,15 +12,11 @@
 //! hash-code equality only, ported via the
 //! wrapped `i32` pair hashes.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "intersection parameters are compared exactly against 0.0/1.0 by design"
-)]
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::Point2d;
 
 use super::shape_fixer::ShapeFixer;
-use crate::numconv::wrap_i64_usize;
+use crate::numconv::{exact_eq, wrap_i64_usize};
 
 fn idx(i: i64) -> usize {
     usize::try_from(i).unwrap_or(0)
@@ -54,7 +50,7 @@ struct Intersection {
 
 /// Endpoint parameter test (exact 0.0/1.0).
 fn is_endpoint(t: f64) -> bool {
-    t == 0.0 || t == 1.0
+    exact_eq(t, 0.0) || exact_eq(t, 1.0)
 }
 
 /// Layer/style guards of the `i2` scan: `true` when

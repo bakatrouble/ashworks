@@ -2,12 +2,8 @@
 //! `EvenOdd.record` split from `crossings.rs`
 //! (Java `Crossings.EvenOdd`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "even-odd crossing tests compare computed y-range endpoints for exact equality of shared scanline bounds"
-)]
-
 use super::crossings::{Crossings, set_at};
+use crate::numconv::exact_eq;
 
 impl Crossings {
     pub(super) fn record_even_odd(&mut self, ystart_in: f64, yend_in: f64) {
@@ -43,7 +39,7 @@ impl Crossings {
             } else {
                 (yrhi, yend)
             };
-            if ylh == yhl {
+            if exact_eq(ylh, yhl) {
                 ystart = yll;
                 yend = yhh;
             } else {
@@ -51,7 +47,7 @@ impl Crossings {
                 if lo > hi {
                     std::mem::swap(&mut lo, &mut hi);
                 }
-                if yll != lo {
+                if !exact_eq(yll, lo) {
                     set_at(&mut self.yranges, to, yll);
                     set_at(&mut self.yranges, to + 1, lo);
                     to += 2;

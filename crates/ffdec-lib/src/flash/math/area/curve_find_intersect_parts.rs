@@ -3,13 +3,9 @@
 //! `curve_find_intersect::Curve::find_intersect`
 //! (split for the layout limit).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "intersection parts test parameters against copied segment endpoints for exact identity at the join"
-)]
-
 use super::curve::Curve;
 use super::curve_find_intersect::FindIntersectArgs;
+use crate::numconv::exact_eq;
 
 impl Curve {
     /// Last two quadrant checks of the both-split
@@ -115,7 +111,7 @@ impl Curve {
         let t = f64::midpoint(t0, t1);
         let xt = that.x_for_t(t);
         let yt = that.y_for_t(t);
-        if t == t0 || t == t1 {
+        if exact_eq(t, t0) || exact_eq(t, t1) {
             return false;
         }
         if yt >= ys0

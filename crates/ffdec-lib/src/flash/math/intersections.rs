@@ -5,12 +5,8 @@
 //! `Point2D`/`Rectangle2D` port as
 //! `Point2d`/`Rect2d`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "line intersection tests parameters against exact 0.0/1.0 endpoints and copied collinear coordinates exactly"
-)]
-
 use super::point2d::{Point2d, Rect2d};
+use crate::numconv::exact_eq;
 
 /// Intersection helpers (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -219,7 +215,7 @@ impl Intersections {
         let alpha_param = (b2.x - b1.x) * (a1.y - b1.y) - (b2.y - b1.y) * (a1.x - b1.x);
         let beta_param = (a2.x - a1.x) * (a1.y - b1.y) - (a2.y - a1.y) * (a1.x - b1.x);
         let u_b = (b2.y - b1.y) * (a2.x - a1.x) - (b2.x - b1.x) * (a2.y - a1.y);
-        if u_b != 0.0 {
+        if !exact_eq(u_b, 0.0) {
             let alpha = alpha_param / u_b;
             let beta = beta_param / u_b;
             if (0.0..=1.0).contains(&alpha) && (0.0..=1.0).contains(&beta) {
@@ -228,12 +224,12 @@ impl Intersections {
                     a1.y + alpha * (a2.y - a1.y),
                 ));
             }
-        } else if alpha_param == 0.0 || beta_param == 0.0 {
+        } else if exact_eq(alpha_param, 0.0) || exact_eq(beta_param, 0.0) {
             if !add_coincident {
                 return result;
             }
             let (mut a_first, mut a_second, mut b_first, mut b_second);
-            if a1.x == b1.x && a2.x == b2.x && a1.x == a2.x {
+            if exact_eq(a1.x, b1.x) && exact_eq(a2.x, b2.x) && exact_eq(a1.x, a2.x) {
                 a_first = a1.y;
                 a_second = a2.y;
                 b_first = b1.y;
@@ -258,7 +254,7 @@ impl Intersections {
             if a_second < b_first {
                 return result;
             }
-            if a_second == b_first {
+            if exact_eq(a_second, b_first) {
                 return result;
             }
             result.push(b1);

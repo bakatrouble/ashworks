@@ -128,17 +128,13 @@ pub fn to_float_point(value: &EcmaValue) -> f64 {
 /// variants; Java object/array cases land with the ecma
 /// ObjectType port).
 #[must_use]
-#[expect(
-    clippy::float_cmp,
-    reason = "ECMAScript abstract equality compares numbers by exact value"
-)]
 pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
     use EcmaValue::{Bool, Null, Number, Str, Undefined};
     match (left, right) {
         (Bool(_), _) => ecma_equals(&Number(left.to_number()), right),
         (_, Bool(_)) => ecma_equals(left, &Number(right.to_number())),
         (Null, Undefined) | (Undefined, Null) => true,
-        (Number(left_num), Number(right_num)) => left_num == right_num,
+        (Number(left_num), Number(right_num)) => exact_eq(*left_num, *right_num),
         (Str(left_str), Str(right_str)) => left_str == right_str,
         (Number(num), Str(_)) | (Str(_), Number(num)) => {
             // Mixed number/string: compare numerically.
@@ -158,13 +154,11 @@ pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
 /// value (NaN unequal, +0/-0 equal, matching Java
 /// double comparison in the port's `EcmaValue`).
 #[must_use]
-#[expect(
-    clippy::float_cmp,
-    reason = "ECMAScript strict equality compares numbers by exact value"
-)]
 pub fn ecma_strict_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
     match (left, right) {
-        (EcmaValue::Number(left_num), EcmaValue::Number(right_num)) => left_num == right_num,
+        (EcmaValue::Number(left_num), EcmaValue::Number(right_num)) => {
+            exact_eq(*left_num, *right_num)
+        }
         _ => left == right,
     }
 }

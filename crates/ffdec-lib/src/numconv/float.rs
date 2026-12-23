@@ -11,6 +11,17 @@ pub const fn exact_eq(a: f64, b: f64) -> bool {
     a == b
 }
 
+/// Exact `f32` equality (single-precision matrix
+/// fields). Semantics are plain `==`.
+#[must_use]
+#[expect(
+    clippy::float_cmp,
+    reason = "exact equality is the intended test at every exact_eq_f32 call site"
+)]
+pub const fn exact_eq_f32(a: f32, b: f32) -> bool {
+    a == b
+}
+
 /// Saturating float-to-`i32` cast with truncation
 /// toward zero (Rust `as` semantics).
 #[must_use]

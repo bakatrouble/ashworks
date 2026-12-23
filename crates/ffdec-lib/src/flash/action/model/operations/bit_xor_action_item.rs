@@ -35,6 +35,7 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
 use crate::graph::unit_arena::alloc_source_box_current;
+use crate::numconv::exact_eq;
 
 /// Bitwise XOR (Java `BitXorActionItem`): a right operand
 /// of exactly 2^32-1 prints as bitwise NOT.
@@ -130,16 +131,12 @@ impl GraphTargetItem for BitXorActionItem {
         self.base.bin.needed_sources(self)
     }
 
-    #[expect(
-        clippy::float_cmp,
-        reason = "double.equals(4.294967295E9) exact-value check for the NOT pattern"
-    )]
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let right_is_mask = with_item(self.binary_base().right_side, |item| {
             item.as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| {
-                    matches!(&item.value, PushValue::Double(value) if *value == 4_294_967_295.0)
+                    matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
                 })
         })
         .unwrap_or(false);

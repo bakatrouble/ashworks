@@ -2,13 +2,10 @@
 //! `Order3.TforY`/`refine` split from
 //! `order3.rs` (Java `Order3` cubic root
 //! solving with memo cache).
-#![expect(
-    clippy::float_cmp,
-    reason = "cubic-for-y solve branches on computed coefficients being exactly zero for degree reduction"
-)]
 
 use super::order2::Order2Curve;
 use super::order3::Order3Curve;
+use crate::numconv::exact_eq;
 use std::f64::consts::PI;
 
 impl Order3Curve {
@@ -22,18 +19,18 @@ impl Order3Curve {
         if vertical_pos >= self.y1 {
             return 1.0;
         }
-        if vertical_pos == self.yfort1.get() {
+        if exact_eq(vertical_pos, self.yfort1.get()) {
             return self.tfory1.get();
         }
-        if vertical_pos == self.yfort2.get() {
+        if exact_eq(vertical_pos, self.yfort2.get()) {
             return self.tfory2.get();
         }
-        if vertical_pos == self.yfort3.get() {
+        if exact_eq(vertical_pos, self.yfort3.get()) {
             return self.tfory3.get();
         }
         let (_, ycoeff1, ycoeff2, ycoeff3) = self.ycoeffs();
         let ycoeff0 = self.ycoeff0_pub();
-        if ycoeff3 == 0.0 {
+        if exact_eq(ycoeff3, 0.0) {
             return Order2Curve::t_for_y_coeffs(vertical_pos, ycoeff0, ycoeff1, ycoeff2);
         }
         let alpha = ycoeff2 / ycoeff3;
@@ -84,26 +81,15 @@ impl Order3Curve {
             if !neg {
                 big_a = -big_a;
             }
-            let big_b = if big_a == 0.0 { 0.0 } else { quad_val / big_a };
+            let big_b = if exact_eq(big_a, 0.0) {
+                0.0
+            } else {
+                quad_val / big_a
+            };
             time_param = self.refine(alpha, beta, gamma, vertical_pos, (big_a + big_b) - a_3);
         }
         if time_param < 0.0 {
-            let mut t0 = 0.0;
-            let mut t1 = 1.0;
-            loop {
-                time_param = f64::midpoint(t0, t1);
-                if time_param == t0 || time_param == t1 {
-                    break;
-                }
-                let yt = self.y_for_t(time_param);
-                if yt < vertical_pos {
-                    t0 = time_param;
-                } else if yt > vertical_pos {
-                    t1 = time_param;
-                } else {
-                    break;
-                }
-            }
+            time_param = self.bisect_time_param(vertical_pos);
         }
         if time_param >= 0.0 {
             self.tfory3.set(self.tfory2.get());
@@ -114,6 +100,27 @@ impl Order3Curve {
             self.yfort1.set(vertical_pos);
         }
         time_param
+    }
+
+    /// Bisection fallback for a negative time
+    /// parameter (Java `TforY` tail).
+    fn bisect_time_param(&self, vertical_pos: f64) -> f64 {
+        let mut t0 = 0.0;
+        let mut t1 = 1.0;
+        loop {
+            let time_param = f64::midpoint(t0, t1);
+            if exact_eq(time_param, t0) || exact_eq(time_param, t1) {
+                return time_param;
+            }
+            let yt = self.y_for_t(time_param);
+            if yt < vertical_pos {
+                t0 = time_param;
+            } else if yt > vertical_pos {
+                t1 = time_param;
+            } else {
+                return time_param;
+            }
+        }
     }
 
     /// ycoeff0 accessor for the degenerate case
@@ -138,22 +145,22 @@ impl Order3Curve {
             (0.0, time_param)
         };
         let mut useslope = true;
-        while vertical_pos != target {
+        while !exact_eq(vertical_pos, target) {
             if useslope {
                 let slope = self.dy_for_t(time_param, 1);
-                if slope == 0.0 {
+                if exact_eq(slope, 0.0) {
                     useslope = false;
                     continue;
                 }
                 let t2 = time_param + (target - vertical_pos) / slope;
-                if t2 == time_param || t2 <= t0 || t2 >= t1 {
+                if exact_eq(t2, time_param) || t2 <= t0 || t2 >= t1 {
                     useslope = false;
                     continue;
                 }
                 time_param = t2;
             } else {
                 let t2 = f64::midpoint(t0, t1);
-                if t2 == t0 || t2 == t1 {
+                if exact_eq(t2, t0) || exact_eq(t2, t1) {
                     break;
                 }
                 time_param = t2;

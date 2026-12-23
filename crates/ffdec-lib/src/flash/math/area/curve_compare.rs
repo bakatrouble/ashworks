@@ -11,13 +11,9 @@
 //! and 0 from the comparison). Debug prints
 //! dropped.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "curve comparison tests parameters against copied segment endpoints and bounding-box extrema for exact identity"
-)]
-
 use super::curve::Curve;
 use crate::flash::math::area::curve_find_intersect::FindIntersectArgs;
+use crate::numconv::exact_eq;
 
 /// Setup results of `compare_to_generic`.
 struct CompareSetup {
@@ -84,7 +80,7 @@ impl Curve {
         let mut t1 = 1.0;
         loop {
             let th = f64::midpoint(t0, t1);
-            if th == t0 || th == t1 {
+            if exact_eq(th, t0) || exact_eq(th, t1) {
                 return t1;
             }
             let y = self.y_for_t(th);
@@ -123,7 +119,7 @@ impl Curve {
         assert!(y1 > yrange[0], "backstepping from {} to {}", yrange[0], y1);
         yrange[1] = y1;
         if self.get_x_max() <= that.get_x_min() {
-            if self.get_x_min() == that.get_x_max() {
+            if exact_eq(self.get_x_min(), that.get_x_max()) {
                 return Err(0);
             }
             return Err(-1);

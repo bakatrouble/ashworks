@@ -2,12 +2,8 @@
 //! `findIntersect` split from `curve_compare.rs`
 //! (Java `Curve.findIntersect`).
 
-#![expect(
-    clippy::float_cmp,
-    reason = "intersection search tests parameters against copied segment endpoints and the exactly-zero determinant"
-)]
-
 use super::curve::Curve;
+use crate::numconv::exact_eq;
 
 /// Minimum subdivision span (Java `TMIN`).
 pub const TMIN: f64 = 1e-3;
@@ -52,14 +48,14 @@ impl Curve {
             let s = f64::midpoint(args.s0, args.s1);
             let xs = self.x_for_t(s);
             let ys = self.y_for_t(s);
-            if s == args.s0 || s == args.s1 {
+            if exact_eq(s, args.s0) || exact_eq(s, args.s1) {
                 return false;
             }
             if args.t1 - args.t0 > TMIN {
                 let t = f64::midpoint(args.t0, args.t1);
                 let xt = args.that.x_for_t(t);
                 let yt = args.that.y_for_t(t);
-                if t == args.t0 || t == args.t1 {
+                if exact_eq(t, args.t0) || exact_eq(t, args.t1) {
                     return false;
                 }
                 if self.intersect_quadrants_a(&mut args, (s, xs, ys), (t, xt, yt)) {
@@ -78,7 +74,7 @@ impl Curve {
         let xmk = args.xt0 - args.xs0;
         let ymk = args.yt0 - args.ys0;
         let det = xnm * ylk - ynm * xlk;
-        if det != 0.0 {
+        if !exact_eq(det, 0.0) {
             let detinv = 1.0 / det;
             let s_par = (xnm * ymk - ynm * xmk) * detinv;
             let t_par = (xlk * ymk - ylk * xmk) * detinv;
