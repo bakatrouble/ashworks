@@ -21,7 +21,7 @@ fn factory_closure(assigns: Vec<Stmt>) -> Expr {
         None,
         FunctionSig::new(Vec::new(), Some(TypeRef::void_spanless())),
     )
-    .with_body(assigns);
+    .with_statements(assigns);
     Expr::spanless(ExprKind::Function(Box::new(def)))
 }
 

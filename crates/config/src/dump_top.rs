@@ -3,7 +3,7 @@
 //! `dump_sections` for the guarding rules.
 
 use super::FlexConfig;
-use super::dump_helpers::{
+use super::dump_renderers::{
     is_set, render_composite, render_frame, replace_bool_when_set, replace_in_section,
     replace_rsl_paths, replace_string_when_set, replace_when_set, switch_composite, switch_list,
     switch_repeated, switch_string,

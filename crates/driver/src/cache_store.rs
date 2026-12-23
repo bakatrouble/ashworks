@@ -217,7 +217,7 @@ impl PersistentCache {
         }
         write_atomic(
             &self.index_path(),
-            crate::cache_ops::index_body(&merged).as_bytes(),
+            crate::cache_ops::index_bytes(&merged).as_bytes(),
         );
         self.index = merged;
         self.index_dirty.clear();

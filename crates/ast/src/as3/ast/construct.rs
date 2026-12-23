@@ -104,7 +104,7 @@ impl Param {
     }
 
     #[must_use]
-    pub fn with_rest(mut self, rest: bool) -> Self {
+    pub fn with_rest_parameter(mut self, rest: bool) -> Self {
         self.rest = rest;
         self
     }
@@ -213,7 +213,7 @@ impl FunctionDef {
     }
 
     #[must_use]
-    pub fn with_body(mut self, body: Vec<Stmt>) -> Self {
+    pub fn with_statements(mut self, body: Vec<Stmt>) -> Self {
         self.body = Some(body);
         self
     }

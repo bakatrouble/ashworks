@@ -228,7 +228,7 @@ fn graphic_class_source(root: &FxgNode, package: &str, class_name: &str) -> Stri
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(ctor_stmts);
+    .with_statements(ctor_stmts);
     let class = ClassDef::new(
         Symbol::intern(class_name),
         vec![Stmt::new(StmtKind::Function(ctor))],

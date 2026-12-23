@@ -184,7 +184,7 @@ pub fn render_sanity(row: &DiagRow, err: &mut dyn std::fmt::Write) {
         .next()
         .unwrap_or(&row.file);
     let mesg = match row.code {
-        Some(1084) => match syntax_args(&row.message) {
+        Some(1084) => match expecting_tokens(&row.message) {
             Some((before, after)) => format!("code=1084; arg1={before}; arg2={after}"),
             None => format!(
                 "code=1084; arg1={}; arg2={}; arg3={}",
@@ -206,7 +206,7 @@ pub fn render_sanity(row: &DiagRow, err: &mut dyn std::fmt::Write) {
 /// message (`Syntax error: expecting identifier before assign.`),
 /// for the two-argument sanity form. The trailing token name runs
 /// to the sentence period (or `end of program` without one).
-fn syntax_args(message: &str) -> Option<(String, String)> {
+fn expecting_tokens(message: &str) -> Option<(String, String)> {
     let rest = message.strip_prefix("Syntax error: expecting ")?;
     let (before, after) = rest.split_once(" before ")?;
     let after = after.strip_suffix('.').unwrap_or(after);

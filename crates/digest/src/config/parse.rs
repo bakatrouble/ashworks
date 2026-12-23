@@ -47,7 +47,7 @@ impl Buffer {
         while st.mode != Mode::Done {
             match st.mode {
                 Mode::Start => self.step_start(&mut st)?,
-                Mode::Args => Self::step_args(&mut st)?,
+                Mode::Args => Self::consume_one_argument(&mut st)?,
                 Mode::Exec => self.step_exec(&mut st)?,
                 Mode::Done => {}
             }
@@ -153,7 +153,7 @@ impl Buffer {
             .ok_or_else(|| unknown_variable(st.var.map_or("", |v| v.name), SOURCE_COMMAND_LINE))
     }
 
-    fn step_args(st: &mut ParseState<'_>) -> Result<(), ConfigError> {
+    fn consume_one_argument(st: &mut ParseState<'_>) -> Result<(), ConfigError> {
         let info = Self::state_info(st)?;
         if st.var_arg_count == -2 {
             if info.is_bool {

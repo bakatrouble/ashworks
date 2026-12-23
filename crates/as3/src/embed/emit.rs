@@ -40,7 +40,7 @@ fn ctor(class: &str) -> Stmt {
             FunctionSig::new(Vec::new(), None),
         )
         .with_attrs(Attrs::from_strs(&["public"]))
-        .with_body(vec![Stmt::new(StmtKind::SuperCall {
+        .with_statements(vec![Stmt::new(StmtKind::SuperCall {
             args: Vec::new(),
             span: ash_ast::as3::Span::ZERO,
         })]),
@@ -113,7 +113,7 @@ pub(crate) fn emit_pbj_shader_class(
             FunctionSig::new(Vec::new(), None),
         )
         .with_attrs(Attrs::from_strs(&["public"]))
-        .with_body(vec![
+        .with_statements(vec![
             Stmt::new(StmtKind::SuperCall {
                 args: Vec::new(),
                 span: ash_ast::as3::Span::ZERO,

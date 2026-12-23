@@ -45,7 +45,7 @@
 
 mod canonicals;
 mod cli_layer;
-mod dump_helpers;
+mod dump_renderers;
 mod dump_sections;
 #[path = "dump_template.generated.rs"]
 mod dump_template;

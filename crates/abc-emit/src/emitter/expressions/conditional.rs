@@ -94,7 +94,7 @@ impl super::super::Emitter<'_> {
         } = &branch.kind
         {
             let inner = self.conditional_result_type(fr, then_branch, else_branch, cond.span);
-            if inner.same_head_args(common) {
+            if inner.same_head_and_arguments(common) {
                 return;
             }
         }

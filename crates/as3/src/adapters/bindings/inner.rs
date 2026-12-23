@@ -237,7 +237,7 @@ fn binding_wrapper_program(expr: &str) -> Option<ash_asc_parser::ast::Program> {
         Some(ash_asc_parser::Symbol::intern("__b")),
         A::FunctionSig::new(Vec::new(), Some(A::TypeRef::void_spanless())),
     )
-    .with_body(vec![Stmt::new(StmtKind::Var(A::VarDef::new(
+    .with_statements(vec![Stmt::new(StmtKind::Var(A::VarDef::new(
         false,
         vec![
             A::VarBinding::new(ash_asc_parser::Symbol::intern("__v"))

@@ -286,7 +286,7 @@ impl TypeRef {
     /// arguments participate, mirroring the historical derived
     /// `PartialEq` over `(base, args)`).
     #[must_use]
-    pub fn same_head_args(&self, other: &Self) -> bool {
+    pub fn same_head_and_arguments(&self, other: &Self) -> bool {
         self.head() == other.head() && self.args() == other.args()
     }
 

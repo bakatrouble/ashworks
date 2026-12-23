@@ -36,7 +36,7 @@ pub use member::{
     Selector, SelectorKind, VarBinding, VarDef,
 };
 pub use meta::{MetaData, MetaItem};
-pub use name_ref::{NamePart, QNameRef};
+pub use name_ref::{NameSegment, QNameRef};
 pub use program::{Import, ImportPath, Package, PackageItem, Program};
 pub use stmt::{
     BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt, StmtKind,

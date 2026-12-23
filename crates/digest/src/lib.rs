@@ -53,7 +53,7 @@ pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
         return ExitCode::Success;
     }
     if buf.has_var("help") {
-        let keywords = help_keywords(buf.var_args("help"));
+        let keywords = help_keywords(buf.var_raw_tokens("help"));
         // Mxmlc.processHelp: logInfo(start) + println() + println(usage).
         let _ = write!(rep.stdout(), "{}", help::render(&keywords));
         return ExitCode::Success;
@@ -62,7 +62,7 @@ pub fn run(inv: &mut Invocation<'_>) -> ExitCode {
         Ok(cfg) => cfg,
         Err(e) => return config_error_exit(&e, &mut rep),
     };
-    run_body(&cfg, &mut rep, &cwd)
+    execute_digest(&cfg, &mut rep, &cwd)
 }
 
 fn config_error_exit(e: &ConfigError, rep: &mut Reporter<'_>) -> ExitCode {
@@ -90,7 +90,7 @@ enum LoadFailure {
     Logged(String),
 }
 
-fn run_body(cfg: &DigestConfig, rep: &mut Reporter<'_>, cwd: &Path) -> ExitCode {
+fn execute_digest(cfg: &DigestConfig, rep: &mut Reporter<'_>, cwd: &Path) -> ExitCode {
     // Open the RSL stream first (DigestTool.java:105-106): a
     // FileNotFoundException lands in the Throwable catch.
     let opened = std::fs::File::open(&cfg.rsl_file);

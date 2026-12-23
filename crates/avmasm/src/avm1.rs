@@ -140,7 +140,7 @@ fn push_operands(values: &Value<'_>, pool: &[String]) -> Vec<Operand> {
     }
 }
 
-fn debug_name_and_rest(action: &Action<'_>) -> (String, String) {
+fn debug_name_and_remainder(action: &Action<'_>) -> (String, String) {
     let dbg = format!("{action:?}");
     let name = dbg.split(['(', ' ', '{']).next().unwrap_or("?").to_owned();
     let rest = dbg
@@ -298,7 +298,7 @@ fn render_stream(
                 let _ = writeln!(out, "{indent}{addr:04x} {cell:<30} {}", item.render());
             }
             other => {
-                let (name, rest) = debug_name_and_rest(other);
+                let (name, rest) = debug_name_and_remainder(other);
                 let operands = if rest.is_empty() {
                     Vec::new()
                 } else {

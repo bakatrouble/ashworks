@@ -199,7 +199,7 @@ pub(super) fn jobs_value(var: &str, value: &toml::Value) -> Result<String, Conve
     }
 }
 
-fn bad_frame_part(text: &str) -> bool {
+fn is_invalid_frame_piece(text: &str) -> bool {
     text.is_empty() || text.chars().any(|c| c == ',' || c.is_whitespace())
 }
 
@@ -212,7 +212,7 @@ pub(super) fn frames_flat(value: &toml::Value) -> Result<Vec<toml::Value>, Conve
         let mut parts = entry.split(',');
         let label = parts.next().unwrap_or_default();
         let classes: Vec<&str> = parts.collect();
-        if bad_frame_part(label) {
+        if is_invalid_frame_piece(label) {
             return Err(err(format!(
                 "'{var}' label '{label}' must be non-empty without commas or whitespace"
             )));
@@ -224,7 +224,7 @@ pub(super) fn frames_flat(value: &toml::Value) -> Result<Vec<toml::Value>, Conve
             )));
         }
         for class in &classes {
-            if bad_frame_part(class) {
+            if is_invalid_frame_piece(class) {
                 return Err(err(format!(
                     "'{var}' class names must be non-empty without commas or whitespace"
                 )));
@@ -279,7 +279,7 @@ pub(super) fn frames_project(
             .map(|v| str_value(var, v))
             .transpose()?
             .unwrap_or_default();
-        if bad_frame_part(&label) {
+        if is_invalid_frame_piece(&label) {
             return Err(err(format!(
                 "'{var}' label '{label}' must be non-empty without commas or whitespace"
             )));
@@ -294,7 +294,7 @@ pub(super) fn frames_project(
             )));
         }
         for class in &classes {
-            if bad_frame_part(class) {
+            if is_invalid_frame_piece(class) {
                 return Err(err(format!(
                     "'{var}' class names must be non-empty without commas or whitespace"
                 )));

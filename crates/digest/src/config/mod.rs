@@ -214,7 +214,7 @@ impl Buffer {
 
     /// Raw (unexpanded) args of every stored value for `var`.
     #[must_use]
-    pub fn var_args(&self, var: &str) -> Vec<String> {
+    pub fn var_raw_tokens(&self, var: &str) -> Vec<String> {
         self.values.get(unalias(var)).map_or_else(Vec::new, |vals| {
             vals.iter().flat_map(|v| v.args.iter().cloned()).collect()
         })

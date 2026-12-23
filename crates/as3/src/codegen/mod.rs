@@ -200,7 +200,7 @@ pub fn skin_parts_getter() -> String {
         FunctionSig::new(Vec::new(), ty("Object")),
     )
     .with_attrs(Attrs::from_strs(&["protected", "override"]))
-    .with_body(vec![ret(ident("_skinParts"))]);
+    .with_statements(vec![ret(ident("_skinParts"))]);
     print_member(Stmt::new(StmtKind::Function(def)))
 }
 
@@ -212,7 +212,7 @@ pub fn embed_ctor(asset_short: &str) -> String {
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(vec![Stmt::new(StmtKind::SuperCall {
+    .with_statements(vec![Stmt::new(StmtKind::SuperCall {
         args: Vec::new(),
         span: Span::ZERO,
     })]);
@@ -246,7 +246,7 @@ fn setup_function_stmt(plans: &[crate::databinding::BindingPlan]) -> Stmt {
         FunctionSig::new(vec![param("target", "Object", None)], ty("void")),
     )
     .with_attrs(Attrs::from_strs(&["public", "static"]))
-    .with_body(body);
+    .with_statements(body);
     Stmt::new(StmtKind::Function(def))
 }
 
@@ -272,7 +272,7 @@ pub fn setup_util_source(
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(vec![Stmt::new(StmtKind::SuperCall {
+    .with_statements(vec![Stmt::new(StmtKind::SuperCall {
         args: Vec::new(),
         span: Span::ZERO,
     })]);

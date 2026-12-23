@@ -308,7 +308,7 @@ pub(crate) fn fn_stmt(
     )
     .with_attrs(Attrs::from_strs(attrs))
     .with_metadata(metadata)
-    .with_body(body);
+    .with_statements(body);
     Stmt::new(StmtKind::Function(def))
 }
 

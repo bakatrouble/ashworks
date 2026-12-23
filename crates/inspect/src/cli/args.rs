@@ -15,7 +15,7 @@ use crate::dump::{AbcSection, DumpOptions};
 
 /// One leaf invocation (`dump`/`diff`/`swc dump`/`swc diff`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LeafArgs {
+pub struct LeafInvocation {
     /// File arguments, in order (count-checked by the caller).
     pub files: Vec<String>,
     /// Dump section flags.
@@ -31,15 +31,15 @@ pub struct LeafArgs {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ParsedCommand {
     /// `dump <file.swf> [flags]`
-    Dump(LeafArgs),
+    Dump(LeafInvocation),
     /// `diff <a.swf> <b.swf> [flags]`
-    Diff(LeafArgs),
+    Diff(LeafInvocation),
     /// `linked <report.xml> [--root <def>]... [flags]`
-    Linked(LeafArgs),
+    Linked(LeafInvocation),
     /// `swc dump <file.swc> [flags]`
-    SwcDump(LeafArgs),
+    SwcDump(LeafInvocation),
     /// `swc diff <a.swc> <b.swc> [flags]`
-    SwcDiff(LeafArgs),
+    SwcDiff(LeafInvocation),
 }
 
 /// Argument failure, rendered by `super::run` in the pre-clap wording.
@@ -147,7 +147,7 @@ struct LeafFlags {
 }
 
 impl Leaf {
-    fn into_leaf(self) -> LeafArgs {
+    fn into_leaf(self) -> LeafInvocation {
         // Disasm wins over symbolic over summary regardless of
         // flag order (the pre-clap `parse_flags` rule, extended).
         let abc = if self.flags.disasm > 0 {
@@ -159,7 +159,7 @@ impl Leaf {
         } else {
             AbcSection::Off
         };
-        LeafArgs {
+        LeafInvocation {
             files: self.files,
             options: DumpOptions {
                 tags: self.flags.tags > 0,
@@ -174,7 +174,7 @@ impl Leaf {
 }
 
 /// Parse argv (without the program name) into a [`ParsedCommand`].
-pub fn parse_args(args: &[String]) -> Result<ParsedCommand, ParseFailure> {
+pub fn parse_argv(args: &[String]) -> Result<ParsedCommand, ParseFailure> {
     let command_line = std::iter::once("ashworks-inspect".to_string()).chain(args.iter().cloned());
     match Cli::try_parse_from(command_line) {
         Ok(cli) => parsed_of(cli),

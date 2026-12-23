@@ -35,7 +35,7 @@ pub fn bindable_getter(
     )
     .with_attrs(Attrs::from_words(attrs_refs(&access_attrs(vis, is_static))))
     .with_metadata(bindable_meta(false))
-    .with_body(vec![ret(member(
+    .with_statements(vec![ret(member(
         owner_expr(is_static, class_name),
         backing,
     ))]);
@@ -127,7 +127,7 @@ pub fn bindable_setter(
     } else {
         Vec::new()
     })
-    .with_body(vec![
+    .with_statements(vec![
         var_stmt(
             "oldValue",
             Some("Object"),

@@ -79,7 +79,7 @@ fn namespace_cli_value_needs_uri_plus_manifest() {
 
 #[test]
 fn frame_args_are_label_first_with_tocolon() {
-    let (label, classes) = parse_frame_args(
+    let (label, classes) = parse_frame_list(
         &[
             "extra".to_string(),
             "com.example.One".to_string(),
@@ -90,7 +90,7 @@ fn frame_args_are_label_first_with_tocolon() {
     .unwrap();
     assert_eq!(label, "extra");
     assert_eq!(classes, vec!["com.example:One", "mx.controls:Button"]);
-    let err = parse_frame_args(&["onlylabel".to_string()], "command line").unwrap_err();
+    let err = parse_frame_list(&["onlylabel".to_string()], "command line").unwrap_err();
     assert_eq!(err.message, bad_frame_parameters_msg("frames.frame"));
 }
 

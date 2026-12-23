@@ -226,7 +226,7 @@ pub(crate) fn read_index(path: &Path) -> HashMap<String, IndexEntry> {
 
 /// Serialize a verdict map back to `index.v1` body bytes (sorted
 /// lines, trailing newline omitted — the historical format).
-pub(crate) fn index_body(index: &HashMap<String, IndexEntry>) -> String {
+pub(crate) fn index_bytes(index: &HashMap<String, IndexEntry>) -> String {
     let mut lines: Vec<String> = index
         .iter()
         .map(|(name, entry)| {
@@ -282,7 +282,7 @@ fn rewrite_index(dir: &Path) {
             .join(format!("{:016x}.bin", entry.key))
             .exists()
     });
-    crate::cache_store::write_atomic(&index_path, index_body(&index).as_bytes());
+    crate::cache_store::write_atomic(&index_path, index_bytes(&index).as_bytes());
 }
 
 impl PersistentCache {

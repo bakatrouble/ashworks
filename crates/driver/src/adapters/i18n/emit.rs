@@ -109,7 +109,7 @@ fn bundle_class(locale: &str, short: &str, resource_hack: bool, content_init: Ex
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(vec![Stmt::new(StmtKind::SuperCall {
+    .with_statements(vec![Stmt::new(StmtKind::SuperCall {
         args: super_args,
         span: Span::ZERO,
     })]);
@@ -129,7 +129,7 @@ fn bundle_class(locale: &str, short: &str, resource_hack: bool, content_init: Ex
         ),
     )
     .with_attrs(Attrs::from_strs(&["override", "protected"]))
-    .with_body(vec![
+    .with_statements(vec![
         Stmt::new(StmtKind::Var(content)),
         Stmt::new(StmtKind::Return {
             expr: Some(Expr::ident("content")),

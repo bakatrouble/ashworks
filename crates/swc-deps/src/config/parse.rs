@@ -91,7 +91,7 @@ impl Buffer {
         while st.mode != Mode::Done {
             match st.mode {
                 Mode::Start => self.step_start(&mut st)?,
-                Mode::Args => Self::step_args(&mut st)?,
+                Mode::Args => Self::consume_one_argument(&mut st)?,
                 Mode::Exec => self.step_exec(&mut st)?,
                 Mode::Done => {}
             }
@@ -216,7 +216,7 @@ impl Buffer {
         }
     }
 
-    fn step_args(st: &mut ParseState<'_>) -> ParseResult<()> {
+    fn consume_one_argument(st: &mut ParseState<'_>) -> ParseResult<()> {
         // `isBoolean(buffer, var)` dereferences the info before
         // the EOF check: the no-default-arg sentinel NPEs here.
         let info = Self::state_info(st)?;

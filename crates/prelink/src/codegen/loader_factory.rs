@@ -318,6 +318,6 @@ fn setter_stmt(prop: &str) -> Stmt {
         ),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(Vec::new());
+    .with_statements(Vec::new());
     Stmt::new(StmtKind::Function(def))
 }

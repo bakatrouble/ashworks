@@ -40,7 +40,7 @@ pub fn managed_getter(
     )
     .with_attrs(Attrs::from_strs(&["public"]))
     .with_metadata(bindable_meta(is_transient))
-    .with_body(vec![
+    .with_statements(vec![
         var_stmt(
             "currentValue",
             Some(ty_text),
@@ -85,7 +85,7 @@ pub fn managed_setter(name: &str, ty_text: &str, backing: &str) -> String {
         FunctionSig::new(vec![param("value", ty_text, None)], ty("void")),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(vec![
+    .with_statements(vec![
         var_stmt(
             "oldValue",
             Some(ty_text),
@@ -157,7 +157,7 @@ pub fn managed_uid_getter(backing: &str, attrs: &str, transient: bool) -> String
     )
     .with_attrs(attrs_from_text(attrs))
     .with_metadata(bindable_meta(transient))
-    .with_body(vec![
+    .with_statements(vec![
         if_block(
             bin_op(BinOp::EqEq, ident(backing), Expr::null()),
             vec![assign(
@@ -179,7 +179,7 @@ pub fn managed_uid_setter(backing: &str, attrs: &str) -> String {
         FunctionSig::new(vec![param("value", "String", None)], ty("void")),
     )
     .with_attrs(attrs_from_text(attrs))
-    .with_body(vec![
+    .with_statements(vec![
         var_stmt(
             "oldValue",
             Some("String"),
@@ -222,7 +222,7 @@ pub fn managed_uid_override_getter(backing: &str, attrs: &str) -> String {
     )
     .with_attrs(attrs_from_text(attrs))
     .with_metadata(bindable_meta(false))
-    .with_body(vec![ret(member(Expr::spanless(ExprKind::This), backing))]);
+    .with_statements(vec![ret(member(Expr::spanless(ExprKind::This), backing))]);
     print_member(Stmt::new(StmtKind::Function(def)))
 }
 
@@ -233,7 +233,7 @@ pub fn managed_uid_override_setter(backing: &str, attrs: &str) -> String {
         FunctionSig::new(vec![param("value", "String", None)], ty("void")),
     )
     .with_attrs(attrs_from_text(attrs))
-    .with_body(vec![assign(ident(backing), ident("value"))]);
+    .with_statements(vec![assign(ident(backing), ident("value"))]);
     print_member(Stmt::new(StmtKind::Function(def)))
 }
 

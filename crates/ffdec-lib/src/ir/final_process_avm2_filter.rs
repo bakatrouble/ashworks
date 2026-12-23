@@ -157,9 +157,10 @@ fn predicate_and_target(body: &[Stmt], pos: usize) -> Option<(ExprRef, i32)> {
     while j < body.len() {
         match &body[j] {
             Stmt::With {
-                body: with_body, ..
+                body: with_statements,
+                ..
             } => {
-                pred_stmts.extend(with_body.iter().cloned());
+                pred_stmts.extend(with_statements.iter().cloned());
                 j += 1;
             }
             Stmt::If { .. } => {

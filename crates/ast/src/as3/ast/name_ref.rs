@@ -6,7 +6,7 @@ use ash_ids::Symbol;
 /// One step of a written qualified name path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
-pub enum NamePart {
+pub enum NameSegment {
     /// `.name` segment (or the leading name).
     Segment(Symbol),
     /// `::name` step.
@@ -22,14 +22,14 @@ pub enum NamePart {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct QNameRef {
-    pub parts: Vec<NamePart>,
+    pub parts: Vec<NameSegment>,
 }
 
 impl QNameRef {
     #[must_use]
     pub fn single(name: Symbol) -> Self {
         Self {
-            parts: vec![NamePart::Segment(name)],
+            parts: vec![NameSegment::Segment(name)],
         }
     }
 
@@ -37,7 +37,7 @@ impl QNameRef {
     #[must_use]
     pub fn from_segments(segments: Vec<Symbol>) -> Self {
         Self {
-            parts: segments.into_iter().map(NamePart::Segment).collect(),
+            parts: segments.into_iter().map(NameSegment::Segment).collect(),
         }
     }
 
@@ -52,8 +52,8 @@ impl QNameRef {
     /// Named steps in order (dotted segments and `::` names).
     pub fn segments(&self) -> impl Iterator<Item = Symbol> + '_ {
         self.parts.iter().filter_map(|part| match part {
-            NamePart::Segment(s) | NamePart::Qualified(s) => Some(*s),
-            NamePart::QualifiedStar | NamePart::QualifiedBracket => None,
+            NameSegment::Segment(s) | NameSegment::Qualified(s) => Some(*s),
+            NameSegment::QualifiedStar | NameSegment::QualifiedBracket => None,
         })
     }
 
@@ -72,7 +72,7 @@ impl QNameRef {
     /// `true` for a single dotted segment (`Foo`).
     #[must_use]
     pub fn is_simple(&self) -> bool {
-        matches!(self.parts.as_slice(), [NamePart::Segment(_)])
+        matches!(self.parts.as_slice(), [NameSegment::Segment(_)])
     }
 
     /// `true` when any step is namespace-qualified (`::`).
@@ -80,7 +80,7 @@ impl QNameRef {
     pub fn has_qualified(&self) -> bool {
         self.parts
             .iter()
-            .any(|p| !matches!(p, NamePart::Segment(_)))
+            .any(|p| !matches!(p, NameSegment::Segment(_)))
     }
 
     /// Dotted rendering of the named steps (`a.b::C` → `a.b.C`).
@@ -97,25 +97,25 @@ impl std::fmt::Display for QNameRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for (i, part) in self.parts.iter().enumerate() {
             match part {
-                NamePart::Segment(s) => {
+                NameSegment::Segment(s) => {
                     if i > 0 {
                         f.write_str(".")?;
                     }
                     f.write_str(s.as_str())?;
                 }
-                NamePart::Qualified(s) => {
+                NameSegment::Qualified(s) => {
                     if i > 0 {
                         f.write_str("::")?;
                     }
                     f.write_str(s.as_str())?;
                 }
-                NamePart::QualifiedStar => {
+                NameSegment::QualifiedStar => {
                     if i > 0 {
                         f.write_str("::")?;
                     }
                     f.write_str("*")?;
                 }
-                NamePart::QualifiedBracket => {
+                NameSegment::QualifiedBracket => {
                     if i > 0 {
                         f.write_str("::")?;
                     }
@@ -172,21 +172,21 @@ pub(super) fn parse_qname_ref(text: &str) -> QNameRef {
                 continue;
             }
             let part = if group == 0 {
-                NamePart::Segment(Symbol::intern(seg))
+                NameSegment::Segment(Symbol::intern(seg))
             } else if i == 0 {
                 match seg {
-                    "*" => NamePart::QualifiedStar,
-                    "[]" => NamePart::QualifiedBracket,
-                    _ => NamePart::Qualified(Symbol::intern(seg)),
+                    "*" => NameSegment::QualifiedStar,
+                    "[]" => NameSegment::QualifiedBracket,
+                    _ => NameSegment::Qualified(Symbol::intern(seg)),
                 }
             } else {
-                NamePart::Segment(Symbol::intern(seg))
+                NameSegment::Segment(Symbol::intern(seg))
             };
             parts.push(part);
         }
     }
     if parts.is_empty() {
-        parts.push(NamePart::Segment(Symbol::intern(text)));
+        parts.push(NameSegment::Segment(Symbol::intern(text)));
     }
     QNameRef { parts }
 }

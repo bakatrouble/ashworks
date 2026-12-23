@@ -60,7 +60,7 @@ pub struct AbcMethod {
 
 /// One method body with its byte range in the ABC payload.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AbcBody {
+pub struct AbcBodyRecord {
     /// Zero-based body index (ABC body table order).
     pub index: usize,
     /// Method table index this body implements.
@@ -81,7 +81,7 @@ pub struct AbcBody {
     pub max_regs: u32,
 }
 
-impl AbcBody {
+impl AbcBodyRecord {
     /// Stable key: `abc<unit>:body<body>:method<idx>[:<name>]`.
     ///
     /// The unit is the ordinal of the `DoABC`/`DoAbc2` tag among ABC tags
@@ -146,7 +146,7 @@ pub struct AbcSummary {
     /// Resolved method table.
     pub methods: Vec<AbcMethod>,
     /// Method bodies with byte ranges.
-    pub bodies: Vec<AbcBody>,
+    pub bodies: Vec<AbcBodyRecord>,
     /// Section spans in walk order.
     pub sections: Vec<SectionSpan>,
     /// Walk failure, if any (partial summary still returned).
@@ -220,7 +220,7 @@ fn fill(
         .enumerate()
         .map(|(index, (body, span))| {
             let method_index = body.method.raw();
-            AbcBody {
+            AbcBodyRecord {
                 index,
                 method_index,
                 method_name: usize::try_from(method_index)

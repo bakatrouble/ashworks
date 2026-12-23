@@ -256,7 +256,7 @@ pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -
             None,
             FunctionSig::new(Vec::new(), Some(TypeRef::simple_spanless("Array"))),
         )
-        .with_body(vec![ret(Some(Expr::spanless(ExprKind::Array(vec![
+        .with_statements(vec![ret(Some(Expr::spanless(ExprKind::Array(vec![
             snippet_expr(&eval),
         ]))))]),
     )));

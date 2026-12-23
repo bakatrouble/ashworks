@@ -130,14 +130,14 @@ fn collect_types(
 }
 
 fn check_type(ty: &TypeRef, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
-    check_type_inner(ty, defined, out, None);
+    check_type_with_anchor(ty, defined, out, None);
 }
 
 /// `Vector.<T>` is a type template: the reference does not flag
 /// `Vector` itself, and an unknown argument reports at the whole
 /// type's position with the argument's name (`ConstantEvaluator`
 /// diagnostic type name for the template).
-fn check_type_inner(
+fn check_type_with_anchor(
     ty: &TypeRef,
     defined: &BTreeSet<String>,
     out: &mut Vec<(String, Span)>,
@@ -163,7 +163,7 @@ fn check_type_inner(
     }
     let anchor = anchor.or(Some(ty.span));
     for arg in ty.args() {
-        check_type_inner(arg, defined, out, anchor);
+        check_type_with_anchor(arg, defined, out, anchor);
     }
 }
 
@@ -246,7 +246,7 @@ fn walk_stmts(
                 }
             }
             StmtKind::While { cond, body } | StmtKind::DoWhile { cond, body } => {
-                walk_cond_body(cond, body, defined, mode, out);
+                walk_condition_statement(cond, body, defined, mode, out);
             }
             StmtKind::For {
                 init,
@@ -263,7 +263,7 @@ fn walk_stmts(
                 out,
             ),
             StmtKind::ForIn { target, body, .. } => {
-                walk_cond_body(target, body, defined, mode, out);
+                walk_condition_statement(target, body, defined, mode, out);
             }
             StmtKind::Switch { scrutinee, cases } => {
                 walk_expr(scrutinee, defined, mode, out);
@@ -370,7 +370,7 @@ fn walk_var_def(
     }
 }
 
-fn walk_cond_body(
+fn walk_condition_statement(
     expr: &Expr,
     body: &Stmt,
     defined: &BTreeSet<String>,

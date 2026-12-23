@@ -44,7 +44,7 @@ pub fn emit_resource_bundle_info(locales: &[String], bundles: &[String]) -> Stri
                 ),
             )
             .with_attrs(Attrs::from_strs(&["public", "static"]))
-            .with_body(vec![ret(Some(string_array(values)))]),
+            .with_statements(vec![ret(Some(string_array(values)))]),
         ))
     };
     let class = class_stmt(

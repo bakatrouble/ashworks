@@ -44,7 +44,7 @@ pub(super) fn function_def(
         },
     );
     let name = (!name.is_empty()).then(|| Symbol::intern(name));
-    Some(FunctionDef::new(name, sig).with_body(body))
+    Some(FunctionDef::new(name, sig).with_statements(body))
 }
 
 /// Printed type text as a structured type reference
@@ -123,7 +123,7 @@ pub(super) fn parse_params(text: &str) -> Vec<Param> {
             }
             let param = Param::new(Symbol::intern(name))
                 .with_type(ty)
-                .with_rest(rest);
+                .with_rest_parameter(rest);
             Some(match default {
                 Some(d) => param.with_default(Some(ItemTokens::as3_parsed(d))),
                 None => param,

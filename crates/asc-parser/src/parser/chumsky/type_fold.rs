@@ -2,7 +2,7 @@
 //! (split from `types` for the layout cap).
 
 use super::tokens::ident_text;
-use crate::ast::{NamePart, TypeRef};
+use crate::ast::{NameSegment, TypeRef};
 use crate::lexer::Token;
 use ash_ids::Symbol;
 
@@ -72,16 +72,16 @@ pub(crate) fn cast_access(
 pub(crate) fn fold_segments(
     tok: &Token,
     segments: Vec<Segment>,
-) -> (Vec<NamePart>, Vec<TypeRef>, Option<QualifiedTail>) {
+) -> (Vec<NameSegment>, Vec<TypeRef>, Option<QualifiedTail>) {
     let first = ident_text(tok);
-    let mut parts = vec![NamePart::Segment(first)];
+    let mut parts = vec![NameSegment::Segment(first)];
     let mut last_seg = first;
     let mut args = Vec::new();
     let mut qualified: Option<QualifiedTail> = None;
     for seg in segments {
         match seg {
             Segment::Name(name) => {
-                parts.push(NamePart::Segment(name));
+                parts.push(NameSegment::Segment(name));
                 if let Some(q) = &mut qualified {
                     q.tail = name.as_str().to_string();
                 } else {
@@ -95,7 +95,7 @@ pub(crate) fn fold_segments(
                 args = a;
             }
             Segment::QualifiedName(name, idx) => {
-                parts.push(NamePart::Qualified(name));
+                parts.push(NameSegment::Qualified(name));
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),
@@ -108,7 +108,7 @@ pub(crate) fn fold_segments(
                 last_seg = name;
             }
             Segment::QualifiedStar(idx) => {
-                parts.push(NamePart::QualifiedStar);
+                parts.push(NameSegment::QualifiedStar);
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),
@@ -120,7 +120,7 @@ pub(crate) fn fold_segments(
                 });
             }
             Segment::QualifiedBracket => {
-                parts.push(NamePart::QualifiedBracket);
+                parts.push(NameSegment::QualifiedBracket);
                 qualified = Some(QualifiedTail {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),

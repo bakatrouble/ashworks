@@ -79,7 +79,7 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
                         ast::Expr::spanless(ast::ExprKind::Placeholder(d.to_string()))
                     })
                 }))
-                .with_rest(rest)
+                .with_rest_parameter(rest)
         })
         .collect()
 }
@@ -310,7 +310,7 @@ impl Lower<'_> {
             .with_attrs(attrs_of(modifiers))
             .with_metadata(metadata_of(metadata));
         if let Some(body) = body {
-            def = def.with_body(self.method_stmts(body));
+            def = def.with_statements(self.method_stmts(body));
         }
         ast::Stmt::new(ast::StmtKind::Function(def))
     }

@@ -169,7 +169,7 @@ fn apply_o2_configs(
 
 /// `-swf` output tail (invalid options line, number-format crash,
 /// or the written `.swf` summary).
-fn emit_swf_part(
+fn emit_swf_outcome(
     scriptname: &str,
     out_dir: &Path,
     flags: &Options,
@@ -359,7 +359,7 @@ pub fn emit_outputs(
     }
 
     if !flags.swf_options.is_empty() {
-        return emit_swf_part(scriptname, out_dir, flags, &bytes, sink, log_writer, err);
+        return emit_swf_outcome(scriptname, out_dir, flags, &bytes, sink, log_writer, err);
     }
 
     flush_sink(sink, log_writer, err);

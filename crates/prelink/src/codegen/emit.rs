@@ -253,7 +253,7 @@ pub fn fn_stmt(
     )
     .with_attrs(Attrs::from_strs(attrs))
     .with_metadata(metadata)
-    .with_body(body);
+    .with_statements(body);
     Stmt::new(StmtKind::Function(def))
 }
 
@@ -265,7 +265,7 @@ pub fn getter_stmt(name: &str, return_ty: Option<&str>, attrs: &[&str], body: Ve
         FunctionSig::new(Vec::new(), return_ty.map(TypeRef::from_printed_spanless)),
     )
     .with_attrs(Attrs::from_strs(attrs))
-    .with_body(body);
+    .with_statements(body);
     Stmt::new(StmtKind::Function(def))
 }
 

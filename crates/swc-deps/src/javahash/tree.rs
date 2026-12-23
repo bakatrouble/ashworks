@@ -162,7 +162,7 @@ pub(super) fn balance_insertion(nodes: &mut [Node], mut root: usize, mut x: usiz
                 xparent = nodes[x].parent;
                 xgrand = xparent.and_then(|p| nodes[p].parent);
             }
-            balance_insert_tail(nodes, &mut root, xparent, xgrand, false);
+            finish_balance_insert(nodes, &mut root, xparent, xgrand, false);
         } else {
             if nodes[xpp].left.is_some_and(|u| nodes[u].red) {
                 if let Some(u) = nodes[xpp].left {
@@ -180,14 +180,14 @@ pub(super) fn balance_insertion(nodes: &mut [Node], mut root: usize, mut x: usiz
                 xparent = nodes[x].parent;
                 xgrand = xparent.and_then(|p| nodes[p].parent);
             }
-            balance_insert_tail(nodes, &mut root, xparent, xgrand, true);
+            finish_balance_insert(nodes, &mut root, xparent, xgrand, true);
         }
     }
 }
 
 /// Shared tail of both `balanceInsertion` arms (JDK:
 /// `xp.red = false; if (xpp != null) { xpp.red = true; rotate… }`).
-fn balance_insert_tail(
+fn finish_balance_insert(
     nodes: &mut [Node],
     root: &mut usize,
     xp: Option<usize>,

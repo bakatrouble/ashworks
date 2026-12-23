@@ -32,7 +32,7 @@ pub(crate) fn add_handler_decl() -> Stmt {
             Some(TypeRef::void_spanless()),
         ),
     )
-    .with_body(vec![
+    .with_statements(vec![
         call_stmt(
             &ident("removeEventListener"),
             &[

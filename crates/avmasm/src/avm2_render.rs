@@ -8,7 +8,11 @@ use std::fmt::Write as _;
 use swf::avm2::types::{AbcFile, MethodBody};
 
 /// Render one method body as objdump-style listing lines.
-pub(crate) fn render_body(abc: &AbcFile, body: &MethodBody, opts: crate::RenderOptions) -> String {
+pub(crate) fn render_method_listing(
+    abc: &AbcFile,
+    body: &MethodBody,
+    opts: crate::RenderOptions,
+) -> String {
     let pool = &abc.constant_pool;
     let method_name = crate::pool_text::idx_usize(body.method.as_u30())
         .and_then(|i| abc.methods.get(i))
@@ -104,7 +108,7 @@ pub fn render_avm2_unit(abc: &AbcFile, opts: &crate::RenderOptions) -> String {
         abc.method_bodies.len()
     );
     for body in &abc.method_bodies {
-        s.push_str(&render_body(abc, body, *opts));
+        s.push_str(&render_method_listing(abc, body, *opts));
     }
     s
 }

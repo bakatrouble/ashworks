@@ -268,7 +268,7 @@ pub fn top_level_swf_loader_source(
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(vec![
+    .with_statements(vec![
         Stmt::new(StmtKind::SuperCall {
             args: Vec::new(),
             span: Span::ZERO,
@@ -281,7 +281,7 @@ pub fn top_level_swf_loader_source(
         FunctionSig::new(Vec::new(), Some(TypeRef::simple_spanless("ByteArray"))),
     )
     .with_attrs(Attrs::from_strs(&["override", "public"]))
-    .with_body(vec![
+    .with_statements(vec![
         Stmt::new(StmtKind::If {
             cond: Expr::spanless(ExprKind::Binary {
                 op: BinOp::EqEq,

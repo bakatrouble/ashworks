@@ -124,7 +124,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
-        self.resolve_inheritance_inner(units, symbols, &|_| true);
+        self.resolve_inheritance_committed(units, symbols, &|_| true);
     }
 
     /// Scoped `resolveInheritance` (slice 11): only units
@@ -138,10 +138,10 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         committed: &dyn Fn(&CompilationUnit) -> bool,
     ) {
-        self.resolve_inheritance_inner(units, symbols, committed);
+        self.resolve_inheritance_committed(units, symbols, committed);
     }
 
-    fn resolve_inheritance_inner(
+    fn resolve_inheritance_committed(
         &mut self,
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,

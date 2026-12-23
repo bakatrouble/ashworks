@@ -223,7 +223,7 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
         FunctionSig::new(Vec::new(), None),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(ctor_stmts);
+    .with_statements(ctor_stmts);
     let rich_var = VarDef::new(
         false,
         vec![
@@ -237,7 +237,7 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
         FunctionSig::new(Vec::new(), Some(TypeRef::void_spanless())),
     )
     .with_attrs(Attrs::from_strs(&["private"]))
-    .with_body(body);
+    .with_statements(body);
     let mut members: Vec<Stmt> = vec![
         Stmt::new(StmtKind::Function(ctor)),
         Stmt::new(StmtKind::Var(rich_var)),
@@ -312,7 +312,7 @@ fn module_factory_override() -> Vec<Stmt> {
         ),
     )
     .with_attrs(Attrs::from_strs(&["override", "public"]))
-    .with_body(stmts);
+    .with_statements(stmts);
     let mut out: Vec<Stmt> = [
         "@private",
         "Create a module factory override so we do not try to use a RichText's",

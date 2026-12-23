@@ -70,7 +70,7 @@ pub mod swc_catalog;
 pub mod swc_json;
 pub mod swc_render;
 
-pub use abc_summary::{AbcBody, AbcMethod, AbcSummary, parse_abc};
+pub use abc_summary::{AbcBodyRecord, AbcMethod, AbcSummary, parse_abc};
 pub use abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
 pub use diff::{DiffReport, diff_bytes, diff_files, diff_swfs};
 pub use dump::{AbcSection, DumpOptions, render as render_dump};

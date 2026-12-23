@@ -241,7 +241,7 @@ fn ctor_member(flags: &SkinFlags) -> Stmt {
         FunctionSig::new(vec![], None),
     )
     .with_attrs(attrs(&["public"]))
-    .with_body(body);
+    .with_statements(body);
     Stmt::new(StmtKind::Function(def))
 }
 
@@ -253,7 +253,7 @@ fn border_member() -> Stmt {
         sig(&[], Some("EdgeMetrics")),
     )
     .with_attrs(attrs(&["public"]))
-    .with_body(vec![Stmt::new(StmtKind::If {
+    .with_statements(vec![Stmt::new(StmtKind::If {
         cond: bin(BinOp::EqEq, ident("scale9Grid"), Expr::null()),
         then_branch: Box::new(block(vec![ret(member(ident("EdgeMetrics"), "EMPTY"))])),
         else_branch: Some(Box::new(block(vec![ret(new_call(
@@ -292,7 +292,7 @@ fn display_members(flags: &SkinFlags, members: &mut Vec<Stmt>) {
             sig(&[("x", "Number"), ("y", "Number")], Some("void")),
         )
         .with_attrs(attrs(&["public"]))
-        .with_body(vec![
+        .with_statements(vec![
             expr_stmt(assign(member(ident("this"), "x"), ident("x"))),
             expr_stmt(assign(member(ident("this"), "y"), ident("y"))),
         ]);
@@ -314,7 +314,7 @@ fn display_members(flags: &SkinFlags, members: &mut Vec<Stmt>) {
             ),
         )
         .with_attrs(attrs(&["public"]))
-        .with_body(vec![
+        .with_statements(vec![
             guard("width", "newWidth"),
             guard("height", "newHeight"),
         ]);
@@ -331,7 +331,7 @@ fn measured_pair(members: &mut Vec<Stmt>, field: &str, getter: &str) {
     members.push(Stmt::new(StmtKind::Var(var_def)));
     let def = FunctionDef::new_getter(Symbol::intern(getter), sig(&[], Some("Number")))
         .with_attrs(attrs(&["public"]))
-        .with_body(vec![ret(ident(field))]);
+        .with_statements(vec![ret(ident(field))]);
     members.push(Stmt::new(StmtKind::Function(def)));
 }
 
@@ -339,7 +339,7 @@ fn measured_pair(members: &mut Vec<Stmt>, field: &str, getter: &str) {
 fn to_string_member() -> Stmt {
     let def = FunctionDef::new(Some(Symbol::intern("toString")), sig(&[], Some("String")))
         .with_attrs(attrs(&["override", "public"]))
-        .with_body(vec![ret(call(
+        .with_statements(vec![ret(call(
             member(ident("NameUtil"), "displayObjectToString"),
             vec![ident("this")],
         ))]);

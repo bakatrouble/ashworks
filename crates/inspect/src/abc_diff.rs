@@ -187,8 +187,8 @@ fn slice_range(data: &[u8], start: usize, end: usize) -> &[u8] {
 fn body_diff(
     unit: usize,
     index: usize,
-    body_a: Option<&crate::abc_summary::AbcBody>,
-    body_b: Option<&crate::abc_summary::AbcBody>,
+    body_a: Option<&crate::abc_summary::AbcBodyRecord>,
+    body_b: Option<&crate::abc_summary::AbcBodyRecord>,
     slice_a: &[u8],
     slice_b: &[u8],
 ) -> BodyDiff {

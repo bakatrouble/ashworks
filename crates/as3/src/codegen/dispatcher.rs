@@ -50,7 +50,7 @@ pub fn static_dispatcher_getter() -> String {
         FunctionSig::new(Vec::new(), ty("IEventDispatcher")),
     )
     .with_attrs(Attrs::from_strs(&["public", "static"]))
-    .with_body(vec![ret(ident("_staticBindingEventDispatcher"))]);
+    .with_statements(vec![ret(ident("_staticBindingEventDispatcher"))]);
     print_member(Stmt::new(StmtKind::Function(def)))
 }
 
@@ -91,7 +91,7 @@ fn dispatcher_methods_for(target: &str) -> Vec<String> {
             FunctionSig::new(params, ty("void")),
         )
         .with_attrs(Attrs::from_strs(&["public"]))
-        .with_body(vec![expr_stmt(delegate(method, args))]);
+        .with_statements(vec![expr_stmt(delegate(method, args))]);
         print_member(Stmt::new(StmtKind::Function(def)))
     };
     let valued = |name: &str, params: Vec<Param>, ret_ty: &str, method: &str, args: Vec<Expr>| {
@@ -100,7 +100,7 @@ fn dispatcher_methods_for(target: &str) -> Vec<String> {
             FunctionSig::new(params, ty(ret_ty)),
         )
         .with_attrs(Attrs::from_strs(&["public"]))
-        .with_body(vec![ret(delegate(method, args))]);
+        .with_statements(vec![ret(delegate(method, args))]);
         print_member(Stmt::new(StmtKind::Function(def)))
     };
     vec![
@@ -171,6 +171,6 @@ pub fn simple_void_function(name: &str, body_text: &str) -> String {
         FunctionSig::new(Vec::new(), ty("void")),
     )
     .with_attrs(Attrs::from_strs(&["public"]))
-    .with_body(body);
+    .with_statements(body);
     print_member(Stmt::new(StmtKind::Function(def)))
 }

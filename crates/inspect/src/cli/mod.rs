@@ -13,7 +13,7 @@ use crate::swc::{diff_parsed_swcs, diff_swc_files, parse_swc_bytes, parse_swc_fi
 
 pub mod args;
 
-pub use args::{LeafArgs, ParseFailure, ParsedCommand, parse_args};
+pub use args::{LeafInvocation, ParseFailure, ParsedCommand, parse_argv};
 
 /// Usage text (stdout for `--help`, stderr for usage errors).
 pub const USAGE: &str = "\
@@ -76,7 +76,7 @@ fn write_err(err: &mut dyn std::fmt::Write, text: &str) {
 
 /// Run the tool over `args` (without argv[0]). Returns the exit code.
 pub fn run(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
-    match parse_args(args) {
+    match parse_argv(args) {
         Err(ParseFailure::Empty) => {
             write_err(err, USAGE);
             2
@@ -107,7 +107,11 @@ pub fn run(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fm
     }
 }
 
-fn run_dump(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
+fn run_dump(
+    flags: &LeafInvocation,
+    out: &mut dyn std::fmt::Write,
+    err: &mut dyn std::fmt::Write,
+) -> u8 {
     if flags.help {
         write_out(out, USAGE);
         return 0;
@@ -169,7 +173,11 @@ fn swc_dump_text(swc: &crate::swc::ParsedSwc, json: bool) -> String {
     }
 }
 
-fn run_diff(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
+fn run_diff(
+    flags: &LeafInvocation,
+    out: &mut dyn std::fmt::Write,
+    err: &mut dyn std::fmt::Write,
+) -> u8 {
     if flags.help {
         write_out(out, USAGE);
         return 0;
@@ -270,7 +278,7 @@ fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<ash_lin
 /// (see `ash_linker::render_why_linked_delta`); exit 1 when the
 /// delta is non-empty, mirroring `diff`.
 fn run_linked(
-    flags: &LeafArgs,
+    flags: &LeafInvocation,
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> u8 {
@@ -305,7 +313,7 @@ fn run_linked(
 }
 
 fn run_swc_dump(
-    flags: &LeafArgs,
+    flags: &LeafInvocation,
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> u8 {
@@ -335,7 +343,7 @@ fn run_swc_dump(
 }
 
 fn run_swc_diff(
-    flags: &LeafArgs,
+    flags: &LeafInvocation,
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> u8 {

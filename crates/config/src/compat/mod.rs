@@ -198,7 +198,7 @@ impl NamespaceTable {
 /// are class names normalized to colon form (`NameFormatter.toColon`
 /// via `ash_ids::QName`). Fewer than 2 args is
 /// `BadFrameParameters` (mirrors `FramesConfiguration.cfgFrame`).
-pub fn parse_frame_args(
+pub fn parse_frame_list(
     args: &[String],
     source: &str,
 ) -> Result<(String, Vec<String>), CompatError> {

@@ -2,9 +2,9 @@
 //! (see `super::sections`): every renderer is guarded on
 //! `source != Defaults`, so a config that never sets a //! variable dumps byte-identically to the pre-slice template
 //! rendering. Application split: compiler arms here, top-level
-//! arms in `dump_top`, renderers in `dump_helpers`.
+//! arms in `dump_top`, renderers in `dump_renderers`.
 
-use super::dump_helpers::{
+use super::dump_renderers::{
     render_composite, render_define, replace_list_when_set, replace_namespaces, switch_composite,
     switch_list, switch_repeated, switch_string,
 };

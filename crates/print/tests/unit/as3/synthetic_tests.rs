@@ -127,7 +127,7 @@ fn hand_built_program_prints_without_trivia() {
         Symbol::intern("size"),
         FunctionSig::new(vec![], Some(TypeRef::simple_spanless("int"))),
     )
-    .with_body(vec![Stmt::new(StmtKind::Return {
+    .with_statements(vec![Stmt::new(StmtKind::Return {
         expr: Some(Expr::spanless(ExprKind::Number("0".to_string()))),
         span: ash_asc_parser::lexer::Span::ZERO,
     })]);

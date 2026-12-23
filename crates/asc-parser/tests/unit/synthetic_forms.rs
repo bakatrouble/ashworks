@@ -204,7 +204,7 @@ fn spanless_builders_hand_build_a_numberable_program() {
                     Some(TypeRef::simple_spanless("int")),
                 ),
             )
-            .with_body(vec![Stmt::new(StmtKind::Return {
+            .with_statements(vec![Stmt::new(StmtKind::Return {
                 expr: Some(Expr::spanless(ExprKind::Number("0".to_string()))),
                 span: Span::ZERO,
             })]),

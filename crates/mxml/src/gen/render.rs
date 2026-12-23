@@ -109,7 +109,7 @@ pub(crate) fn import_line(path: &str) -> Frag {
 pub(crate) fn empty_function_line(modifiers: &str, name: &str) -> Frag {
     let def = FunctionDef::new(Some(Symbol::intern(name)), FunctionSig::new(vec![], None))
         .with_attrs(attrs_of(modifiers))
-        .with_body(vec![]);
+        .with_statements(vec![]);
     let program = Program::new(Vec::new(), vec![Stmt::new(StmtKind::Function(def))]);
     let mut options = print_options();
     options.collapse_empty_blocks = true;

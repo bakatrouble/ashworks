@@ -38,7 +38,7 @@ fn array_element_anon(expr: &str) -> Expr {
             None,
             FunctionSig::new(Vec::new(), Some(TypeRef::any_spanless())),
         )
-        .with_body(vec![ret(Some(snippet_expr(&ae_expr(expr))))]),
+        .with_statements(vec![ret(Some(snippet_expr(&ae_expr(expr))))]),
     )))
 }
 
