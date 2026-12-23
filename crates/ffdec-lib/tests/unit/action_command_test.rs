@@ -102,7 +102,7 @@ fn as2_value_command_items() {
     assert_eq!(render(&bare_return), "return;");
 
     let throw = ThrowActionItem::new(None, None, alloc_current(clone_id(str_value("err"))));
-    assert_eq!(render(&throw), "throw \"err\"");
+    assert_eq!(render(&throw), "throw \"err\";");
 }
 
 #[test]
