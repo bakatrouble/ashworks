@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use ash_abc_core::structured::Abc;
 
-use crate::flash::abc::types::convert_data::ConvertData;
+use crate::graph::convert_data::ConvertData;
 
 /// Cache key of one converted method body (method, owning class
 /// and script, static flag, initializer kind).

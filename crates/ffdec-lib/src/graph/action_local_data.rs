@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
+use crate::graph::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::second_pass_data::SecondPassData;
 

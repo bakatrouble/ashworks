@@ -20,7 +20,7 @@ use crate::ir::{ExprKind, Stmt};
 
 use super::assigned_value::AssignedValueIr;
 use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 /// Structural identity of a trait for
 /// `assigned_values` keys (Java object identity).

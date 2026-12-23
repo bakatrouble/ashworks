@@ -3,8 +3,11 @@
 //! (conversion data types used by the AVM2Code
 //! pipeline).
 
-pub mod assigned_value;
-pub mod convert_data;
+/// Assigned-value IR payload (defined in
+/// `graph::assigned_value` with the conversion data);
+/// re-exported here for the existing `types::` paths.
+pub use crate::graph::assigned_value;
+pub use crate::graph::convert_data;
 /// Decimal128 value (defined in `graph::decimal128` beside
 /// `EcmaValue`, which wraps it); re-exported here for the
 /// existing `types::decimal128` path.
@@ -18,5 +21,5 @@ pub use crate::graph::decimal128_dpd_table;
 /// existing `types::float4` path.
 pub use crate::graph::float4;
 pub mod method_body;
-pub mod method_cache;
+pub use crate::graph::method_cache;
 pub mod traits;

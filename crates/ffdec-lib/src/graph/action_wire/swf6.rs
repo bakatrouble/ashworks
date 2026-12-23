@@ -92,14 +92,14 @@ macro_rules! simple_action {
                 _static_operation: i32,
                 _path: &str,
             ) {
-                crate::flash::action::swf5::translate::translate_simple(
+                crate::graph::action_wire::swf5::translate::translate_simple(
                     $kind, self, local_data, stack, output,
                 );
             }
 
             fn action_execute(
                 &self,
-                lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+                lda: &mut crate::graph::local_data_area::LocalDataArea,
             ) -> bool {
                 crate::graph::action_execute::execute_action(self, lda)
             }
