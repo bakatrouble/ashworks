@@ -41,8 +41,11 @@ pub mod constant_pool_too_big_exception;
 pub mod container_impls;
 pub mod container_try;
 pub mod deobfuscation;
-pub mod depth_state_object_adapter;
 pub use crate::graph::action_execute as execute;
+/// Depth-state adapter (defined in
+/// `graph::depth_state_object_adapter`); re-exported
+/// here for the existing path.
+pub use crate::graph::depth_state_object_adapter;
 pub use crate::graph::display_object;
 pub mod fastactionlist;
 pub use crate::graph::action_wire::flashlite;

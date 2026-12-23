@@ -4,10 +4,10 @@
 //! embedded as the first field `display`).
 //!
 //! The timeline is accessed through the erased
-//! [`TimelineLike`] surface (implemented by the
-//! flash `Timeline`); frame instance members are
-//! depth-state adapters behind [`DepthAdapterLike`]
-//! (implemented flash-side). Java resolves the
+//! [`TimelineLike`] surface (implemented below for
+//! the container `Timeline`); frame instance
+//! members are depth-state adapters behind
+//! [`DepthAdapterLike`]. Java resolves the
 //! current frame by the `DisplayObject.current_frame`
 //! index.
 
@@ -15,6 +15,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use crate::flash::timeline::builder::Timeline;
+
+use super::depth_state_object_adapter::DepthStateObjectAdapter;
 use super::display_object::DisplayObject;
 use super::local_data_area::ScriptValue;
 
@@ -166,4 +169,68 @@ impl Stage {
     /// Traces values (Java `trace`; upstream
     /// no-op).
     pub fn trace(&mut self, _values: &[ScriptValue]) {}
+}
+
+impl DepthAdapterLike for DepthStateObjectAdapter {
+    fn adapter_own_members(&self) -> Vec<(String, ScriptValue)> {
+        self.object.get_own_members()
+    }
+
+    fn adapter_this_member(&self, name: &str) -> Option<ScriptValue> {
+        self.object.get_this_member(name)
+    }
+
+    fn adapter_set_own_member(&mut self, name: &str, member: ScriptValue) {
+        self.object.set_own_member(name, member);
+    }
+
+    fn adapter_remove_own_member(&mut self, name: &str) {
+        self.object.remove_own_member(name);
+    }
+
+    fn adapter_enumerate(&self) -> Vec<String> {
+        self.object.enumerate()
+    }
+
+    fn adapter_clear(&mut self) {
+        self.object.clear();
+    }
+}
+
+impl TimelineLike for Timeline {
+    fn liked_frame_count(&self) -> i32 {
+        self.get_frame_count()
+    }
+
+    fn liked_frame_with_label(&self, label: &str) -> i32 {
+        self.get_frame_with_label(label)
+    }
+
+    fn liked_instance_names(&self, frame_index: usize) -> Vec<String> {
+        let mut ret = Vec::new();
+        if let Some(frame) = self.frames.get(frame_index) {
+            for ds in frame.layers.values() {
+                if let Some(name) = &ds.instance_name {
+                    ret.push(name.clone());
+                }
+            }
+        }
+        ret
+    }
+
+    fn liked_member_at(
+        &self,
+        frame_index: usize,
+        name: &str,
+    ) -> Option<Rc<RefCell<dyn DepthAdapterLike>>> {
+        let frame = self.frames.get(frame_index)?;
+        for ds in frame.layers.values() {
+            if ds.instance_name.as_deref() == Some(name) {
+                return Some(Rc::new(RefCell::new(DepthStateObjectAdapter::new(
+                    ds.clone(),
+                ))));
+            }
+        }
+        None
+    }
 }
