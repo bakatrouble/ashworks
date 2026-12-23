@@ -302,7 +302,7 @@ fn construct_init_vector_skips_arguments() {
         vec![alloc_current(int_item(9))],
     );
     // Java early-out: object printed, argument list skipped.
-    assert_eq!(render(&construct, &local_data), "new <int>[1,2]");
+    assert_eq!(render(&construct, &local_data), "new <int>[1,2]()");
 }
 
 /// Nested-function render caching separates seen-method

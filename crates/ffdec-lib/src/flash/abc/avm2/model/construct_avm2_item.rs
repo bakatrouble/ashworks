@@ -9,14 +9,17 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::as3_option_expr;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, get_definition_by_name_tokens, objects_hash_code};
 use super::call_avm2_item::CallAvm2Item;
@@ -134,10 +137,12 @@ impl GraphTargetItem for ConstructAvm2Item {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let object_rc = must_rc(self.object);
         let object_any = object_rc.as_any();
+        let object_expr = as3_option_expr(with_item(self.object, |item| item.tokens(local_data)));
         if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
-            let object_toks = with_item(self.object, |item| item.tokens(local_data).render_as3())
-                .unwrap_or_default();
-            return ItemTokens::literal_as3(&format!("new {object_toks}"));
+            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+                callee: Box::new(object_expr),
+                args: Vec::new(),
+            }));
         }
         let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
             || object_any.downcast_ref::<CallPropertyAvm2Item>().is_some()
@@ -152,19 +157,17 @@ impl GraphTargetItem for ConstructAvm2Item {
                     let fm = prop_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
                     get_definition_by_name_tokens(fm, local_data)
                 });
-        let object_toks: String = if let Some(definition) = definition {
-            definition.render_as3()
+        let callee: As3Expr = if let Some(definition) = definition {
+            definition.expr_as3()
         } else {
-            let object_toks = with_item(self.object, |item| item.tokens(local_data).render_as3())
-                .unwrap_or_default();
             let parenthesize = with_item(self.object, |item| item.get_precedence())
                 .unwrap_or_default()
                 > PRECEDENCE_PRIMARY
                 || object_is_call;
             if parenthesize {
-                format!("({object_toks})")
+                As3Expr::spanless(As3ExprKind::Paren(vec![object_expr]))
             } else {
-                object_toks
+                object_expr
             }
         };
         // Java ConstructAVM2Item.appendTo (:121-124):
@@ -176,16 +179,20 @@ impl GraphTargetItem for ConstructAvm2Item {
             .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
             .is_some()
         {
-            return ItemTokens::literal_as3(&format!("new {object_toks}"));
+            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+                callee: Box::new(callee),
+                args: Vec::new(),
+            }));
         }
-        let args_toks: Vec<String> = self
+        let args: Vec<As3Expr> = self
             .args
             .iter()
-            .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
-            })
+            .map(|arg| as3_option_expr(with_item(*arg, |item| item.tokens(local_data))))
             .collect();
-        ItemTokens::as3_expr(as3_new_expr(&object_toks, &args_toks.join(",")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
+            callee: Box::new(callee),
+            args,
+        }))
     }
 
     fn has_side_effect(&self) -> bool {
