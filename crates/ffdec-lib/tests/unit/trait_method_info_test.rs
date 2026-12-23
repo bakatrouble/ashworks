@@ -30,6 +30,7 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::trait_get_method_infos;
 use ffdec_lib::flash::search::MethodId;
 use ffdec_lib::ir::lower::program_source;
@@ -177,6 +178,7 @@ fn render_class(abc: &Rc<Abc>) -> String {
         metadata: None,
     };
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     let mut generated = GeneratedNamespaces::new();
     let stmts = trait_decl_stmt(
         &[],

@@ -10,6 +10,7 @@ use std::rc::Rc;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
@@ -124,6 +125,7 @@ fn decl_tokens_match_old_printer_for_all_sample_packs() {
                 total_packs += 1;
                 let used: HashSet<String> = HashSet::new();
                 let mut cd = ConvertData::new();
+                install_convert_hooks(&mut cd);
                 let empty = pack.convert_pack(&indexing, &mut cd, 10, &used);
                 let mut generated = GeneratedNamespaces::new();
                 let new_text = pack.to_source_pack_source(

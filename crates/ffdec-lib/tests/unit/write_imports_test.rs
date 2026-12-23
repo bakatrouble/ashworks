@@ -14,6 +14,7 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script,
 use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 
@@ -220,9 +221,11 @@ fn packaged_slotconst_prints_import_inside_package() {
     let packs = script_packs(&abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     let text = packs[0].to_source_pack_source(
         &index,
-        &mut ConvertData::new(),
+        &mut convert_data,
         10,
         true,
         &HashSet::new(),

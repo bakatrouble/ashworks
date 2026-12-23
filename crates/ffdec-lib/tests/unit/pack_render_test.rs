@@ -13,6 +13,7 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script3;
@@ -100,6 +101,7 @@ fn class_fixture_abc(instance_flags: u8) -> Rc<Abc> {
 }
 
 fn render_pack_text(abc: &Rc<Abc>, convert_data: &mut ConvertData) -> String {
+    install_convert_hooks(convert_data);
     let packs = script_packs(abc, 0, None);
     assert_eq!(packs.len(), 1, "{packs:?}");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(abc));

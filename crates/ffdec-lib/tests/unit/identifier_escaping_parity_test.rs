@@ -23,6 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
@@ -329,9 +330,11 @@ fn package_line_and_export_file_name() {
     assert_eq!(packs.len(), 1, "{packs:?}");
     assert_eq!(packs[0].export_file_name(".as", None), "§ 5§/§in§.as");
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     let text = packs[0].to_source_pack_source(
         &index,
-        &mut ConvertData::new(),
+        &mut convert_data,
         10,
         true,
         &HashSet::new(),

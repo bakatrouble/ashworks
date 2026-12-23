@@ -249,6 +249,7 @@ fn return_and_throw_items() {
 fn new_function_prints_params_and_body() {
     use ash_abc_core::constant_pool::ConstantPool;
     use ash_abc_core::structured::{Abc, Method, MethodBody};
+    use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
     use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     let method = |name: u32, ret: u32, params: Vec<u32>| Method {
@@ -292,6 +293,7 @@ fn new_function_prints_params_and_body() {
     });
     let item = nf_item(1, "foo", "test", 0, -1, abc_rc.clone());
     let mut data = LocalDataParts::new();
+    install_shared_hooks(&mut data.shared);
     data.shared.abc = Some(abc_rc);
     let writer = boxed(item.arena_copy()).tokens(&data.shared, &data.state);
     let text = writer.render_as3();

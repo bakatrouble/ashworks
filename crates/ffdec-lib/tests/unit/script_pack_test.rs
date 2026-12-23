@@ -12,9 +12,17 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
 use ffdec_lib::ir::lower::program_source;
+
+/// Fresh convert data with flash trait hooks installed.
+fn hooked_convert_data() -> ConvertData {
+    let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
+    convert_data
+}
 
 /// Strings: 0="" 1=pack 2=Foo 3=helper 4=go
 /// 5=void 6=Object 7=Bar. Namespaces: 0=any
@@ -128,7 +136,7 @@ fn simple_pack_groups_leading_private_trait() {
     let index = AbcIndexing::new();
     let text = pack.to_source_pack_source(
         &index,
-        &mut ConvertData::new(),
+        &mut hooked_convert_data(),
         10,
         true,
         &HashSet::new(),
@@ -152,7 +160,7 @@ fn non_simple_script_pack_emits_include_lines() {
     let index = AbcIndexing::new();
     let text = tail.to_source_pack_source(
         &index,
-        &mut ConvertData::new(),
+        &mut hooked_convert_data(),
         10,
         true,
         &HashSet::new(),
@@ -168,14 +176,14 @@ fn convert_pack_detects_empty_script_initializer() {
     let empty_abc = fixture_abc(vec![method_trait(3, 2)], vec![0x47]);
     let pack: &ScriptPack = &script_packs(&empty_abc, 0, None)[0];
     assert!(
-        pack.convert_pack(&index, &mut ConvertData::new(), 10, &HashSet::new()),
+        pack.convert_pack(&index, &mut hooked_convert_data(), 10, &HashSet::new()),
         "returnvoid-only sinit must be empty"
     );
 
     let busy_abc = fixture_abc(vec![method_trait(3, 2)], vec![0x24, 5, 0x29, 0x47]);
     let pack: &ScriptPack = &script_packs(&busy_abc, 0, None)[0];
     assert!(
-        !pack.convert_pack(&index, &mut ConvertData::new(), 10, &HashSet::new()),
+        !pack.convert_pack(&index, &mut hooked_convert_data(), 10, &HashSet::new()),
         "pushstring/pop sinit must not be empty"
     );
 }
@@ -192,6 +200,7 @@ fn convert_pack_prepasses_traits_before_printing() {
     let pack: &ScriptPack = &script_packs(&abc, 0, None)[0];
     let index = AbcIndexing::new();
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     assert!(
         pack.convert_pack(&index, &mut convert_data, 10, &HashSet::new()),
         "returnvoid-only sinit must be empty"
@@ -241,6 +250,7 @@ fn class_trait_emits_swf_metadata_line() {
         metadata: None,
     };
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     convert_data.swf_metadata_lines.insert(
         "com.example.Foo".to_string(),
         "[SWF(width=\"550\",height=\"400\",backgroundColor=\"#FFFFFF\",frameRate=\"24\")]"
