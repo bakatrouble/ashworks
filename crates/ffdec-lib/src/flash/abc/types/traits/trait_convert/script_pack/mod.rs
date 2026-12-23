@@ -179,6 +179,10 @@ pub(crate) fn is_package_kind(kind: i32) -> bool {
     kind == KIND_PACKAGE || kind == KIND_PACKAGE_INTERNAL
 }
 
+/// Method-body lookup (defined in `graph::abc_namespaces`);
+/// re-exported here for the existing paths.
+pub use crate::graph::abc_namespaces::find_body_rc;
+
 /// Packs for one script (Java
 /// `ScriptInfo.getPacks` core; the pack cache
 /// is dropped).
