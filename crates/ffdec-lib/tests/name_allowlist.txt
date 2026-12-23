@@ -9,10 +9,6 @@ bigstruct|bin/ashworks/src/flex/tool_doc/args.rs|1|DocArgs are clap CLI surface 
 bigstruct|bin/ashworks/src/flex/tool_font.rs|1|FontArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 bigstruct|crates/compiler/src/compc/arg_defs/mod.rs|1|ClapArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 bigstruct|crates/compiler/src/mxmlc/cli/arg_defs/mxmlc_arg_defs.rs|1|MxmlcArgs are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
-bigstruct|crates/ffdec-lib/src/flash/exporters/shape/shape_export_data.rs|1|EdgeWalk is shape-export walk state seeded with style tables and driven by edge-walk methods
-bigstruct|crates/ffdec-lib/src/flash/xfl/converter/shape_walk.rs|1|ShapePlaneWalk is shape-plane conversion walk-state driven by plane-walk methods
-bigstruct|crates/ffdec-lib/src/flash/xfl/converter/text.rs|1|StaticRunsWalk is static-text run walk-state driven by text-run methods
-bigstruct|crates/ffdec-lib/src/flash/xfl/converter/timeline/depth_collapse.rs|1|DepthCollapseWalk is depth-collapse walk-state driven by collapse methods
 bigstruct|crates/fontswf/src/args.rs|1|Args are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 mech-name|bin/ashworks-compat/src/asdoc/java_flags.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: ClapArgs
 mech-name|bin/ashworks/src/flex/args.rs|7|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: BuildArgs, CheckArgs, CommonArgs, CompletionsArgs, ConvertConfigArgs, DumpConfigArgs, LibraryArgs

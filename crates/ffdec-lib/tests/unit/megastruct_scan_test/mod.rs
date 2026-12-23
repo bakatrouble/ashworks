@@ -177,7 +177,7 @@ pub(super) fn common_dir_prefix(a: &str, b: &str) -> usize {
 }
 
 /// Megastruct offenders permitted now.
-const EXPECTED_MEGA: usize = 5;
+const EXPECTED_MEGA: usize = 0;
 
 /// Borrowed-bundle offenders permitted now.
 const EXPECTED_BORROWED: usize = 0;
