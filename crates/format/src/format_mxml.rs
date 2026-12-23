@@ -319,11 +319,11 @@ fn lower_element(
     if self_closing && !node.has_children() {
         return empty_element(qname, &attrs, &options);
     }
-    let body = lower_body(node, src, opts, depth);
+    let body = lower_children(node, src, opts, depth);
     element(qname, &attrs, body, &options)
 }
 
-fn lower_body(
+fn lower_children(
     node: &XmlNode<'_, '_>,
     src: &str,
     opts: &FormatOptions,

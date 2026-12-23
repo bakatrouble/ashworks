@@ -239,7 +239,7 @@ pub fn merge_bodies(app: &mut AbcFile, fresh: &AbcFile, maps: &MergeMaps) -> Res
     let merged: Vec<Result<(u32, MethodBody), Valve>> = fresh
         .method_bodies
         .par_iter()
-        .map(|fb| merge_one_body(fb, minor, maps))
+        .map(|fb| merge_one_method(fb, minor, maps))
         .collect();
     for r in merged {
         let (new_method, body) = r?;
@@ -252,7 +252,7 @@ pub fn merge_bodies(app: &mut AbcFile, fresh: &AbcFile, maps: &MergeMaps) -> Res
 
 /// Pure half of the body merge: remap + fixups + encode one fresh body.
 /// No shared mutation; safe to run across bodies in parallel.
-pub(crate) fn merge_one_body(
+pub(crate) fn merge_one_method(
     fb: &MethodBody,
     minor: u16,
     maps: &MergeMaps,

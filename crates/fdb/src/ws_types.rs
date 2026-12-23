@@ -134,12 +134,12 @@ impl RequestEnvelope {
 /// `resync_required`.
 /// @openapi
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ErrorBody {
+pub struct ErrorPayload {
     pub code: String,
     pub message: String,
 }
 
-impl ErrorBody {
+impl ErrorPayload {
     #[must_use]
     pub fn new(code: &str, message: impl Into<String>) -> Self {
         Self {
@@ -161,7 +161,7 @@ pub struct ResponseEnvelope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<crate::ws_params::ResponseResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<ErrorBody>,
+    pub error: Option<ErrorPayload>,
 }
 
 impl ResponseEnvelope {
@@ -177,7 +177,7 @@ impl ResponseEnvelope {
     }
 
     #[must_use]
-    pub fn err(id: u64, method: Method, error: ErrorBody) -> Self {
+    pub fn err(id: u64, method: Method, error: ErrorPayload) -> Self {
         Self {
             kind: EnvelopeKind::Response,
             id,
@@ -250,7 +250,7 @@ pub enum EventPayload {
     Exception(ExceptionPayload),
     PlayerMessage(PlayerMessagePayload),
     PlayerExited(PlayerExitedPayload),
-    Error(ErrorBody),
+    Error(ErrorPayload),
 }
 
 /// Empty payload (`session.started`).

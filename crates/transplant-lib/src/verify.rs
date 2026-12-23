@@ -258,7 +258,7 @@ fn target_failures(abc: &AbcFile) -> HashSet<TargetFailure> {
 /// Verify one method body's code (operands plus branch targets) and its
 /// exception bounds. Target failures fail only when absent from the input
 /// set (pre-existing damage stays tolerated).
-fn verify_body(
+fn verify_method_code(
     app: &AbcFile,
     input: &InputSizes,
     known: &HashSet<TargetFailure>,
@@ -366,7 +366,7 @@ pub fn verify_abc(app: &AbcFile, input: &AbcFile) -> Result<(), Valve> {
                 ),
             });
         }
-        verify_body(app, &sizes, &known, bi, method, body)?;
+        verify_method_code(app, &sizes, &known, bi, method, body)?;
     }
     Ok(())
 }

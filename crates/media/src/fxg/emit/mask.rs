@@ -10,7 +10,7 @@ use super::super::classify::{FxgGate, parse_f32};
 use super::super::filters::leaf_filters;
 use super::super::tree::FxgNode;
 use super::leaf::placed;
-use super::node::{emit_leaf_inner, emit_node};
+use super::node::{emit_leaf_with_transform, emit_node};
 use super::state::{FxgCx, Stage};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgScalingGrid, FxgTarget};
@@ -164,7 +164,7 @@ pub(super) fn emit_leaf(
     } else {
         leaf_filters(node, &mut cx.gates)
     };
-    emit_leaf_inner(node, &t, parent_alpha, cx, stage, grid, invisible, filters)
+    emit_leaf_with_transform(node, &t, parent_alpha, cx, stage, grid, invisible, filters)
 }
 
 /// Leaf with a `<mask>` child (Java `graphicContentNodes`
@@ -207,7 +207,7 @@ pub(super) fn emit_leaf_with_mask(
         emit_mask_into(group, &t, defs, cx, target, nest + 1, grid, 1)?;
     }
     let inner_filters = if mask_ok { None } else { filters.clone() };
-    let result = emit_leaf_inner(
+    let result = emit_leaf_with_transform(
         node,
         &t,
         parent_alpha,

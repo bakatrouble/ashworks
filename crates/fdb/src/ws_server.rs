@@ -241,7 +241,7 @@ impl WsServer {
                 Some(first) if last_seq + 1 < first => {
                     self.handler.emit_immediate(
                         EventName::Error,
-                        crate::ws_types::EventPayload::Error(crate::ws_types::ErrorBody::new(
+                        crate::ws_types::EventPayload::Error(crate::ws_types::ErrorPayload::new(
                             "resync_required",
                             format!(
                                 "events before seq {first} are no longer buffered; resync from the live stream"

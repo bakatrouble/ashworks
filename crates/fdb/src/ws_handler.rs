@@ -16,7 +16,7 @@ use crate::session::{BindError, FrameInfo, ScriptInfo, Session, Timeouts};
 use crate::state::{CliState, DEBUG_CONNECT_PORT, DEBUG_PORT};
 use crate::ws_params::{AttachParams, LaunchParams, LaunchResult, UnitResult};
 use crate::ws_types::{
-    EnvelopeKind, ErrorBody, EventEnvelope, EventName, EventPayload, PlayerConnectedPayload,
+    EnvelopeKind, ErrorPayload, EventEnvelope, EventName, EventPayload, PlayerConnectedPayload,
     PlayerConnectingPayload,
 };
 use std::sync::mpsc::channel;
@@ -141,20 +141,20 @@ impl Handler {
     }
 
     /// Session/params guards mirroring the REPL error lines.
-    pub fn require_session(&self) -> Result<&Session, ErrorBody> {
+    pub fn require_session(&self) -> Result<&Session, ErrorPayload> {
         self.session
             .as_ref()
-            .ok_or_else(|| ErrorBody::new("no_session", NO_SESSION))
+            .ok_or_else(|| ErrorPayload::new("no_session", NO_SESSION))
     }
 
     #[must_use]
-    pub fn no_stack(&self) -> ErrorBody {
-        ErrorBody::new("no_stack", "No stack available")
+    pub fn no_stack(&self) -> ErrorPayload {
+        ErrorPayload::new("no_stack", "No stack available")
     }
 
     #[must_use]
-    pub fn player_timeout(&self) -> ErrorBody {
-        ErrorBody::new(
+    pub fn player_timeout(&self) -> ErrorPayload {
+        ErrorPayload::new(
             "player_timeout",
             "Player did not respond to the command as expected; command aborted.",
         )
@@ -163,7 +163,7 @@ impl Handler {
     pub(crate) fn do_launch(
         &mut self,
         params: &LaunchParams,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
         if params.uri.is_some() {
             self.state.launch_uri.clone_from(&params.uri);
         }
@@ -171,7 +171,7 @@ impl Handler {
             self.state.connect_port = Some(port);
         }
         if self.busy() {
-            return Err(ErrorBody::new(
+            return Err(ErrorPayload::new(
                 "invalid_request",
                 "Session already in progress",
             ));
@@ -191,14 +191,14 @@ impl Handler {
     pub(crate) fn do_attach(
         &mut self,
         params: &AttachParams,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
         let port = params
             .port
             .or(self.state.connect_port)
             .unwrap_or(DEBUG_CONNECT_PORT);
         self.state.connect_port = Some(port);
         if self.busy() {
-            return Err(ErrorBody::new(
+            return Err(ErrorPayload::new(
                 "invalid_request",
                 "Session already in progress",
             ));
@@ -283,7 +283,7 @@ impl Handler {
                 self.pending_bind = None;
                 self.emit(
                     EventName::Error,
-                    EventPayload::Error(ErrorBody::new("bind_failed", error.to_string())),
+                    EventPayload::Error(ErrorPayload::new("bind_failed", error.to_string())),
                 );
             }
             Err(TryRecvError::Empty) => {}
@@ -291,7 +291,7 @@ impl Handler {
                 self.pending_bind = None;
                 self.emit(
                     EventName::Error,
-                    EventPayload::Error(ErrorBody::new(
+                    EventPayload::Error(ErrorPayload::new(
                         "bind_failed",
                         "bind thread ended without a session",
                     )),

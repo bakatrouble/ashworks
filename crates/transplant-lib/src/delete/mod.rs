@@ -40,7 +40,7 @@ mod remove;
 mod traits;
 
 pub use keys::{QNameKey, fresh_classes, script_trait_keys, scripts_defining, shift};
-pub use remove::delete_scripts_inner;
+pub use remove::delete_doomed_scripts;
 
 /// Transplant outcome.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

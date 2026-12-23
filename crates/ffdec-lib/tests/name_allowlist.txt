@@ -167,8 +167,6 @@ mech-name|crates/driver/tests/unit/adapters_more.rs|1|pending mechanical rename 
 mech-name|crates/driver/tests/unit/builder_checks_more.rs|1|pending mechanical rename in crates/driver/tests/unit/builder_checks_more.rs
 mech-name|crates/driver/tests/unit/cache_mxml_parse_more.rs|1|pending mechanical rename in crates/driver/tests/unit/cache_mxml_parse_more.rs
 mech-name|crates/driver/tests/unit/cache_parse_more.rs|1|pending mechanical rename in crates/driver/tests/unit/cache_parse_more.rs
-mech-name|crates/fdb/src/ws_dispatch.rs|1|pending mechanical rename in crates/fdb/src/ws_dispatch.rs
-mech-name|crates/fdb/src/ws_types.rs|1|pending mechanical rename in crates/fdb/src/ws_types.rs
 mech-name|crates/ffdec-lib/src/flash/abc/abc_method_indexing.rs|1|pending mechanical rename in crates/ffdec-lib/src/flash/abc/abc_method_indexing.rs
 mech-name|crates/ffdec-lib/src/flash/abc/avm2/avm2_code/asm_source.rs|1|pending mechanical rename in crates/ffdec-lib/src/flash/abc/avm2/avm2_code/asm_source.rs
 mech-name|crates/ffdec-lib/src/flash/abc/avm2/avm2_code/decode_helpers.rs|1|pending mechanical rename in crates/ffdec-lib/src/flash/abc/avm2/avm2_code/decode_helpers.rs
@@ -537,14 +535,9 @@ mech-name|crates/ffdec-lib/src/ir/temp_reads.rs|1|pending mechanical rename in c
 mech-name|crates/ffdec-lib/src/ir/traverse.rs|1|pending mechanical rename in crates/ffdec-lib/src/ir/traverse.rs
 mech-name|crates/ffdec-lib/tests/unit/action_model_test/part2.rs|1|pending mechanical rename in crates/ffdec-lib/tests/unit/action_model_test/part2.rs
 mech-name|crates/ffdec-lib/tests/unit/ir_unit_test/part2.rs|1|pending mechanical rename in crates/ffdec-lib/tests/unit/ir_unit_test/part2.rs
-mech-name|crates/format/src/format_mxml.rs|1|pending mechanical rename in crates/format/src/format_mxml.rs
 mech-name|crates/inspect/src/abc_summary.rs|1|pending mechanical rename in crates/inspect/src/abc_summary.rs
 mech-name|crates/inspect/src/cli/args.rs|3|pending mechanical rename in crates/inspect/src/cli/args.rs
 mech-name|crates/lint/src/lint_semis.rs|1|pending mechanical rename in crates/lint/src/lint_semis.rs
-mech-name|crates/localization/src/lib.rs|1|pending mechanical rename in crates/localization/src/lib.rs
-mech-name|crates/media/src/fxg/emit/node.rs|1|pending mechanical rename in crates/media/src/fxg/emit/node.rs
-mech-name|crates/media/src/fxg/textgen.rs|1|pending mechanical rename in crates/media/src/fxg/textgen.rs
-mech-name|crates/media/src/svg/nested.rs|1|pending mechanical rename in crates/media/src/svg/nested.rs
 mech-name|crates/mxml/src/gen/attr_embed.rs|1|pending mechanical rename in crates/mxml/src/gen/attr_embed.rs
 mech-name|crates/mxml/src/gen/bindings/eval_part.rs|2|pending mechanical rename in crates/mxml/src/gen/bindings/eval_part.rs
 mech-name|crates/mxml/src/gen/bindings/mod.rs|2|pending mechanical rename in crates/mxml/src/gen/bindings/mod.rs
@@ -561,9 +554,6 @@ mech-name|crates/prelink/src/codegen/mod.rs|1|pending mechanical rename in crate
 mech-name|crates/prelink/src/codegen/scrape.rs|1|pending mechanical rename in crates/prelink/src/codegen/scrape.rs
 mech-name|crates/prelink/src/codegen/styles_body/mod.rs|2|pending mechanical rename in crates/prelink/src/codegen/styles_body/mod.rs
 mech-name|crates/prelink/src/codegen/watcher/mod.rs|1|pending mechanical rename in crates/prelink/src/codegen/watcher/mod.rs
-mech-name|crates/print/src/as2/expr.rs|1|pending mechanical rename in crates/print/src/as2/expr.rs
-mech-name|crates/print/src/as3/expr.rs|1|pending mechanical rename in crates/print/src/as3/expr.rs
-mech-name|crates/print/src/as3/flow.rs|1|pending mechanical rename in crates/print/src/as3/flow.rs
 mech-name|crates/resolve/src/adapter_support.rs|1|pending mechanical rename in crates/resolve/src/adapter_support.rs
 mech-name|crates/resolve/src/api.rs|1|pending mechanical rename in crates/resolve/src/api.rs
 mech-name|crates/resolve/src/resolve/component_info.rs|1|pending mechanical rename in crates/resolve/src/resolve/component_info.rs
@@ -571,7 +561,3 @@ mech-name|crates/resolve/src/resolve/mxml_class.rs|1|pending mechanical rename i
 mech-name|crates/resolve/src/resolve/sourcepath.rs|3|pending mechanical rename in crates/resolve/src/resolve/sourcepath.rs
 mech-name|crates/swc-deps/src/config/parse.rs|1|pending mechanical rename in crates/swc-deps/src/config/parse.rs
 mech-name|crates/swc-deps/src/javahash/tree.rs|1|pending mechanical rename in crates/swc-deps/src/javahash/tree.rs
-mech-name|crates/transplant-lib/src/delete/remove.rs|1|pending mechanical rename in crates/transplant-lib/src/delete/remove.rs
-mech-name|crates/transplant-lib/src/merge/tables.rs|1|pending mechanical rename in crates/transplant-lib/src/merge/tables.rs
-mech-name|crates/transplant-lib/src/verify.rs|1|pending mechanical rename in crates/transplant-lib/src/verify.rs
-mech-name|crates/xfl/src/write_tokens.rs|1|pending mechanical rename in crates/xfl/src/write_tokens.rs

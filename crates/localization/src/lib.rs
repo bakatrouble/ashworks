@@ -80,7 +80,7 @@ pub mod toolkit {
 /// `ILocalizedText` before the `en` fallback.
 #[must_use]
 pub fn lookup_en(key: &str) -> Option<&'static str> {
-    lookup_en_inner(key)
+    lookup_en_generated(key)
 }
 
 /// Locale-aware lookup with the Java fallback chain: the requested locale
@@ -99,7 +99,7 @@ pub fn lookup(locale: &str, key: &str) -> Option<&'static str> {
     {
         return Some(template);
     }
-    lookup_en_inner(key)
+    lookup_en_generated(key)
 }
 
 /// Look up with this thread's current locale (see [`toolkit`]).
@@ -131,11 +131,6 @@ fn lookup_for_locale(locale: &str, key: &str) -> Option<&'static str> {
         "zh_TW" => lookup_zh_tw_generated(key),
         _ => None,
     }
-}
-
-fn lookup_en_inner(key: &str) -> Option<&'static str> {
-    // Defined in `catalog_en.generated.rs` (via `include!` above).
-    lookup_en_generated(key)
 }
 
 /// Substitute `${name}` placeholders using `params`, replicating

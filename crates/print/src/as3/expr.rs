@@ -21,14 +21,14 @@ impl Printer<'_> {
         } else {
             self.leading_inline(&[expr.id])
         };
-        Doc::concat([leading, self.expr_inner(expr)])
+        Doc::concat([leading, self.expr_kind_doc(expr)])
     }
 
     fn xml_expr(&self, root: &ash_ast::xml::XmlDoc<Box<Expr>>, is_list: bool) -> Doc {
         crate::xml::print_doc(root, is_list, &|hole| self.expr_doc(hole))
     }
 
-    fn expr_inner(&self, expr: &Expr) -> Doc {
+    fn expr_kind_doc(&self, expr: &Expr) -> Doc {
         match &expr.kind {
             ExprKind::Null => Doc::text("null"),
             ExprKind::Bool(value) => Doc::text(if *value { "true" } else { "false" }),

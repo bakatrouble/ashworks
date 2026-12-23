@@ -115,20 +115,20 @@ impl Printer<'_> {
                 else_branch,
             } => {
                 let header = self.control_header("if", cond);
-                let mut doc = self.control_body(header, then_branch);
+                let mut doc = self.control_doc(header, then_branch);
                 if let Some(other) = else_branch {
-                    let clause = self.control_body(Doc::text("else"), other);
+                    let clause = self.control_doc(Doc::text("else"), other);
                     doc = Doc::concat([doc, self.clause_separator(), clause]);
                 }
                 doc
             }
             StmtKind::While { cond, body } => {
                 let header = self.control_header("while", cond);
-                self.control_body(header, body)
+                self.control_doc(header, body)
             }
             StmtKind::DoWhile { body, cond } => {
                 let head = Doc::text("do");
-                let mut doc = self.control_body(head, body);
+                let mut doc = self.control_doc(head, body);
                 doc = Doc::concat([
                     doc,
                     Doc::text(" while"),
@@ -141,7 +141,7 @@ impl Printer<'_> {
             }
             StmtKind::With { target, body } => {
                 let header = self.control_header("with", target);
-                self.control_body(header, body)
+                self.control_doc(header, body)
             }
             _ => Doc::empty(),
         }
@@ -181,7 +181,7 @@ impl Printer<'_> {
                     header = Doc::concat([header, Doc::text(semi_space), self.expr_doc(step)]);
                 }
                 header = Doc::concat([header, Doc::text(")")]);
-                self.control_body(header, body)
+                self.control_doc(header, body)
             }
             StmtKind::ForIn {
                 each,
@@ -210,7 +210,7 @@ impl Printer<'_> {
                     self.expr_doc(target),
                     Doc::text(")"),
                 ]);
-                self.control_body(header, body)
+                self.control_doc(header, body)
             }
             _ => Doc::empty(),
         }

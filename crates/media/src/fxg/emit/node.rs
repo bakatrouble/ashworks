@@ -51,7 +51,7 @@ fn bitmap_fill_inputs<'a>(
     clippy::too_many_arguments,
     reason = "leaf emit inputs mirror the graphic-context chain"
 )]
-pub(super) fn emit_leaf_inner(
+pub(super) fn emit_leaf_with_transform(
     node: &FxgNode,
     t: &Transform,
     parent_alpha: f32,

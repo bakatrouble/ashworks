@@ -36,7 +36,7 @@
 //! outside this module (see `FxgTextWrapper` consumers).
 
 use super::text_parse::parse_text_tree;
-use super::textgen::generate_rich_text_body;
+use super::textgen::generate_rich_text_statements;
 use ash_ast::as3::Span;
 use ash_ast::as3::ast::{
     AssignOp, Attrs, ClassDef, Expr, ExprKind, FunctionDef, FunctionSig, Import, ImportPath,
@@ -192,7 +192,7 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     }) {
         return None;
     }
-    let (body, class_buf) = generate_rich_text_body(node)?;
+    let (body, class_buf) = generate_rich_text_statements(node)?;
     // Constructor (`FlexFXG2SWFTranscoder.java:591-606` shader arm).
     let mut ctor_stmts: Vec<Stmt> = vec![
         Stmt::new(StmtKind::SuperCall {

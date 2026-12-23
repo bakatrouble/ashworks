@@ -368,7 +368,7 @@ fn generate_node(
     Some(())
 }
 
-pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<(Vec<Stmt>, Vec<Stmt>)> {
+pub(crate) fn generate_rich_text_statements(root: &TextTree) -> Option<(Vec<Stmt>, Vec<Stmt>)> {
     let mut vars = Vars::default();
     let mut stmts: Vec<Stmt> = Vec::new();
     let info = vars.set_var(VarKind::RichText);

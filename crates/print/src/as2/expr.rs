@@ -16,10 +16,10 @@ use super::text;
 
 impl Printer<'_> {
     pub(crate) fn expr_doc(&self, expr: &Expr) -> Doc {
-        Doc::concat([self.leading_inline(&[expr.id]), self.expr_inner(expr)])
+        Doc::concat([self.leading_inline(&[expr.id]), self.expr_kind_doc(expr)])
     }
 
-    fn expr_inner(&self, expr: &Expr) -> Doc {
+    fn expr_kind_doc(&self, expr: &Expr) -> Doc {
         match &expr.value {
             ExprKind::Constant(kind) => Self::constant_doc(kind),
             ExprKind::Call { name, args } => Doc::concat([

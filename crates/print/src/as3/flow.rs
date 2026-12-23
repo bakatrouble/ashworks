@@ -7,7 +7,7 @@ use ash_doc_ir::Doc;
 use super::Printer;
 
 impl Printer<'_> {
-    pub(crate) fn control_body(&self, header: Doc, body: &Stmt) -> Doc {
+    pub(crate) fn control_doc(&self, header: Doc, body: &Stmt) -> Doc {
         if let StmtKind::Block(stmts) = &body.kind {
             self.braced(header, self.stmt_lines(stmts), true)
         } else {
@@ -102,7 +102,7 @@ impl Printer<'_> {
     }
 
     pub(crate) fn try_doc(&self, body: &Stmt, catches: &[Catch], finally: Option<&Stmt>) -> Doc {
-        let mut doc = self.control_body(Doc::text("try"), body);
+        let mut doc = self.control_doc(Doc::text("try"), body);
         for catch in catches {
             let header = Doc::concat([
                 self.leading_inline(&[catch.id]),
@@ -112,11 +112,11 @@ impl Printer<'_> {
                 self.param_doc(&catch.param),
                 Doc::text(")"),
             ]);
-            let clause = self.control_body(header, &catch.body);
+            let clause = self.control_doc(header, &catch.body);
             doc = Doc::concat([doc, self.clause_separator(), clause]);
         }
         if let Some(finally) = finally {
-            let clause = self.control_body(Doc::text("finally"), finally);
+            let clause = self.control_doc(Doc::text("finally"), finally);
             doc = Doc::concat([doc, self.clause_separator(), clause]);
         }
         doc

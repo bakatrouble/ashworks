@@ -168,13 +168,13 @@ fn replacement_for(
     ))
 }
 
-struct InnerDoc {
+struct NestedSvgDoc {
     view_box: Option<(f32, f32, f32, f32)>,
     fragment: Vec<u8>,
 }
 
 // Root `<svg>` viewBox + children bytes of one nested document.
-fn parse_inner_doc(bytes: &[u8]) -> Option<InnerDoc> {
+fn parse_inner_doc(bytes: &[u8]) -> Option<NestedSvgDoc> {
     let xml = maybe_decompress(bytes).ok()?;
     let lower = xml.to_ascii_lowercase();
     let root = lower.windows(4).position(|w| w == b"<svg")?;
@@ -202,7 +202,7 @@ fn parse_inner_doc(bytes: &[u8]) -> Option<InnerDoc> {
     });
     let self_closing = tag_lower.len() >= 2 && tag_lower[tag_lower.len() - 2] == b'/';
     if self_closing {
-        return Some(InnerDoc {
+        return Some(NestedSvgDoc {
             view_box,
             fragment: Vec::new(),
         });
@@ -211,7 +211,7 @@ fn parse_inner_doc(bytes: &[u8]) -> Option<InnerDoc> {
     if close < gt {
         return None;
     }
-    Some(InnerDoc {
+    Some(NestedSvgDoc {
         view_box,
         fragment: xml[gt + 1..close].to_vec(),
     })

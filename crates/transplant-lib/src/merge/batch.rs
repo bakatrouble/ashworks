@@ -81,7 +81,7 @@ pub fn transplant_replace_batch(
     let del_rep = if union_targets.is_empty() {
         crate::delete::TransplantReport::default()
     } else {
-        crate::delete::delete_scripts_inner(&mut work, &union_targets).map_err(|v| (v, 0))?
+        crate::delete::delete_doomed_scripts(&mut work, &union_targets).map_err(|v| (v, 0))?
     };
 
     // Merge every fresh in CLI order into the growing work ABC.

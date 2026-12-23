@@ -107,7 +107,7 @@ pub(crate) fn all_trait_class_refs(abc: &AbcFile) -> Vec<u32> {
 
 /// Class-axis trait post-check: every `TraitClass` ref that was in bounds
 /// before must still be in bounds (pre-existing garbage is skipped — see
-/// the body-code check in `delete_scripts_inner`).
+/// the body-code check in `delete_doomed_scripts`).
 pub(crate) fn check_trait_class_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valve> {
     let new_len = cast::to_u32(app.classes.len());
     for v in all_trait_class_refs(app) {

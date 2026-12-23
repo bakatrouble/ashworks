@@ -12,7 +12,7 @@ use crate::model::{
 };
 use crate::write_tokens::{
     Attr, Tokens, attrs_excluding, attrs_of, cdata_element, concat, container, element, empty,
-    indented_body, pair, push_opt, text,
+    indented_parts, pair, push_opt, text,
 };
 
 pub(crate) fn fmt_num(value: f64) -> String {
@@ -196,7 +196,7 @@ fn element_children_xml(element: &TimelineElement) -> Tokens {
     if has_bare_text {
         concat(&parts)
     } else {
-        indented_body(&parts)
+        indented_parts(&parts)
     }
 }
 

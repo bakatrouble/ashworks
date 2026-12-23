@@ -107,7 +107,7 @@ fn remap_init(slot: &mut Index<Method>, remap: &Remap<'_>) {
 
 /// Remap one trait's method slot, if any, via the method [`Remap`].
 /// Inner transplant worker (see `transplant` for the atomic wrapper).
-pub fn delete_scripts_inner<S: std::hash::BuildHasher>(
+pub fn delete_doomed_scripts<S: std::hash::BuildHasher>(
     app: &mut AbcFile,
     scripts_to_delete: &HashSet<usize, S>,
 ) -> Result<TransplantReport, Valve> {

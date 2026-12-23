@@ -122,7 +122,7 @@ pub(crate) fn element(name: &str, attrs: &[Attr], body: &Tokens) -> Tokens {
 /// pass element fragments: text/CDATA parts
 /// belong in [`element`] bodies, which stay
 /// inline.
-pub(crate) fn indented_body(parts: &[Tokens]) -> Tokens {
+pub(crate) fn indented_parts(parts: &[Tokens]) -> Tokens {
     let parts: Vec<Tokens> = parts
         .iter()
         .filter(|part| !part.is_empty())
@@ -144,7 +144,7 @@ pub(crate) fn indented_body(parts: &[Tokens]) -> Tokens {
 /// per indented line (see [`indented_body`]).
 /// `children` must be element fragments only.
 pub(crate) fn container(name: &str, attrs: &[Attr], children: &[Tokens]) -> Tokens {
-    element(name, attrs, &indented_body(children))
+    element(name, attrs, &indented_parts(children))
 }
 
 /// Concatenate fragments.
