@@ -80,6 +80,21 @@ impl<T: GraphTargetItem + 'static> GraphTargetItem for Box<T> {
     fn get_first_part(&self) -> Option<GraphPartRef> {
         <T as GraphTargetItem>::get_first_part(&**self)
     }
+    fn get_src(&self) -> Option<SourceId> {
+        <T as GraphTargetItem>::get_src(&**self)
+    }
+    fn get_line_start_item(&self) -> Option<SourceId> {
+        <T as GraphTargetItem>::get_line_start_item(&**self)
+    }
+    fn get_pos(&self) -> i32 {
+        <T as GraphTargetItem>::get_pos(&**self)
+    }
+    fn get_precedence(&self) -> i32 {
+        <T as GraphTargetItem>::get_precedence(&**self)
+    }
+    fn get_line(&self) -> i32 {
+        <T as GraphTargetItem>::get_line(&**self)
+    }
     fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         <T as GraphTargetItem>::arena_deep_copy(&**self, arena)
     }

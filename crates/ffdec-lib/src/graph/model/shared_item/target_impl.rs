@@ -184,6 +184,26 @@ impl GraphTargetItem for SharedItem {
         self.effective().get_first_part()
     }
 
+    fn get_src(&self) -> Option<SourceId> {
+        self.effective().get_src()
+    }
+
+    fn get_line_start_item(&self) -> Option<SourceId> {
+        self.effective().get_line_start_item()
+    }
+
+    fn get_pos(&self) -> i32 {
+        self.effective().get_pos()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        self.effective().get_precedence()
+    }
+
+    fn get_line(&self) -> i32 {
+        self.effective().get_line()
+    }
+
     fn item_equals(&self, other: &ItemRc) -> bool {
         self.effective().item_equals(other)
     }

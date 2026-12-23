@@ -27,6 +27,7 @@ pub mod new_object_ins {
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 

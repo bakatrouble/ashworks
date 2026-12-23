@@ -10,7 +10,7 @@ use ash_ast::as2::ast::BinaryOperator;
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::{ecma_compare, to_float_point};
-use crate::graph::graph_target_item::{PRECEDENCE_RELATIONAL, TargetBase};
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseInputs};

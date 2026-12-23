@@ -18,6 +18,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::graph::dotted_chain::DottedChain;
 
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::type_item::TypeItem;
 

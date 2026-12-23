@@ -18,7 +18,9 @@ use ash_ast::as2::ast::BinaryOperator;
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::ecma_compare;
-use crate::graph::graph_target_item::{PRECEDENCE_EQUALITY, PRECEDENCE_RELATIONAL, TargetBase};
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_EQUALITY, PRECEDENCE_RELATIONAL, TargetBase,
+};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op::BinaryOp;

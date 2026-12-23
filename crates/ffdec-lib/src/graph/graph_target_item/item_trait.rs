@@ -29,6 +29,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::RenderState;
 use crate::graph::model::local_data::SharedContext;
 use crate::graph::source_generator::SourceGenerator;
+use crate::graph::unit_arena::must_source_rc;
 
 /// Closed-enum item operations (Java `GraphTargetItem`).
 #[enum_dispatch]
@@ -82,6 +83,29 @@ pub trait GraphTargetItem {
     /// First graph part (Java `getFirstPart` default).
     fn get_first_part(&self) -> Option<GraphPartRef> {
         defaults::first_part(self.base())
+    }
+    /// Java `getSrc` default: the source instruction.
+    fn get_src(&self) -> Option<SourceId> {
+        self.base().src
+    }
+    /// Java `getLineStartItem` default.
+    fn get_line_start_item(&self) -> Option<SourceId> {
+        self.base().line_start_item
+    }
+    /// Java `getPos` default: the output position.
+    fn get_pos(&self) -> i32 {
+        self.base().pos
+    }
+    /// Java `getPrecedence` default.
+    fn get_precedence(&self) -> i32 {
+        self.base().precedence
+    }
+    /// Java `getLine` default: the source instruction's line.
+    fn get_line(&self) -> i32 {
+        self.base()
+            .src
+            .as_ref()
+            .map_or(0, |src| must_source_rc(*src).get_line())
     }
 
     /// Deep arena copy (Java `arenaDeepCopy` engine).

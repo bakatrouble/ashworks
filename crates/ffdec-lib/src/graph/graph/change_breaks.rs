@@ -7,6 +7,7 @@
 use crate::graph::block::is_block_item;
 use crate::graph::block::with_block_subs_mut;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};

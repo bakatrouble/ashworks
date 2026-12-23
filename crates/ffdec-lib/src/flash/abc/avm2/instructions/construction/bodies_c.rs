@@ -23,6 +23,7 @@ pub mod new_array_ins {
     use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::model::pop_item::PopItem;

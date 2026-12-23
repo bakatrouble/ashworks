@@ -124,6 +124,10 @@ impl GraphTargetItem for SetLocalAvm2Item {
     fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
+
+    fn get_precedence(&self) -> i32 {
+        <SetLocalAvm2Item>::get_precedence(self)
+    }
 }
 
 impl SetLocalAvm2Item {

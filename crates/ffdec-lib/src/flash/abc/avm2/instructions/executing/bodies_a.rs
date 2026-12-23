@@ -204,6 +204,7 @@ pub mod call_method_ins {
     use crate::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
     use crate::flash::ecma::not_compile_time::NotCompileTime;
 
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 

@@ -90,6 +90,7 @@ pub mod push_scope_ins {
     };
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::unit_arena::must_rc;
 
     /// Push-scope instruction behavior (Java `PushScopeIns`).
