@@ -20,18 +20,18 @@ use std::any::Any;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
-use super::swf4::ActionJump;
 use crate::flash::action::execute::execute_action;
-use crate::flash::action::local_data_area::LocalDataArea;
+use crate::flash::action::swf4::ActionJump;
+use crate::graph::local_data_area::LocalDataArea;
 
 /// End action (Java `ActionEnd`): appended by the reader
 /// as the list terminator; ignored and an exit.

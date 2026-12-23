@@ -191,12 +191,16 @@ impl Avm2Instruction {
     /// (multiname/decimal/float/float4) yield
     /// `Undefined` until those types land.
     #[must_use]
-    pub fn get_param(&self, constants: &Avm2ConstantPool, idx: usize) -> crate::flash::EcmaValue {
+    pub fn get_param(
+        &self,
+        constants: &Avm2ConstantPool,
+        idx: usize,
+    ) -> crate::graph::eval_value::EcmaValue {
         use super::generated::definition_table::{
             DAT_CASE_BASEOFFSET, DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX,
             DAT_FLOAT4_INDEX, DAT_INT_INDEX, DAT_MULTINAME_INDEX, DAT_STRING_INDEX, DAT_UINT_INDEX,
         };
-        use crate::flash::EcmaValue;
+        use crate::graph::eval_value::EcmaValue;
         let operand = self.operands.get(idx).copied().unwrap_or(0);
         match self.definition.operands.get(idx).copied().unwrap_or(0) {
             DAT_MULTINAME_INDEX | DAT_DECIMAL_INDEX | DAT_FLOAT_INDEX | DAT_FLOAT4_INDEX => {
@@ -222,7 +226,7 @@ impl Avm2Instruction {
     #[must_use]
     pub fn get_param_as_long(&self, constants: &Avm2ConstantPool, idx: usize) -> i64 {
         match self.get_param(constants, idx) {
-            crate::flash::EcmaValue::Number(value) => sat_i64(value),
+            crate::graph::eval_value::EcmaValue::Number(value) => sat_i64(value),
             _ => 0,
         }
     }

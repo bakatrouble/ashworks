@@ -20,17 +20,17 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
-use crate::flash::helpers::collections::FixItemCounterStack;
+use crate::graph::eval_value::EcmaValue;
+use crate::numconv::fix_item_counter_stack::FixItemCounterStack;
 
 use super::action_script_array::ActionScriptArray;
 use super::action_script_function::ActionScriptFunction;
 use super::action_script_object::ActionScriptObject;
 use super::action_script_with::ActionScriptWith;
-use super::depth_state_object_adapter::DepthStateObjectAdapter;
 use super::display_object::DisplayObject;
 use super::script_value::{value_to_number_as2, value_to_string};
-use super::stage::Stage;
+use crate::flash::action::depth_state_object_adapter::DepthStateObjectAdapter;
+use crate::flash::action::stage::Stage;
 
 /// A runtime value in the execute model (Java
 /// `Object`): primitive ECMA values plus shared

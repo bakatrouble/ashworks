@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::action::action::PROPERTY_NAMES;
+use crate::graph::action::PROPERTY_NAMES;
 use crate::graph::action_model::action_item::{is_empty_string, is_valid_name, print_identifier};
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::action_model::delete_action_item::DeleteActionItem;

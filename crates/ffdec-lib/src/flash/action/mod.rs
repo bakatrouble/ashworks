@@ -21,22 +21,22 @@
     clippy::module_inception,
     reason = "nested module name mirrors the file-map path"
 )]
-pub mod action;
-pub mod action_base;
+pub use crate::graph::action;
+pub use crate::graph::action_base;
 pub mod action_graph;
 pub mod action_graph_source;
+pub use crate::graph::action_list;
 /// Action graph dialect (defined in
 /// `graph::action_model::action_graph_target_dialect` with
 /// the action item model); re-exported here for the
 /// existing `action::` path.
 pub use crate::graph::action_model::action_graph_target_dialect;
-pub mod action_list;
 pub mod action_local_data;
 pub mod action_register_usage;
-pub mod action_script_array;
-pub mod action_script_function;
-pub mod action_script_object;
-pub mod action_script_with;
+pub use crate::graph::action_script_array;
+pub use crate::graph::action_script_function;
+pub use crate::graph::action_script_object;
+pub use crate::graph::action_script_with;
 pub mod action_second_pass;
 pub mod as2;
 pub mod cleaners;
@@ -46,22 +46,22 @@ pub mod container_impls;
 pub mod container_try;
 pub mod deobfuscation;
 pub mod depth_state_object_adapter;
-pub mod display_object;
+pub use crate::graph::display_object;
 pub mod execute;
 pub mod fastactionlist;
 pub mod flashlite;
 pub mod invalid_action_exception;
-pub mod local_data_area;
 /// Action item model (defined in `graph::action_model`, the
 /// graph-layer item data); re-exported here for the existing
 /// `action::model` path.
 pub use crate::graph::action_model as model;
+pub use crate::graph::local_data_area;
 pub mod parser;
 pub mod profile;
 pub mod reader;
-pub mod script_value;
+pub use crate::graph::script_value;
 pub mod skip_next_action;
-pub mod special;
+pub use crate::graph::action_special as special;
 pub mod stage;
 pub mod store_type_action;
 pub mod swf1;

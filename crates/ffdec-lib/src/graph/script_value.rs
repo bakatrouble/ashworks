@@ -19,9 +19,9 @@
 //! `getMember` terminal misses return
 //! `undefined` where Java returns `null`.
 
-use crate::flash::EcmaValue;
-use crate::flash::action::model::type_of_action_item::TypeOfActionItem;
 use crate::flash::ecma::{to_boolean, to_number_as2};
+use crate::graph::action_model::type_of_action_item::TypeOfActionItem;
+use crate::graph::eval_value::EcmaValue;
 
 use super::action_script_array::ActionScriptArray;
 use super::local_data_area::ScriptValue;
