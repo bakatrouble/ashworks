@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
-use ffdec_lib::graph::graph::print_state::PrintCx;
+use ffdec_lib::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::loop_::{Loop, LoopRef};
 use ffdec_lib::graph::throw_state::ThrowState;
@@ -61,17 +61,21 @@ impl CxStorage {
         all_parts: &'a [GraphPartRef],
     ) -> PrintCx<'a> {
         PrintCx {
-            has_empty_stack_pops: &self.has_empty,
-            found_gotos: &mut self.found_gotos,
-            part_codes: &mut self.part_codes,
-            part_code_pos: &mut self.part_code_pos,
-            visited: &mut self.visited,
-            local_data,
-            all_parts,
-            loops: &mut self.loops,
-            throw_states: &mut self.throw_states,
-            static_operation: 0,
-            path: None,
+            output: PrintOutput {
+                found_gotos: &mut self.found_gotos,
+                part_codes: &mut self.part_codes,
+                part_code_pos: &mut self.part_code_pos,
+                visited: &mut self.visited,
+                loops: &mut self.loops,
+            },
+            inputs: PrintInputs {
+                has_empty_stack_pops: &self.has_empty,
+                local_data,
+                all_parts,
+                throw_states: &mut self.throw_states,
+                static_operation: 0,
+                path: None,
+            },
         }
     }
 }

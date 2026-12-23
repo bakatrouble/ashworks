@@ -5,7 +5,7 @@
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::form_if::FormIfOrShortCircuitArgs;
 use crate::graph::graph::handle_loop::invert_cond;
-use crate::graph::graph::print_state::{PrintCx, PrintState};
+use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
@@ -51,19 +51,23 @@ pub(super) fn handle_if_print_one_branch(args: IfBranchPrintArgs) -> StmtList {
     // identity; the AVM2 override copies the local scope
     // stack, so a popscope in one branch cannot drain the
     // scope the sibling branch (or the join) still reads.
-    let branch_data = prepare_branch_local_data(graph, cx.local_data);
+    let branch_data = prepare_branch_local_data(graph, cx.inputs.local_data);
     let mut branch_cx = PrintCx {
-        has_empty_stack_pops: cx.has_empty_stack_pops,
-        found_gotos: &mut *cx.found_gotos,
-        part_codes: &mut *cx.part_codes,
-        part_code_pos: &mut *cx.part_code_pos,
-        visited: &mut *cx.visited,
-        local_data: &branch_data,
-        all_parts: cx.all_parts,
-        loops: &mut *cx.loops,
-        throw_states: &mut *cx.throw_states,
-        static_operation: cx.static_operation,
-        path: cx.path,
+        output: PrintOutput {
+            found_gotos: &mut *cx.output.found_gotos,
+            part_codes: &mut *cx.output.part_codes,
+            part_code_pos: &mut *cx.output.part_code_pos,
+            visited: &mut *cx.output.visited,
+            loops: &mut *cx.output.loops,
+        },
+        inputs: PrintInputs {
+            has_empty_stack_pops: cx.inputs.has_empty_stack_pops,
+            local_data: &branch_data,
+            all_parts: cx.inputs.all_parts,
+            throw_states: &mut *cx.inputs.throw_states,
+            static_operation: cx.inputs.static_operation,
+            path: cx.inputs.path,
+        },
     };
     print_graph(PrintGraphArgs {
         graph,

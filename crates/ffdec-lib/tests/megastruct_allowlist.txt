@@ -57,7 +57,6 @@ borrowed-bundle|graph/graph/print_if_setup.rs|1|pending dissolution in graph/gra
 borrowed-bundle|graph/graph/print_loop_boundary.rs|1|pending dissolution in graph/graph/print_loop_boundary.rs
 borrowed-bundle|graph/graph/print_loop_header.rs|2|pending dissolution in graph/graph/print_loop_header.rs
 borrowed-bundle|graph/graph/print_part_tail.rs|1|pending dissolution in graph/graph/print_part_tail.rs
-borrowed-bundle|graph/graph/print_state.rs|1|pending dissolution in graph/graph/print_state.rs
 borrowed-bundle|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
 borrowed-bundle|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
 borrowed-bundle|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs

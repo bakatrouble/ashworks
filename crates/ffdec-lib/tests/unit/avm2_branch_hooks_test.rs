@@ -13,7 +13,7 @@ use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2I
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::print_state::PrintCx;
+use ffdec_lib::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
@@ -106,17 +106,21 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     let mut throw_states: Vec<ThrowState> = Vec::new();
     let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(BaseLocalDataBase::new()));
     let mut cx = PrintCx {
-        has_empty_stack_pops: &has_empty,
-        found_gotos: &mut found_gotos,
-        part_codes: &mut part_codes,
-        part_code_pos: &mut part_code_pos,
-        visited: &mut visited,
-        local_data: &cell,
-        all_parts: &[],
-        loops: &mut loops,
-        throw_states: &mut throw_states,
-        static_operation: 0,
-        path: None,
+        output: PrintOutput {
+            found_gotos: &mut found_gotos,
+            part_codes: &mut part_codes,
+            part_code_pos: &mut part_code_pos,
+            visited: &mut visited,
+            loops: &mut loops,
+        },
+        inputs: PrintInputs {
+            has_empty_stack_pops: &has_empty,
+            local_data: &cell,
+            all_parts: &[],
+            throw_states: &mut throw_states,
+            static_operation: 0,
+            path: None,
+        },
     };
     make_all_branch_commands_cmd(&graph, &mut cx, &list, &mut stack, true);
     let has_new_function = list.borrow().items().iter().any(|item| {

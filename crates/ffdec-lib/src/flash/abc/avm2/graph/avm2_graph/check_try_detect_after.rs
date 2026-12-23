@@ -17,7 +17,7 @@ impl TryDetectWalk<'_, '_> {
             return;
         }
         let first = self.catched_exceptions[0].clone();
-        let borrowed = self.cx.local_data.borrow();
+        let borrowed = self.cx.inputs.local_data.borrow();
         if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
             // `data` borrow must end before the &mut graph
             // reachability walk copies it; scope the call.
@@ -27,11 +27,11 @@ impl TryDetectWalk<'_, '_> {
                 self.graph,
                 &data_copy,
                 &first,
-                self.cx.loops,
-                self.cx.all_parts,
+                self.cx.output.loops,
+                self.cx.inputs.all_parts,
             );
             let in_finally_bodies = {
-                let borrowed2 = self.cx.local_data.borrow();
+                let borrowed2 = self.cx.inputs.local_data.borrow();
                 borrowed2
                     .as_any()
                     .downcast_ref::<Avm2LocalData>()
@@ -54,7 +54,7 @@ impl TryDetectWalk<'_, '_> {
         if self.after_part.is_none() {
             for (idx, _ex) in self.catched_exceptions.iter().enumerate() {
                 let e_id = self.catched_ids.get(idx).copied().unwrap_or(-1);
-                for throw_state in self.cx.throw_states.iter() {
+                for throw_state in self.cx.inputs.throw_states.iter() {
                     if throw_state.exception_id == e_id
                         && let Some(target) = &throw_state.target_part
                         && let Some(possible_after) =
@@ -71,14 +71,14 @@ impl TryDetectWalk<'_, '_> {
             if self.catch_after_parts.len() == 1 {
                 self.after_part = self.catch_after_parts.first().cloned();
             } else if self.catch_after_parts.len() > 1 {
-                let borrowed = self.cx.local_data.borrow();
+                let borrowed = self.cx.inputs.local_data.borrow();
                 if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
                     self.after_part = get_most_common_part(
                         self.graph,
                         data,
                         &self.catch_after_parts.clone(),
-                        self.cx.loops,
-                        self.cx.throw_states,
+                        self.cx.output.loops,
+                        self.cx.inputs.throw_states,
                         self.stop_part,
                     );
                 }

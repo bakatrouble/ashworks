@@ -1,0 +1,121 @@
+# PrintCx split into PrintOutput/PrintInputs: route
+# field accesses through the concern sub-struct.
+# Each rule uses the all/not guard shape (recipes
+# README): the `not pattern` names the rule's own
+# output so the fixpoint loop converges.
+id: printcx-found-gotos
+language: rust
+rule:
+  all:
+    - pattern: $X.found_gotos
+    - not:
+        pattern: $Y.output.found_gotos
+fix: $X.output.found_gotos
+---
+id: printcx-part-codes
+language: rust
+rule:
+  all:
+    - pattern: $X.part_codes
+    - not:
+        pattern: $Y.output.part_codes
+fix: $X.output.part_codes
+---
+id: printcx-part-code-pos
+language: rust
+rule:
+  all:
+    - pattern: $X.part_code_pos
+    - not:
+        pattern: $Y.output.part_code_pos
+fix: $X.output.part_code_pos
+---
+id: printcx-visited
+language: rust
+rule:
+  all:
+    - pattern: $X.visited
+    - not:
+        pattern: $Y.output.visited
+fix: $X.output.visited
+---
+id: printcx-loops
+language: rust
+rule:
+  all:
+    - pattern: $X.loops
+    - not:
+        pattern: $Y.output.loops
+fix: $X.output.loops
+---
+id: printcx-has-empty-stack-pops
+language: rust
+rule:
+  all:
+    - pattern: $X.has_empty_stack_pops
+    - not:
+        pattern: $Y.inputs.has_empty_stack_pops
+fix: $X.inputs.has_empty_stack_pops
+---
+id: printcx-local-data
+language: rust
+rule:
+  all:
+    - pattern: $X.local_data
+    - not:
+        pattern: $Y.inputs.local_data
+fix: $X.inputs.local_data
+---
+id: printcx-all-parts
+language: rust
+rule:
+  all:
+    - pattern: $X.all_parts
+    - not:
+        pattern: $Y.inputs.all_parts
+fix: $X.inputs.all_parts
+---
+id: printcx-throw-states
+language: rust
+rule:
+  all:
+    - pattern: $X.throw_states
+    - not:
+        pattern: $Y.inputs.throw_states
+fix: $X.inputs.throw_states
+---
+id: printcx-static-operation
+language: rust
+rule:
+  all:
+    - pattern: $X.static_operation
+    - not:
+        pattern: $Y.inputs.static_operation
+fix: $X.inputs.static_operation
+---
+id: printcx-path
+language: rust
+rule:
+  all:
+    - pattern: $X.path
+    - not:
+        pattern: $Y.inputs.path
+fix: $X.inputs.path
+---
+id: printcx-ir-ld
+language: rust
+rule:
+  all:
+    - pattern: $X.ir_ld()
+    - not:
+        pattern: $Y.inputs.ir_ld()
+fix: $X.inputs.ir_ld()
+---
+id: printcx-dialect
+language: rust
+rule:
+  all:
+    - pattern: $X.dialect()
+    - not:
+        pattern: $Y.inputs.dialect()
+fix: $X.inputs.dialect()

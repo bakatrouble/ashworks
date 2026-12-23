@@ -18,10 +18,19 @@ use crate::helpers::reference::Reference;
 use crate::ir::print_arena::{StmtList, stmt_list_new};
 use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
 
-/// Shared print-graph context (Java `printGraph` parameters).
+/// Shared print-graph context (Java `printGraph`
+/// parameters), split by concern: mutable output
+/// sinks vs. shared inputs.
 pub struct PrintCx<'a> {
-    /// Has-empty-stack-pops flag (Java `hasEmptyStackPops`).
-    pub has_empty_stack_pops: &'a Reference<bool>,
+    /// Mutable output sinks written during print.
+    pub output: PrintOutput<'a>,
+    /// Shared inputs read during print.
+    pub inputs: PrintInputs<'a>,
+}
+
+/// Mutable output sinks of a print (Java
+/// `printGraph` result collections).
+pub struct PrintOutput<'a> {
     /// Found goto labels in discovery order (Java
     /// `foundGotos` records; step 7 flip).
     pub found_gotos: &'a mut Vec<Option<String>>,
@@ -31,12 +40,19 @@ pub struct PrintCx<'a> {
     pub part_code_pos: &'a mut Vec<(GraphPartRef, i32)>,
     /// Visited parts (Java `visited`).
     pub visited: &'a mut Vec<GraphPartRef>,
+    /// Loops (Java `loops`).
+    pub loops: &'a mut Vec<LoopRef>,
+}
+
+/// Shared inputs of a print (Java `printGraph`
+/// parameters that printing reads).
+pub struct PrintInputs<'a> {
+    /// Has-empty-stack-pops flag (Java `hasEmptyStackPops`).
+    pub has_empty_stack_pops: &'a Reference<bool>,
     /// Local data cell (Java `localData`).
     pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
     /// All parts (Java `allParts`).
     pub all_parts: &'a [GraphPartRef],
-    /// Loops (Java `loops`).
-    pub loops: &'a mut Vec<LoopRef>,
     /// Throw states (Java `throwStates`).
     pub throw_states: &'a mut [ThrowState],
     /// Static operation (unused, Java `staticOperation`).
@@ -45,7 +61,7 @@ pub struct PrintCx<'a> {
     pub path: Option<&'a str>,
 }
 
-impl PrintCx<'_> {
+impl PrintInputs<'_> {
     /// IR conversion local data for on-demand
     /// item→IR conversion during print (step-7 flip).
     #[must_use]

@@ -68,15 +68,15 @@ fn phase_switch_setup(
     default_part: &GraphPartRef,
 ) -> Option<SwitchSetup> {
     let code = graph.code.clone()?;
-    let local_line_start = cx.local_data.borrow().line_start_instruction();
+    let local_line_start = cx.inputs.local_data.borrow().line_start_instruction();
     let mut case_body_parts = case_body_parts_in.to_vec();
     let mut case_values_map: Vec<ExprRef> = case_values_map.to_vec();
     let mut all_case_bodies = case_body_parts.clone();
     all_case_bodies.push(default_part.clone());
-    let mut terminal_cases = cx.throw_states.is_empty();
+    let mut terminal_cases = cx.inputs.throw_states.is_empty();
     if terminal_cases {
         for case_part in &all_case_bodies {
-            let identity = check_part(graph, &*cx.local_data.borrow(), None, case_part)
+            let identity = check_part(graph, &*cx.inputs.local_data.borrow(), None, case_part)
                 .is_some_and(|checked| Rc::ptr_eq(&checked, case_part));
             if !case_part.borrow().next_parts.is_empty() || !identity {
                 terminal_cases = false;
@@ -87,8 +87,8 @@ fn phase_switch_setup(
     let independent_case_tail = get_independent_switch_case_tail(
         graph,
         &all_case_bodies,
-        cx.loops.as_slice(),
-        &*cx.throw_states,
+        cx.output.loops.as_slice(),
+        &*cx.inputs.throw_states,
     );
     let independent_cases = terminal_cases || independent_case_tail.is_some();
     let mut has_default = case_values_map
@@ -107,13 +107,13 @@ fn phase_switch_setup(
     if !has_default && !independent_cases {
         for i in (0..case_body_parts.len()).rev() {
             if leads_to(LeadsToArgs {
-                local_data: &*cx.local_data.borrow(),
+                local_data: &*cx.inputs.local_data.borrow(),
                 gr: graph,
                 code: code.as_ref(),
                 from: &case_body_parts[i],
                 part: default_part,
-                loops: cx.loops.as_slice(),
-                throw_states: &*cx.throw_states,
+                loops: cx.output.loops.as_slice(),
+                throw_states: &*cx.inputs.throw_states,
                 first_can_be_loop_continue: false,
             }) {
                 case_values_map.insert(i + 1, Expr::new(ExprKind::Default));
@@ -126,13 +126,13 @@ fn phase_switch_setup(
     if !has_default && !independent_cases {
         for i in 0..case_body_parts.len() {
             if leads_to(LeadsToArgs {
-                local_data: &*cx.local_data.borrow(),
+                local_data: &*cx.inputs.local_data.borrow(),
                 gr: graph,
                 code: code.as_ref(),
                 from: default_part,
                 part: &case_body_parts[i],
-                loops: cx.loops.as_slice(),
-                throw_states: &*cx.throw_states,
+                loops: cx.output.loops.as_slice(),
+                throw_states: &*cx.inputs.throw_states,
                 first_can_be_loop_continue: false,
             }) {
                 case_values_map.insert(i, Expr::new(ExprKind::Default));
@@ -221,12 +221,12 @@ pub fn handle_switch(args: HandleSwitchArgs) -> (Stmt, Option<GraphPartRef>, Opt
     );
     let next = break_part.clone();
     let current_loop = Loop::new(
-        i64::try_from(cx.loops.len()).unwrap_or(i64::MAX),
+        i64::try_from(cx.output.loops.len()).unwrap_or(i64::MAX),
         None,
         next.clone(),
     );
     current_loop.borrow_mut().phase = 1;
-    cx.loops.push(current_loop.clone());
+    cx.output.loops.push(current_loop.clone());
     let (case_bodies, cases_reaching_tail) = handle_switch_case_bodies_order(
         graph,
         cx,

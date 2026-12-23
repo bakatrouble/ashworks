@@ -231,7 +231,7 @@ pub fn handle_loop(
     let mut s_pre_loop = data
         .s_pre_loop
         .take()
-        .unwrap_or_else(|| create_translate_stack(graph, cx.path));
+        .unwrap_or_else(|| create_translate_stack(graph, cx.inputs.path));
     apply_loop_replacement(&data);
 
     if !commands_consumed {

@@ -78,7 +78,7 @@ impl Avm2Graph {
         let mut part = part.clone();
         let mut branch_count: usize = 2;
         let mut ignored_parts: Vec<GraphPartRef> = Vec::new();
-        for el in cx.loops.iter() {
+        for el in cx.output.loops.iter() {
             if let Some(cont) = el.borrow().loop_continue.clone() {
                 ignored_parts.push(cont);
             }
@@ -182,15 +182,15 @@ impl Avm2Graph {
                 Some(avm2_instructions::IfStrictEq | avm2_instructions::IfStrictNe)
             );
         if linear_case {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             return leads_to(LeadsToArgs {
                 local_data: &*borrowed,
                 gr: graph,
                 code: code.as_ref(),
                 from: crate::helpers::expect_some(index_switch_part, "linear implies some"),
                 part: possible_next,
-                loops: cx.loops,
-                throw_states: cx.throw_states,
+                loops: cx.output.loops,
+                throw_states: cx.inputs.throw_states,
                 first_can_be_loop_continue: false,
             });
         }
@@ -198,15 +198,15 @@ impl Avm2Graph {
             if part_eq(case_body_part, possible_next) {
                 return true;
             }
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             if leads_to(LeadsToArgs {
                 local_data: &*borrowed,
                 gr: graph,
                 code: code.as_ref(),
                 from: case_body_part,
                 part: possible_next,
-                loops: cx.loops,
-                throw_states: cx.throw_states,
+                loops: cx.output.loops,
+                throw_states: cx.inputs.throw_states,
                 first_can_be_loop_continue: false,
             }) {
                 return true;
@@ -261,10 +261,10 @@ fn dispatch_strict_sides(
 ) -> Option<(Vec<Stmt>, StrictSides)> {
     let Ok((top, translated_out)) = translate_part_get_stack_with_output_ir(
         graph,
-        cx.local_data,
+        cx.inputs.local_data,
         dispatch_part,
         stack,
-        cx.static_operation,
+        cx.inputs.static_operation,
     ) else {
         return None;
     };

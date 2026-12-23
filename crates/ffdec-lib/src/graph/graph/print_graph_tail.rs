@@ -19,7 +19,9 @@ use super::print_stmt_connected::{make_all_commands_cmd, stack_restore_connected
 use super::search_helpers::contains_pop_items_stmt;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
-use crate::graph::graph::print_state::{PrintCx, PrintState, format_address, is_block_stmt};
+use crate::graph::graph::print_state::{
+    PrintCx, PrintInputs, PrintOutput, PrintState, format_address, is_block_stmt,
+};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_eq;
 use crate::graph::item_arena::SourceId;
@@ -76,6 +78,7 @@ pub(crate) fn ensure_part_label(
         format_address(code.pos2adr_allow(part.borrow().start, true))
     );
     let Some(((), first_code)) = cx
+        .output
         .part_codes
         .iter()
         .find(|(known, _)| part_eq(known, part))
@@ -135,10 +138,10 @@ pub(crate) fn walk_precontinue(
     }
     let mut kinds2 = stop_part_kind.to_vec();
     kinds2.push(StopPartKind::Other);
-    let loop_phases: Vec<i32> = cx.loops.iter().map(|l| l.borrow().phase).collect();
-    let throw_backup: Vec<i32> = cx.throw_states.iter().map(|ts| ts.state).collect();
+    let loop_phases: Vec<i32> = cx.output.loops.iter().map(|l| l.borrow().phase).collect();
+    let throw_backup: Vec<i32> = cx.inputs.throw_states.iter().map(|ts| ts.state).collect();
     let local_backup = {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         backup_walked_local_data(graph, &*borrowed)
     };
     let mut sub_visited: Vec<GraphPartRef> = Vec::new();
@@ -198,16 +201,16 @@ pub(crate) fn walk_precontinue(
             current.borrow_mut().loop_pre_continue = None;
             precontinue_commands.borrow_mut().clear();
             for (idx, phase) in loop_phases.iter().enumerate() {
-                if let Some(loop_ref) = cx.loops.get(idx) {
+                if let Some(loop_ref) = cx.output.loops.get(idx) {
                     loop_ref.borrow_mut().phase = *phase;
                 }
             }
             for (idx, state_value) in throw_backup.iter().enumerate() {
-                if let Some(ts) = cx.throw_states.get_mut(idx) {
+                if let Some(ts) = cx.inputs.throw_states.get_mut(idx) {
                     ts.state = *state_value;
                 }
             }
-            restore_walked_local_data(graph, cx.local_data, local_backup);
+            restore_walked_local_data(graph, cx.inputs.local_data, local_backup);
         }
     }
 }
@@ -224,19 +227,23 @@ fn walk_precontinue_commands(
     sub_visited: &mut Vec<GraphPartRef>,
 ) -> StmtList {
     let mut sub_cx = PrintCx {
-        has_empty_stack_pops: cx.has_empty_stack_pops,
-        found_gotos: cx.found_gotos,
-        part_codes: cx.part_codes,
-        part_code_pos: cx.part_code_pos,
-        visited: sub_visited,
-        local_data: cx.local_data,
-        all_parts: cx.all_parts,
-        loops: cx.loops,
-        throw_states: cx.throw_states,
-        static_operation: cx.static_operation,
-        path: cx.path,
+        output: PrintOutput {
+            found_gotos: cx.output.found_gotos,
+            part_codes: cx.output.part_codes,
+            part_code_pos: cx.output.part_code_pos,
+            visited: sub_visited,
+            loops: cx.output.loops,
+        },
+        inputs: PrintInputs {
+            has_empty_stack_pops: cx.inputs.has_empty_stack_pops,
+            local_data: cx.inputs.local_data,
+            all_parts: cx.inputs.all_parts,
+            throw_states: cx.inputs.throw_states,
+            static_operation: cx.inputs.static_operation,
+            path: cx.inputs.path,
+        },
     };
-    let mut fresh_stack = create_translate_stack(graph, cx.path);
+    let mut fresh_stack = create_translate_stack(graph, cx.inputs.path);
     print_graph_inner(PrintGraphInnerArgs {
         graph,
         cx: &mut sub_cx,
@@ -293,7 +300,7 @@ pub(crate) fn loop_precontinue_walk(
         .is_some_and(|current| current.borrow().loop_pre_continue.is_some())
         && !can_use_precontinue(
             graph,
-            &*cx.local_data.borrow(),
+            &*cx.inputs.local_data.borrow(),
             crate::helpers::expect_some(state.current_loop.as_ref(), "checked"),
         )
     {
@@ -329,12 +336,12 @@ pub(crate) fn after_branches(
     current_ret: &StmtList,
 ) {
     if state.next_one_part.is_none()
-        && get_next_parts(graph, &*cx.local_data.borrow(), part).len() == 1
+        && get_next_parts(graph, &*cx.inputs.local_data.borrow(), part).len() == 1
     {
         state.next_one_part =
-            Some(get_next_parts(graph, &*cx.local_data.borrow(), part)[0].clone());
+            Some(get_next_parts(graph, &*cx.inputs.local_data.borrow(), part)[0].clone());
     }
-    if get_next_parts(graph, &*cx.local_data.borrow(), part).is_empty() {
+    if get_next_parts(graph, &*cx.inputs.local_data.borrow(), part).is_empty() {
         make_all_commands_cmd(graph, cx, current_ret, stack);
     }
     stack_restore_connected_stmt(graph, stack, current_ret);

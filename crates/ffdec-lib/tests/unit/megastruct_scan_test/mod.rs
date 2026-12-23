@@ -180,7 +180,7 @@ pub(super) fn common_dir_prefix(a: &str, b: &str) -> usize {
 const EXPECTED_MEGA: usize = 106;
 
 /// Borrowed-bundle offenders permitted now.
-const EXPECTED_BORROWED: usize = 92;
+const EXPECTED_BORROWED: usize = 91;
 
 /// Mechanical-name offenders permitted now.
 const EXPECTED_MECH: usize = 823;

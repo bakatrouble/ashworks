@@ -291,7 +291,7 @@ pub fn base_make_all_commands_stmt(
     commands: &mut Vec<crate::ir::Stmt>,
     stack: &mut TranslateStack,
 ) {
-    let ld = cx.ir_ld();
-    let dialect = cx.dialect();
+    let ld = cx.inputs.ir_ld();
+    let dialect = cx.inputs.dialect();
     stack.finish_block_stmts(commands, true, &ld.shared, &ld.state, dialect);
 }

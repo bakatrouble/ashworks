@@ -15,7 +15,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::scope_stack::ScopeStack;
@@ -60,13 +60,14 @@ impl Avm2Graph {
                 let code = self.code.borrow();
                 code.adr2pos(i64::from(ex.target_offset)).unwrap_or(-1)
             };
-            cx.all_parts
+            cx.inputs
+                .all_parts
                 .iter()
                 .find(|candidate| candidate.borrow().start == target_pos)
                 .cloned()
         };
         let cell2: Rc<RefCell<dyn BaseLocalData>> = {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             let data = crate::helpers::expect_some(
                 borrowed.as_any().downcast_ref::<Avm2LocalData>(),
                 "avm2 local data",
@@ -96,17 +97,21 @@ impl Avm2Graph {
         }
 
         let mut catch_cx = PrintCx {
-            has_empty_stack_pops: cx.has_empty_stack_pops,
-            found_gotos: &mut *cx.found_gotos,
-            part_codes: &mut *cx.part_codes,
-            part_code_pos: &mut *cx.part_code_pos,
-            visited: &mut *cx.visited,
-            local_data: &cell2,
-            all_parts: cx.all_parts,
-            loops: &mut *cx.loops,
-            throw_states: &mut *cx.throw_states,
-            static_operation: cx.static_operation,
-            path: cx.path,
+            output: PrintOutput {
+                found_gotos: &mut *cx.output.found_gotos,
+                part_codes: &mut *cx.output.part_codes,
+                part_code_pos: &mut *cx.output.part_code_pos,
+                visited: &mut *cx.output.visited,
+                loops: &mut *cx.output.loops,
+            },
+            inputs: PrintInputs {
+                has_empty_stack_pops: cx.inputs.has_empty_stack_pops,
+                local_data: &cell2,
+                all_parts: cx.inputs.all_parts,
+                throw_states: &mut *cx.inputs.throw_states,
+                static_operation: cx.inputs.static_operation,
+                path: cx.inputs.path,
+            },
         };
         let ret_cell = print_graph_inner(PrintGraphInnerArgs {
             graph,
@@ -122,7 +127,7 @@ impl Avm2Graph {
         let mut current_catch_commands = sl_take_items(&ret_cell);
 
         catch_discard_selector(
-            cx.local_data,
+            cx.inputs.local_data,
             &mut st2,
             finally_index,
             finally_part.is_some(),
@@ -157,7 +162,7 @@ impl Avm2Graph {
             mut catched_exceptions,
             switched_reg,
         } = args;
-        for throw_state in cx.throw_states.iter_mut() {
+        for throw_state in cx.inputs.throw_states.iter_mut() {
             if catched_ids.contains(&throw_state.exception_id) {
                 throw_state.state = 2;
             }

@@ -81,8 +81,8 @@ pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
             // Legacy sequence: checkout, exit-item
             // append (finish-drains stack leftovers
             // ahead of the script end), restore.
-            let ld = cx.ir_ld();
-            let dialect = cx.dialect();
+            let ld = cx.inputs.ir_ld();
+            let dialect = cx.inputs.dialect();
             stack_set_connected_stmt(graph, stack, ret_local, 0);
             let drained =
                 stack.script_end_drain_stmts(&ld.shared, &ld.state, dialect, graph.dialect.clone());
@@ -93,11 +93,11 @@ pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
     }
 
     let v_can_handle_visited = {
-        let local_borrow = cx.local_data.borrow();
+        let local_borrow = cx.inputs.local_data.borrow();
         can_handle_visited(graph, &*local_borrow, part)
     };
     if v_can_handle_visited {
-        if contains_part(cx.visited, part) {
+        if contains_part(cx.output.visited, part) {
             // Goto to an already-visited part: ensure a label.
             let label_name = ensure_part_label(graph, cx, part, local_line_start.copied());
             sl_push(
@@ -108,13 +108,13 @@ pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
                 },
             );
             graph.goto_target_ips.insert(part.borrow().start);
-            cx.local_data.borrow().gotos_used().set_val(true);
+            cx.inputs.local_data.borrow().gotos_used().set_val(true);
             return true;
         }
-        cx.visited.push(part.clone());
-        cx.part_codes.push((part.clone(), ret_local.clone()));
+        cx.output.visited.push(part.clone());
+        cx.output.part_codes.push((part.clone(), ret_local.clone()));
         let pos = i32::try_from(sl_len(ret_local)).unwrap_or(i32::MAX);
-        cx.part_code_pos.push((part.clone(), pos));
+        cx.output.part_code_pos.push((part.clone(), pos));
     }
     false
 }

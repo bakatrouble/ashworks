@@ -41,10 +41,10 @@ pub(super) fn handle_switch_break_part(
     } else {
         get_most_common_part_inner(
             graph,
-            &*cx.local_data.borrow(),
+            &*cx.inputs.local_data.borrow(),
             case_body_parts,
-            cx.loops.as_slice(),
-            &*cx.throw_states,
+            cx.output.loops.as_slice(),
+            &*cx.inputs.throw_states,
             case_entries,
         )
     };
@@ -58,10 +58,10 @@ pub(super) fn handle_switch_break_part(
             && continuing_cases.len() < case_count
             && let Some(shared_tail) = get_most_common_part_inner(
                 graph,
-                &*cx.local_data.borrow(),
+                &*cx.inputs.local_data.borrow(),
                 &continuing_cases,
-                cx.loops.as_slice(),
-                &*cx.throw_states,
+                cx.output.loops.as_slice(),
+                &*cx.inputs.throw_states,
                 case_entries,
             )
         {
@@ -86,10 +86,10 @@ pub(super) fn handle_switch_case_bodies_order(
         && case_bodies.len() > 1
         && have_independent_switch_cases(
             graph,
-            &*cx.local_data.borrow(),
+            &*cx.inputs.local_data.borrow(),
             &case_bodies,
             break_part,
-            &*cx.throw_states,
+            &*cx.inputs.throw_states,
         )
     {
         let mut reaching: Vec<GraphPartRef> = Vec::new();
@@ -99,13 +99,13 @@ pub(super) fn handle_switch_case_bodies_order(
             for entry in &case_bodies {
                 if !Rc::ptr_eq(entry, break_part_ref)
                     && leads_to(LeadsToArgs {
-                        local_data: &*cx.local_data.borrow(),
+                        local_data: &*cx.inputs.local_data.borrow(),
                         gr: graph,
                         code: code.as_ref(),
                         from: entry,
                         part: break_part_ref,
-                        loops: cx.loops.as_slice(),
-                        throw_states: &*cx.throw_states,
+                        loops: cx.output.loops.as_slice(),
+                        throw_states: &*cx.inputs.throw_states,
                         first_can_be_loop_continue: false,
                     })
                 {
@@ -222,7 +222,7 @@ pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSw
         })
         .collect();
     {
-        let mut local_borrowed = cx.local_data.borrow_mut();
+        let mut local_borrowed = cx.inputs.local_data.borrow_mut();
         local_borrowed.add_switch_case(switch_cases);
         local_borrowed.add_switch_break(break_part.cloned());
     }
@@ -233,8 +233,8 @@ pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSw
             &[],
             next_part,
             stop_part,
-            cx.loops.as_slice(),
-            &*cx.throw_states,
+            cx.output.loops.as_slice(),
+            &*cx.inputs.throw_states,
         )
     });
     HandleSwitchPrinted {

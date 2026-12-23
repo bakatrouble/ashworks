@@ -73,7 +73,7 @@ pub fn handle_part_branches(args: HandlePartBranchesArgs) {
         expression_stack_join,
         recursion_level,
     } = args;
-    let next_parts = get_next_parts(graph, &*cx.local_data.borrow(), part);
+    let next_parts = get_next_parts(graph, &*cx.inputs.local_data.borrow(), part);
     if next_parts.len() > 2 || part_is_switch(graph, part) {
         handle_switch_branch(HandleSwitchBranchArgs {
             graph,
@@ -167,19 +167,19 @@ pub fn detect_always_break_loops(args: DetectAlwaysBreakLoopsArgs) {
             if !detect_break_ref_ok(graph, part_reachable.as_ref(), r, part, &ig, &visited) {
                 continue;
             }
-            let r_nexts = get_next_parts(graph, &*cx.local_data.borrow(), r);
+            let r_nexts = get_next_parts(graph, &*cx.inputs.local_data.borrow(), r);
             for n in &r_nexts {
                 if visited.contains(&part_key(n)) {
                     continue;
                 }
                 if !leads_to(LeadsToArgs {
-                    local_data: &*cx.local_data.borrow(),
+                    local_data: &*cx.inputs.local_data.borrow(),
                     gr: graph,
                     code: code.as_ref(),
                     from: n,
                     part: &next_part,
-                    loops: cx.loops.as_slice(),
-                    throw_states: &*cx.throw_states,
+                    loops: cx.output.loops.as_slice(),
+                    throw_states: &*cx.inputs.throw_states,
                     first_can_be_loop_continue: true,
                 }) {
                     let n2 = detect_break_resolve_common(

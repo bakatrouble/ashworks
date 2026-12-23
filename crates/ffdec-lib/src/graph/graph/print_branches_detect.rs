@@ -41,7 +41,7 @@ pub(super) fn detect_break_key_sets(
 ) {
     let mut ig: std::collections::HashSet<(i32, i32), FastBuildHasher> = fast_hash_set();
     let mut back_edges: EdgeKeySet = fast_hash_set();
-    for el in cx.loops.iter() {
+    for el in cx.output.loops.iter() {
         let borrowed = el.borrow();
         if let Some(cont) = &borrowed.loop_continue {
             for be in &borrowed.back_edges {
@@ -98,20 +98,20 @@ pub(super) fn detect_break_reachable(
     // set to the `getReachableParts` walk below.
     closure_reachable_bits(
         graph,
-        &*cx.local_data.borrow(),
+        &*cx.inputs.local_data.borrow(),
         part,
-        cx.loops.as_slice(),
-        &*cx.throw_states,
+        cx.output.loops.as_slice(),
+        &*cx.inputs.throw_states,
         true,
     )
     .unwrap_or_else(|| {
         get_reachable_parts(
-            &*cx.local_data.borrow(),
+            &*cx.inputs.local_data.borrow(),
             graph,
             code,
             part,
-            cx.loops.as_slice(),
-            &*cx.throw_states,
+            cx.output.loops.as_slice(),
+            &*cx.inputs.throw_states,
             true,
         )
     })
@@ -136,31 +136,32 @@ pub(super) fn detect_break_resolve_common(
 ) -> Option<GraphPartRef> {
     let mut n2 = get_common_part(
         graph,
-        &*args.cx.local_data.borrow(),
+        &*args.cx.inputs.local_data.borrow(),
         Some(args.r),
         &[args.next_part.clone(), args.n.clone()],
-        args.cx.loops.as_slice(),
-        &*args.cx.throw_states,
+        args.cx.output.loops.as_slice(),
+        &*args.cx.inputs.throw_states,
     );
-    let second_pass_goto_target =
-        args.cx
-            .local_data
-            .borrow()
-            .second_pass_data()
-            .is_some_and(|second| {
-                second
-                    .goto_target_ips
-                    .contains(&args.next_part.borrow().start)
-            });
+    let second_pass_goto_target = args
+        .cx
+        .inputs
+        .local_data
+        .borrow()
+        .second_pass_data()
+        .is_some_and(|second| {
+            second
+                .goto_target_ips
+                .contains(&args.next_part.borrow().start)
+        });
     if n2.is_none()
         && !args.ig.contains(&part_key(args.next_part))
         && !args.ig.contains(&part_key(args.n))
         && second_pass_goto_target
         && is_terminal_exit_part(
             graph,
-            &*args.cx.local_data.borrow(),
+            &*args.cx.inputs.local_data.borrow(),
             args.n,
-            &*args.cx.throw_states,
+            &*args.cx.inputs.throw_states,
         )
     {
         n2 = Some(args.next_part.clone());
@@ -169,13 +170,13 @@ pub(super) fn detect_break_resolve_common(
         && let Some(shared) = args.shared_exit
         && !args.ig.contains(&part_key(shared))
         && leads_to(LeadsToArgs {
-            local_data: &*args.cx.local_data.borrow(),
+            local_data: &*args.cx.inputs.local_data.borrow(),
             gr: graph,
             code: args.code,
             from: args.n,
             part: shared,
-            loops: args.cx.loops.as_slice(),
-            throw_states: &*args.cx.throw_states,
+            loops: args.cx.output.loops.as_slice(),
+            throw_states: &*args.cx.inputs.throw_states,
             first_can_be_loop_continue: true,
         })
     {
@@ -232,12 +233,12 @@ pub(super) fn detect_break_create_loop(args: DetectBreakCreateArgs) -> bool {
         return false;
     }
     let el = Loop::new(
-        i64::try_from(cx.loops.len()).unwrap_or(i64::MAX),
+        i64::try_from(cx.output.loops.len()).unwrap_or(i64::MAX),
         Some(part.clone()),
         Some(n2_part.clone()),
     );
     el.borrow_mut().phase = 1;
-    cx.loops.push(el.clone());
+    cx.output.loops.push(el.clone());
     *part_reachable = None;
     ig.insert(part_key(&n2_part));
     let commands = stmt_list_new();
@@ -273,7 +274,7 @@ pub(super) fn detect_break_create_loop(args: DetectBreakCreateArgs) -> bool {
     state.loop_type_found = true;
     state.do_while_candidate = false;
     state.precontinue_commands = stmt_list_new();
-    state.s_pre_loop = Some(create_translate_stack(graph, cx.path));
+    state.s_pre_loop = Some(create_translate_stack(graph, cx.inputs.path));
     state.current_loop = Some(el);
     ret_local.clone_from(current_ret);
     *current_ret = commands;

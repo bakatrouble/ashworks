@@ -160,8 +160,8 @@ pub(super) fn catch_discard_selector(
         st2.pop();
     }
     {
-        let ld = catch_cx.ir_ld();
-        let dialect = catch_cx.dialect();
+        let ld = catch_cx.inputs.ir_ld();
+        let dialect = catch_cx.inputs.dialect();
         st2.finish_block_stmts(current_catch_commands, true, &ld.shared, &ld.state, dialect);
     }
 }
@@ -207,7 +207,7 @@ pub(super) fn catch_cleanup_commands(
             // catch-with check (gdb-sampled clone storm
             // on nested-with bodies).
             let has_with_scope = {
-                let borrowed = cx.local_data.borrow();
+                let borrowed = cx.inputs.local_data.borrow();
                 borrowed
                     .as_any()
                     .downcast_ref::<Avm2LocalData>()

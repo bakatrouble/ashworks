@@ -46,27 +46,27 @@ pub(super) fn phase_if_setup(
     // Java passes the live output list (the AVM2
     // override may append a dup setlocal clone).
     let expr = ({
-        let local_borrowed = cx.local_data.borrow();
+        let local_borrowed = cx.inputs.local_data.borrow();
         let mut borrowed = current_ret.borrow_mut();
         get_if_expression(graph, &*local_borrowed, stack, borrowed.items_mut())
     })?;
-    let nps = get_next_parts(graph, &*cx.local_data.borrow(), part);
+    let nps = get_next_parts(graph, &*cx.inputs.local_data.borrow(), part);
     if nps.len() != 2 {
         return None;
     }
     let branches_empty = Rc::ptr_eq(&nps[0], &nps[1]);
     let next = get_common_part(
         graph,
-        &*cx.local_data.borrow(),
+        &*cx.inputs.local_data.borrow(),
         Some(part),
         &nps,
-        cx.loops.as_slice(),
-        &*cx.throw_states,
+        cx.output.loops.as_slice(),
+        &*cx.inputs.throw_states,
     );
     // Shared terminal-exit candidate (second pass data).
     let mut shared_exit: Option<GraphPartRef> = None;
     {
-        let local_borrowed = cx.local_data.borrow();
+        let local_borrowed = cx.inputs.local_data.borrow();
         if next.is_some()
             && let Some(second_pass) = local_borrowed.second_pass_data()
             && !second_pass.goto_target_ips.is_empty()
@@ -79,14 +79,19 @@ pub(super) fn phase_if_setup(
                 graph,
                 &*local_borrowed,
                 crate::helpers::expect_some(next.as_ref(), "checked"),
-                &*cx.throw_states,
+                &*cx.inputs.throw_states,
             )
         {
-            for candidate in cx.all_parts {
+            for candidate in cx.inputs.all_parts {
                 if !second_pass
                     .goto_target_ips
                     .contains(&candidate.borrow().start)
-                    || !is_terminal_exit_part(graph, &*local_borrowed, candidate, &*cx.throw_states)
+                    || !is_terminal_exit_part(
+                        graph,
+                        &*local_borrowed,
+                        candidate,
+                        &*cx.inputs.throw_states,
+                    )
                 {
                     continue;
                 }
@@ -99,8 +104,8 @@ pub(super) fn phase_if_setup(
                             code: code.as_ref(),
                             from: branch,
                             part: candidate,
-                            loops: cx.loops.as_slice(),
-                            throw_states: &*cx.throw_states,
+                            loops: cx.output.loops.as_slice(),
+                            throw_states: &*cx.inputs.throw_states,
                             first_can_be_loop_continue: false,
                         })
                     {
@@ -178,7 +183,7 @@ pub(super) fn handle_if_branch_flags(args: IfBranchSetupArgs) -> IfBranchFlags {
         stack,
     } = args;
     // Always-break loop recovery (Java inline phase).
-    let has_second_pass = cx.local_data.borrow().second_pass_data().is_some();
+    let has_second_pass = cx.inputs.local_data.borrow().second_pass_data().is_some();
     if has_second_pass && next.is_some() {
         detect_always_break_loops(DetectAlwaysBreakLoopsArgs {
             graph,

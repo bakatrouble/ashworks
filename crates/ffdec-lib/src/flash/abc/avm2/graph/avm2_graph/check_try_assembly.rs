@@ -54,7 +54,7 @@ pub(super) struct AssemblyCtx {
 /// Builds catch clauses from exceptions + bodies
 /// (naming mirrors the IR converter).
 fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>]) -> Vec<Catch> {
-    let ld = cx.ir_ld();
+    let ld = cx.inputs.ir_ld();
     let fin_catch_name = String::new();
     exceptions
         .iter()
@@ -291,7 +291,7 @@ pub(super) fn assemble_try_item(args: AssembleTryItemArgs) -> bool {
 
     if let Some(after) = &after_part {
         let double_push = {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             borrowed
                 .as_any()
                 .downcast_ref::<Avm2LocalData>()

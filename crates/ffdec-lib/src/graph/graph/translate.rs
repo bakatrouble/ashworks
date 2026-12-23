@@ -28,7 +28,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::populate::populate_parts;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
 use crate::graph::graph_part::reachability::leads_to;
@@ -95,17 +95,21 @@ pub fn translate(
         // `BudgetSessionGuard`.
         let _budget_session = BudgetSessionGuard::enter(all_parts.len());
         let mut cx = PrintCx {
-            has_empty_stack_pops: &has_empty_stack_pops,
-            found_gotos: &mut gotos,
-            part_codes: &mut part_codes,
-            part_code_pos: &mut part_code_pos,
-            visited: &mut visited,
-            local_data,
-            all_parts: &all_parts,
-            loops: &mut loops,
-            throw_states: &mut throw_states,
-            static_operation,
-            path,
+            output: PrintOutput {
+                found_gotos: &mut gotos,
+                part_codes: &mut part_codes,
+                part_code_pos: &mut part_code_pos,
+                visited: &mut visited,
+                loops: &mut loops,
+            },
+            inputs: PrintInputs {
+                has_empty_stack_pops: &has_empty_stack_pops,
+                local_data,
+                all_parts: &all_parts,
+                throw_states: &mut throw_states,
+                static_operation,
+                path,
+            },
         };
         let _ = print_graph(PrintGraphArgs {
             graph,

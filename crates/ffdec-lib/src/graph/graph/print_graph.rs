@@ -73,7 +73,7 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
         // instead of aborting the process.
         assert!(
             session.recursion_level
-                <= i32::try_from(session.cx.all_parts.len() + 1).unwrap_or(i32::MAX),
+                <= i32::try_from(session.cx.inputs.all_parts.len() + 1).unwrap_or(i32::MAX),
             "printGraph max recursion level reached."
         );
         let part = match iteration_entry(
@@ -197,7 +197,7 @@ fn print_session_setup<'a, 'b>(args: PrintGraphInnerArgs<'a, 'b>) -> PrintSessio
     PRINT_DEPTH.with(|d| {
         if d.get() == 0 {
             reset_work_counters();
-            set_path_budget_limit(cx.all_parts.len());
+            set_path_budget_limit(cx.inputs.all_parts.len());
         }
         d.set(d.get() + 1);
     });

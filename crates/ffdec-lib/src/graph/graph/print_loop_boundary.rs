@@ -38,13 +38,13 @@ pub(crate) fn check_loop_boundaries(args: CheckLoopBoundariesArgs) -> bool {
     let mut args = args;
     let _ = args.local_line_start;
     let v_can_handle_loop = {
-        let local_borrow = args.cx.local_data.borrow();
+        let local_borrow = args.cx.inputs.local_data.borrow();
         can_handle_loop(
             args.graph,
             &*local_borrow,
             args.part,
-            args.cx.loops.as_slice(),
-            &*args.cx.throw_states,
+            args.cx.output.loops.as_slice(),
+            &*args.cx.inputs.throw_states,
         )
     };
     let ignored_loop = scan_ignored_loop(&mut args, v_can_handle_loop);
@@ -60,7 +60,7 @@ fn scan_ignored_loop(
     v_can_handle_loop: bool,
 ) -> Option<LoopRef> {
     let mut ignored_loop: Option<LoopRef> = None;
-    for el in args.cx.loops.iter() {
+    for el in args.cx.output.loops.iter() {
         let (is_continue, phase) = {
             let borrowed = el.borrow();
             (
@@ -88,8 +88,8 @@ fn check_loop_break_targets(
     args: &mut CheckLoopBoundariesArgs,
     ignored_loop: Option<&LoopRef>,
 ) -> bool {
-    for l in (0..args.cx.loops.len()).rev() {
-        let el = args.cx.loops[l].clone();
+    for l in (0..args.cx.output.loops.len()).rev() {
+        let el = args.cx.output.loops[l].clone();
         if ignored_loop.is_some_and(|ignored| Rc::ptr_eq(ignored, &el)) {
             continue;
         }
@@ -208,8 +208,8 @@ pub(crate) fn entry_checks(args: EntryChecksArgs) -> EntryOutcome {
     let Some(current_part) = part_in_loop.clone() else {
         return EntryOutcome::Break;
     };
-    let local_data_ref = cx.local_data;
-    let all_parts_ref = cx.all_parts;
+    let local_data_ref = cx.inputs.local_data;
+    let all_parts_ref = cx.inputs.all_parts;
     let Some(checked) = check_part_with_output(CheckPartWithOutputArgs {
         graph,
         cx,
@@ -224,7 +224,7 @@ pub(crate) fn entry_checks(args: EntryChecksArgs) -> EntryOutcome {
     };
     let part = checked;
     state.precontinue_commands = stmt_list_new();
-    let local_line_start = cx.local_data.borrow().line_start_instruction();
+    let local_line_start = cx.inputs.local_data.borrow().line_start_instruction();
     if check_loop_boundaries(CheckLoopBoundariesArgs {
         graph,
         cx,

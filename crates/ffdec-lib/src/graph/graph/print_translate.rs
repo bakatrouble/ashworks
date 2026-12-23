@@ -70,17 +70,21 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
         // legacy items and pop with the legacy
         // fallbacks); converted to statements below.
         let mut out_vec: Vec<ItemId> = Vec::new();
-        stack.set_connected_output(sl_len(current_ret), Vec::new(), Some(cx.local_data.clone()));
+        stack.set_connected_output(
+            sl_len(current_ret),
+            Vec::new(),
+            Some(cx.inputs.local_data.clone()),
+        );
         let translate_result = code_ref.translate_part(TranslatePartArgs {
             output: &mut out_vec,
             graph,
             part,
-            local_data: cx.local_data,
+            local_data: cx.inputs.local_data,
             stack,
             start: ip_start,
             end: part.borrow().end,
-            static_operation: cx.static_operation,
-            path: cx.path,
+            static_operation: cx.inputs.static_operation,
+            path: cx.inputs.path,
         });
         let connected_boxes: Vec<ItemId> = stack
             .take_connected_output()
@@ -89,13 +93,13 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
             .map(Node::into_id)
             .collect();
         if stack.empty_pop_count > 0 {
-            cx.has_empty_stack_pops.set_val(true);
+            cx.inputs.has_empty_stack_pops.set_val(true);
         }
         // Legacy order: connected items first, then the
         // direct output items (the old restore put the
         // pending connected stream before the cell).
-        let ld = cx.ir_ld();
-        let dialect = cx.dialect();
+        let ld = cx.inputs.ir_ld();
+        let dialect = cx.inputs.dialect();
         let mut all_ids = connected_boxes;
         all_ids.extend(out_vec);
         let stmts = stack.convert_queue_ir(&all_ids, &ld.shared, &ld.state, dialect);
@@ -103,7 +107,7 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
         match translate_result {
             Ok(()) => break,
             Err(ex) => {
-                for candidate in cx.all_parts {
+                for candidate in cx.inputs.all_parts {
                     let (c_start, c_end) = {
                         let borrowed = candidate.borrow();
                         (borrowed.start, borrowed.end)
@@ -133,15 +137,15 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
         return Some(restart.clone());
     }
     if code_ref.size().saturating_sub(1) <= part.borrow().end
-        && get_next_parts(graph, &*cx.local_data.borrow(), part).is_empty()
+        && get_next_parts(graph, &*cx.inputs.local_data.borrow(), part).is_empty()
     {
         let last_is_exit = sl_last(output).is_some_and(|last| is_exit_stmt(&last));
         if !last_is_exit {
             // Legacy sequence: checkout, exit-item
             // append (finish-drains stack leftovers
             // ahead of the script end), restore.
-            let ld = cx.ir_ld();
-            let dialect = cx.dialect();
+            let ld = cx.inputs.ir_ld();
+            let dialect = cx.inputs.dialect();
             stack_set_connected_stmt(graph, stack, output, sl_len(current_ret));
             let drained =
                 stack.script_end_drain_stmts(&ld.shared, &ld.state, dialect, graph.dialect.clone());

@@ -223,7 +223,7 @@ pub(super) fn make_all_commands_stmt_impl(
                 replacement
             };
             if let Some(replacement) = replacement {
-                let ld = cx.ir_ld();
+                let ld = cx.inputs.ir_ld();
                 let replacement_id = replacement;
                 let stmts =
                     stack.convert_queue_ir(&[replacement_id], &ld.shared, &ld.state, Dialect::As2);

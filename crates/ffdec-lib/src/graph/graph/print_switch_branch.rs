@@ -130,12 +130,12 @@ pub fn handle_switch_branch(args: HandleSwitchBranchArgs) {
         ret_local,
         recursion_level,
     } = args;
-    let line_start = cx.local_data.borrow().line_start_instruction();
+    let line_start = cx.inputs.local_data.borrow().line_start_instruction();
     let line = line_start
         .as_ref()
         .map_or(0, |item| must_source_rc(*item).get_line());
-    let ld = cx.ir_ld();
-    let dialect = cx.dialect();
+    let ld = cx.inputs.ir_ld();
+    let dialect = cx.inputs.dialect();
     let Some(original_switched) = stack.pop_ir(&ld.shared, &ld.state, dialect) else {
         return;
     };

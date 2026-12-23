@@ -38,8 +38,8 @@ impl Avm2Graph {
         if next_len != 2 || stack.is_empty() {
             return None;
         }
-        let ld = cx.ir_ld();
-        let dialect = cx.dialect();
+        let ld = cx.inputs.ir_ld();
+        let dialect = cx.inputs.dialect();
         let peek_is_strict = {
             let peeked = stack.peek_ir(&ld.shared, &ld.state, dialect)?;
             matches!(
@@ -129,8 +129,8 @@ impl Avm2Graph {
         // to select an index and then dispatch through a
         // shared lookupswitch.
         let lookup_switch_part = self.get_linear_lookup_switch_target(&case_body_parts[0]);
-        let simple_index_selection = cx.loops.is_empty()
-            && cx.throw_states.is_empty()
+        let simple_index_selection = cx.output.loops.is_empty()
+            && cx.inputs.throw_states.is_empty()
             && index_bodies_linear
             && part
                 .borrow()
@@ -180,15 +180,15 @@ impl Avm2Graph {
         let mut is_if = false;
         for reference in part.borrow().refs.clone() {
             if !part_eq(&reference, orig_part) {
-                let borrowed = cx.local_data.borrow();
+                let borrowed = cx.inputs.local_data.borrow();
                 if !leads_to(LeadsToArgs {
                     local_data: &*borrowed,
                     gr: graph,
                     code,
                     from: orig_part,
                     part: &reference,
-                    loops: cx.loops,
-                    throw_states: cx.throw_states,
+                    loops: cx.output.loops,
+                    throw_states: cx.inputs.throw_states,
                     first_can_be_loop_continue: false,
                 }) {
                     is_if = true;
@@ -199,15 +199,15 @@ impl Avm2Graph {
         if !is_if {
             for reference in second_body.borrow().refs.clone() {
                 if !part_eq(&reference, orig_part) {
-                    let borrowed = cx.local_data.borrow();
+                    let borrowed = cx.inputs.local_data.borrow();
                     if !leads_to(LeadsToArgs {
                         local_data: &*borrowed,
                         gr: graph,
                         code,
                         from: orig_part,
                         part: &reference,
-                        loops: cx.loops,
-                        throw_states: cx.throw_states,
+                        loops: cx.output.loops,
+                        throw_states: cx.inputs.throw_states,
                         first_can_be_loop_continue: false,
                     }) {
                         is_if = true;
@@ -243,7 +243,12 @@ impl Avm2Graph {
         };
         if default_is_jump
             && default_part.borrow().refs.len() == 1
-            && !part_is_loop_cont_bre_pre(graph, &default_part, cx.loops, cx.throw_states)
+            && !part_is_loop_cont_bre_pre(
+                graph,
+                &default_part,
+                cx.output.loops,
+                cx.inputs.throw_states,
+            )
         {
             let next_part = default_part.borrow().next_parts.first().cloned();
             if let Some(next) = next_part {

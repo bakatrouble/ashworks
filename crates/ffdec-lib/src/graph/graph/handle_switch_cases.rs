@@ -12,7 +12,7 @@ use super::print_stack_ref::print_graph;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch::unique_parts;
-use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
+use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput, is_exit_stmt};
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::item_arena::SourceId;
@@ -22,6 +22,7 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
 use crate::ir::print_arena::sl_take_items;
+use std::cell::RefCell;
 
 pub(crate) fn sort_switch_case_bodies(
     graph: &mut GraphContext,
@@ -41,23 +42,23 @@ pub(crate) fn sort_switch_case_bodies(
                 let b2 = case_bodies[j].clone();
                 if switch_case_leads_to(SwitchCaseLeadsToArgs {
                     graph,
-                    local_data: &*cx.local_data.borrow(),
+                    local_data: &*cx.inputs.local_data.borrow(),
                     from: &b2,
                     to: &b,
                     shared_tail: break_part,
                     cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
-                    loops: cx.loops.as_slice(),
-                    throw_states: &*cx.throw_states,
+                    loops: cx.output.loops.as_slice(),
+                    throw_states: &*cx.inputs.throw_states,
                 }) {
                     if switch_case_leads_to(SwitchCaseLeadsToArgs {
                         graph,
-                        local_data: &*cx.local_data.borrow(),
+                        local_data: &*cx.inputs.local_data.borrow(),
                         from: &b,
                         to: &b2,
                         shared_tail: break_part,
                         cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
-                        loops: cx.loops.as_slice(),
-                        throw_states: &*cx.throw_states,
+                        loops: cx.output.loops.as_slice(),
+                        throw_states: &*cx.inputs.throw_states,
                     }) {
                         continue;
                     }
@@ -68,13 +69,13 @@ pub(crate) fn sort_switch_case_bodies(
                 } else if j > i + 1
                     && switch_case_leads_to(SwitchCaseLeadsToArgs {
                         graph,
-                        local_data: &*cx.local_data.borrow(),
+                        local_data: &*cx.inputs.local_data.borrow(),
                         from: &b,
                         to: &b2,
                         shared_tail: break_part,
                         cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
-                        loops: cx.loops.as_slice(),
-                        throw_states: &*cx.throw_states,
+                        loops: cx.output.loops.as_slice(),
+                        throw_states: &*cx.inputs.throw_states,
                     })
                 {
                     case_bodies.remove(j);
@@ -104,6 +105,32 @@ pub(crate) struct PrintSwitchCaseCommandsArgs<'a, 'b> {
     pub local_line_start: Option<&'a SourceId>,
 }
 
+/// Branch print context sharing the parent's
+/// output sinks and inputs, with branch-local
+/// local data.
+fn branch_cx<'a>(
+    cx: &'a mut PrintCx<'_>,
+    branch_data: &'a Rc<RefCell<dyn BaseLocalData>>,
+) -> PrintCx<'a> {
+    PrintCx {
+        output: PrintOutput {
+            found_gotos: &mut *cx.output.found_gotos,
+            part_codes: &mut *cx.output.part_codes,
+            part_code_pos: &mut *cx.output.part_code_pos,
+            visited: &mut *cx.output.visited,
+            loops: &mut *cx.output.loops,
+        },
+        inputs: PrintInputs {
+            has_empty_stack_pops: cx.inputs.has_empty_stack_pops,
+            local_data: branch_data,
+            all_parts: cx.inputs.all_parts,
+            throw_states: &mut *cx.inputs.throw_states,
+            static_operation: cx.inputs.static_operation,
+            path: cx.inputs.path,
+        },
+    }
+}
+
 pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> Vec<Vec<Stmt>> {
     let PrintSwitchCaseCommandsArgs {
         graph,
@@ -126,13 +153,13 @@ pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> V
             && (independent_cases
                 || !switch_case_leads_to(SwitchCaseLeadsToArgs {
                     graph,
-                    local_data: &*cx.local_data.borrow(),
+                    local_data: &*cx.inputs.local_data.borrow(),
                     from: &case_bodies[i].clone(),
                     to: &case_bodies[i + 1].clone(),
                     shared_tail: break_part,
                     cases_reaching_tail: cases_reaching_tail.map(Vec::as_slice),
-                    loops: cx.loops.as_slice(),
-                    throw_states: &*cx.throw_states,
+                    loops: cx.output.loops.as_slice(),
+                    throw_states: &*cx.inputs.throw_states,
                 }))
         {
             will_have_break = true;
@@ -156,20 +183,8 @@ pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> V
         // (recursion level resets to 0) and passes
         // prepareBranchLocalData(localData) (Graph.java:6742),
         // so each case gets its own local scope stack copy.
-        let branch_data = prepare_branch_local_data(graph, cx.local_data);
-        let mut branch_cx = PrintCx {
-            has_empty_stack_pops: cx.has_empty_stack_pops,
-            found_gotos: &mut *cx.found_gotos,
-            part_codes: &mut *cx.part_codes,
-            part_code_pos: &mut *cx.part_code_pos,
-            visited: &mut *cx.visited,
-            local_data: &branch_data,
-            all_parts: cx.all_parts,
-            loops: &mut *cx.loops,
-            throw_states: &mut *cx.throw_states,
-            static_operation: cx.static_operation,
-            path: cx.path,
-        };
+        let branch_data = prepare_branch_local_data(graph, cx.inputs.local_data);
+        let mut branch_cx = branch_cx(cx, &branch_data);
         let commands_cell = print_graph(PrintGraphArgs {
             graph,
             cx: &mut branch_cx,
@@ -190,8 +205,8 @@ pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> V
         // output queue. Drain first to match: the flip's
         // `printGraph` stops without draining.
         {
-            let ld = branch_cx.ir_ld();
-            let dialect = branch_cx.dialect();
+            let ld = branch_cx.inputs.ir_ld();
+            let dialect = branch_cx.inputs.dialect();
             sub_stack.finish_block_stmts(&mut items, true, &ld.shared, &ld.state, dialect);
         }
         if will_have_break

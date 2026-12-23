@@ -103,16 +103,16 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
     fn collect_ids(&mut self) -> Option<()> {
         // Phase 1 (borrowed): catched ids + finally index.
         let (catched_ids_all, finally_index) = {
-            let mut borrowed = self.cx.local_data.borrow_mut();
+            let mut borrowed = self.cx.inputs.local_data.borrow_mut();
             let data = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>()?;
             let previously: Vec<i32> = data.parsed_exception_ids.clone();
             let (mut ids, finally_index) = self.owner.get_catched_exception_ids(
                 self.graph,
                 self.part,
                 &previously,
-                self.cx.loops,
+                self.cx.output.loops,
                 data,
-                self.cx.all_parts,
+                self.cx.inputs.all_parts,
             );
             if finally_index > -1 {
                 ids.push(finally_index);
@@ -145,7 +145,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
         self.switched_reg = if finally_index == -1 {
             -1
         } else {
-            let borrowed = self.cx.local_data.borrow();
+            let borrowed = self.cx.inputs.local_data.borrow();
             borrowed
                 .as_any()
                 .downcast_ref::<Avm2LocalData>()
@@ -166,7 +166,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             self.catched_exceptions.push(finally_ex.clone());
         }
         // Mark throw states and record parsed exceptions.
-        for throw_state in self.cx.throw_states.iter_mut() {
+        for throw_state in self.cx.inputs.throw_states.iter_mut() {
             if self.catched_ids_all.contains(&throw_state.exception_id) {
                 throw_state.state = 1;
             }
@@ -175,7 +175,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             }
         }
         {
-            let mut borrowed = self.cx.local_data.borrow_mut();
+            let mut borrowed = self.cx.inputs.local_data.borrow_mut();
             if let Some(data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
                 data.parsed_exceptions
                     .extend(self.catched_exceptions.iter().cloned());
@@ -202,7 +202,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             }
             // Java appends finallyIndex again after the
             // addAll above (parsedExceptionIds only).
-            let mut borrowed = self.cx.local_data.borrow_mut();
+            let mut borrowed = self.cx.inputs.local_data.borrow_mut();
             if let Some(data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
                 data.parsed_exception_ids.push(self.finally_index);
             }
@@ -217,19 +217,19 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
                 let code = self.owner.code.borrow();
                 code.adr2pos(i64::from(ex.target_offset)).unwrap_or(-1)
             };
-            if let Some(found) = search_part(self.graph, target_pos, self.cx.all_parts) {
+            if let Some(found) = search_part(self.graph, target_pos, self.cx.inputs.all_parts) {
                 parts_to_cal_common.push(found);
             }
         }
         if parts_to_cal_common.len() > 1 {
-            let borrowed = self.cx.local_data.borrow();
+            let borrowed = self.cx.inputs.local_data.borrow();
             if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
                 self.after_part = get_most_common_part(
                     self.graph,
                     data,
                     &parts_to_cal_common,
-                    self.cx.loops,
-                    self.cx.throw_states,
+                    self.cx.output.loops,
+                    self.cx.inputs.throw_states,
                     &[],
                 );
             }
@@ -247,7 +247,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             stop_part2.push(after.clone());
             stop_part_kind2.push(StopPartKind::Other);
         }
-        for el in self.cx.loops.iter() {
+        for el in self.cx.output.loops.iter() {
             // Enclosing print frames may hold a shared
             // borrow on this loop (Java fields); the
             // phase marking is best-effort then

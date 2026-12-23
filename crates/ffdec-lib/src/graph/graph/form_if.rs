@@ -210,8 +210,8 @@ fn try_short_circuit_form(args: FormShortCircuitArgs) -> bool {
     let Some(right_side) = right_side else {
         return true;
     };
-    let ld = cx.ir_ld();
-    let dialect = cx.dialect();
+    let ld = cx.inputs.ir_ld();
+    let dialect = cx.inputs.dialect();
     let Some(original_prev) = stack.pop_ir(&ld.shared, &ld.state, dialect) else {
         return true;
     };
@@ -281,7 +281,7 @@ pub(crate) fn form_if_or_short_circuit(args: FormIfOrShortCircuitArgs) {
         on_false,
         nps,
     } = args;
-    let line_start = cx.local_data.borrow().line_start_instruction();
+    let line_start = cx.inputs.local_data.borrow().line_start_instruction();
     let prep = prepare_short_circuit(graph, current_ret, stack, expr, on_true, on_false);
     let ShortCircuitPrep {
         condition: short_circuit_condition,

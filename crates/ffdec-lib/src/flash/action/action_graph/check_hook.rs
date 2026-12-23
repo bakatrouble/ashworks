@@ -117,8 +117,8 @@ pub(super) fn check_impl(args: CheckImplArgs) -> Option<Vec<Stmt>> {
         current_loop: _current_loop,
     } = args;
     let _ = current_ret;
-    let ld = cx.ir_ld();
-    let dialect = cx.dialect();
+    let ld = cx.inputs.ir_ld();
+    let dialect = cx.inputs.dialect();
     let mut scan = scan_switch_head(output, part, stack, &ld.shared, &ld.state, dialect)?;
     // Second-pass switch replay (Java block).
     let current_part = replay_second_pass(cx, part, &mut scan);
@@ -263,7 +263,7 @@ fn replay_second_pass(
 ) -> GraphPartRef {
     let mut current_part = part.clone();
     let second_pass_data = {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         borrowed
             .as_any()
             .downcast_ref::<ActionLocalData>()
@@ -277,13 +277,13 @@ fn replay_second_pass(
                 continue;
             }
             if let Some(last_part_seed) = switch_parts.last()
-                && let Some(found) = find_part(last_part_seed.borrow().start, cx.all_parts)
+                && let Some(found) = find_part(last_part_seed.borrow().start, cx.inputs.all_parts)
             {
                 current_part = found;
             }
             scan.case_body_parts = spd.switch_on_false_parts[si]
                 .iter()
-                .filter_map(|seed| find_part(seed.borrow().start, cx.all_parts))
+                .filter_map(|seed| find_part(seed.borrow().start, cx.inputs.all_parts))
                 .collect();
             scan.case_values
                 .clone_from(&spd.switch_case_expressions[si]);
@@ -308,7 +308,12 @@ fn resolve_default_part(
             .downcast_ref::<ActionJump>()
             .is_some()
         && default_part.borrow().refs.len() == 1
-        && !part_is_loop_cont_bre_pre(graph, &default_part, cx.loops, cx.throw_states);
+        && !part_is_loop_cont_bre_pre(
+            graph,
+            &default_part,
+            cx.output.loops,
+            cx.inputs.throw_states,
+        );
     let following_part = default_part.borrow().next_parts.first().cloned();
     if skip_jump_default && following_part.is_some() {
         default_part = following_part.unwrap_or_else(|| default_part.clone());

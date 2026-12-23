@@ -77,34 +77,34 @@ fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallySetup {
     let after_part = ctx.after_part.take();
     let ex_after_part = ctx.ex_after_part.take();
     let switch_part = {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         borrowed
             .as_any()
             .downcast_ref::<Avm2LocalData>()
             .and_then(|data| data.ignored_switches.get(&finally_index).cloned())
     };
     if switch_part.is_some() {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
             default_part = data.default_parts.get(&finally_index).cloned();
         }
     }
     {
-        let mut borrowed = cx.local_data.borrow_mut();
+        let mut borrowed = cx.inputs.local_data.borrow_mut();
         if let Some(data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
             data.finally_index_to_default_graph_part
                 .insert(finally_index, default_part.clone());
         }
     }
     let finally_try_target_part = {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         borrowed
             .as_any()
             .downcast_ref::<Avm2LocalData>()
             .and_then(|data| data.finally_target_parts.get(&finally_index).cloned())
     };
     let finally_part: Option<GraphPartRef> = if switch_part.is_some() {
-        let borrowed = cx.local_data.borrow();
+        let borrowed = cx.inputs.local_data.borrow();
         borrowed
             .as_any()
             .downcast_ref::<Avm2LocalData>()
@@ -243,7 +243,7 @@ impl Avm2Graph {
             crate::helpers::expect_some(finally_exception.cloned(), "finally present"),
         ))));
         let cell2: Rc<RefCell<dyn BaseLocalData>> = {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             let data = crate::helpers::expect_some(
                 borrowed.as_any().downcast_ref::<Avm2LocalData>(),
                 "avm2 local data",
@@ -259,8 +259,8 @@ impl Avm2Graph {
             &cell2,
             finally_target,
             &mut st2,
-            cx.static_operation,
-            cx.path,
+            cx.inputs.static_operation,
+            cx.inputs.path,
         );
         if translated.is_err() {
             finally_target_items.clear();
@@ -287,7 +287,7 @@ impl Avm2Graph {
             args.try_stop_part_kind.push(StopPartKind::Other);
         }
         if args.after_part.is_none() {
-            let borrowed = args.cx.local_data.borrow();
+            let borrowed = args.cx.inputs.local_data.borrow();
             if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
                 let data_copy = Avm2LocalData::from_other(data);
                 drop(borrowed);
@@ -295,8 +295,8 @@ impl Avm2Graph {
                     args.graph,
                     &data_copy,
                     &crate::helpers::expect_some(args.finally_exception.clone(), "finally present"),
-                    args.cx.loops,
-                    args.cx.all_parts,
+                    args.cx.output.loops,
+                    args.cx.inputs.all_parts,
                 );
             }
         }
@@ -311,7 +311,7 @@ impl Avm2Graph {
                 *args.after_part = None;
             }
             let kind = {
-                let borrowed = args.cx.local_data.borrow();
+                let borrowed = args.cx.inputs.local_data.borrow();
                 borrowed
                     .as_any()
                     .downcast_ref::<Avm2LocalData>()
@@ -320,7 +320,7 @@ impl Avm2Graph {
             *args.finally_as_unnamed = kind == Some(FINALLY_KIND_UNKNOWN);
         }
         {
-            let borrowed = args.cx.local_data.borrow();
+            let borrowed = args.cx.inputs.local_data.borrow();
             if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>()
                 && let Some(push_default) = data.push_default_part.get(&args.finally_index)
             {
@@ -343,14 +343,14 @@ impl Avm2Graph {
         finally_commands: &mut Vec<Stmt>,
     ) {
         let finally_kind = {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             borrowed
                 .as_any()
                 .downcast_ref::<Avm2LocalData>()
                 .and_then(|data| data.finally_kinds.get(&finally_index).copied())
         };
         if finally_kind == Some(FINALLY_KIND_STACK_BASED) {
-            let borrowed = cx.local_data.borrow();
+            let borrowed = cx.inputs.local_data.borrow();
             if let Some(data) = borrowed.as_any().downcast_ref::<Avm2LocalData>() {
                 let data_copy = Avm2LocalData::from_other(data);
                 drop(borrowed);
@@ -360,7 +360,7 @@ impl Avm2Graph {
                     finally_commands,
                     &data_copy,
                     switch_ref,
-                    cx.all_parts,
+                    cx.inputs.all_parts,
                 );
             }
         }
@@ -368,16 +368,16 @@ impl Avm2Graph {
         let translated = translate_part(
             graph,
             &mut switch_boxes,
-            cx.local_data,
+            cx.inputs.local_data,
             switch_ref,
             stack,
-            cx.static_operation,
-            cx.path,
+            cx.inputs.static_operation,
+            cx.inputs.path,
         );
         if translated.is_err() {
             finally_commands.clear();
         } else {
-            let ld = cx.ir_ld();
+            let ld = cx.inputs.ir_ld();
             let converted = stack.convert_queue_ir(
                 &switch_boxes,
                 &ld.shared,
