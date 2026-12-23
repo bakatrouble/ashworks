@@ -64,7 +64,6 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
             | StmtKind::Interface(_)
             | StmtKind::Import(_)
             | StmtKind::UseNamespace { .. }
-            | StmtKind::RawText(_)
             | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}

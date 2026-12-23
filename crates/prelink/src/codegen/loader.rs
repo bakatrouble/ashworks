@@ -119,7 +119,9 @@ fn carrier_members(text: &str) -> Vec<Stmt> {
     {
         return program.statements;
     }
-    vec![Stmt::new(StmtKind::RawText(text.trim_end().to_string()))]
+    vec![Stmt::new(StmtKind::Placeholder(
+        text.trim_end().to_string(),
+    ))]
 }
 
 /// The SystemManager / FlexModuleFactory subclass (mirrors

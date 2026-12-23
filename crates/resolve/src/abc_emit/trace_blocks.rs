@@ -158,7 +158,6 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
         | A::StmtKind::Continue { .. }
         | A::StmtKind::UseNamespace { .. }
         | A::StmtKind::UsePragma(_)
-        | A::StmtKind::RawText(_)
         | A::StmtKind::Placeholder(_)
         | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => false,
@@ -210,7 +209,6 @@ fn expr_blocks(expr: &A::Expr) -> bool {
         | A::ExprKind::NaN
         | A::ExprKind::DecimalNaN
         | A::ExprKind::Decimal(_)
-        | A::ExprKind::RawText(_)
         | A::ExprKind::Placeholder(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This

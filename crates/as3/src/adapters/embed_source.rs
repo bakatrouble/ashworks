@@ -183,8 +183,8 @@ fn xml_embed_source(package: &str, class: &str, text: &str) -> String {
                 .into_iter()
                 .next()
                 .and_then(|b| b.init)
-                .unwrap_or_else(|| Expr::spanless(ExprKind::RawText(text.to_string()))),
-            _ => Expr::spanless(ExprKind::RawText(text.to_string())),
+                .unwrap_or_else(|| Expr::spanless(ExprKind::Placeholder(text.to_string()))),
+            _ => Expr::spanless(ExprKind::Placeholder(text.to_string())),
         }
     };
     let var = VarDef::new(

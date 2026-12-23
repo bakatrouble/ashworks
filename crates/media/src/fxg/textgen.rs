@@ -33,7 +33,7 @@ fn unquoted_expr(value: &str) -> Expr {
     {
         return init.clone();
     }
-    Expr::spanless(ExprKind::RawText(value.to_string()))
+    Expr::spanless(ExprKind::Placeholder(value.to_string()))
 }
 
 #[derive(Debug, Default)]

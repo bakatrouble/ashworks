@@ -192,7 +192,6 @@ impl Numberer {
             | StatementKind::Include(_)
             | StatementKind::Error
             | StatementKind::StrictMode
-            | StatementKind::RawText(_)
             | StatementKind::Placeholder(_)
             | StatementKind::Comment(_) => {}
         }
@@ -201,7 +200,7 @@ impl Numberer {
     fn expr(&mut self, expr: &mut Expr) {
         expr.id = self.assign();
         match &mut expr.value {
-            ExprKind::Constant(_) | ExprKind::RawText(_) | ExprKind::Placeholder(_) => {}
+            ExprKind::Constant(_) | ExprKind::Placeholder(_) => {}
             ExprKind::Call { name, args } | ExprKind::New { name, args } => {
                 self.expr(name);
                 self.exprs(args);

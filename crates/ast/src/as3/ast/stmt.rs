@@ -193,14 +193,6 @@ pub enum StmtKind {
     /// `ParseError` instead of recovering). Mirrors `ErrorNode` /
     /// `ListErrorNode` as statements.
     Error(String),
-    /// Opaque rendered statement text (decompiler `Stmt::Text` /
-    /// `ScriptEnd` / `CapturedDecl`): one complete rendered
-    /// statement without its trailing `;` (statement termination is
-    /// canonicalized by the printer, as for every statement). A
-    /// printer emits the text verbatim. Only synthesized / lowered
-    /// trees carry it — the parser never emits it, and compiled
-    /// passes ignore it.
-    RawText(String),
     /// Decompiler placeholder statement for a construct
     /// with no AS source form: the payload is the marker
     /// text, emitted verbatim (statement termination is

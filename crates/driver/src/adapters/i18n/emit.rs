@@ -92,7 +92,7 @@ fn flex2_object(entries: &[PropEntry]) -> Expr {
         }
     }
     out.push('}');
-    Expr::spanless(ExprKind::RawText(out))
+    Expr::spanless(ExprKind::Placeholder(out))
 }
 
 /// One bundle class (`[ExcludeClass] class … extends ResourceBundle`)

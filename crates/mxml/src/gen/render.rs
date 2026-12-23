@@ -147,7 +147,7 @@ pub(crate) fn var_tokens(
 ) -> Frag {
     let binding = VarBinding::new(Symbol::intern(name))
         .with_type(ty.map(TypeRef::from_printed_spanless))
-        .with_init(init.map(|text| Expr::spanless(ExprKind::RawText(text.to_string()))));
+        .with_init(init.map(|text| Expr::spanless(ExprKind::Placeholder(text.to_string()))));
     print_stmt(Stmt::new(StmtKind::Var(
         VarDef::new(false, vec![binding]).with_attrs(attrs_of(modifiers)),
     )))

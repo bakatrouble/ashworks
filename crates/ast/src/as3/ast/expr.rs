@@ -173,18 +173,11 @@ pub enum ExprKind {
         name: String,
         args: Vec<Expr>,
     },
-    /// Opaque rendered expression text (decompiler
-    /// `ExprKind::Opaque` escape hatch): a printer emits the text
-    /// verbatim, so lowering must render it at its final precedence.
-    /// Semantic and emitter passes treat it as an opaque value
-    /// (`undefined`); only synthesized / lowered trees carry it.
-    RawText(String),
     /// Decompiler placeholder for a construct with no AS
     /// source form (unresolved marker, not-decompiled
     /// marker): the payload is the marker text, emitted
     /// verbatim by a printer. Only synthesized / lowered
-    /// trees carry it; compiled passes reject it like
-    /// `RawText`.
+    /// trees carry it; compiled passes reject it loudly.
     Placeholder(String),
     /// `[a, b]`. Mirrors `LiteralArrayNode`.
     Array(Vec<Expr>),

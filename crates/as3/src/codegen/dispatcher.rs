@@ -162,7 +162,7 @@ fn dispatcher_methods_for(target: &str) -> Vec<String> {
 pub fn simple_void_function(name: &str, body_text: &str) -> String {
     let body = match ash_asc_parser::parser::parse(body_text) {
         Ok(program) if !program.statements.is_empty() => program.statements,
-        _ => vec![Stmt::new(StmtKind::RawText(
+        _ => vec![Stmt::new(StmtKind::Placeholder(
             body_text.trim_end_matches(';').to_string(),
         ))],
     };

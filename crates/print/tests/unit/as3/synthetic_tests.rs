@@ -48,13 +48,13 @@ fn null_cond_and_null_coalesce_print() {
 }
 
 #[test]
-fn raw_text_prints_verbatim_with_canonical_semi() {
+fn placeholder_prints_verbatim_with_canonical_semi() {
     let program = Program::new(
         vec![],
         vec![
-            Stmt::new(StmtKind::RawText("generated()".to_string())),
-            Stmt::new(StmtKind::RawText("already();".to_string())),
-            Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::RawText(
+            Stmt::new(StmtKind::Placeholder("generated()".to_string())),
+            Stmt::new(StmtKind::Placeholder("already();".to_string())),
+            Stmt::new(StmtKind::Expr(Expr::spanless(ExprKind::Placeholder(
                 "opaque()".to_string(),
             )))),
         ],

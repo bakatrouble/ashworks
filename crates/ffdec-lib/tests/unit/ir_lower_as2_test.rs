@@ -256,7 +256,7 @@ fn lower_as2_function_class_interface_match() {
         }))],
         "interface IFace extends A, B {}",
     );
-    // `#strict` has no ash-as2 node; the RawText statement
+    // `#strict` has no ash-as2 node; the Placeholder statement
     // gains the canonical `;` (formatting-only divergence).
     let strict_body = body(vec![Stmt::Expr(Expr::new(ExprKind::As2StrictMode {
         mode: 1,
@@ -335,7 +335,7 @@ fn lower_as2_canonical_formatting_diffs_are_documented() {
     // Label-with-empty-body prints `name: ;`.
     let label_body = body(vec![Stmt::Label(Rc::from("here"))]);
     assert_eq!(normalize_ws(&body_source(&ctx, &label_body)), "here:;");
-    // Line comment: the RawText statement `;` lands inside it.
+    // Line comment: the Placeholder statement `;` lands inside it.
     let comment_body = body(vec![Stmt::Comment(Rc::from(" note"))]);
     assert_eq!(normalize_ws(&body_source(&ctx, &comment_body)), "//note;");
     // Goto with label+body: AST braces the labeled block.

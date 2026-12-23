@@ -82,13 +82,6 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
             let _ = args;
             hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
         }
-        ast::ExprKind::RawText(_) => {
-            context.error(
-                "Raw text expressions cannot be compiled (printer-only form).",
-                span,
-            );
-            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
-        }
         ast::ExprKind::Placeholder(_) => {
             context.error(
                 "Placeholder expressions cannot be compiled (printer-only form).",

@@ -6,10 +6,9 @@ use ash_asc_parser::ast::{Expr, ExprKind, Qualified, SelectorKind, UnOp};
 /// First character the printed form starts with (merge hazards).
 pub(crate) fn first_char(expr: &Expr) -> Option<char> {
     match &expr.kind {
-        ExprKind::Number(raw)
-        | ExprKind::Decimal(raw)
-        | ExprKind::RawText(raw)
-        | ExprKind::Placeholder(raw) => raw.chars().next(),
+        ExprKind::Number(raw) | ExprKind::Decimal(raw) | ExprKind::Placeholder(raw) => {
+            raw.chars().next()
+        }
         ExprKind::Error(message) => message.chars().next(),
         ExprKind::Str(_) => Some('"'),
         ExprKind::Regex { .. } => Some('/'),
@@ -65,10 +64,9 @@ pub(crate) fn first_char(expr: &Expr) -> Option<char> {
 /// Last character the printed form ends with (merge hazards).
 pub(crate) fn last_char(expr: &Expr) -> Option<char> {
     match &expr.kind {
-        ExprKind::Number(raw)
-        | ExprKind::Decimal(raw)
-        | ExprKind::RawText(raw)
-        | ExprKind::Placeholder(raw) => raw.chars().last(),
+        ExprKind::Number(raw) | ExprKind::Decimal(raw) | ExprKind::Placeholder(raw) => {
+            raw.chars().last()
+        }
         ExprKind::Error(message) => message.chars().last(),
         ExprKind::Str(_) => Some('"'),
         ExprKind::Regex { flags, .. } => flags.chars().last().or(Some('/')),

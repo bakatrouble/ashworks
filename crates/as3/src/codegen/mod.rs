@@ -189,7 +189,7 @@ fn snippet_object(map: &str) -> Expr {
     {
         return init.clone();
     }
-    Expr::spanless(ExprKind::RawText(format!("{{{map}}}")))
+    Expr::spanless(ExprKind::Placeholder(format!("{{{map}}}")))
 }
 
 /// `protected override function get skinParts():Object { return _skinParts; }`

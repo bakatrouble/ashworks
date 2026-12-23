@@ -185,7 +185,6 @@ fn push_expr<'a>(stack: &mut Stack<'a>, e: &'a Expr, d: u32) {
         | ExprKind::NaN
         | ExprKind::DecimalNaN
         | ExprKind::Decimal(_)
-        | ExprKind::RawText(_)
         | ExprKind::Placeholder(_)
         | ExprKind::Ident(_)
         | ExprKind::This
@@ -375,7 +374,6 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
         | StmtKind::UseNamespace { .. }
         | StmtKind::UsePragma(_)
         | StmtKind::BinaryDef(_)
-        | StmtKind::RawText(_)
         | StmtKind::Placeholder(_)
         | StmtKind::Comment(_)
         | StmtKind::Error(_) => {}

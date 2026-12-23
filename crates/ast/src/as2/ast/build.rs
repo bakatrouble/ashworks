@@ -144,12 +144,6 @@ impl Spanned<ExprKind> {
         )
     }
 
-    /// Opaque rendered text; printer passthrough.
-    #[must_use]
-    pub fn raw_text(text: impl Into<String>) -> Self {
-        Self::new(Span::default(), ExprKind::RawText(text.into()))
-    }
-
     /// Decompiler placeholder marker text; printer passthrough.
     #[must_use]
     pub fn placeholder(text: impl Into<String>) -> Self {
@@ -179,12 +173,6 @@ impl Spanned<StatementKind> {
                 body: Box::new(body),
             },
         )
-    }
-
-    /// Opaque rendered text; printer passthrough.
-    #[must_use]
-    pub fn raw_text(text: impl Into<String>) -> Self {
-        Self::new(Span::default(), StatementKind::RawText(text.into()))
     }
 
     /// Decompiler placeholder marker text; printer passthrough.

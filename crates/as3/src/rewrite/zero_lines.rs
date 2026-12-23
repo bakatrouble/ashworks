@@ -27,7 +27,6 @@ fn zero_expr(e: &mut A::Expr) {
         | A::ExprKind::NaN
         | A::ExprKind::DecimalNaN
         | A::ExprKind::Decimal(_)
-        | A::ExprKind::RawText(_)
         | A::ExprKind::Placeholder(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This
@@ -205,7 +204,6 @@ pub(crate) fn zero_stmt(stmt: &mut A::Stmt) {
         | A::StmtKind::UsePragma(_)
         | A::StmtKind::Class(_)
         | A::StmtKind::Interface(_)
-        | A::StmtKind::RawText(_)
         | A::StmtKind::Placeholder(_)
         | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => {}

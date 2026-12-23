@@ -64,7 +64,7 @@ fn xml_literal(text: &str) -> Expr {
     {
         return init.clone();
     }
-    Expr::spanless(ExprKind::RawText(text.to_string()))
+    Expr::spanless(ExprKind::Placeholder(text.to_string()))
 }
 
 /// Channel static-reference vars after `init()` closes.

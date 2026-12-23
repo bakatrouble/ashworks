@@ -79,7 +79,6 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
         | StmtKind::Include(_)
         | StmtKind::UsePragma(_)
         | StmtKind::BinaryDef(_)
-        | StmtKind::RawText(_)
         | StmtKind::Placeholder(_)
         | StmtKind::Comment(_)
         | StmtKind::Error(_)
@@ -222,7 +221,6 @@ pub(super) fn scan_expr(expr: &Expr, hints: &mut SourceHints) {
         | ExprKind::NaN
         | ExprKind::DecimalNaN
         | ExprKind::Decimal(_)
-        | ExprKind::RawText(_)
         | ExprKind::Placeholder(_)
         | ExprKind::Error(_)
         | ExprKind::Ident(_) => {}

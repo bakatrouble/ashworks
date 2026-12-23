@@ -103,7 +103,6 @@ impl<'ast> Visit<'ast> for FilterProbe {
             | A::ExprKind::NaN
             | A::ExprKind::DecimalNaN
             | A::ExprKind::Decimal(_)
-            | A::ExprKind::RawText(_)
             | A::ExprKind::Placeholder(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
@@ -197,7 +196,6 @@ impl<'ast> Visit<'ast> for FunctionProbe {
             | A::ExprKind::NaN
             | A::ExprKind::DecimalNaN
             | A::ExprKind::Decimal(_)
-            | A::ExprKind::RawText(_)
             | A::ExprKind::Placeholder(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
@@ -269,7 +267,6 @@ pub(super) fn stmt_is_empty(s: &A::Stmt) -> bool {
                 | A::StmtKind::NamespaceDef { .. }
                 | A::StmtKind::UsePragma(_)
                 | A::StmtKind::BinaryDef(_)
-                | A::StmtKind::RawText(_)
                 | A::StmtKind::Placeholder(_)
                 | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {

@@ -96,7 +96,7 @@ impl Printer<'_> {
                     Doc::concat([Doc::text(message.clone()), Doc::text(";")])
                 }
             }
-            StmtKind::RawText(raw) | StmtKind::Placeholder(raw) => {
+            StmtKind::Placeholder(raw) => {
                 if raw.trim_end().ends_with(';') {
                     Doc::text(raw.clone())
                 } else {

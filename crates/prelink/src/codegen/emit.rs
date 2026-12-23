@@ -307,7 +307,7 @@ pub fn snippet_expr(text: &str) -> Expr {
     {
         return init.clone();
     }
-    Expr::spanless(ExprKind::RawText(text.to_string()))
+    Expr::spanless(ExprKind::Placeholder(text.to_string()))
 }
 
 /// Metadata annotation (`[id(items…)]`, spanless).

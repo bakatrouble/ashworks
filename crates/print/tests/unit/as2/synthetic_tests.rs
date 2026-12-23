@@ -42,18 +42,18 @@ fn pseudo_calls_print_verbatim() {
 }
 
 #[test]
-fn raw_text_prints_verbatim_with_canonical_semi() {
+fn placeholder_prints_verbatim_with_canonical_semi() {
     let document = Document {
         statements: vec![
             ash_as2::ast::Statement::new(
                 Span::default(),
-                StatementKind::RawText("generated()".to_string()),
+                StatementKind::Placeholder("generated()".to_string()),
             ),
             ash_as2::ast::Statement::new(
                 Span::default(),
-                StatementKind::RawText("already();".to_string()),
+                StatementKind::Placeholder("already();".to_string()),
             ),
-            ash_as2::ast::Statement::expr_stmt(Expr::raw_text("opaque()")),
+            ash_as2::ast::Statement::expr_stmt(Expr::placeholder("opaque()")),
         ],
     };
     assert_eq!(print(&document), "generated();\nalready();\nopaque();\n");

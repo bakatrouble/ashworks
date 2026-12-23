@@ -38,7 +38,7 @@ pub(crate) fn first_char(expr: &Expr) -> Option<char> {
         ExprKind::Delete(_) => Some('d'),
         ExprKind::Function(_) => Some('f'),
         ExprKind::PseudoCall { name, .. } => name.chars().next(),
-        ExprKind::RawText(raw) | ExprKind::Placeholder(raw) => raw.chars().next(),
+        ExprKind::Placeholder(raw) => raw.chars().next(),
     }
 }
 
@@ -98,7 +98,7 @@ pub(crate) fn last_char(expr: &Expr) -> Option<char> {
         ExprKind::TypeOf(inner) | ExprKind::Delete(inner) | ExprKind::Void(inner) => {
             last_char(inner)
         }
-        ExprKind::RawText(raw) | ExprKind::Placeholder(raw) => raw.chars().last(),
+        ExprKind::Placeholder(raw) => raw.chars().last(),
     }
 }
 

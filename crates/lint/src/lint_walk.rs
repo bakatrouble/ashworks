@@ -171,7 +171,6 @@ impl<'ast> Visit<'ast> for AstLinter<'_> {
             | StmtKind::Include(_)
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
-            | StmtKind::RawText(_)
             | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}

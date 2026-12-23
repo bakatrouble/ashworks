@@ -11,7 +11,7 @@
 //! §7; upstream Debug parity kept). Step-0 redesign for a
 //! single-AST printer: owned strings, raw numeric spelling
 //! ([`IntLit`]/[`FloatLit`]), statement labels, and printer-only
-//! escape variants ([`ExprKind::PseudoCall`], `RawText`) for
+//! escape variants ([`ExprKind::PseudoCall`], `Placeholder`) for
 //! decompiler-emitted forms. Quote style/semicolons canonicalized.
 
 pub mod build;
@@ -107,16 +107,11 @@ pub enum ExprKind {
         name: String,
         args: Vec<Expr>,
     },
-    /// Opaque rendered source text, emitted verbatim by a printer
-    /// (ffdec `Opaque` escape). Hand-built only; resolution rejects
-    /// it loudly (no HIR form exists).
-    RawText(String),
     /// Decompiler placeholder for a construct with no AS
     /// source form (unresolved marker, not-decompiled
     /// marker): the payload is the marker text, emitted
     /// verbatim by a printer. Only synthesized / lowered
-    /// trees carry it; resolution rejects it like
-    /// `RawText`.
+    /// trees carry it; resolution rejects it loudly.
     Placeholder(String),
 }
 
@@ -255,7 +250,7 @@ pub enum StatementKind {
     /// Parser recovery placeholder; resolution treats as no-op.
     Error,
     /// `#strict;` directive (decompiler-emitted only;
-    /// resolution rejects it like `RawText`).
+    /// resolution rejects it loudly).
     StrictMode,
     /// `label: stmt` — decompiler loop labels (`loop1:` …) and
     /// source labels. Resolution unwraps to the body (the HIR has
@@ -264,14 +259,10 @@ pub enum StatementKind {
         label: String,
         body: Box<Statement>,
     },
-    /// Opaque rendered source text, emitted verbatim by a printer
-    /// (ffdec `Text` escape, captured comments/declarations).
-    /// Hand-built only; resolution rejects it loudly.
-    RawText(String),
     /// Decompiler placeholder statement for a construct
     /// with no AS source form: the payload is the marker
     /// text, emitted verbatim by a printer (statement
-    /// termination canonicalized like `RawText`). Only
+    /// termination canonicalized by the printer). Only
     /// synthesized / lowered trees carry it.
     Placeholder(String),
     /// Standalone `//` comment line (decompiler

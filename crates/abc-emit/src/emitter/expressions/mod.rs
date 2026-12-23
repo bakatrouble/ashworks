@@ -89,10 +89,7 @@ impl super::Emitter<'_> {
             // printer path, never in compiled output); decimal text
             // rides the number ladder; pseudo-call args evaluate for
             // side effects, then the `§§` result reads as undefined.
-            A::ExprKind::Error(_)
-            | A::ExprKind::RawText(_)
-            | A::ExprKind::Placeholder(_)
-            | A::ExprKind::Undefined => {
+            A::ExprKind::Error(_) | A::ExprKind::Placeholder(_) | A::ExprKind::Undefined => {
                 fr.op0(OP_PUSHUNDEFINED, 1);
             }
             A::ExprKind::NaN | A::ExprKind::DecimalNaN => fr.op0(OP_PUSHNAN, 1),

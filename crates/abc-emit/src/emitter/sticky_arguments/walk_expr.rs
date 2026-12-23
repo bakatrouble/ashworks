@@ -100,7 +100,6 @@ impl StickyScan {
             | A::ExprKind::NaN
             | A::ExprKind::DecimalNaN
             | A::ExprKind::Decimal(_)
-            | A::ExprKind::RawText(_)
             | A::ExprKind::Placeholder(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This

@@ -68,7 +68,6 @@ pub(super) fn resolve_statement(
         ast::StatementKind::Continue(_) => hir::StatementKind::Continue,
         ast::StatementKind::Labeled { body, .. } => resolve_statement(context, body),
         ast::StatementKind::StrictMode
-        | ast::StatementKind::RawText(_)
         | ast::StatementKind::Placeholder(_)
         | ast::StatementKind::Comment(_) => printer_only_stmt(
             context,

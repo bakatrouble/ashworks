@@ -175,7 +175,6 @@ impl Walker {
             | A::StmtKind::UseNamespace { .. }
             | A::StmtKind::Break { .. }
             | A::StmtKind::Continue { .. }
-            | A::StmtKind::RawText(_)
             | A::StmtKind::Placeholder(_)
             | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => {}

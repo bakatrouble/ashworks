@@ -118,7 +118,6 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
             | StmtKind::UseNamespace { .. }
             | StmtKind::Break { .. }
             | StmtKind::Continue { .. }
-            | StmtKind::RawText(_)
             | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}

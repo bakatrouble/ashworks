@@ -144,7 +144,7 @@ impl Printer<'_> {
                     Doc::concat([Doc::text(comment.clone()), Doc::text(";")])
                 }
             }
-            StatementKind::RawText(raw) | StatementKind::Placeholder(raw) => {
+            StatementKind::Placeholder(raw) => {
                 if !tail_semi || raw.trim_end().ends_with(';') {
                     Doc::text(raw.clone())
                 } else {

@@ -39,7 +39,7 @@ impl<'ast> Visit<'ast> for Counter {
 }
 
 #[test]
-fn pseudo_calls_literals_and_raw_text_hand_build_visit_and_number() {
+fn pseudo_calls_literals_and_placeholder_hand_build_visit_and_number() {
     let pseudo = Expr::new(
         ExprKind::PseudoCall {
             name: "§§findproperty".to_string(),
@@ -49,7 +49,7 @@ fn pseudo_calls_literals_and_raw_text_hand_build_visit_and_number() {
                 Expr::new(ExprKind::NaN, span()),
                 Expr::new(ExprKind::DecimalNaN, span()),
                 Expr::new(ExprKind::Decimal("1.50".to_string()), span()),
-                Expr::new(ExprKind::RawText("opaque()".to_string()), span()),
+                Expr::new(ExprKind::Placeholder("opaque()".to_string()), span()),
             ],
         },
         span(),
@@ -59,7 +59,7 @@ fn pseudo_calls_literals_and_raw_text_hand_build_visit_and_number() {
         packages: Vec::new(),
         statements: vec![
             Stmt::new(StmtKind::Expr(pseudo)),
-            Stmt::new(StmtKind::RawText("generated();".to_string())),
+            Stmt::new(StmtKind::Placeholder("generated();".to_string())),
             Stmt::new(StmtKind::Comment("// trailing note".to_string())),
         ],
         span: span(),
@@ -68,7 +68,7 @@ fn pseudo_calls_literals_and_raw_text_hand_build_visit_and_number() {
 
     let mut counter = Counter::default();
     counter.visit_program(&program);
-    // Outer pseudo-call expr + 6 args; raw/comment statements are leaves.
+    // Outer pseudo-call expr + 6 args; placeholder/comment statements are leaves.
     assert_eq!(counter.exprs, 7);
     assert_eq!(counter.idents, vec![Symbol::intern("x")]);
     assert_eq!(counter.pseudo_names, vec!["§§findproperty".to_string()]);

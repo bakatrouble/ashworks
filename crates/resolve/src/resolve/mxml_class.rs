@@ -275,7 +275,9 @@ pub(super) fn mxml_superclass(location: &str, canonical: &str) -> Option<MxmlSup
         }
         match ash_asc_parser::parser::parse(member) {
             Ok(parsed) if parsed.packages.is_empty() => class_members.extend(parsed.statements),
-            _ => class_members.push(Stmt::new(StmtKind::RawText(member.trim_end().to_string()))),
+            _ => class_members.push(Stmt::new(StmtKind::Placeholder(
+                member.trim_end().to_string(),
+            ))),
         }
     }
     for (id, ty) in &ids {

@@ -27,7 +27,6 @@ impl AstLinter<'_> {
             | ExprKind::NaN
             | ExprKind::DecimalNaN
             | ExprKind::Decimal(_)
-            | ExprKind::RawText(_)
             | ExprKind::Placeholder(_)
             | ExprKind::This
             | ExprKind::Super

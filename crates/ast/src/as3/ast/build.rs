@@ -52,17 +52,17 @@ impl Expr {
 
     /// Dotted chain (`a.b.C`) folded into nested member access;
     /// empty segments (or an empty text) degrade to a verbatim
-    /// raw-text expression so odd carrier text still prints.
+    /// placeholder expression so odd carrier text still prints.
     #[must_use]
     pub fn dotted(text: &str) -> Self {
         let mut segments = text.split('.');
         let Some(first) = segments.next().filter(|s| !s.is_empty()) else {
-            return Self::spanless(ExprKind::RawText(text.to_string()));
+            return Self::spanless(ExprKind::Placeholder(text.to_string()));
         };
         let mut expr = Self::ident(first);
         for seg in segments {
             if seg.is_empty() {
-                return Self::spanless(ExprKind::RawText(text.to_string()));
+                return Self::spanless(ExprKind::Placeholder(text.to_string()));
             }
             expr = Self::member_name(expr, seg);
         }

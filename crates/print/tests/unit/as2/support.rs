@@ -136,9 +136,7 @@ fn zero_expr(expr: &mut Expr) {
         ash_as2::ast::ExprKind::PseudoCall { args, .. } => {
             args.iter_mut().for_each(zero_expr);
         }
-        ash_as2::ast::ExprKind::Constant(_)
-        | ash_as2::ast::ExprKind::RawText(_)
-        | ash_as2::ast::ExprKind::Placeholder(_) => {}
+        ash_as2::ast::ExprKind::Constant(_) | ash_as2::ast::ExprKind::Placeholder(_) => {}
     }
 }
 
@@ -244,7 +242,6 @@ fn zero_stmt(stmt: &mut Statement) {
         | StatementKind::InlinePCode(_)
         | StatementKind::Error
         | StatementKind::StrictMode
-        | StatementKind::RawText(_)
         | StatementKind::Placeholder(_)
         | StatementKind::Comment(_) => {}
     }

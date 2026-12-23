@@ -197,7 +197,6 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                 | A::StmtKind::UsePragma(_)
                 | A::StmtKind::BinaryDef(_)
                 | A::StmtKind::Return { expr: None, .. }
-                | A::StmtKind::RawText(_)
                 | A::StmtKind::Placeholder(_)
                 | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {}
@@ -297,7 +296,6 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<Symbol>) ->
                 | A::ExprKind::NaN
                 | A::ExprKind::DecimalNaN
                 | A::ExprKind::Decimal(_)
-                | A::ExprKind::RawText(_)
                 | A::ExprKind::Placeholder(_)
                 | A::ExprKind::Error(_)
                 | A::ExprKind::This

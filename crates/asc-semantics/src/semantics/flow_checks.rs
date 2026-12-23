@@ -369,7 +369,6 @@ impl<'ast> ash_asc_parser::visit::Visit<'ast> for ReturnsValue {
             | StmtKind::NamespaceDef { .. }
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
-            | StmtKind::RawText(_)
             | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}
