@@ -11,7 +11,8 @@
 
 use std::any::Any;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_part::GraphPartRef;
@@ -23,6 +24,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::{as2_assign_operator, as2_expr_text, as2_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase, is_valid_name, strip_quotes_tokens};
@@ -223,18 +225,34 @@ impl GraphTargetItem for SetMemberActionItem {
                     format!("{object_toks}.{name_toks}")
                 }
             };
-        let tail: String = if let Some(operator) = self.compound_operator {
-            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                with_item(__value_id, |compound| {
-                    compound.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
-            });
-            format!(" {}= {value_toks}", operator.text())
-        } else {
-            format!(" = {}", self.value().tokens(local_data).render_as2())
-        };
-        ItemTokens::literal_as2(&format!("{head}{tail}"))
+        let target = ItemTokens::literal_as2(&head).expr_as2();
+        if let Some(operator) = self.compound_operator {
+            let value = self
+                .compound_value
+                .and_then(|value_id| with_item(value_id, |compound| compound.tokens(local_data)));
+            if let Some(op) = as2_assign_operator(operator) {
+                let value_expr = as2_option_expr(value);
+                return ItemTokens::as2_expr(As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::BinaryOperator(op, Box::new(target), Box::new(value_expr)),
+                ));
+            }
+            let value_toks = value.as_ref().map_or_default(ItemTokens::render_as2);
+            return ItemTokens::literal_as2(&format!(
+                "{} {}= {value_toks}",
+                as2_expr_text(target),
+                operator.text()
+            ));
+        }
+        let value_expr = self.value().tokens(local_data).expr_as2();
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::BinaryOperator(
+                BinaryOperator::Assign,
+                Box::new(target),
+                Box::new(value_expr),
+            ),
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

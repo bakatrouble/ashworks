@@ -9,6 +9,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -176,12 +179,19 @@ impl GraphTargetItem for CallFunctionActionItem {
                 name_toks
             }
         };
-        let args_toks: Vec<String> = self
+        let callee_expr = ItemTokens::literal_as2(&callee).expr_as2();
+        let args: Vec<As2Expr> = self
             .arguments
             .iter()
-            .map(|arg| append_nl_tokens(*arg, local_data).render_as2())
+            .map(|arg| append_nl_tokens(*arg, local_data).expr_as2())
             .collect();
-        ItemTokens::literal_as2(&format!("{callee}({})", args_toks.join(",")))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(callee_expr),
+                args,
+            },
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

@@ -11,7 +11,8 @@
 
 use std::any::Any;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, Declaration, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -191,13 +192,21 @@ impl GraphTargetItem for DefineLocalActionItem {
                 .downcast_ref::<DirectValueActionItem>()
                 .is_some_and(|item| matches!(item.value, PushValue::Undefined))
         });
-        if self.value().is_none() || undefined_direct {
-            return ItemTokens::literal_as2(&format!("var {name_toks}"));
-        }
-        let value_toks: String = self
-            .value()
-            .map_or_else(String::new, |value| value.tokens(local_data).render_as2());
-        ItemTokens::literal_as2(&format!("var {name_toks} = {value_toks}"))
+        let value_expr = if self.value().is_none() || undefined_direct {
+            None
+        } else {
+            self.value()
+                .map(|value| value.tokens(local_data).expr_as2())
+        };
+        let declaration = Declaration {
+            name: As2Spanned::new(As2Span::default(), name_toks),
+            value: value_expr,
+            type_name: None,
+        };
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Declare(Box::new(As2Spanned::new(As2Span::default(), declaration))),
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

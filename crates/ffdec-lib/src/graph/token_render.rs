@@ -321,6 +321,41 @@ pub fn as3_option_expr(tokens: Option<ItemTokens>) -> As3Expr {
     )
 }
 
+/// Optional AS2 fragment as an expression (empty
+/// placeholder when the child item is missing).
+#[must_use]
+pub fn as2_option_expr(tokens: Option<ItemTokens>) -> As2Expr {
+    tokens.map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2)
+}
+
+/// AS2 assignment operator for a typed compound
+/// operator (base and `*Assign` spellings both map to
+/// the `*Assign` node form; `None` otherwise).
+#[must_use]
+pub fn as2_assign_operator(operator: BinaryOperator) -> Option<BinaryOperator> {
+    Some(match operator {
+        BinaryOperator::Assign => BinaryOperator::Assign,
+        BinaryOperator::Add | BinaryOperator::AddAssign => BinaryOperator::AddAssign,
+        BinaryOperator::Sub | BinaryOperator::SubAssign => BinaryOperator::SubAssign,
+        BinaryOperator::Multiply | BinaryOperator::MultiplyAssign => BinaryOperator::MultiplyAssign,
+        BinaryOperator::Divide | BinaryOperator::DivideAssign => BinaryOperator::DivideAssign,
+        BinaryOperator::Modulo | BinaryOperator::ModuloAssign => BinaryOperator::ModuloAssign,
+        BinaryOperator::BitAnd | BinaryOperator::BitAndAssign => BinaryOperator::BitAndAssign,
+        BinaryOperator::BitOr | BinaryOperator::BitOrAssign => BinaryOperator::BitOrAssign,
+        BinaryOperator::BitXor | BinaryOperator::BitXorAssign => BinaryOperator::BitXorAssign,
+        BinaryOperator::BitShiftLeft | BinaryOperator::BitShiftLeftAssign => {
+            BinaryOperator::BitShiftLeftAssign
+        }
+        BinaryOperator::BitShiftRight | BinaryOperator::BitShiftRightAssign => {
+            BinaryOperator::BitShiftRightAssign
+        }
+        BinaryOperator::BitShiftRightUnsigned | BinaryOperator::BitShiftRightUnsignedAssign => {
+            BinaryOperator::BitShiftRightUnsignedAssign
+        }
+        _ => return None,
+    })
+}
+
 /// AS3 assignment operator for a typed compound
 /// operator (base and `*Assign` spellings both map;
 /// `None` for non-assignment operators).

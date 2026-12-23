@@ -57,7 +57,7 @@ fn as2_call_function_item() {
             alloc_current(clone_id(int_value(2))),
         ],
     );
-    assert_eq!(render(&call), "foo(1,2)");
+    assert_eq!(render(&call), "foo(1, 2)");
     assert!(call.has_return_value());
     assert!(call.has_side_effect());
     assert_eq!(call.get_result(), None);

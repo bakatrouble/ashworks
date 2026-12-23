@@ -106,7 +106,7 @@ fn swf5_translate_calls_and_init() {
     stack.push(alloc_current(int_value(2)));
     stack.push(alloc_current(str_value("f")));
     run(&ActionCallFunction::new(), &mut stack, &mut output);
-    assert_eq!(render(&**stack.peek_ref_rc().expect("call")), "f(2,1)");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("call")), "f(2, 1)");
 
     let mut stack = TranslateStack::new(None);
     stack.push(alloc_current(int_value(0)));

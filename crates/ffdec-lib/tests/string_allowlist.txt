@@ -52,8 +52,8 @@ as-format|flash/abc/avm2/model/this_avm2_item.rs|2
 as-format|flash/abc/avm2/model/with_avm2_item.rs|1
 as-format|flash/abc/avm2/model/xml_avm2_item.rs|1
 as-format|flash/action/model/action_item.rs|4
-as-format|flash/action/model/call_function_action_item.rs|2
-as-format|flash/action/model/call_method_action_item.rs|5
+as-format|flash/action/model/call_function_action_item.rs|1
+as-format|flash/action/model/call_method_action_item.rs|4
 as-format|flash/action/model/cast_op_action_item.rs|1
 as-format|flash/action/model/clauses/class_action_item.rs|6
 as-format|flash/action/model/clauses/for_in_action_item.rs|3
@@ -63,7 +63,6 @@ as-format|flash/action/model/clauses/tell_target_action_item.rs|1
 as-format|flash/action/model/clauses/try_action_item.rs|3
 as-format|flash/action/model/clauses/with_action_item.rs|1
 as-format|flash/action/model/constant_pool.rs|1
-as-format|flash/action/model/define_local_action_item.rs|2
 as-format|flash/action/model/delete_action_item.rs|2
 as-format|flash/action/model/enumerate_action_item.rs|1
 as-format|flash/action/model/exit_items/mod.rs|1
@@ -84,11 +83,11 @@ as-format|flash/action/model/operations/subtract_action_item.rs|3
 as-format|flash/action/model/print_items/clone_sprite.rs|1
 as-format|flash/action/model/profile/castlecrashers.rs|1
 as-format|flash/action/model/random_number_action_item.rs|1
-as-format|flash/action/model/set_member_action_item.rs|4
+as-format|flash/action/model/set_member_action_item.rs|3
 as-format|flash/action/model/set_property_action_item.rs|2
-as-format|flash/action/model/set_variable_action_item.rs|3
+as-format|flash/action/model/set_variable_action_item.rs|1
 as-format|flash/action/model/start_drag_action_item.rs|1
-as-format|flash/action/model/store_register_action_item.rs|3
+as-format|flash/action/model/store_register_action_item.rs|2
 as-format|flash/action/model/strict_pop_items.rs|1
 as-format|flash/action/model/string_items/mod.rs|2
 as-format|flash/action/model/type_of_action_item/mod.rs|2
