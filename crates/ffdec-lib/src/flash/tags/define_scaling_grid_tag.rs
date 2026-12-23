@@ -8,9 +8,9 @@
 //! to.
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
-use crate::flash::exporters::commonshape::export_rectangle::ExportRectangle;
-use crate::flash::exporters::commonshape::matrix::Matrix;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::math::export_rectangle::ExportRectangle;
+use crate::flash::math::matrix::Matrix;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
 use crate::flash::types::rect::Rect;

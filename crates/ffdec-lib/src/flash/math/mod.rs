@@ -10,11 +10,16 @@ pub mod bezier_edge_eval;
 pub mod bezier_edge_intersect;
 pub mod bezier_utils;
 pub mod distances;
+pub mod export_rectangle;
 pub mod intersections;
 pub mod intersections_bezier;
+pub mod matrix;
 /// Path segments + orientation area helpers (defined here in
 /// the math leaf; `xfl::shapefixer` re-exports this module).
 pub mod path_area;
+/// 2D point (Java commonshape `Point`); the exporter-side
+/// geometry leaf shared with the scaling-grid tag.
+pub mod point;
 pub mod point2d;
 pub mod polynomial;
 pub mod polynomial_quartic;
