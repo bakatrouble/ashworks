@@ -20,7 +20,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::has_temp_index::HasTempIndex;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -114,9 +114,9 @@ impl TemporaryItem {
     // Java visit() is empty for TemporaryItem.
     pub(crate) fn visit_children(_visitor: &mut dyn GraphTargetVisitorInterface) {}
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name = format!("_temp_{}", self.temp_index);
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name))))
         } else {
             ItemTokens::as2_expr(As2Expr::ident(name))

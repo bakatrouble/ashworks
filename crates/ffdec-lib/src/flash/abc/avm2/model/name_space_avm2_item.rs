@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -86,22 +86,22 @@ impl NameSpaceAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if self.namespace_index == 0 {
             return ItemTokens::as3_expr(ItemTokens::as3_parsed("*"));
         }
-        let Some(constants) = local_data.constants_avm2.as_deref() else {
+        let Some(constants) = shared.constants_avm2.as_deref() else {
             // Java dereferences the pool unconditionally
             // (NPE); the port renders an empty namespace.
             return ItemTokens::as3_expr(as3_new_expr("Namespace", "\"\""));
         };
         let raw_name = constants.namespace_raw_name(self.namespace_index);
         let mut chain =
-            constants.find_custom_ns_of_namespace(self.namespace_index, local_data.script_index);
+            constants.find_custom_ns_of_namespace(self.namespace_index, shared.script_index);
         if chain.as_ref().is_none_or(DottedChain::is_empty)
             && constants.namespace_kind(self.namespace_index) == KIND_NAMESPACE
         {
-            chain = local_data.generated_namespace(&raw_name).cloned();
+            chain = shared.generated_namespace(&raw_name).cloned();
         }
         if let Some(chain) = &chain {
             let last = chain.get_last().to_string();
@@ -109,7 +109,7 @@ impl NameSpaceAvm2Item {
                 // Java NameSpaceAVM2Item.appendTo (:68):
                 // printIdentifier(swf, used, true, nsname);
                 // SWF None + cloned used set (FindDef doc).
-                let mut used = local_data.used_deobfuscations.clone();
+                let mut used = state.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &last, &[]);
                 if !identifier.is_empty() {
                     return ItemTokens::as3_expr(ItemTokens::as3_parsed(&identifier));

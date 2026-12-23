@@ -25,7 +25,7 @@ use crate::graph::unit_arena::must_rc;
 /// throws in those cases).
 #[must_use]
 pub fn method_name_of(ctx: &InsTranslateCtx, method_index: i32) -> String {
-    let Some(abc) = ctx.local_data.abc.as_deref() else {
+    let Some(abc) = ctx.local_data.shared.abc.as_deref() else {
         return String::new();
     };
     let Some(method) = abc
@@ -36,13 +36,14 @@ pub fn method_name_of(ctx: &InsTranslateCtx, method_index: i32) -> String {
     };
     let name_index = i32::try_from(method.name).unwrap_or(i32::MAX);
     ctx.local_data
+        .shared
         .constants_avm2
         .as_ref()
         .map_or_else(String::new, |constants| {
             constants.multiname_get_name(
                 name_index,
-                &ctx.local_data.used_deobfuscations,
-                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.state.used_deobfuscations,
+                &ctx.local_data.state.fully_qualified_names,
                 false,
                 false,
             )
@@ -62,12 +63,13 @@ pub fn is_slot_const_trait(trait_: &ash_abc_core::structured::Trait) -> bool {
 #[must_use]
 pub fn multiname_str(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
     ctx.local_data
+        .shared
         .constants_avm2
         .as_ref()
         .map_or_else(String::new, |constants| {
             constants.multiname_get_name(
                 multiname_index,
-                &ctx.local_data.used_deobfuscations,
+                &ctx.local_data.state.used_deobfuscations,
                 &[],
                 true,
                 true,
@@ -81,8 +83,8 @@ pub fn multiname_str(ctx: &InsTranslateCtx, multiname_index: i32) -> String {
 /// match and types it (AbcIndexing.multinameToType).
 #[must_use]
 pub fn scan_slot_const_type(ctx: &InsTranslateCtx, multiname_str: &str) -> Option<ItemId> {
-    let constants = ctx.local_data.constants_avm2.as_ref()?;
-    for body in ctx.local_data.call_stack.iter().rev() {
+    let constants = ctx.local_data.shared.constants_avm2.as_ref()?;
+    for body in ctx.local_data.state.call_stack.iter().rev() {
         for trait_ in &body.traits {
             if is_slot_const_trait(trait_)
                 && multiname_str_for(ctx, i32::try_from(trait_.name).unwrap_or(i32::MAX))
@@ -90,7 +92,7 @@ pub fn scan_slot_const_type(ctx: &InsTranslateCtx, multiname_str: &str) -> Optio
             {
                 return super::multiname_to_type::multiname_to_type(
                     constants,
-                    &ctx.local_data.used_deobfuscations,
+                    &ctx.local_data.state.used_deobfuscations,
                     i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
                 );
             }
@@ -156,32 +158,35 @@ fn search_slot_name_inner(
         return (None, None);
     }
 
-    let traits: Option<&[ash_abc_core::structured::Trait]> =
-        if obj_rc.as_item::<NewActivationAvm2Item>().is_some() {
-            ctx.method_body
-                .as_deref()
-                .map(|body| body.traits.as_slice())
-        } else if obj_rc.as_item::<ThisAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
-            ctx.local_data.abc.as_deref().and_then(|abc| {
-                abc.instances
-                    .get(usize::try_from(ctx.local_data.class_index).ok()?)
-                    .map(|instance| instance.traits.as_slice())
-            })
-        } else if obj_rc.as_item::<ClassAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
-            ctx.local_data.abc.as_deref().and_then(|abc| {
-                abc.classes
-                    .get(usize::try_from(ctx.local_data.class_index).ok()?)
-                    .map(|class| class.traits.as_slice())
-            })
-        } else if obj_rc.as_item::<GlobalAvm2Item>().is_some() {
-            ctx.local_data.abc.as_deref().and_then(|abc| {
-                abc.scripts
-                    .get(usize::try_from(ctx.local_data.script_index).ok()?)
-                    .map(|script| script.traits.as_slice())
-            })
-        } else {
-            None
-        };
+    let traits: Option<&[ash_abc_core::structured::Trait]> = if obj_rc
+        .as_item::<NewActivationAvm2Item>()
+        .is_some()
+    {
+        ctx.method_body
+            .as_deref()
+            .map(|body| body.traits.as_slice())
+    } else if obj_rc.as_item::<ThisAvm2Item>().is_some() && ctx.local_data.shared.class_index > -1 {
+        ctx.local_data.shared.abc.as_deref().and_then(|abc| {
+            abc.instances
+                .get(usize::try_from(ctx.local_data.shared.class_index).ok()?)
+                .map(|instance| instance.traits.as_slice())
+        })
+    } else if obj_rc.as_item::<ClassAvm2Item>().is_some() && ctx.local_data.shared.class_index > -1
+    {
+        ctx.local_data.shared.abc.as_deref().and_then(|abc| {
+            abc.classes
+                .get(usize::try_from(ctx.local_data.shared.class_index).ok()?)
+                .map(|class| class.traits.as_slice())
+        })
+    } else if obj_rc.as_item::<GlobalAvm2Item>().is_some() {
+        ctx.local_data.shared.abc.as_deref().and_then(|abc| {
+            abc.scripts
+                .get(usize::try_from(ctx.local_data.shared.script_index).ok()?)
+                .map(|script| script.traits.as_slice())
+        })
+    } else {
+        None
+    };
 
     if let Some(traits) = traits
         && let Some(trait_) = resolved_slot_trait(traits, slot_index)
@@ -222,12 +227,12 @@ pub fn slot_type_of(ctx: &InsTranslateCtx, slot_index: i32, obj: ItemId) -> Item
     let obj_rc = must_rc(obj);
     if obj_rc.as_item::<NewActivationAvm2Item>().is_some()
         && let Some(body) = ctx.method_body.as_deref()
-        && let Some(constants) = &ctx.local_data.constants_avm2
+        && let Some(constants) = &ctx.local_data.shared.constants_avm2
         && let Some(trait_) = resolved_slot_trait(&body.traits, slot_index)
         && is_slot_const_trait(trait_)
         && let Some(ty) = super::multiname_to_type::multiname_to_type(
             constants,
-            &ctx.local_data.used_deobfuscations,
+            &ctx.local_data.state.used_deobfuscations,
             i32::try_from(trait_.type_or_target).unwrap_or(i32::MAX),
         )
     {

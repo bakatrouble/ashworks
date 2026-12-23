@@ -10,7 +10,7 @@ use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -102,8 +102,8 @@ impl TemporaryRegister {
 
     /// Debug form (Java `toString`).
     #[must_use]
-    pub fn debug_string(&self, local_data: &LocalData) -> String {
-        let text = self.value().tokens(local_data).render_as2();
+    pub fn debug_string(&self, shared: &SharedContext, state: &RenderState) -> String {
+        let text = self.value().tokens(shared, state).render_as2();
         format!("temp reg {}:{text}", self.reg_id)
     }
 }
@@ -123,8 +123,8 @@ impl TemporaryRegister {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.value().tokens(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.value().tokens(shared, state)
     }
 
     pub(crate) fn get_result(&self) -> Option<EcmaValue> {

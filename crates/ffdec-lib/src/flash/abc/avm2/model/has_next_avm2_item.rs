@@ -11,7 +11,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -104,10 +104,14 @@ impl HasNextAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let obj = self
             .obj
-            .and_then(|obj| with_item(obj, |item| item.tokens_try_with(obj, local_data, "", false)))
+            .and_then(|obj| {
+                with_item(obj, |item| {
+                    item.tokens_try_with(obj, shared, state, "", false)
+                })
+            })
             .map_or_else(
                 || As3Expr::spanless(As3ExprKind::Null),
                 ItemTokens::expr_as3,
@@ -116,7 +120,7 @@ impl HasNextAvm2Item {
             .index
             .and_then(|index| {
                 with_item(index, |item| {
-                    item.tokens_try_with(index, local_data, "", false)
+                    item.tokens_try_with(index, shared, state, "", false)
                 })
             })
             .map_or_else(

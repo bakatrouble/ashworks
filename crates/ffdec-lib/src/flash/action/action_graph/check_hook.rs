@@ -21,7 +21,7 @@ use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
@@ -119,7 +119,7 @@ pub(super) fn check_impl(args: CheckImplArgs) -> Option<Vec<Stmt>> {
     let _ = current_ret;
     let ld = cx.ir_ld();
     let dialect = cx.dialect();
-    let mut scan = scan_switch_head(output, part, stack, &ld, dialect)?;
+    let mut scan = scan_switch_head(output, part, stack, &ld.shared, &ld.state, dialect)?;
     // Second-pass switch replay (Java block).
     let current_part = replay_second_pass(cx, part, &mut scan);
     if !scan.second_found {
@@ -191,7 +191,8 @@ fn scan_switch_head(
     output: &StmtList,
     part: &GraphPartRef,
     stack: &mut TranslateStack,
-    ld: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     dialect: Dialect,
 ) -> Option<SwitchScan> {
     if sl_last(output).is_some_and(|last| is_enumerate_store(&last)) {
@@ -201,7 +202,7 @@ fn scan_switch_head(
     if part_borrowed.next_parts.len() != 2 || stack.is_empty() {
         return None;
     }
-    let is_strict_eq = stack.peek_ir(ld, dialect).is_some_and(|top| {
+    let is_strict_eq = stack.peek_ir(shared, state, dialect).is_some_and(|top| {
         matches!(
             top.kind,
             ExprKind::Binary {
@@ -223,7 +224,7 @@ fn scan_switch_head(
     if let Some(last) = sl_last(output) {
         scan.switched_object = store_value(&last);
     }
-    let set_box = stack.pop_ir(ld, dialect)?;
+    let set_box = stack.pop_ir(shared, state, dialect)?;
     let ExprKind::Binary {
         op: BinOp::StrictEq,
         left,

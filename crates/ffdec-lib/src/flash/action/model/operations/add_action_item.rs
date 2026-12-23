@@ -32,7 +32,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
@@ -143,8 +143,8 @@ impl AddActionItem {
         self.binary_base().needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.bin.tokens_binary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.bin.tokens_binary(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

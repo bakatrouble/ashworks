@@ -15,7 +15,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::lower::body_source;
 use ffdec_lib::ir::names::PrintCtx;
@@ -148,8 +148,12 @@ fn sample_swf_decompiles_cleanly() {
                     seen_methods: &mut seen_methods,
                 });
                 let count = body_ir.stmts.len();
-                let local_data = LocalData::new();
-                let print_ctx = PrintCtx::from_local_data(&local_data, ffdec_lib::ir::Dialect::As3);
+                let local_data = LocalDataParts::new();
+                let print_ctx = PrintCtx::from_local_data(
+                    &local_data.shared,
+                    &local_data.state,
+                    ffdec_lib::ir::Dialect::As3,
+                );
                 let _text = body_source(&print_ctx, &body_ir);
                 count
             }));

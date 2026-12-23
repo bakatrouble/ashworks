@@ -98,7 +98,8 @@ pub mod inc_local_i_ins {
                         top,
                         Some(alloc_current(Box::new(TypeItem::int()))),
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 is_post = true;
@@ -207,7 +208,8 @@ pub mod inc_local_ins {
                         top,
                         Some(alloc_current(Box::new(TypeItem::number()))),
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 is_post = true;

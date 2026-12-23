@@ -18,7 +18,7 @@ use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -115,7 +115,7 @@ impl NewObjectAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // No new line before, as it may break return
         // clause (upstream #593).
         let fields: Vec<(ObjectKey, As3Expr)> = self
@@ -125,7 +125,7 @@ impl NewObjectAvm2Item {
                 let pair_rc = must_rc(*pair);
                 pair_rc
                     .as_item::<NameValuePair>()
-                    .map(|pair| pair.key_value(local_data))
+                    .map(|pair| pair.key_value(shared, state))
             })
             .collect();
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Object(fields)))

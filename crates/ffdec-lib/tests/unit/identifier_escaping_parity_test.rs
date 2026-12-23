@@ -28,7 +28,7 @@ use ffdec_lib::flash::identifiers_deobfuscation::print::{
     clear_cache, print_identifier_detached, print_type_text,
 };
 use ffdec_lib::graph::dotted_chain::DottedChain;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::ir::lower::expr_source;
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::{Expr, ExprKind, TypeExpr};
@@ -380,6 +380,9 @@ fn class_item_text_printable() {
     // Java ClassAVM2Item.appendTo (ClassAVM2Item.java:70).
     let chain = DottedChain::parse_no_suffix(Some("com.9bad"));
     let item = ClassAvm2Item::new_with_name(chain);
-    let ld = LocalData::empty();
-    assert_eq!(class_item_name(&item, &ld).as_deref(), Some("§9bad§"));
+    let ld = LocalDataParts::empty();
+    assert_eq!(
+        class_item_name(&item, &ld.shared, &ld.state).as_deref(),
+        Some("§9bad§")
+    );
 }

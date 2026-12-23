@@ -13,7 +13,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
 use crate::graph::item_tokens::{ItemTokens, float_literal};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -97,7 +97,7 @@ impl Float4ValueAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let args: Vec<As3Expr> = self
             .value
             .iter()

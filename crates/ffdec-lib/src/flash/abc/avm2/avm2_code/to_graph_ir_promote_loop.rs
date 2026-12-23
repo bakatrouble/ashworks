@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::Stmt;
 
 use super::to_graph_ir_promote_loop_helpers::{
@@ -35,7 +35,8 @@ pub struct PromoteTraitInitializersIrArgs<'a, S> {
     pub init_trait_classes: &'a [i32],
     pub assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
     pub script_local_initializers: &'a mut Vec<Stmt>,
-    pub ld: &'a LocalData,
+    pub shared: &'a SharedContext,
+    pub state: &'a RenderState,
 }
 
 /// Java promotion loop (`loopi:`) over IR statements.
@@ -58,7 +59,8 @@ pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
         init_trait_classes: _init_trait_classes,
         assigned,
         script_local_initializers,
-        ld,
+        shared,
+        state,
     } = args;
     let PromotePrep {
         init_classes: init_class_names,
@@ -77,7 +79,8 @@ pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
         init_traits,
         assigned,
         script_local_initializers,
-        ld,
+        shared,
+        state,
         init_class_names,
         activation_names,
         uninitialized_inherited_names,

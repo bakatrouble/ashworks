@@ -10,7 +10,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -96,9 +96,9 @@ impl DocCommentItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let payload = self.comment_payload();
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Comment(payload)))
         } else {
             ItemTokens::as2_stmt(As2Spanned::new(

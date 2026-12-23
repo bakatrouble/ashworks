@@ -18,7 +18,7 @@ use crate::flash::identifiers_deobfuscation::print::print_identifier;
 
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::token_render::as3_type_ref;
 use crate::graph::unit_arena::must_rc;
 
@@ -26,13 +26,14 @@ use super::super::declaration_traits::declared_type_of;
 use super::DeclarationAvm2Item;
 
 impl DeclarationAvm2Item {
-    pub(super) fn tokens_rest(&self, local_data: &LocalData) -> ItemTokens {
+    #[must_use]
+    pub fn tokens_rest(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
         if let Some(set_local) = assignment_rc.as_item::<SetLocalAvm2Item>() {
             let local_name = local_reg_name(
-                &local_data.local_reg_names,
+                &state.local_reg_names,
                 set_local.reg_index,
-                &local_data.used_deobfuscations,
+                &state.used_deobfuscations,
             );
             // Java DeclarationAVM2Item (:145-152).
             {
@@ -45,7 +46,7 @@ impl DeclarationAvm2Item {
             let set_item = set_local;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
                 with_item(*type_item, |item| {
-                    item.tokens_try_with(*type_item, local_data, "", false)
+                    item.tokens_try_with(*type_item, shared, state, "", false)
                 })
                 .unwrap_or_default()
                 .render_as3()
@@ -56,7 +57,8 @@ impl DeclarationAvm2Item {
                     with_item(handle_set_coerce(value, self.type_item), |item| {
                         item.tokens_try_with(
                             handle_set_coerce(value, self.type_item),
-                            local_data,
+                            shared,
+                            state,
                             "",
                             false,
                         )
@@ -72,14 +74,14 @@ impl DeclarationAvm2Item {
             // Java DeclarationAVM2Item (:163-169).
             {
                 let mut src_data = self.base().src_data_mut();
-                src_data.local_name = Some(set_slot.get_name_as_str(local_data));
+                src_data.local_name = Some(set_slot.get_name_as_str(shared, state));
                 src_data.declaration = true;
                 src_data.declared_type = Some(declared_type_of(self.type_item));
             }
             let set_item = set_slot;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
                 with_item(*type_item, |item| {
-                    item.tokens_try_with(*type_item, local_data, "", false)
+                    item.tokens_try_with(*type_item, shared, state, "", false)
                 })
                 .unwrap_or_default()
                 .render_as3()
@@ -90,7 +92,8 @@ impl DeclarationAvm2Item {
                     with_item(handle_set_coerce(value, self.type_item), |item| {
                         item.tokens_try_with(
                             handle_set_coerce(value, self.type_item),
-                            local_data,
+                            shared,
+                            state,
                             "",
                             false,
                         )
@@ -101,15 +104,16 @@ impl DeclarationAvm2Item {
                 None
             };
             return var_stmt_tokens(
-                &set_slot.name_tokens(local_data).render_as3(),
+                &set_slot.name_tokens(shared, state).render_as3(),
                 Some(as3_type_ref(&type_toks)),
                 init,
             );
         }
-        self.tokens_tail(local_data)
+        self.tokens_tail(shared, state)
     }
 
-    pub(super) fn tokens_tail(&self, local_data: &LocalData) -> ItemTokens {
+    #[must_use]
+    pub fn tokens_tail(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
         if let Some(set_property) = assignment_rc.as_item::<SetPropertyAvm2Item>() {
             let resolved_name = must_rc(set_property.property_name)
@@ -124,7 +128,7 @@ impl DeclarationAvm2Item {
                 src_data.declaration = true;
                 src_data.declared_type = Some(declared_type_of(self.type_item));
             }
-            let mut used = local_data.used_deobfuscations.clone();
+            let mut used = state.used_deobfuscations.clone();
             let printed = print_identifier(
                 None,
                 &mut used,
@@ -135,7 +139,7 @@ impl DeclarationAvm2Item {
             let set_item = set_property;
             let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
                 with_item(*type_item, |item| {
-                    item.tokens_try_with(*type_item, local_data, "", false)
+                    item.tokens_try_with(*type_item, shared, state, "", false)
                 })
                 .unwrap_or_default()
                 .render_as3()
@@ -146,7 +150,8 @@ impl DeclarationAvm2Item {
                     with_item(handle_set_coerce(value, self.type_item), |item| {
                         item.tokens_try_with(
                             handle_set_coerce(value, self.type_item),
-                            local_data,
+                            shared,
+                            state,
                             "",
                             false,
                         )
@@ -159,13 +164,13 @@ impl DeclarationAvm2Item {
             return var_stmt_tokens(&printed, Some(as3_type_ref(&type_toks)), init);
         }
         let assignment_toks = with_item(self.assignment, |item| {
-            item.tokens_try_with(self.assignment, local_data, "", false)
+            item.tokens_try_with(self.assignment, shared, state, "", false)
                 .render_as3()
         })
         .unwrap_or_default();
         let type_toks: String = self.type_item.as_ref().map_or_default(|type_item| {
             with_item(*type_item, |item| {
-                item.tokens_try_with(*type_item, local_data, "", false)
+                item.tokens_try_with(*type_item, shared, state, "", false)
             })
             .unwrap_or_default()
             .render_as3()

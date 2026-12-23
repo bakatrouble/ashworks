@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -75,7 +75,7 @@ impl StoreNewActivationAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let out = String::new();
         // Java StoreNewActivationAVM2Item.appendTo
         // (:63-68): registers HighlightData via

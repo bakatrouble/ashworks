@@ -16,7 +16,7 @@ use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -143,7 +143,7 @@ impl DeleteActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let delete_expr = |inner: As2Expr| {
             ItemTokens::as2_expr(As2Spanned::new(
                 As2Span::default(),
@@ -151,26 +151,28 @@ impl DeleteActionItem {
             ))
         };
         if let Some(object) = &self.object
-            && As2ClassMemberScope::can_shorten(*object, self.property_name, local_data)
+            && As2ClassMemberScope::can_shorten(*object, self.property_name, shared, state)
         {
-            let name = append_no_quotes_tokens(&must_rc(self.property_name), local_data).expr_as2();
+            let name =
+                append_no_quotes_tokens(&must_rc(self.property_name), shared, state).expr_as2();
             return delete_expr(name);
         }
         if let Some(object) = &self.object {
             let direct_string = must_rc(self.property_name)
                 .as_item::<DirectValueActionItem>()
                 .is_some_and(DirectValueActionItem::is_string);
-            let object = append_no_quotes_tokens(&must_rc(*object), local_data).expr_as2();
+            let object = append_no_quotes_tokens(&must_rc(*object), shared, state).expr_as2();
             let name = if direct_string
                 && is_valid_name(
-                    &to_string_no_quotes(&must_rc(self.property_name), local_data),
+                    &to_string_no_quotes(&must_rc(self.property_name), shared, state),
                     &[],
                 ) {
                 As2Expr::string(
-                    append_no_quotes_tokens(&must_rc(self.property_name), local_data).render_as2(),
+                    append_no_quotes_tokens(&must_rc(self.property_name), shared, state)
+                        .render_as2(),
                 )
             } else {
-                with_item(self.property_name, |item| item.tokens(local_data)).map_or_else(
+                with_item(self.property_name, |item| item.tokens(shared, state)).map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
                 )
@@ -181,12 +183,12 @@ impl DeleteActionItem {
             ));
         }
         let inner: As2Expr = if is_valid_name(
-            &to_string_no_quotes(&must_rc(self.property_name), local_data),
+            &to_string_no_quotes(&must_rc(self.property_name), shared, state),
             &[],
         ) {
-            append_no_quotes_tokens(&must_rc(self.property_name), local_data).expr_as2()
+            append_no_quotes_tokens(&must_rc(self.property_name), shared, state).expr_as2()
         } else {
-            with_item(self.property_name, |item| item.tokens(local_data)).map_or_else(
+            with_item(self.property_name, |item| item.tokens(shared, state)).map_or_else(
                 || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as2,
             )

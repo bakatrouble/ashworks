@@ -29,7 +29,7 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::ensure_unit;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
 use ffdec_lib::graph::simple_value::SimpleValue;
 
 #[test]
@@ -176,7 +176,8 @@ fn full_multiname_printing_and_top_level() {
 fn format_property(
     object: &GraphItem,
     property: &GraphItem,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     is_static: bool,
     null_condition: bool,
 ) -> String {
@@ -196,7 +197,8 @@ fn format_property(
     format_property_tokens(
         object_id,
         property_id,
-        local_data,
+        shared,
+        state,
         is_static,
         null_condition,
     )
@@ -214,7 +216,8 @@ fn format_property_paths() {
     let writer = format_property(
         &GraphItem::from(object.arena_copy()),
         &GraphItem::from(property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         false,
     );
@@ -224,7 +227,8 @@ fn format_property_paths() {
     let writer = format_property(
         &GraphItem::from(object.arena_copy()),
         &GraphItem::from(property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         true,
     );
@@ -241,7 +245,8 @@ fn format_property_paths() {
     let writer = format_property(
         &GraphItem::from(fp_object.arena_copy()),
         &GraphItem::from(property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         false,
     );
@@ -252,7 +257,8 @@ fn format_property_paths() {
     let writer = format_property(
         &GraphItem::from(int_object.arena_copy()),
         &GraphItem::from(property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         false,
     );
@@ -263,7 +269,8 @@ fn format_property_paths() {
     let writer = format_property(
         &GraphItem::from(object.arena_copy()),
         &GraphItem::from(dyn_property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         false,
     );
@@ -274,9 +281,12 @@ fn format_property_paths() {
 fn format_property_shadowed_trait_qualifier() {
     let abc_rc = Rc::new(make_abc());
     let mut local_data = make_local_data(&abc_rc);
-    local_data.class_index = 0;
-    local_data.local_reg_names.insert(3, "myProp".to_string());
-    local_data.call_stack.push(Rc::new(MethodBody {
+    local_data.shared.class_index = 0;
+    local_data
+        .state
+        .local_reg_names
+        .insert(3, "myProp".to_string());
+    local_data.state.call_stack.push(Rc::new(MethodBody {
         method: 1,
         max_stack: 0,
         max_locals: 0,
@@ -297,7 +307,8 @@ fn format_property_shadowed_trait_qualifier() {
     let writer = format_property(
         &GraphItem::from(fp_object.arena_copy()),
         &GraphItem::from(property.arena_copy()),
-        &local_data,
+        &local_data.shared,
+        &local_data.state,
         false,
         false,
     );

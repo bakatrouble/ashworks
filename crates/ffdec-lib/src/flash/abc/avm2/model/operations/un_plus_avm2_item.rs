@@ -16,7 +16,7 @@ use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
@@ -98,8 +98,8 @@ impl UnPlusAvm2Item {
         self.unary.visit_children(visitor);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.unary.tokens_unary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.unary.tokens_unary(shared, state)
     }
 
     pub(crate) fn get_result(&self) -> Option<EcmaValue> {

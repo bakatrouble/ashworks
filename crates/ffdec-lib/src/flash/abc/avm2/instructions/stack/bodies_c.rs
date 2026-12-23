@@ -38,7 +38,8 @@ pub mod push_null_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -197,7 +198,8 @@ pub mod push_short_ins {
                     ctx.line_start_instruction.clone(),
                     i32::from(crate::numconv::wrap_i16_i32(ctx.operand(0))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -268,11 +270,13 @@ pub mod push_string_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     ctx.local_data
+                        .shared
                         .constants_avm2
                         .as_deref()
                         .map_or_else(String::new, |c| c.get_string(ctx.operand(0))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

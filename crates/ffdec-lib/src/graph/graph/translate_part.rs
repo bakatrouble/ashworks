@@ -142,8 +142,8 @@ pub fn translate_part_get_stack_with_output_ir(
     }
     let ld = local_data.borrow().ir_local_data();
     let dialect = dialect_of(&*local_data.borrow());
-    let top = cloned_stack.pop_ir(&ld, dialect);
-    let stmts = cloned_stack.convert_queue_ir(&output, &ld, dialect);
+    let top = cloned_stack.pop_ir(&ld.shared, &ld.state, dialect);
+    let stmts = cloned_stack.convert_queue_ir(&output, &ld.shared, &ld.state, dialect);
     Ok((top, stmts))
 }
 

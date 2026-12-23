@@ -87,7 +87,7 @@ impl Avm2Graph {
     ) -> Option<ExprRef> {
         let _ = self;
         let ld = local_data.ir_local_data();
-        let result = stack.pop_ir(&ld, Dialect::As3);
+        let result = stack.pop_ir(&ld.shared, &ld.state, Dialect::As3);
         let caused_by_dup = stack
             .mark_rc("firstSetLocal")
             .as_ref()
@@ -107,7 +107,8 @@ impl Avm2Graph {
                 }
             });
             if let Some(cloned_id) = cloned_id {
-                let stmts = stack.convert_queue_ir(&[cloned_id], &ld, Dialect::As3);
+                let stmts =
+                    stack.convert_queue_ir(&[cloned_id], &ld.shared, &ld.state, Dialect::As3);
                 output.extend(stmts);
             }
         }

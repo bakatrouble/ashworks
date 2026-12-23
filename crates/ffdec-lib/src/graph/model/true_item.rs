@@ -18,7 +18,7 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::logical_op_item::LogicalOpItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -91,8 +91,8 @@ impl TrueItem {
     pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Bool(true)))
         } else {
             ItemTokens::as2_expr(As2Expr::ident("true"))

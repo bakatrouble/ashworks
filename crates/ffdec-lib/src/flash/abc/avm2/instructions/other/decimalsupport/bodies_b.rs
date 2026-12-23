@@ -48,7 +48,8 @@ pub mod decrement_p_ins {
                     ctx.line_start_instruction.clone(),
                     Some(value),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -119,7 +120,8 @@ pub mod divide_p_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -211,7 +213,8 @@ pub mod inc_local_p_ins {
                         top,
                         Some(alloc_current(decimal_type())),
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 is_post = true;
@@ -289,7 +292,8 @@ pub mod increment_p_ins {
                     ctx.line_start_instruction.clone(),
                     Some(value),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -360,7 +364,8 @@ pub mod modulo_p_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

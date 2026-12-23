@@ -16,7 +16,7 @@ use ffdec_lib::graph::graph::graph_to_string::graph_to_tokens;
 use ffdec_lib::graph::graph_target_item::target_base::enter_print_session;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::{copied_items, copy_subtree_calls};
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::graph::unit_arena::open_unit;
 
@@ -39,7 +39,9 @@ fn peak_rss_kib() -> i64 {
 
 /// Renders the root item to AS2 source text.
 fn render(root: ItemId) -> String {
-    must_rc(root).tokens(&LocalData::empty()).render_as2()
+    must_rc(root)
+        .tokens(&SharedContext::empty(), &RenderState::new())
+        .render_as2()
 }
 
 #[test]
@@ -106,7 +108,7 @@ fn straight_line_scale_completes_bounded() {
     let roots = builders::straight_line(106_000);
     let nodes_at_build = arena.borrow().nodes_created();
     let subtree_calls_before = copy_subtree_calls();
-    let text = graph_to_tokens(&roots, &LocalData::empty()).render_as2();
+    let text = graph_to_tokens(&roots, &SharedContext::empty(), &RenderState::new()).render_as2();
     let elapsed = start.elapsed();
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!(

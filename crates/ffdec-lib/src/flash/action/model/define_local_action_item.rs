@@ -18,7 +18,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -153,21 +153,21 @@ impl DefineLocalActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let invalid_direct_string = must_rc(self.name)
             .as_item::<DirectValueActionItem>()
             .is_some_and(|item| {
                 item.is_string()
-                    && !is_valid_name(&item.to_string_no_quotes(local_data), NAME_EXCEPTIONS)
+                    && !is_valid_name(&item.to_string_no_quotes(shared, state), NAME_EXCEPTIONS)
             });
         let name_toks: String = if invalid_direct_string {
             let text = must_rc(self.name)
                 .as_item::<DirectValueActionItem>()
-                .map_or_default(|item| item.to_string_no_quotes(local_data));
+                .map_or_default(|item| item.to_string_no_quotes(shared, state));
             let printed = print_identifier(&text);
             ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
         } else {
-            strip_quotes_tokens(&must_rc(self.name), local_data).render_as2()
+            strip_quotes_tokens(&must_rc(self.name), shared, state).render_as2()
         };
         let undefined_direct = self.value().is_some_and(|value| {
             value
@@ -178,7 +178,7 @@ impl DefineLocalActionItem {
             None
         } else {
             self.value()
-                .map(|value| value.tokens(local_data).expr_as2())
+                .map(|value| value.tokens(shared, state).expr_as2())
         };
         let declaration = Declaration {
             name: As2Spanned::new(As2Span::default(), name_toks),

@@ -17,7 +17,7 @@ use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -137,8 +137,8 @@ impl GetDescendantsAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let mut base = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let mut base = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
@@ -148,10 +148,11 @@ impl GetDescendantsAvm2Item {
             base = As3Expr::spanless(As3ExprKind::Paren(vec![base]));
         }
         let suffix = match &self.multiname {
-            Some(multiname) => with_item(*multiname, |item| item.tokens(local_data)).map_or_else(
-                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
-                ItemTokens::expr_as3,
-            ),
+            Some(multiname) => with_item(*multiname, |item| item.tokens(shared, state))
+                .map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                ),
             None => self.name_str.as_ref().map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 |name_str| ItemTokens::as3_parsed(name_str),

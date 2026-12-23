@@ -84,7 +84,8 @@ pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
             let ld = cx.ir_ld();
             let dialect = cx.dialect();
             stack_set_connected_stmt(graph, stack, ret_local, 0);
-            let drained = stack.script_end_drain_stmts(&ld, dialect, graph.dialect.clone());
+            let drained =
+                stack.script_end_drain_stmts(&ld.shared, &ld.state, dialect, graph.dialect.clone());
             sl_extend_plain(ret_local, drained);
             stack_restore_connected_stmt(graph, stack, ret_local);
         }

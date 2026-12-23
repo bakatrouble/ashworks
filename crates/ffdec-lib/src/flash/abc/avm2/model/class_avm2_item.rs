@@ -7,7 +7,7 @@
 
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -90,13 +90,13 @@ impl ClassAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if let Some(chain) = &self.class_name_as_str {
             // Java ClassAVM2Item.appendTo
             // (ClassAVM2Item.java:70): fqn → printable
             // chain, else printable last segment.
-            let mut used = local_data.used_deobfuscations.clone();
-            let printed = if local_data.fully_qualified_names.contains(chain) {
+            let mut used = state.used_deobfuscations.clone();
+            let printed = if state.fully_qualified_names.contains(chain) {
                 chain.to_printable_string(&mut used, None, true)
             } else {
                 print_identifier(None, &mut used, true, chain.get_last(), &[])
@@ -104,12 +104,12 @@ impl ClassAvm2Item {
             return ItemTokens::as3_expr(ItemTokens::as3_parsed(&printed));
         }
         let name_toks: String = (if let Some(index) = self.class_name_index
-            && let Some(constants) = local_data.constants_avm2.as_deref()
+            && let Some(constants) = shared.constants_avm2.as_deref()
         {
             let name = constants.multiname_get_name(
                 index,
-                &local_data.used_deobfuscations,
-                &local_data.fully_qualified_names,
+                &state.used_deobfuscations,
+                &state.fully_qualified_names,
                 false,
                 true,
             );

@@ -20,7 +20,7 @@ use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::as3_type_ref;
 use crate::graph::type_item::TypeItem;
@@ -266,15 +266,15 @@ impl TryAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let try_commands: &[ItemId] = self.try_commands.as_deref().unwrap_or(&[]);
-        let body = block_tokens_ids(local_data, try_commands, None).stmt_as3();
+        let body = block_tokens_ids(shared, state, try_commands, None).stmt_as3();
         let catches: Vec<Catch> = self
             .catch_exceptions
             .iter()
             .enumerate()
             .map(|(index, exception)| {
-                let mut local_name = exception_var_name(exception, local_data);
+                let mut local_name = exception_var_name(exception, shared, state);
                 if local_name.is_empty() {
                     local_name.clone_from(&self.fin_catch_name);
                 }
@@ -283,8 +283,8 @@ impl TryAvm2Item {
                 // spans dropped port-wide, text kept (6e-103).
                 let empty: &[ItemId] = &[];
                 let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
-                let catch_body = block_tokens_ids(local_data, commands, None).stmt_as3();
-                let ty_text = exception_type_name(exception, local_data);
+                let catch_body = block_tokens_ids(shared, state, commands, None).stmt_as3();
+                let ty_text = exception_type_name(exception, shared, state);
                 Catch::new(
                     Param::new(Symbol::intern(&local_name))
                         .with_type((!ty_text.is_empty()).then(|| as3_type_ref(&ty_text))),
@@ -295,7 +295,7 @@ impl TryAvm2Item {
         let finally_empty: &[ItemId] = &[];
         let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
         let finally = (self.catch_exceptions.is_empty() || !finally_commands.is_empty())
-            .then(|| Box::new(block_tokens_ids(local_data, finally_commands, None).stmt_as3()));
+            .then(|| Box::new(block_tokens_ids(shared, state, finally_commands, None).stmt_as3()));
         ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Try {
             body: Box::new(body),
             catches,

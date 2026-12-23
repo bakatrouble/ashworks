@@ -41,7 +41,12 @@ impl ExecuteWalk<'_, '_> {
                 let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
                 // Record conversion once here; every
                 // later substitution shares this IR.
-                let ir = convert_stack_item(&mut self.stack, self.local_data, not_coerced);
+                let ir = convert_stack_item(
+                    &mut self.stack,
+                    &self.local_data.shared,
+                    &self.local_data.state,
+                    not_coerced,
+                );
                 self.static_reg_ir.insert(reg_id, ir);
                 self.static_regs.insert(reg_id, not_coerced);
             }
@@ -82,7 +87,8 @@ impl ExecuteWalk<'_, '_> {
             self.min_changed_ip = self.min_changed_ip.min(self.idx);
             let ir = static_ir_cached(
                 &mut self.stack,
-                self.local_data,
+                &self.local_data.shared,
+                &self.local_data.state,
                 reg_id,
                 *static_value,
                 self.static_reg_ir,
@@ -141,7 +147,8 @@ impl ExecuteWalk<'_, '_> {
             let _ = self.stack.pop_entry_impl();
             let ir = static_ir_cached(
                 &mut self.stack,
-                self.local_data,
+                &self.local_data.shared,
+                &self.local_data.state,
                 reg_id,
                 *static_value,
                 self.static_reg_ir,
@@ -167,7 +174,12 @@ impl ExecuteWalk<'_, '_> {
             // when the entry carried none.
             let simplified_ir = match top_ir {
                 Some(ir) => simplify(&ir, "", &mut self.stack.ir_eval),
-                None => convert_stack_item(&mut self.stack, self.local_data, simplified),
+                None => convert_stack_item(
+                    &mut self.stack,
+                    &self.local_data.shared,
+                    &self.local_data.state,
+                    simplified,
+                ),
             };
             self.stack.push_ir(simplified, simplified_ir);
         }

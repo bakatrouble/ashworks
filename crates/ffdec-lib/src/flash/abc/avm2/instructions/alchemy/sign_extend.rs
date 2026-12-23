@@ -27,7 +27,8 @@ pub(super) fn sign_extend_sxi1_translate(ctx: &mut InsTranslateCtx) {
             value,
             1,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -75,7 +76,8 @@ pub(super) fn sign_extend_sxi8_translate(ctx: &mut InsTranslateCtx) {
             value,
             8,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -123,7 +125,8 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
             value,
             16,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }

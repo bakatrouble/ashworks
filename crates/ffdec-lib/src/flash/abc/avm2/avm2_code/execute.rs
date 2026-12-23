@@ -142,7 +142,7 @@ impl Avm2Code {
         use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
         use crate::flash::abc::avm2::instructions::localregs::set_local_type_ins::is_set_local_type;
         use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::is_coerce_or_convert_type;
-        use crate::graph::model::local_data::LocalData;
+        use crate::graph::model::local_data::LocalDataParts;
         use crate::graph::scope_stack::ScopeStack;
         use crate::graph::translate_stack::TranslateStack;
 
@@ -160,13 +160,15 @@ impl Avm2Code {
                 // The port trait hook needs a ctx; a
                 // throwaway one is built here.
                 let abc_rc = Rc::new(abc.clone());
-                let mut local_data = LocalData::new();
-                local_data.abc = Some(abc_rc.clone());
-                local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));
+                let mut local_data = LocalDataParts::new();
+                local_data.shared.abc = Some(abc_rc.clone());
+                local_data.shared.constants_avm2 =
+                    Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));
                 local_data
+                    .state
                     .used_deobfuscations
                     .clone_from(used_deobfuscations);
-                local_data.fully_qualified_names = fully_qualified_names.to_vec();
+                local_data.state.fully_qualified_names = fully_qualified_names.to_vec();
                 let mut stack = TranslateStack::new(None);
                 let mut output: Vec<ItemId> = Vec::new();
                 let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();

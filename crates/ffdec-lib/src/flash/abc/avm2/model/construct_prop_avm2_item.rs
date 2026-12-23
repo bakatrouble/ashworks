@@ -10,7 +10,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -130,17 +130,18 @@ impl ConstructPropAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let definition = must_rc(self.property_name)
             .as_item::<FullMultinameAvm2Item>()
-            .and_then(|fm| get_definition_by_name_tokens(fm, local_data));
+            .and_then(|fm| get_definition_by_name_tokens(fm, shared, state));
         let head: String = if let Some(definition) = definition {
             definition.render_as3()
         } else {
             format_property_tokens(
                 self.object,
                 self.property_name,
-                local_data,
+                shared,
+                state,
                 self.is_static,
                 false,
             )
@@ -150,7 +151,7 @@ impl ConstructPropAvm2Item {
             .args
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
+                with_item(*arg, |item| item.tokens(shared, state).render_as3()).unwrap_or_default()
             })
             .collect();
         ItemTokens::as3_expr(as3_new_expr(&head, &args_toks.join(",")))

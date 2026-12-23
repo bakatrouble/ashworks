@@ -11,7 +11,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -100,12 +100,12 @@ impl InAvm2Item {
         visitor.visit(self.collection);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let left = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let left = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
-        let right = with_item(self.collection, |item| item.tokens(local_data)).map_or_else(
+        let right = with_item(self.collection, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );

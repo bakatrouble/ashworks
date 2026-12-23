@@ -76,8 +76,8 @@ pub mod return_void_ins {
     fn returns_value(ctx: &InsTranslateCtx) -> bool {
         let (Some(body), Some(abc), Some(constants)) = (
             ctx.method_body.as_deref(),
-            ctx.local_data.abc.as_deref(),
-            ctx.local_data.constants_avm2.as_ref(),
+            ctx.local_data.shared.abc.as_deref(),
+            ctx.local_data.shared.constants_avm2.as_ref(),
         ) else {
             return false;
         };

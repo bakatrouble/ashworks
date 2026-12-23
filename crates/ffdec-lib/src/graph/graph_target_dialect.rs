@@ -10,7 +10,7 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 /// Dialect — high level language type (Java `GraphTargetDialect`).
 pub trait GraphTargetDialect {
@@ -29,7 +29,8 @@ pub trait GraphTargetDialect {
     /// `writeTemporaryDeclaration`).
     fn temporary_declaration_tokens(
         &self,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         suffix: &str,
         temp_index: i32,
         value: ItemId,

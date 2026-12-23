@@ -125,7 +125,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
     if let Some(v) = any.as_item::<SetSlotAvm2Item>() {
         let scope = Some(convert_expr(ctx, v.scope));
         let target = Expr::new(ExprKind::Slot {
-            display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
+            display: Rc::from(v.get_name_as_str(ctx.shared(), ctx.state()).as_str()),
             slot_index: v.slot_index,
             slot_name_index: v.slot_name_index.unwrap_or(-1),
             scope,
@@ -267,11 +267,11 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         let display_downcast = v.get_value().is_some_and(|vid| {
             let ret = must_rc(vid).return_type(vid);
             is_downcast(
-                ctx.ld().abc_index.as_deref(),
+                ctx.shared().abc_index.as_deref(),
                 vid,
                 ret,
                 v.type_obj,
-                ctx.ld().abc.as_ref(),
+                ctx.shared().abc.as_ref(),
             )
         });
         return Some((

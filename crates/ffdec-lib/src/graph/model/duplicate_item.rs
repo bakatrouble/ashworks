@@ -20,7 +20,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::has_temp_index::HasTempIndex;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -114,8 +114,8 @@ impl DuplicateItem {
     // Java visit() is empty for DuplicateItem.
     pub(crate) fn visit_children(_visitor: &mut dyn GraphTargetVisitorInterface) {}
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         if self.temp_index == 0 {
             // Java: `§§dup(<value>)` pseudo-call.
             if as3 {
@@ -123,7 +123,7 @@ impl DuplicateItem {
                     with_item(value_id, |value| {
                         vec![
                             value
-                                .tokens_try_with(value_id, local_data, "", false)
+                                .tokens_try_with(value_id, shared, state, "", false)
                                 .expr_as3(),
                         ]
                     })
@@ -138,7 +138,7 @@ impl DuplicateItem {
                     with_item(value_id, |value| {
                         vec![
                             value
-                                .tokens_try_with(value_id, local_data, "", false)
+                                .tokens_try_with(value_id, shared, state, "", false)
                                 .expr_as2(),
                         ]
                     })

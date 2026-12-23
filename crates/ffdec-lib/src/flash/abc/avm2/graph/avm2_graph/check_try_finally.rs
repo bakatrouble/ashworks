@@ -266,8 +266,12 @@ impl Avm2Graph {
             finally_target_items.clear();
         } else {
             let ld = cell2.borrow().ir_local_data();
-            *finally_target_items =
-                st2.convert_queue_ir(&target_boxes, &ld, crate::ir::Dialect::As3);
+            *finally_target_items = st2.convert_queue_ir(
+                &target_boxes,
+                &ld.shared,
+                &ld.state,
+                crate::ir::Dialect::As3,
+            );
         }
     }
 
@@ -374,7 +378,12 @@ impl Avm2Graph {
             finally_commands.clear();
         } else {
             let ld = cx.ir_ld();
-            let converted = stack.convert_queue_ir(&switch_boxes, &ld, crate::ir::Dialect::As3);
+            let converted = stack.convert_queue_ir(
+                &switch_boxes,
+                &ld.shared,
+                &ld.state,
+                crate::ir::Dialect::As3,
+            );
             finally_commands.extend(converted);
         }
         if finally_commands.last().is_some_and(|item| {

@@ -19,7 +19,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::lower::body_source;
@@ -149,7 +149,7 @@ fn ir_dual_render_sample_bodies() {
                     init_trait_classes: Vec::new(),
                     seen_methods: &mut seen_methods,
                 });
-                let ld = LocalData::create(CreateArgs {
+                let ld = LocalDataParts::create(CreateArgs {
                     call_stack: vec![Rc::new(body_ref.clone())],
                     abc: &abc_ref,
                     local_reg_names,
@@ -160,7 +160,7 @@ fn ir_dual_render_sample_bodies() {
                     class_index: 0,
                     script_index: -1,
                 });
-                let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
+                let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
                 body_source(&print_ctx, &body_ir)
             }));
             match result {

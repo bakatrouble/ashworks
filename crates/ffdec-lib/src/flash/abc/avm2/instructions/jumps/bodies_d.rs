@@ -46,7 +46,8 @@ pub mod if_strict_ne_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -85,7 +86,8 @@ pub mod if_strict_ne_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

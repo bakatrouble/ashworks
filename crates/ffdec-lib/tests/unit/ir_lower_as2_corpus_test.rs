@@ -30,7 +30,7 @@ use ffdec_lib::flash::action::cleaners::clean_actions::actions_to_tree;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::convert::convert_actions_body;
 use ffdec_lib::ir::lower_as2::body_source;
@@ -200,12 +200,20 @@ fn lower_as2_corpus_renders_without_panic() {
                         }
                         Err(_) => return None,
                     };
-                let mut local_data = LocalData::new();
+                let mut local_data = LocalDataParts::new();
                 local_data
+                    .state
                     .used_deobfuscations
                     .clone_from(&params.used_deobfuscations);
-                let body = convert_actions_body(tree, &local_data, captured.as_ref(), version);
-                let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
+                let body = convert_actions_body(
+                    tree,
+                    &local_data.shared,
+                    &local_data.state,
+                    captured.as_ref(),
+                    version,
+                );
+                let print_ctx =
+                    PrintCtx::from_local_data(&local_data.shared, &local_data.state, Dialect::As2);
                 Some(body_source(&print_ctx, &body))
             }));
             match result {
@@ -230,6 +238,34 @@ fn lower_as2_corpus_renders_without_panic() {
     assert!(counts.total > 0, "no AS2 sample bodies compared");
     assert_eq!(counts.panics, 0, "pipeline panicked");
     assert_eq!(counts.rendered, counts.total, "every body renders");
+}
+
+/// DefineFunction fixture bytes (Push name, Push "in", Return, Push "o", Trace, End).
+fn define_function_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&[0x9B, 0x06, 0x00]);
+    bytes.extend_from_slice(b"f\0");
+    bytes.extend_from_slice(&[0x00, 0x00]);
+    bytes.extend_from_slice(&[0x08, 0x00]);
+    bytes.extend_from_slice(&[0x96, 0x04, 0x00, 0x00, b'i', b'n', 0x00]);
+    bytes.push(0x3E);
+    bytes.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'o', 0x00]);
+    bytes.push(0x26);
+    bytes.push(0x00);
+    bytes
+}
+
+/// Tell target fixture bytes (SetTarget "/mc", Trace "x", SetTarget "", End).
+fn tell_target_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&[0x96, 0x05, 0x00, 0x00, b'/', b'm', b'c', 0x00]);
+    bytes.push(0x40); // SetTarget2
+    bytes.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'x', 0x00]);
+    bytes.push(0x26); // Trace
+    bytes.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, 0x00]);
+    bytes.push(0x40); // SetTarget2
+    bytes.push(0x00);
+    bytes
 }
 
 /// In-repo fixture bodies (the small always-on corpus): the
@@ -266,24 +302,8 @@ fn lower_as2_fixture_bodies_match_captured_text() {
             4,
         ),
     ];
-    let mut define_function: Vec<u8> = Vec::new();
-    define_function.extend_from_slice(&[0x9B, 0x06, 0x00]);
-    define_function.extend_from_slice(b"f\0");
-    define_function.extend_from_slice(&[0x00, 0x00]);
-    define_function.extend_from_slice(&[0x08, 0x00]);
-    define_function.extend_from_slice(&[0x96, 0x04, 0x00, 0x00, b'i', b'n', 0x00]);
-    define_function.push(0x3E);
-    define_function.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'o', 0x00]);
-    define_function.push(0x26);
-    define_function.push(0x00);
-    let mut tell_target: Vec<u8> = Vec::new();
-    tell_target.extend_from_slice(&[0x96, 0x05, 0x00, 0x00, b'/', b'm', b'c', 0x00]);
-    tell_target.push(0x40); // SetTarget2
-    tell_target.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'x', 0x00]);
-    tell_target.push(0x26); // Trace
-    tell_target.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, 0x00]);
-    tell_target.push(0x40); // SetTarget2
-    tell_target.push(0x00);
+    let define_function = define_function_bytes();
+    let tell_target = tell_target_bytes();
     let all: Vec<(Vec<u8>, i32)> = fixtures
         .into_iter()
         .map(|(bytes, version)| (bytes.to_vec(), version))
@@ -327,9 +347,16 @@ fn lower_as2_fixture_bodies_match_captured_text() {
                     .unwrap_or_else(|_failure| panic!("fixture translates on retry"))
             }
         };
-        let local_data = LocalData::new();
-        let body = convert_actions_body(tree, &local_data, captured.as_ref(), *version);
-        let print_ctx = PrintCtx::from_local_data(&local_data, Dialect::As2);
+        let local_data = LocalDataParts::new();
+        let body = convert_actions_body(
+            tree,
+            &local_data.shared,
+            &local_data.state,
+            captured.as_ref(),
+            *version,
+        );
+        let print_ctx =
+            PrintCtx::from_local_data(&local_data.shared, &local_data.state, Dialect::As2);
         let new_text = body_source(&print_ctx, &body);
         assert_eq!(
             normalize_ws(expected),

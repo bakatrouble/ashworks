@@ -77,7 +77,13 @@ impl Avm2Code {
         );
         drop(final_data);
         let (pre_visible_reads, temp_declarations) = structure_and_passes(&mut stmts);
-        let mut stmts = promote_and_finish_traits(stmts, &mut args, &constants, &local_data);
+        let mut stmts = promote_and_finish_traits(
+            stmts,
+            &mut args,
+            &constants,
+            &local_data.shared,
+            &local_data.state,
+        );
         if stmts.is_empty()
             && (args.initializer_type == TRAIT_CLASS_INITIALIZER
                 || args.initializer_type == TRAIT_SCRIPT_INITIALIZER)

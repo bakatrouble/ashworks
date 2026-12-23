@@ -49,7 +49,8 @@ pub mod convert_s_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -137,7 +138,8 @@ pub mod convert_u_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -215,7 +217,8 @@ pub mod instance_of_ins {
                     value,
                     type_item,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -277,12 +280,12 @@ pub mod is_type_ins {
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         ctx.operand(0),
-                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                        Some(ctx.local_data.shared.constants_avm2.as_deref().map_or_else(
                             String::new,
                             |c| {
                                 c.multiname_get_name(
                                     ctx.operand(0),
-                                    &ctx.local_data.used_deobfuscations,
+                                    &ctx.local_data.state.used_deobfuscations,
                                     &[],
                                     true,
                                     true,
@@ -291,7 +294,8 @@ pub mod is_type_ins {
                         )),
                     ))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

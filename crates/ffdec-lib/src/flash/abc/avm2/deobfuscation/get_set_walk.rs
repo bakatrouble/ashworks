@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::item_arena::{ItemId, alloc_current};
-use crate::graph::model::local_data::{CreateArgs, LocalData};
+use crate::graph::model::local_data::{CreateArgs, LocalDataParts};
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -50,7 +50,7 @@ pub(crate) struct GetSetWalk<'a> {
     abc: &'a Rc<Abc>,
     code_rc: &'a Rc<Avm2Code>,
     is_static: bool,
-    local_data: LocalData,
+    local_data: LocalDataParts,
     local_regs: FastHashMap<i32, ItemId>,
     local_reg_types: FastHashMap<i32, ItemId>,
     local_reg_assignment_ips: FastHashMap<i32, i32>,
@@ -81,7 +81,7 @@ impl<'a> GetSetWalk<'a> {
             code_rc,
         } = args;
         let end_idx = code.code.len().saturating_sub(1);
-        let local_data = LocalData::create(CreateArgs {
+        let local_data = LocalDataParts::create(CreateArgs {
             call_stack: vec![Rc::new(body.clone())],
             abc,
             local_reg_names: HashMap::new(),

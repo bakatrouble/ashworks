@@ -17,7 +17,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -108,26 +108,27 @@ impl CallMethodActionItem {
 }
 
 impl CallMethodActionItem {
-    fn callee_expr(&self, local_data: &LocalData) -> As2Expr {
+    fn callee_expr(&self, shared: &SharedContext, state: &RenderState) -> As2Expr {
         if let Some(direct) = must_rc(self.method_name).as_item::<DirectValueActionItem>() {
             let blank_method = matches!(direct.value, PushValue::Undefined)
                 || matches!(&direct.value, PushValue::Str(text) if text.is_empty());
             if blank_method {
-                with_item(self.script_object, |item| item.tokens(local_data)).map_or_else(
+                with_item(self.script_object, |item| item.tokens(shared, state)).map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
                 )
             } else if As2ClassMemberScope::can_shorten(
                 self.script_object,
                 self.method_name,
-                local_data,
+                shared,
+                state,
             ) {
-                append_no_quotes_tokens(&must_rc(self.method_name), local_data).expr_as2()
+                append_no_quotes_tokens(&must_rc(self.method_name), shared, state).expr_as2()
             } else {
                 let long_object = must_rc(self.script_object)
                     .as_item::<DirectValueActionItem>()
                     .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-                let mut object = with_item(self.script_object, |item| item.tokens(local_data))
+                let mut object = with_item(self.script_object, |item| item.tokens(shared, state))
                     .map_or_else(
                         || {
                             As2Spanned::new(
@@ -149,15 +150,15 @@ impl CallMethodActionItem {
                 let register_method = matches!(direct.value, PushValue::Register(_));
                 let name = if !register_method
                     && is_valid_name(
-                        &to_string_no_quotes(&must_rc(self.method_name), local_data),
+                        &to_string_no_quotes(&must_rc(self.method_name), shared, state),
                         &[],
                     ) {
                     As2Expr::string(
-                        append_no_quotes_tokens(&must_rc(self.method_name), local_data)
+                        append_no_quotes_tokens(&must_rc(self.method_name), shared, state)
                             .render_as2(),
                     )
                 } else {
-                    with_item(self.method_name, |item| item.tokens(local_data)).map_or_else(
+                    with_item(self.method_name, |item| item.tokens(shared, state)).map_or_else(
                         || {
                             As2Spanned::new(
                                 As2Span::default(),
@@ -173,7 +174,7 @@ impl CallMethodActionItem {
                 )
             }
         } else {
-            let mut object = with_item(self.script_object, |item| item.tokens(local_data))
+            let mut object = with_item(self.script_object, |item| item.tokens(shared, state))
                 .map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
@@ -187,7 +188,7 @@ impl CallMethodActionItem {
                 );
             }
             let name = with_item(self.method_name, |item| {
-                item.tokens_try_with(self.method_name, local_data, "", false)
+                item.tokens_try_with(self.method_name, shared, state, "", false)
             })
             .map_or_else(
                 || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
@@ -237,12 +238,12 @@ impl CallMethodActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let callee_expr = self.callee_expr(local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let callee_expr = self.callee_expr(shared, state);
         let args: Vec<As2Expr> = self
             .arguments
             .iter()
-            .map(|arg| append_nl_tokens(*arg, local_data).expr_as2())
+            .map(|arg| append_nl_tokens(*arg, shared, state).expr_as2())
             .collect();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),

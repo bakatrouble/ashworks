@@ -26,7 +26,7 @@ use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -123,20 +123,20 @@ impl SetSlotAvm2Item {
 
     /// Slot name as string (Java `getNameAsStr`).
     #[must_use]
-    pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
+    pub fn get_name_as_str(&self, shared: &SharedContext, state: &RenderState) -> String {
         match self.slot_name_index {
             None => {
                 let object = with_item(self.slot_object, |item| {
-                    item.tokens(local_data).render_as3()
+                    item.tokens(shared, state).render_as3()
                 })
                 .unwrap_or_default();
                 format!("{object}.§§slot[{}]", self.slot_index)
             }
-            Some(index) => match &local_data.constants_avm2 {
+            Some(index) => match &shared.constants_avm2 {
                 Some(constants) => constants.multiname_get_name(
                     index,
-                    &local_data.used_deobfuscations,
-                    &local_data.fully_qualified_names,
+                    &state.used_deobfuscations,
+                    &state.fully_qualified_names,
                     false,
                     true,
                 ),
@@ -147,8 +147,8 @@ impl SetSlotAvm2Item {
 
     /// Slot name tokens (Java `getName`).
     #[must_use]
-    pub fn name_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(local_data)))
+    pub fn name_tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(shared, state)))
     }
 
     /// The corresponding get-slot item (Java
@@ -232,10 +232,10 @@ impl SetSlotAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let local_name = self.get_name_as_str(local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let local_name = self.get_name_as_str(shared, state);
         if let Some(value) = self.get_value().and_then(item_rc) {
-            let rendered = value.tokens(local_data).render_as3();
+            let rendered = value.tokens(shared, state).render_as3();
             if local_name == rendered {
                 // Assigning parameters to activation reg.
                 return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
@@ -247,7 +247,7 @@ impl SetSlotAvm2Item {
         if let Some(compound_operator) = self.compound_operator {
             let value = self.compound_value.and_then(|value_id| {
                 with_item(value_id, |value| {
-                    value.tokens_try_with(value_id, local_data, "", false)
+                    value.tokens_try_with(value_id, shared, state, "", false)
                 })
             });
             if let Some(op) = as3_assign_op(compound_operator) {
@@ -269,7 +269,8 @@ impl SetSlotAvm2Item {
             with_item(handle_set_coerce(value, self.type_item), |item| {
                 item.tokens_try_with(
                     handle_set_coerce(value, self.type_item),
-                    local_data,
+                    shared,
+                    state,
                     "",
                     false,
                 )

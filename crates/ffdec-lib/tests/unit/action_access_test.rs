@@ -18,16 +18,16 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::unit_arena::must_rc;
 
 fn render(item: &GraphItem) -> String {
-    render_with(item, &LocalData::new())
+    render_with(item, &SharedContext::new(), &RenderState::new())
 }
 
-fn render_with(item: &GraphItem, local_data: &LocalData) -> String {
-    let writer = item.tokens(local_data).render_as3();
+fn render_with(item: &GraphItem, shared: &SharedContext, state: &RenderState) -> String {
+    let writer = item.tokens(shared, state).render_as3();
     writer.as_str().to_string()
 }
 
@@ -149,22 +149,31 @@ fn as2_class_member_scope_shortening() {
     let mut members = HashSet::new();
     members.insert("field".to_string());
     let scope = As2ClassMemberScope::new(variable("MyClass"), members);
-    let mut local_data = LocalData::new();
-    local_data.as2_class_member_scope = Some(scope.clone());
+    let mut local_data = LocalDataParts::new();
+    local_data.shared.as2_class_member_scope = Some(scope.clone());
     let get = GetMemberActionItem::new(None, None, variable("MyClass"), str_value("field"));
     assert!(As2ClassMemberScope::can_shorten(
         variable("MyClass"),
         str_value("field"),
-        &local_data
+        &local_data.shared,
+        &local_data.state
     ));
     assert_eq!(
-        render_with(&GraphItem::from(get.arena_copy()), &local_data),
+        render_with(
+            &GraphItem::from(get.arena_copy()),
+            &local_data.shared,
+            &local_data.state
+        ),
         "field"
     );
 
-    local_data.as2_class_member_scope = Some(scope.with_shadowed_name("field"));
+    local_data.shared.as2_class_member_scope = Some(scope.with_shadowed_name("field"));
     assert_eq!(
-        render_with(&GraphItem::from(get.arena_copy()), &local_data),
+        render_with(
+            &GraphItem::from(get.arena_copy()),
+            &local_data.shared,
+            &local_data.state
+        ),
         "MyClass.field"
     );
 }

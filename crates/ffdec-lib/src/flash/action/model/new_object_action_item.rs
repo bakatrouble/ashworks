@@ -12,7 +12,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::{ItemTokens, as2_new_expr};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -126,13 +126,17 @@ impl NewObjectActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name = print_identifier(&to_string_no_quotes(&must_rc(self.object_name), local_data));
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let name = print_identifier(&to_string_no_quotes(
+            &must_rc(self.object_name),
+            shared,
+            state,
+        ));
         let args_toks: Vec<String> = self
             .arguments
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+                with_item(*arg, |item| item.tokens(shared, state).render_as2()).unwrap_or_default()
             })
             .collect();
         ItemTokens::as2_expr(as2_new_expr(&name, &args_toks.join(",")))

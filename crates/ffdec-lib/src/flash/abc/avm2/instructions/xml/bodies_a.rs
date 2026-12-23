@@ -52,7 +52,8 @@ pub mod check_filter_ins {
                     ctx.line_start_instruction.clone(),
                     obj,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -125,6 +126,7 @@ pub mod dxns_ins {
             // pool is wired; Java NPEs then).
             let value = ctx
                 .local_data
+                .shared
                 .constants_avm2
                 .as_ref()
                 .map_or_else(String::new, |constants| {
@@ -261,7 +263,8 @@ pub mod esc_x_attr_ins {
                     ctx.line_start_instruction.clone(),
                     value,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -338,7 +341,8 @@ pub mod esc_x_elem_ins {
                     ctx.line_start_instruction.clone(),
                     value,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

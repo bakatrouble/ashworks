@@ -16,7 +16,7 @@ use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::to_graph_ir_promote::{
@@ -103,7 +103,8 @@ pub(super) struct PromoteWalk<'a, S> {
     pub(super) init_traits: &'a [Trait],
     pub(super) assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
     pub(super) script_local_initializers: &'a mut Vec<Stmt>,
-    pub(super) ld: &'a LocalData,
+    pub(super) shared: &'a SharedContext,
+    pub(super) state: &'a RenderState,
     pub(super) init_class_names: Vec<(Option<String>, Vec<Trait>)>,
     pub(super) activation_names: Vec<String>,
     pub(super) uninitialized_inherited_names: HashSet<String>,
@@ -150,8 +151,13 @@ pub(super) fn promote_set_slot<S: std::hash::BuildHasher + Clone>(
                             true,
                         );
                         if let Some(current) = assign_parts(&walk.list[i]).and_then(|(_, v, _)| v)
-                            && let Some(renamed) =
-                                rename_function_ref(&current, &name, walk.abc, walk.ld)
+                            && let Some(renamed) = rename_function_ref(
+                                &current,
+                                &name,
+                                walk.abc,
+                                walk.shared,
+                                walk.state,
+                            )
                         {
                             walk.list[i] = with_value(&walk.list[i], renamed);
                         }
@@ -245,7 +251,8 @@ pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
             true,
             true,
         );
-        if let Some(renamed) = rename_function_ref(&value, &name, walk.abc, walk.ld) {
+        if let Some(renamed) = rename_function_ref(&value, &name, walk.abc, walk.shared, walk.state)
+        {
             value = renamed.clone();
             walk.list[i] = with_value(&walk.list[i], renamed);
         }

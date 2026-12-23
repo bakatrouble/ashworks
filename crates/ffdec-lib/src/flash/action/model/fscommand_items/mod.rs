@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -97,10 +97,10 @@ impl FSCommandActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let mut args = vec![
             with_item(self.command, |item| {
-                item.tokens_try_with(self.command, local_data, "", false)
+                item.tokens_try_with(self.command, shared, state, "", false)
                     .expr_as2()
             })
             .unwrap_or_else(|| As2Expr::placeholder(String::new())),
@@ -108,7 +108,7 @@ impl FSCommandActionItem {
         if let Some(parameter) = self.parameter.as_ref() {
             args.push(
                 with_item(*parameter, |item| {
-                    item.tokens_try_with(*parameter, local_data, "", false)
+                    item.tokens_try_with(*parameter, shared, state, "", false)
                         .expr_as2()
                 })
                 .unwrap_or_else(|| As2Expr::placeholder(String::new())),
@@ -243,12 +243,12 @@ impl FSCommand2ActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let args: Vec<As2Expr> = self
             .arguments
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data))
+                with_item(*arg, |item| item.tokens(shared, state))
                     .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2)
             })
             .collect();

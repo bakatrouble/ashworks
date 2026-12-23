@@ -15,7 +15,7 @@ use crate::flash::EcmaValue;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -103,11 +103,11 @@ impl ThisAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if self.show_class_name
             && let Some(class_name) = &self.class_name
         {
-            if local_data
+            if state
                 .fully_qualified_names
                 .iter()
                 .any(|qualified| qualified == class_name)
@@ -115,13 +115,13 @@ impl ThisAvm2Item {
                 // Java: className.toPrintableString(used,
                 // swf, true) + ".this" (ThisAVM2Item.java:117);
                 // SWF is None + cloned used set (FindDef doc).
-                let mut used = local_data.used_deobfuscations.clone();
+                let mut used = state.used_deobfuscations.clone();
                 let printed = class_name.to_printable_string(&mut used, None, true);
                 return this_member(&printed);
             }
             // Java: printIdentifier(swf, used, true, last)
             // (ThisAVM2Item.java:119).
-            let mut used = local_data.used_deobfuscations.clone();
+            let mut used = state.used_deobfuscations.clone();
             let printed = print_identifier(None, &mut used, true, class_name.get_last(), &[]);
             return this_member(&printed);
         }

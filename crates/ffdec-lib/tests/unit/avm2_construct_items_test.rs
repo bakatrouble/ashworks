@@ -144,7 +144,7 @@ fn call_and_new_function_printing() {
     assert!(rendered.contains("function foo()"), "got: {rendered}");
     assert!(!boxed(new_function.arena_copy()).is_empty());
     let mut seen_data = make_local_data(&abc_rc);
-    seen_data.seen_methods = HashSet::from([7]);
+    seen_data.state.seen_methods = HashSet::from([7]);
     assert_eq!(
         render(&boxed(new_function.arena_copy()), &seen_data),
         "undefined /* recursive function reference (id=7) */"
@@ -247,7 +247,7 @@ fn return_and_throw_items() {
 fn new_function_prints_params_and_body() {
     use ash_abc_core::constant_pool::ConstantPool;
     use ash_abc_core::structured::{Abc, Method, MethodBody};
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     let method = |name: u32, ret: u32, params: Vec<u32>| Method {
         return_type: ret,
@@ -300,10 +300,10 @@ fn new_function_prints_params_and_body() {
         method_index: 1,
         scope_stack: None,
     });
-    let mut local_data = LocalData::new();
-    local_data.abc = Some(abc_rc);
-    let writer = boxed(item.arena_copy()).tokens(&local_data).render_as3();
-    let text = writer.clone();
+    let mut data = LocalDataParts::new();
+    data.shared.abc = Some(abc_rc);
+    let writer = boxed(item.arena_copy()).tokens(&data.shared, &data.state);
+    let text = writer.render_as3();
     assert!(text.contains("function foo("), "{text:?}");
     assert!(text.contains("param1"), "{text:?}");
     assert!(text.contains('5'), "{text:?}");
@@ -386,7 +386,7 @@ fn new_function_render_cache_separates_seen_contexts() {
     assert!(full.contains("function()"), "nested missing: {full}");
 
     let mut seen8 = make_local_data(&abc_rc);
-    seen8.seen_methods = HashSet::from([8]);
+    seen8.state.seen_methods = HashSet::from([8]);
     let stubbed = render(&boxed(item.arena_copy()), &seen8);
     assert!(
         stubbed.contains("recursive function reference (id=8)"),

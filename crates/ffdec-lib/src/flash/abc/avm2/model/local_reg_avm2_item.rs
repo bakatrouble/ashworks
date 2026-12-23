@@ -34,7 +34,7 @@ use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::ir::ExprRef;
@@ -156,7 +156,7 @@ impl LocalRegAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java: FilterAVM2Item computed values delegate to
         // their funnel print; otherwise record the local
         // name into src-data before appending it
@@ -166,14 +166,14 @@ impl LocalRegAvm2Item {
             && must_rc(*computed).as_item::<FilterAvm2Item>().is_some()
         {
             return with_item(*computed, |item| {
-                item.tokens_try_with(*computed, local_data, "", false)
+                item.tokens_try_with(*computed, shared, state, "", false)
             })
             .unwrap_or_default();
         }
         let name = local_reg_name(
-            &local_data.local_reg_names,
+            &state.local_reg_names,
             self.reg_index,
-            &local_data.used_deobfuscations,
+            &state.used_deobfuscations,
         );
         self.base().src_data_mut().local_name = Some(name.clone());
         ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))

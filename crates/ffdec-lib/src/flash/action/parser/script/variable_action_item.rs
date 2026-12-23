@@ -23,7 +23,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -225,12 +225,12 @@ impl VariableActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let mut out = String::new();
         if let Some(boxed) = &self.boxed_value {
             out.push_str(
                 &with_item(*boxed, |item| {
-                    item.tokens_try_with(*boxed, local_data, "", false)
+                    item.tokens_try_with(*boxed, shared, state, "", false)
                 })
                 .map_or_default(|tokens| tokens.render_as2()),
             );

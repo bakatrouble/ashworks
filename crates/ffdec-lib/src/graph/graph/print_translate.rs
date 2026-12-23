@@ -98,7 +98,7 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
         let dialect = cx.dialect();
         let mut all_ids = connected_boxes;
         all_ids.extend(out_vec);
-        let stmts = stack.convert_queue_ir(&all_ids, &ld, dialect);
+        let stmts = stack.convert_queue_ir(&all_ids, &ld.shared, &ld.state, dialect);
         sl_extend_plain(output, stmts);
         match translate_result {
             Ok(()) => break,
@@ -143,7 +143,8 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
             let ld = cx.ir_ld();
             let dialect = cx.dialect();
             stack_set_connected_stmt(graph, stack, output, sl_len(current_ret));
-            let drained = stack.script_end_drain_stmts(&ld, dialect, graph.dialect.clone());
+            let drained =
+                stack.script_end_drain_stmts(&ld.shared, &ld.state, dialect, graph.dialect.clone());
             sl_extend_plain(output, drained);
             stack_restore_connected_stmt(graph, stack, output);
         }

@@ -38,7 +38,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 
 pub(crate) use super::identity::{through_duplicate_id, unwrap_local_reg_chain_id};
@@ -74,21 +74,22 @@ pub(crate) fn is_valid_as3_name(name: &str) -> bool {
 #[must_use]
 pub fn get_lexical_package_property_name(
     multiname_index: i32,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> Option<String> {
-    let abc_index = local_data.abc_index.as_ref()?;
-    let abc = local_data.abc.as_ref()?;
+    let abc_index = shared.abc_index.as_ref()?;
+    let abc = shared.abc.as_ref()?;
     let package_property =
-        abc_index.find_lexical_package_property(abc, local_data.script_index, multiname_index)?;
+        abc_index.find_lexical_package_property(abc, shared.script_index, multiname_index)?;
     let last = DottedChain::parse_with_suffix(Some(package_property.get_last()));
-    if local_data.fully_qualified_names.contains(&last) {
-        let mut used = local_data.used_deobfuscations.clone();
+    if state.fully_qualified_names.contains(&last) {
+        let mut used = state.used_deobfuscations.clone();
         return Some(package_property.to_printable_string(&mut used, None, true));
     }
-    let constants = local_data.constants_avm2.as_ref()?;
+    let constants = shared.constants_avm2.as_ref()?;
     Some(constants.multiname_get_name(
         multiname_index,
-        &local_data.used_deobfuscations,
+        &state.used_deobfuscations,
         &[],
         false,
         true,
@@ -103,7 +104,8 @@ pub fn get_lexical_package_property_name(
 pub fn format_property_tokens(
     object: ItemId,
     property_name: ItemId,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     is_static: bool,
     null_condition: bool,
 ) -> ItemTokens {
@@ -141,7 +143,7 @@ pub fn format_property_tokens(
 
     let mut head: Option<As3Expr> = None;
     if !empty {
-        let object_tokens = object_rc.tokens(local_data);
+        let object_tokens = object_rc.tokens(shared, state);
         let renders_empty = object_tokens.renders_empty();
         if object_rc.get_precedence() > PRECEDENCE_PRIMARY
             || object_rc.as_item::<IntegerValueAvm2Item>().is_some()
@@ -157,13 +159,14 @@ pub fn format_property_tokens(
     }
 
     if empty {
-        return empty_property_tokens(local_data, &effective_rc, effective_name, is_static);
+        return empty_property_tokens(shared, state, &effective_rc, effective_name, is_static);
     }
 
     full_multiname_property_tokens(
         object,
         head,
-        local_data,
+        shared,
+        state,
         is_static,
         null_condition,
         &effective_rc,
@@ -174,7 +177,8 @@ pub fn format_property_tokens(
 fn full_multiname_property_tokens(
     object: ItemId,
     head: Option<As3Expr>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     is_static: bool,
     null_condition: bool,
     effective_rc: &ItemRc,
@@ -182,7 +186,7 @@ fn full_multiname_property_tokens(
     let object_rc = must_rc(object);
     let Some(full) = effective_rc.as_item::<FullMultinameAvm2Item>() else {
         let base = head_expr(head);
-        let computed = effective_rc.tokens(local_data).expr_as3();
+        let computed = effective_rc.tokens(shared, state).expr_as3();
         return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
             base: Box::new(base),
             selector: Selector::spanless(SelectorKind::Computed(Box::new(computed))),
@@ -191,7 +195,7 @@ fn full_multiname_property_tokens(
     let return_type = object_rc.return_type(object);
     let operator = if null_condition { "?." } else { "." };
     let multiname_index = full.multiname_index;
-    let constants = local_data.constants_avm2.as_deref();
+    let constants = shared.constants_avm2.as_deref();
     let mut is_attribute = false;
     let mut is_valid_name = false;
     if let Some(constants) = constants
@@ -205,7 +209,7 @@ fn full_multiname_property_tokens(
             &[],
             true,
             true,
-            local_data.script_index,
+            shared.script_index,
         );
         if local_name == "*" {
             is_valid_name = true;
@@ -237,7 +241,8 @@ fn full_multiname_property_tokens(
             head,
             null_condition,
             constants,
-            local_data,
+            shared,
+            state,
             *namespace,
         );
     }
@@ -252,7 +257,8 @@ fn full_multiname_property_tokens(
         };
     let return_type_rc = must_rc(return_type);
     let full_tokens = full.tokens_full(
-        local_data,
+        shared,
+        state,
         true,
         return_type_rc.as_item::<TypeItem>(),
         is_static,

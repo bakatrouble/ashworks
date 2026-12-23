@@ -331,6 +331,7 @@ pub mod push_float4_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx
                 .local_data
+                .shared
                 .constants_avm2
                 .as_ref()
                 .map_or_else(default_pool_value, |constants| {

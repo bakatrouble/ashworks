@@ -14,7 +14,7 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -142,7 +142,7 @@ impl RegExpAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         if let Some(escaped) = escape_reg_exp_string(&self.pattern)
             && !escaped.is_empty()
             && !escaped.starts_with('*')

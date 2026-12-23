@@ -20,7 +20,7 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -76,7 +76,7 @@ impl GotoFrameActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -175,7 +175,7 @@ impl GetURLActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let mut args = vec![As2Expr::string(self.url_string.clone())];
         if !self.target_string.is_empty() {
             args.push(As2Expr::string(self.target_string.clone()));

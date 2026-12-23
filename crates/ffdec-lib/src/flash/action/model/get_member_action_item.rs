@@ -16,7 +16,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::as2_option_expr;
 use crate::graph::type_item::TypeItem;
@@ -133,15 +133,16 @@ impl GetMemberActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if As2ClassMemberScope::can_shorten(self.object, self.member_name, local_data) {
-            return strip_quotes_tokens(&must_rc(self.member_name), local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if As2ClassMemberScope::can_shorten(self.object, self.member_name, shared, state) {
+            return strip_quotes_tokens(&must_rc(self.member_name), shared, state);
         }
-        let object_expr = as2_option_expr(with_item(self.object, |item| item.tokens(local_data)));
+        let object_expr =
+            as2_option_expr(with_item(self.object, |item| item.tokens(shared, state)));
         let member_rc = must_rc(self.member_name);
         let direct = member_rc.as_item::<DirectValueActionItem>();
         let field_expr = if direct.is_some() && self.print_obfuscated_member_name {
-            let inner = strip_quotes_tokens(&must_rc(self.member_name), local_data).render_as2();
+            let inner = strip_quotes_tokens(&must_rc(self.member_name), shared, state).render_as2();
             As2Expr::string(print_identifier(&inner))
         } else {
             let bracket = match direct {
@@ -149,14 +150,16 @@ impl GetMemberActionItem {
                 Some(item) => {
                     !item.is_string()
                         || (!self.print_obfuscated_member_name
-                            && !is_valid_name(&item.to_string_no_quotes(local_data), &[]))
+                            && !is_valid_name(&item.to_string_no_quotes(shared, state), &[]))
                 }
             };
             if bracket {
-                as2_option_expr(with_item(self.member_name, |item| item.tokens(local_data)))
+                as2_option_expr(with_item(self.member_name, |item| {
+                    item.tokens(shared, state)
+                }))
             } else {
                 let name_text =
-                    strip_quotes_tokens(&must_rc(self.member_name), local_data).render_as2();
+                    strip_quotes_tokens(&must_rc(self.member_name), shared, state).render_as2();
                 As2Expr::string(name_text)
             }
         };

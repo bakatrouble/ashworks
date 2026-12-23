@@ -12,11 +12,11 @@ fn not_item_boolean_elision_and_filter_coerce() {
     use ffdec_lib::flash::abc::avm2::model::clauses::filter_avm2_item::FilterAvm2Item;
     use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
     use ffdec_lib::graph::item_enum::GraphItem;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
     use ffdec_lib::graph::model::not_item::NotItem;
 
-    let mut local_data = LocalData::new();
-    local_data.abc = Some(Rc::new(ash_abc_core::structured::Abc {
+    let mut local_data = LocalDataParts::new();
+    local_data.shared.abc = Some(Rc::new(ash_abc_core::structured::Abc {
         minor: 16,
         major: 46,
         pool: ash_abc_core::constant_pool::ConstantPool {
@@ -49,7 +49,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
         ))),
     );
     let plain = GraphItem::from(not.arena_copy())
-        .tokens(&local_data)
+        .tokens(&local_data.shared, &local_data.state)
         .render_as3();
     assert!(
         plain.as_str().starts_with("!!"),
@@ -59,7 +59,8 @@ fn not_item_boolean_elision_and_filter_coerce() {
     let coerced = GraphItem::from(not.arena_copy())
         .tokens_try_with(
             alloc_current(Box::new(not.arena_copy())),
-            &local_data,
+            &local_data.shared,
+            &local_data.state,
             "Boolean",
             false,
         )
@@ -77,7 +78,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
         alloc_current(Box::new(TypeItem::from_name(Some("Function")))),
     );
     let filtered = GraphItem::from(filter.arena_copy())
-        .tokens(&local_data)
+        .tokens(&local_data.shared, &local_data.state)
         .render_as3();
     assert!(
         filtered.as_str().contains(".(") && filtered.as_str().contains("Boolean("),
@@ -91,12 +92,12 @@ fn local_reg_and_direct_value_record_src_data() {
     use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
     use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
     use ffdec_lib::graph::item_enum::GraphItem;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
 
-    let local_data = LocalData::new();
+    let local_data = LocalDataParts::new();
     let reg = LocalRegAvm2Item::new(None, None, 3, None, None);
     let writer = GraphItem::from(reg.arena_copy())
-        .tokens(&local_data)
+        .tokens(&local_data.shared, &local_data.state)
         .render_as3();
     let printed = writer.as_str().to_string();
     assert_eq!(
@@ -113,7 +114,7 @@ fn local_reg_and_direct_value_record_src_data() {
         name: None,
     }));
     let _writer2 = GraphItem::from(direct.arena_copy())
-        .tokens(&local_data)
+        .tokens(&local_data.shared, &local_data.state)
         .render_as3();
     let snapshot = GraphItem::from(direct.arena_copy())
         .base()

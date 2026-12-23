@@ -116,10 +116,12 @@ fn phase_family_b_mid_a(
                 .as_item::<DirectValueActionItem>()
                 .map_or_else(
                     || {
-                        with_item(v.object_name, |item| item.tokens(ctx.ld()).render_as2())
-                            .unwrap_or_default()
+                        with_item(v.object_name, |item| {
+                            item.tokens(ctx.shared(), ctx.state()).render_as2()
+                        })
+                        .unwrap_or_default()
                     },
-                    |d| d.to_string_no_quotes(ctx.ld()),
+                    |d| d.to_string_no_quotes(ctx.shared(), ctx.state()),
                 ),
         );
         let callee = name_expr(&text, line);

@@ -15,7 +15,7 @@ use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::source_generator::SourceGenerator;
@@ -73,8 +73,13 @@ fn return_type_name(item_id: ItemId) -> String {
 
 /// Whether the implicit-coerce wrap applies (Java
 /// `appendTry` 4-arg type check, GraphTargetItem.java:552-562).
-fn needs_coerce(target_id: ItemId, local_data: &LocalData, implicit_coerce: &str) -> bool {
-    !implicit_coerce.is_empty() && local_data.abc.is_some() && {
+fn needs_coerce(
+    target_id: ItemId,
+    shared: &SharedContext,
+    _state: &RenderState,
+    implicit_coerce: &str,
+) -> bool {
+    !implicit_coerce.is_empty() && shared.abc.is_some() && {
         let Some(return_type) = with_item(target_id, |target| target.return_type(target_id)) else {
             return false;
         };
@@ -90,11 +95,16 @@ fn needs_coerce(target_id: ItemId, local_data: &LocalData, implicit_coerce: &str
     }
 }
 
-fn apply_tokens(target: &GraphItem, local_data: &LocalData, no_parenthesis: bool) -> ItemTokens {
+fn apply_tokens(
+    target: &GraphItem,
+    shared: &SharedContext,
+    state: &RenderState,
+    no_parenthesis: bool,
+) -> ItemTokens {
     if no_parenthesis {
-        target.tokens_no_parenthesis(local_data)
+        target.tokens_no_parenthesis(shared, state)
     } else {
-        target.tokens(local_data)
+        target.tokens(shared, state)
     }
 }
 
@@ -102,11 +112,12 @@ fn apply_tokens(target: &GraphItem, local_data: &LocalData, no_parenthesis: bool
 /// [`append_try_with`] over [`GraphTargetItem::tokens`]).
 pub(crate) fn try_with_tokens(
     target_id: ItemId,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     implicit_coerce: &str,
     no_parenthesis: bool,
 ) -> ItemTokens {
-    let wrapped: Option<ItemId> = if needs_coerce(target_id, local_data, implicit_coerce) {
+    let wrapped: Option<ItemId> = if needs_coerce(target_id, shared, state, implicit_coerce) {
         Some(alloc_current(Box::new(ConvertAvm2Item::new(
             None,
             None,
@@ -127,11 +138,11 @@ pub(crate) fn try_with_tokens(
         None
     };
     if let Some(simplified) = simplified {
-        apply_tokens(&must_rc(simplified), local_data, no_parenthesis)
+        apply_tokens(&must_rc(simplified), shared, state, no_parenthesis)
     } else if let Some(wrapped) = wrapped {
-        apply_tokens(&must_rc(wrapped), local_data, no_parenthesis)
+        apply_tokens(&must_rc(wrapped), shared, state, no_parenthesis)
     } else {
-        apply_tokens(&must_rc(target_id), local_data, no_parenthesis)
+        apply_tokens(&must_rc(target_id), shared, state, no_parenthesis)
     }
 }
 

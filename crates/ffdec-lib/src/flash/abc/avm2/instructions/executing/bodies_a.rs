@@ -140,7 +140,8 @@ pub mod call_ins {
                     function,
                     args,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

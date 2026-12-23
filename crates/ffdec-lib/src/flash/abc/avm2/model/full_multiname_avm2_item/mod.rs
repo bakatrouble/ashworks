@@ -30,7 +30,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 
 use self::helpers::{objects_value_equals_opt, same_item_ref};
@@ -197,18 +197,20 @@ impl FullMultinameAvm2Item {
     ) -> bool {
         let abc_rc = abc.clone();
         let constants = Avm2ConstantPool::new(abc_rc.clone());
-        let mut local_data = LocalData::new();
-        local_data.local_reg_names.clone_from(local_reg_names);
-        local_data.fully_qualified_names = fully_qualified_names.to_vec();
-        local_data.seen_methods = seen_methods.iter().copied().collect();
-        local_data.abc = Some(abc_rc);
+        let mut local_data = LocalDataParts::new();
+        local_data.state.local_reg_names.clone_from(local_reg_names);
+        local_data.state.fully_qualified_names = fully_qualified_names.to_vec();
+        local_data.state.seen_methods = seen_methods.iter().copied().collect();
+        local_data.shared.abc = Some(abc_rc);
         let constants_rc = Rc::new(constants);
-        local_data.constants_avm2 = Some(constants_rc.clone());
+        local_data.shared.constants_avm2 = Some(constants_rc.clone());
         let constants_ref: &Avm2ConstantPool = &constants_rc;
         let cname = if let Some(name) = &self.name {
-            with_item(*name, |item| item.tokens(&local_data))
-                .unwrap_or_default()
-                .render_as3()
+            with_item(*name, |item| {
+                item.tokens(&local_data.shared, &local_data.state)
+            })
+            .unwrap_or_default()
+            .render_as3()
         } else {
             let used: HashSet<String> = HashSet::new();
             constants_ref.multiname_get_name(
@@ -221,9 +223,11 @@ impl FullMultinameAvm2Item {
         };
         let mut cns = String::new();
         if let Some(namespace) = &self.namespace {
-            cns = with_item(*namespace, |item| item.tokens(&local_data))
-                .unwrap_or_default()
-                .render_as3();
+            cns = with_item(*namespace, |item| {
+                item.tokens(&local_data.shared, &local_data.state)
+            })
+            .unwrap_or_default()
+            .render_as3();
         } else {
             let ns_index = constants_ref.multiname_namespace_index(self.multiname_index);
             if ns_index != 0
@@ -315,8 +319,8 @@ impl FullMultinameAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.tokens_full(local_data, false, None, false)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.tokens_full(shared, state, false, None, false)
     }
 
     pub(crate) fn has_return_value() -> bool {

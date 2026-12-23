@@ -22,7 +22,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::compoundable_binary_op::CompoundableBinaryOp;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_current;
@@ -127,8 +127,8 @@ impl NullCoalesceAvm2Item {
         self.binary_base().needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.binary_base().tokens_binary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.binary_base().tokens_binary(shared, state)
     }
 
     pub(crate) fn has_return_value() -> bool {

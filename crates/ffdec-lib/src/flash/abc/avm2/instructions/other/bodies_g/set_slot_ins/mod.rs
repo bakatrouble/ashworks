@@ -74,17 +74,22 @@ pub fn handle_set_slot(
 
     if let Some(slot_name_index) = slot_name
         && let Some(local_reg) = value_rc.as_item::<LocalRegAvm2Item>()
-        && let Some(reg_name) = ctx.local_data.local_reg_names.get(&local_reg.reg_index)
+        && let Some(reg_name) = ctx
+            .local_data
+            .state
+            .local_reg_names
+            .get(&local_reg.reg_index)
     {
         let slot_name_string =
             ctx.local_data
+                .shared
                 .constants_avm2
                 .as_ref()
                 .map_or_else(String::new, |constants| {
                     constants.multiname_get_name(
                         slot_name_index,
-                        &ctx.local_data.used_deobfuscations,
-                        &ctx.local_data.fully_qualified_names,
+                        &ctx.local_data.state.used_deobfuscations,
+                        &ctx.local_data.state.fully_qualified_names,
                         true,
                         true,
                     )

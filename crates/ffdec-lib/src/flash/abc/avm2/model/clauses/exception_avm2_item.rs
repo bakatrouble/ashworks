@@ -9,7 +9,7 @@
 
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -28,18 +28,19 @@ pub const DEFAULT_EXCEPTION_NAME: &str = "_loc_e_";
 #[must_use]
 pub fn exception_var_name(
     exception: &ash_abc_core::structured::Exception,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> String {
     if exception.variable_name == 0 {
         return DEFAULT_EXCEPTION_NAME.to_string();
     }
-    let Some(constants) = local_data.constants_avm2.as_deref() else {
+    let Some(constants) = shared.constants_avm2.as_deref() else {
         return DEFAULT_EXCEPTION_NAME.to_string();
     };
     // Java passes null fullyQualifiedNames for var names.
     constants.multiname_get_name(
         exception.variable_name.cast_signed(),
-        &local_data.used_deobfuscations,
+        &state.used_deobfuscations,
         &[],
         false,
         true,
@@ -51,18 +52,19 @@ pub fn exception_var_name(
 #[must_use]
 pub fn exception_type_name(
     exception: &ash_abc_core::structured::Exception,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> String {
     if exception.type_name == 0 {
         return "*".to_string();
     }
-    let Some(constants) = local_data.constants_avm2.as_deref() else {
+    let Some(constants) = shared.constants_avm2.as_deref() else {
         return "*".to_string();
     };
     constants.multiname_get_name(
         exception.type_name.cast_signed(),
-        &local_data.used_deobfuscations,
-        &local_data.fully_qualified_names,
+        &state.used_deobfuscations,
+        &state.fully_qualified_names,
         false,
         true,
     )
@@ -126,8 +128,8 @@ impl ExceptionAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name = exception_var_name(&self.exception, local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let name = exception_var_name(&self.exception, shared, state);
         ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
     }
 

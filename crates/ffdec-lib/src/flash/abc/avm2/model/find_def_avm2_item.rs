@@ -8,7 +8,7 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -84,7 +84,7 @@ impl FindDefAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java FindDefAVM2Item.appendTo: namespace name
         // chain printed printable. Documented deviation
         // (6e-95): the port LocalData carries no SWF
@@ -92,12 +92,12 @@ impl FindDefAvm2Item {
         // the used-deobfuscations set is cloned because
         // appendTo takes &LocalData (tracking writes are
         // discarded, reads observe existing entries).
-        let text: String = (if let Some(constants) = local_data.constants_avm2.as_deref()
+        let text: String = (if let Some(constants) = shared.constants_avm2.as_deref()
             && let Some((_, name_index)) = constants.multiname_namespace(self.property_name_index)
             && name_index != 0
         {
             let chain = DottedChain::parse_no_suffix(Some(&constants.get_string(name_index)));
-            let mut used = local_data.used_deobfuscations.clone();
+            let mut used = state.used_deobfuscations.clone();
             Some(chain.to_printable_string(&mut used, None, true))
         } else {
             None

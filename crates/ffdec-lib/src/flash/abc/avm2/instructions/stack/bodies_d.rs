@@ -42,7 +42,8 @@ pub mod push_true_ins {
                         .clone()
                         .map(|ins| alloc_source_current(ins)),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -112,12 +113,14 @@ pub mod push_uint_ins {
                     ctx.line_start_instruction.clone(),
                     f64::from(
                         ctx.local_data
+                            .shared
                             .constants_avm2
                             .as_deref()
                             .map_or(0, |c| c.get_uint(ctx.operand(0))),
                     ),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -188,7 +191,8 @@ pub mod push_undefined_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

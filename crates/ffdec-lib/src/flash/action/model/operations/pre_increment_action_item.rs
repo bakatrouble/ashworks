@@ -19,7 +19,7 @@ use crate::flash::ecma::to_number_as2;
 use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
@@ -101,8 +101,8 @@ macro_rules! pre_op_item {
                 self.unary.visit_children(visitor);
             }
 
-            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                self.unary.tokens_unary(local_data)
+            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+                self.unary.tokens_unary(shared, state)
             }
 
             pub(crate) fn is_compile_time(&self) -> bool {

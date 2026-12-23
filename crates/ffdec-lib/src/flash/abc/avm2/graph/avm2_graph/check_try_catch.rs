@@ -162,7 +162,7 @@ pub(super) fn catch_discard_selector(
     {
         let ld = catch_cx.ir_ld();
         let dialect = catch_cx.dialect();
-        st2.finish_block_stmts(current_catch_commands, true, &ld, dialect);
+        st2.finish_block_stmts(current_catch_commands, true, &ld.shared, &ld.state, dialect);
     }
 }
 

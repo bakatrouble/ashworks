@@ -35,7 +35,7 @@ use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::model::not_item::NotItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
@@ -303,7 +303,7 @@ fn escape_and_null_coalesce_items() {
 #[test]
 fn append_try_coerce_family() {
     let abc_rc = Rc::new(make_abc());
-    let local_data = make_local_data(&abc_rc);
+    let data = make_local_data(&abc_rc);
 
     // NotItem elision (Java NotItem.toString): in a Boolean
     // context !!x prints as x (6e-106).
@@ -318,11 +318,12 @@ fn append_try_coerce_family() {
             alloc_current(int_item(1)),
         ))),
     );
+    let alloc_not = alloc_current(boxed(double_not.arena_copy()));
     let boolean_text = boxed(double_not.arena_copy())
-        .tokens_bool(alloc_current(boxed(double_not.arena_copy())), &local_data)
+        .tokens_bool(alloc_not, &data.shared, &data.state)
         .render_as3();
     assert_eq!(boolean_text, "1");
-    assert_eq!(render(&boxed(double_not.arena_copy()), &local_data), "!!1");
+    assert_eq!(render(&boxed(double_not.arena_copy()), &data), "!!1");
 
     // appendTry Convert insertion (GraphTargetItem.java:551):
     // a String-typed value coerced to int wraps in Convert
@@ -331,17 +332,19 @@ fn append_try_coerce_family() {
     let coerced = boxed(string_item.arena_copy())
         .tokens_try_coerce(
             alloc_current(boxed(string_item.arena_copy())),
-            &local_data,
+            &data.shared,
+            &data.state,
             "int",
             false,
         )
         .render_as3();
     assert_eq!(coerced, "int(\"x\")");
-    let no_abc = LocalData::new();
+    let no_abc = LocalDataParts::new();
     let plain = boxed(string_item.arena_copy())
         .tokens_try_coerce(
             alloc_current(boxed(string_item.arena_copy())),
-            &no_abc,
+            &no_abc.shared,
+            &no_abc.state,
             "int",
             false,
         )

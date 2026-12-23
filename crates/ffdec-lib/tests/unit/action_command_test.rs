@@ -20,12 +20,14 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
 fn render(item: &GraphItem) -> String {
-    let local_data = LocalData::new();
-    let writer = item.tokens(&local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let writer = item
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     writer.as_str().to_string()
 }
 

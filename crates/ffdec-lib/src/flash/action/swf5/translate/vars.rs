@@ -26,7 +26,7 @@ use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::has_temp_index::temp_index_of;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_rc;
@@ -34,7 +34,7 @@ use crate::graph::unit_arena::must_rc;
 fn name_string(item: ItemId) -> Option<String> {
     with_item(item, |item| {
         if let Some(direct) = item.as_item::<DirectValueActionItem>() {
-            return Some(direct.to_string_no_quotes(&LocalData::empty()));
+            return Some(direct.to_string_no_quotes(&SharedContext::empty(), &RenderState::new()));
         }
         if item.is_compile_time() {
             return item.get_result().map(|result| result.to_string_value());

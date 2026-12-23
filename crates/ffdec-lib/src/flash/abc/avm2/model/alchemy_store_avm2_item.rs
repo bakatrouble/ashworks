@@ -12,7 +12,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -123,7 +123,7 @@ impl AlchemyStoreAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let mut type_size = format!("{}{}", self.type_name, self.size);
         if self.type_name == "f4" {
             type_size = "f32x4".to_string();
@@ -131,11 +131,11 @@ impl AlchemyStoreAvm2Item {
         let mut args: Vec<As3Expr> = Vec::new();
         if let Some(value) = self
             .get_value()
-            .and_then(|__value_id| with_item(__value_id, |value| value.tokens(local_data)))
+            .and_then(|__value_id| with_item(__value_id, |value| value.tokens(shared, state)))
         {
             args.push(value.expr_as3());
         }
-        if let Some(ofs) = with_item(self.ofs, |item| item.tokens(local_data)) {
+        if let Some(ofs) = with_item(self.ofs, |item| item.tokens(shared, state)) {
             args.push(ofs.expr_as3());
         }
         let name = format!("s{type_size}");

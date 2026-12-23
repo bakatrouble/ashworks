@@ -19,7 +19,7 @@ use ffdec_lib::flash::action::swf4::push::{ConstantIndex, PushValue, RegisterNum
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
 /// Wrap a concrete item value as a `GraphItem`.
@@ -28,8 +28,10 @@ fn boxed(item: impl Into<GraphItem>) -> GraphItem {
 }
 
 fn render(item: &GraphItem) -> String {
-    let local_data = LocalData::new();
-    let writer = item.tokens(&local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let writer = item
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     writer.as_str().to_string()
 }
 
@@ -133,10 +135,10 @@ fn action_dialect_val_to_item_and_temporary() {
         Some(EcmaValue::Null)
     );
 
-    let local_data = LocalData::new();
+    let local_data = LocalDataParts::new();
     let value = alloc_current(boxed(DirectValueActionItem::new_value(PushValue::Int(1))));
     let text = dialect
-        .temporary_declaration_tokens(&local_data, "", 3, value)
+        .temporary_declaration_tokens(&local_data.shared, &local_data.state, "", 3, value)
         .render_as2();
     assert!(text.starts_with("var _temp_3"), "got: {text}");
 }

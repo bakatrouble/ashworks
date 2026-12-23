@@ -32,7 +32,8 @@ pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
             "i".to_string(),
             8,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -90,7 +91,8 @@ pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
             "i".to_string(),
             16,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -148,7 +150,8 @@ pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
             "i".to_string(),
             32,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -206,7 +209,8 @@ pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
             "f".to_string(),
             32,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }
@@ -264,7 +268,8 @@ pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
             "f".to_string(),
             64,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }

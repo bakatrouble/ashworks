@@ -31,7 +31,7 @@ use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::dotted_chain::DottedChain;
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -180,7 +180,7 @@ impl Avm2Code {
         &mut self,
         params: &mut ToSourceParams<'_>,
         visited: &mut [bool],
-        local_data: &mut LocalData,
+        local_data: &mut LocalDataParts,
         code_rc: &Rc<Avm2Code>,
         ip: &mut usize,
         end: usize,
@@ -298,24 +298,30 @@ impl Avm2Code {
 }
 
 /// Source-output local data seeded from params.
-fn make_source_local_data(params: &ToSourceParams<'_>) -> LocalData {
-    let mut local_data = LocalData::new();
-    local_data.abc = Some(params.abc.clone());
-    local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));
-    local_data.class_index = params.class_index;
-    local_data.script_index = params.script_index;
-    local_data.swf_version = params.swf_version;
+fn make_source_local_data(params: &ToSourceParams<'_>) -> LocalDataParts {
+    let mut local_data = LocalDataParts::new();
+    local_data.shared.abc = Some(params.abc.clone());
+    local_data.shared.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(params.abc.clone())));
+    local_data.shared.class_index = params.class_index;
+    local_data.shared.script_index = params.script_index;
+    local_data.shared.swf_version = params.swf_version;
     local_data
+        .state
         .local_reg_names
         .clone_from(&params.local_reg_names);
     local_data
+        .state
         .fully_qualified_names
         .clone_from(&params.fully_qualified_names);
     local_data
+        .state
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    local_data.call_stack.clone_from(&params.call_stack);
-    local_data.seen_methods.clone_from(&params.seen_methods);
+    local_data.state.call_stack.clone_from(&params.call_stack);
+    local_data
+        .state
+        .seen_methods
+        .clone_from(&params.seen_methods);
 
     local_data
 }
@@ -323,7 +329,7 @@ fn make_source_local_data(params: &ToSourceParams<'_>) -> LocalData {
 fn translate_one(
     code: &Avm2Code,
     code_rc: &Rc<Avm2Code>,
-    local_data: &mut LocalData,
+    local_data: &mut LocalDataParts,
     params: &mut ToSourceParams<'_>,
     ins: &Avm2Instruction,
     ip: usize,

@@ -11,11 +11,11 @@ use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::{ItemTokens, shared_is_as3};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::script_end_item::ScriptEndItem;
 
 #[must_use]
-pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
+pub fn graph_to_tokens(tree: &[ItemId], shared: &SharedContext, state: &RenderState) -> ItemTokens {
     let mut tree_size = tree.len();
     if tree.last().is_some_and(|last| {
         with_item(*last, |item| item.as_item::<ScriptEndItem>().is_some()).unwrap_or_default()
@@ -25,7 +25,7 @@ pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
     // Blank-line placement (`single_new_line`) has no
     // structured form; statement lists render items on
     // consecutive lines (whitespace-only difference).
-    let as3 = shared_is_as3(None, local_data);
+    let as3 = shared_is_as3(None, shared, state);
     let mut stmts_as3: Vec<As3Stmt> = Vec::new();
     let mut stmts_as2: Vec<As2Statement> = Vec::new();
     for ti in tree.iter().take(tree_size) {
@@ -43,9 +43,9 @@ pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
             continue;
         }
         if as3 {
-            stmts_as3.push(semicoloned_tokens(*ti, local_data).stmt_as3());
+            stmts_as3.push(semicoloned_tokens(*ti, shared, state).stmt_as3());
         } else {
-            stmts_as2.push(semicoloned_tokens(*ti, local_data).stmt_as2());
+            stmts_as2.push(semicoloned_tokens(*ti, shared, state).stmt_as2());
         }
         if !handles_new_line && !comment.is_empty() {
             let payload = format!("//{comment}");

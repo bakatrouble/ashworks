@@ -18,7 +18,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as2_assign_operator, as2_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -127,11 +127,11 @@ impl SetVariableActionItem {
             .is_some_and(|item| item.temporary)
     }
 
-    fn is_valid_name(&self, local_data: &LocalData) -> bool {
+    fn is_valid_name(&self, shared: &SharedContext, state: &RenderState) -> bool {
         match must_rc(self.name).as_item::<DirectValueActionItem>() {
             Some(item) => {
                 item.is_string()
-                    && is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"])
+                    && is_valid_name(&item.to_string_no_quotes(shared, state), &["this", "super"])
             }
             None => false,
         }
@@ -178,15 +178,15 @@ impl SetVariableActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if self.is_valid_name(local_data) || self.result_needed() {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if self.is_valid_name(shared, state) || self.result_needed() {
             let name_text = must_rc(self.name)
                 .as_item::<DirectValueActionItem>()
-                .map_or_default(|item| item.to_string_no_quotes(local_data));
+                .map_or_default(|item| item.to_string_no_quotes(shared, state));
             let target = ItemTokens::as2_parsed(&print_identifier(&name_text));
             if let Some(operator) = self.compound_operator {
                 let value = self.compound_value.and_then(|value_id| {
-                    with_item(value_id, |compound| compound.tokens(local_data))
+                    with_item(value_id, |compound| compound.tokens(shared, state))
                 });
                 if let Some(op) = as2_assign_operator(operator) {
                     let value_expr = as2_option_expr(value);
@@ -205,7 +205,7 @@ impl SetVariableActionItem {
                     )),
                 ));
             }
-            let value_expr = self.value().tokens(local_data).expr_as2();
+            let value_expr = self.value().tokens(shared, state).expr_as2();
             return ItemTokens::as2_expr(As2Spanned::new(
                 As2Span::default(),
                 As2ExprKind::BinaryOperator(
@@ -215,8 +215,8 @@ impl SetVariableActionItem {
                 ),
             ));
         }
-        let name_expr = as2_option_expr(with_item(self.name, |item| item.tokens(local_data)));
-        let value_expr = self.value().tokens(local_data).expr_as2();
+        let name_expr = as2_option_expr(with_item(self.name, |item| item.tokens(shared, state)));
+        let value_expr = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::SetVariable(Box::new(name_expr), Box::new(value_expr)),

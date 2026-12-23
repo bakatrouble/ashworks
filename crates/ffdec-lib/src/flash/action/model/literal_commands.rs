@@ -11,7 +11,7 @@
 
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -73,7 +73,11 @@ macro_rules! literal_command {
                 &mut self.action_item.base
             }
 
-            pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(
+                &self,
+                _shared: &SharedContext,
+                _state: &RenderState,
+            ) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable). Java

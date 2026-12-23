@@ -15,7 +15,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -101,8 +101,8 @@ impl IrOnlyItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let acc = ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), local_data));
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let acc = ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), shared, state));
         // IR-only carrier: never rendered on the legacy
         // path (converted before printing).
         acc

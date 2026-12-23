@@ -19,7 +19,7 @@ use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
@@ -102,7 +102,7 @@ impl BitNotAvm2Item {
         self.unary.visit_children(visitor);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let operand = if let Some(value) = self.unary.get_value().and_then(item_rc) {
             let hex = value
                 .as_item::<IntegerValueAvm2Item>()
@@ -122,7 +122,7 @@ impl BitNotAvm2Item {
                     let text = format!("0x{hex}");
                     As3Expr::spanless(As3ExprKind::Number(text))
                 }
-                None => value.tokens(local_data).expr_as3(),
+                None => value.tokens(shared, state).expr_as3(),
             }
         } else {
             As3Expr::spanless(As3ExprKind::Null)

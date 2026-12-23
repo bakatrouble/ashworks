@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use crate::flash::action::swf4::push::RegisterNumber;
 use crate::graph::item_arena::current_arena;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::action_item::{is_valid_name, print_identifier, to_string_no_quotes};
 
@@ -91,21 +91,23 @@ impl FunctionActionItem {
             line,
         )
     }
-    pub(super) fn printed_name(&self, local_data: &LocalData) -> String {
+    #[must_use]
+    pub fn printed_name(&self, shared: &SharedContext, state: &RenderState) -> String {
         match &self.calculated_function_name {
             Some(id) => current_arena().map_or_else(
                 || self.function_name.clone(),
-                |arena| to_string_no_quotes(arena.borrow().get(*id), local_data),
+                |arena| to_string_no_quotes(arena.borrow().get(*id), shared, state),
             ),
             None => self.function_name.clone(),
         }
     }
 
-    pub(super) fn function_name_tokens(&self, local_data: &LocalData) -> ItemTokens {
+    #[must_use]
+    pub fn function_name_tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let mut fname = match &self.calculated_function_name {
             Some(id) => current_arena().map_or_else(
                 || self.function_name.clone(),
-                |arena| to_string_no_quotes(arena.borrow().get(*id), local_data),
+                |arena| to_string_no_quotes(arena.borrow().get(*id), shared, state),
             ),
             None => self.function_name.clone(),
         };

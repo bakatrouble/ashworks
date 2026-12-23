@@ -20,7 +20,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -105,10 +105,10 @@ impl SimpleValue for BreakItem {
 }
 
 impl BreakItem {
-    fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
+    fn tokens_fragment(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Structural break/return statement (stmt fragments
         // render their own `;`, so `needs_semicolon` is false).
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             let kind = if self.label_required.get()
                 && !self.dialect_allows_multilevel()
                 && self.is_script_end
@@ -154,8 +154,8 @@ impl BreakItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.tokens_fragment(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.tokens_fragment(shared, state)
     }
 
     pub(crate) fn needs_semicolon() -> bool {

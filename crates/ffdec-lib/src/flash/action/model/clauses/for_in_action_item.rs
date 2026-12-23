@@ -25,7 +25,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -179,7 +179,7 @@ impl ForInActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let (variable, declare) = set_type_object(self.variable_name).map_or_else(
             || (String::new(), false),
             |object_item| {
@@ -192,11 +192,11 @@ impl ForInActionItem {
                     }
                 });
                 let object_toks =
-                    strip_quotes_tokens(&must_rc(object_item), local_data).render_as2();
+                    strip_quotes_tokens(&must_rc(object_item), shared, state).render_as2();
                 (object_toks, is_define_register)
             },
         );
-        let enum_expr = with_item(self.enum_variable, |item| item.tokens(local_data))
+        let enum_expr = with_item(self.enum_variable, |item| item.tokens(shared, state))
             .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
         let enum_object = if with_item(self.enum_variable, GraphItem::get_precedence)
             .unwrap_or_default()
@@ -213,7 +213,7 @@ impl ForInActionItem {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
+                .map(|id| semicoloned_tokens(*id, shared, state).stmt_as2())
                 .collect(),
             None => Vec::new(),
         };

@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 /// Puts an IR assigned value (replace-or-push, Java
@@ -123,11 +123,13 @@ pub(super) fn with_value(stmt: &Stmt, value: ExprRef) -> Stmt {
 
 /// Renames a `NewFunction` value and re-renders its
 /// display from a reconstructed legacy item.
-pub(super) fn rename_function_ref(
+#[must_use]
+pub fn rename_function_ref(
     value: &ExprRef,
     new_name: &str,
     abc: &Rc<Abc>,
-    ld: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> Option<ExprRef> {
     let ExprKind::FunctionRef {
         method_index,
@@ -152,7 +154,7 @@ pub(super) fn rename_function_ref(
         method_index: *method_index,
         scope_stack: None,
     });
-    let rendered = item.tokens(ld).render_as3();
+    let rendered = item.tokens(shared, state).render_as3();
     Some(Expr::at(
         ExprKind::FunctionRef {
             display: Rc::from(rendered.as_str()),

@@ -17,7 +17,7 @@ use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -130,7 +130,7 @@ impl CoerceAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
         let Some(value_id) = self.get_value() else {
@@ -172,25 +172,25 @@ impl CoerceAvm2Item {
             // arm displays only downcasts (Java `isDowncast`).
             _ => {
                 display_coerce = downcast::is_downcast(
-                    local_data.abc_index.as_deref(),
+                    shared.abc_index.as_deref(),
                     value_id,
                     value_return_type,
                     self.type_obj,
-                    local_data.abc.as_ref(),
+                    shared.abc.as_ref(),
                 );
             }
         }
         if display_coerce {
-            let callee = with_item(self.type_obj, |item| item.tokens(local_data)).map_or_else(
+            let callee = with_item(self.type_obj, |item| item.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             );
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
                 callee: Box::new(callee),
-                args: vec![value.tokens(local_data).expr_as3()],
+                args: vec![value.tokens(shared, state).expr_as3()],
             }))
         } else {
-            value.tokens(local_data)
+            value.tokens(shared, state)
         }
     }
 

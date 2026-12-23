@@ -21,7 +21,7 @@ use ffdec_lib::graph::model::goto_item::GotoItem;
 use ffdec_lib::graph::model::has_temp_index::HasTempIndex;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
 use ffdec_lib::graph::model::not_item::NotItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::model::push_item::PushItem;
@@ -55,7 +55,9 @@ fn ids(boxes: Vec<GraphItem>) -> Vec<ItemId> {
 }
 
 fn render(item: &GraphItem) -> String {
-    let writer = item.tokens(&LocalData::empty()).render_as3();
+    let writer = item
+        .tokens(&SharedContext::empty(), &RenderState::new())
+        .render_as3();
     writer.clone()
 }
 

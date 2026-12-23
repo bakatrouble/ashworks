@@ -11,7 +11,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -108,12 +108,12 @@ impl InitArrayActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let values: Vec<As2Expr> = self
             .values
             .iter()
             .map(|value| {
-                with_item(*value, |item| item.tokens(local_data))
+                with_item(*value, |item| item.tokens(shared, state))
                     .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2)
             })
             .collect();

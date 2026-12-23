@@ -60,13 +60,13 @@ fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>
         .iter()
         .enumerate()
         .map(|(index, exception)| {
-            let mut var = exception_var_name(exception, &ld);
+            let mut var = exception_var_name(exception, &ld.shared, &ld.state);
             if var.is_empty() {
                 var.clone_from(&fin_catch_name);
             }
             Catch {
                 var,
-                ty: exception_type_name(exception, &ld),
+                ty: exception_type_name(exception, &ld.shared, &ld.state),
                 body: bodies.get(index).cloned().unwrap_or_default(),
             }
         })

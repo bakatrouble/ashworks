@@ -20,7 +20,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -120,12 +120,12 @@ impl BitXorActionItem {
         self.base.bin.needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let right_is_mask = with_item(self.binary_base().right_side, |item| {
             item.as_item::<DirectValueActionItem>()
-    .is_some_and(|item| {
-        matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
-    })
+        .is_some_and(|item| {
+    matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
+        })
         })
         .unwrap_or(false);
         if right_is_mask {
@@ -133,7 +133,7 @@ impl BitXorActionItem {
                 with_item(self.binary_base().left_side, GraphItem::get_precedence)
                     .unwrap_or_default();
             let left_expr = with_item(self.binary_base().left_side, |item| {
-                item.tokens_try_with(self.binary_base().left_side, local_data, "", false)
+                item.tokens_try_with(self.binary_base().left_side, shared, state, "", false)
                     .expr_as2()
             })
             .unwrap_or_else(|| As2Expr::placeholder(String::new()));
@@ -150,7 +150,7 @@ impl BitXorActionItem {
                 As2ExprKind::UnaryOperator(UnaryOperator::BitNot, Box::new(left)),
             ));
         }
-        binary_bitwise_tokens(self.binary_base(), local_data)
+        binary_bitwise_tokens(self.binary_base(), shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

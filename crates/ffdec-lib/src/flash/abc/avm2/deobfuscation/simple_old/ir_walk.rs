@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use crate::graph::item_arena::ItemId;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::convert::PROD_CONVERSION_BUDGET;
 use crate::ir::convert::size::COMPUTED_LIMIT;
@@ -14,12 +14,13 @@ use crate::ir::{Dialect, ExprRef};
 
 /// Converts an old item with this walk stack's converter
 /// state (memo, generated namespaces, production guards).
-pub(super) fn convert_stack_item(
+pub fn convert_stack_item(
     stack: &mut TranslateStack,
-    ld: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     item: ItemId,
 ) -> ExprRef {
-    let mut cctx = ConvertCtx::new(ld, Dialect::As3);
+    let mut cctx = ConvertCtx::new(shared, state, Dialect::As3);
     cctx.gen_ns.clone_from(&stack.ir_gen_ns);
     cctx.memo = Some(&mut stack.ir_memo);
     cctx.computed_limit = Some(COMPUTED_LIMIT);
@@ -33,7 +34,8 @@ pub(super) fn convert_stack_item(
 /// once and Rc-shared across getlocal substitutions.
 pub(super) fn static_ir_cached<S: std::hash::BuildHasher>(
     stack: &mut TranslateStack,
-    ld: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     reg_id: i32,
     value: ItemId,
     cache: &mut HashMap<i32, ExprRef, S>,
@@ -41,7 +43,7 @@ pub(super) fn static_ir_cached<S: std::hash::BuildHasher>(
     if let Some(ir) = cache.get(&reg_id) {
         return ir.clone();
     }
-    let ir = convert_stack_item(stack, ld, value);
+    let ir = convert_stack_item(stack, shared, state, value);
     cache.insert(reg_id, ir.clone());
     ir
 }

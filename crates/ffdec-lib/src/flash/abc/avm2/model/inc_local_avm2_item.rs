@@ -12,7 +12,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, UnOp};
 use ash_ids::Symbol;
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -90,11 +90,11 @@ impl IncLocalAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name = local_reg_name(
-            &local_data.local_reg_names,
+            &state.local_reg_names,
             self.reg_index,
-            &local_data.used_deobfuscations,
+            &state.used_deobfuscations,
         );
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Unary {
             op: UnOp::PostInc,

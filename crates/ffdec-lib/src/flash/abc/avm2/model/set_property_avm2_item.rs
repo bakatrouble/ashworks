@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as3_assign_op, as3_option_expr};
@@ -239,11 +239,12 @@ impl SetPropertyAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let head = format_property_tokens(
             self.object,
             self.property_name,
-            local_data,
+            shared,
+            state,
             self.is_static,
             false,
         );
@@ -253,7 +254,7 @@ impl SetPropertyAvm2Item {
         if let Some(compound_operator) = self.compound_operator {
             let value = self.compound_value.and_then(|value_id| {
                 with_item(value_id, |value| {
-                    value.tokens_try_with(value_id, local_data, "", false)
+                    value.tokens_try_with(value_id, shared, state, "", false)
                 })
             });
             if let Some(op) = as3_assign_op(compound_operator) {
@@ -275,7 +276,8 @@ impl SetPropertyAvm2Item {
             with_item(handle_set_coerce(value, self.type_item), |item| {
                 item.tokens_try_with(
                     handle_set_coerce(value, self.type_item),
-                    local_data,
+                    shared,
+                    state,
                     "",
                     false,
                 )

@@ -13,7 +13,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::Dialect;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -62,10 +62,10 @@ impl PrintCtx {
 
     /// Builds the context from `LocalData` (the naming pass).
     #[must_use]
-    pub fn from_local_data(local_data: &LocalData, dialect: Dialect) -> Self {
-        let mut used_base: HashSet<String> = local_data.used_deobfuscations.clone();
-        let mut reg_names = HashMap::with_capacity(local_data.local_reg_names.len());
-        for (reg, name) in &local_data.local_reg_names {
+    pub fn from_local_data(shared: &SharedContext, state: &RenderState, dialect: Dialect) -> Self {
+        let mut used_base: HashSet<String> = state.used_deobfuscations.clone();
+        let mut reg_names = HashMap::with_capacity(state.local_reg_names.len());
+        for (reg, name) in &state.local_reg_names {
             let mut used = used_base.clone();
             let resolved = print_identifier(None, &mut used, true, name, &[]);
             reg_names.insert(*reg, resolved);
@@ -73,13 +73,13 @@ impl PrintCtx {
         used_base.clear();
         Self {
             reg_names,
-            has_abc: local_data.abc.is_some(),
+            has_abc: shared.abc.is_some(),
             dialect,
             temp_declarations: HashSet::new(),
-            abc: local_data.abc.clone(),
-            abc_index: local_data.abc_index.clone(),
-            fully_qualified_names: local_data.fully_qualified_names.clone(),
-            swf_version: local_data.swf_version,
+            abc: shared.abc.clone(),
+            abc_index: shared.abc_index.clone(),
+            fully_qualified_names: state.fully_qualified_names.clone(),
+            swf_version: shared.swf_version,
         }
     }
 

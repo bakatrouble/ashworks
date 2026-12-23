@@ -11,7 +11,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::graph_target_item::{NOPRECEDENCE, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -78,7 +78,7 @@ impl StrictModeActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         if self.mode == 1 {
             ItemTokens::as2_stmt(As2Spanned::new(
                 As2Span::default(),
@@ -195,7 +195,7 @@ impl PopActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let out = String::new();
         ItemTokens::as2_expr(ItemTokens::as2_parsed(&(out)))
     }

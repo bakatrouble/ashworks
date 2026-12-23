@@ -36,7 +36,7 @@ use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 
 use super::action_item::{ActionItem, ActionItemBase};
@@ -150,19 +150,19 @@ impl DirectValueActionItem {
     /// `appendToNoQuotes`).
     /// Unquoted token form (Java `appendToNoQuotes`).
     #[must_use]
-    pub fn tokens_no_quotes(&self, local_data: &LocalData) -> ItemTokens {
+    pub fn tokens_no_quotes(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(ItemTokens::as2_parsed(
-            &self.to_string_no_quotes(local_data),
+            &self.to_string_no_quotes(shared, state),
         ))
     }
 
     /// Unquoted string form (Java `toStringNoQuotes`).
     #[must_use]
-    pub fn to_string_no_quotes(&self, local_data: &LocalData) -> String {
+    pub fn to_string_no_quotes(&self, shared: &SharedContext, state: &RenderState) -> String {
         match &self.value {
             PushValue::Str(value) => value.clone(),
             PushValue::Constant(index) => self.resolve_constant(index.index),
-            PushValue::Register(register) => printed_register(register, local_data),
+            PushValue::Register(register) => printed_register(register, shared, state),
             other => push_value_to_ecma(other).to_string_value(),
         }
     }
@@ -230,7 +230,7 @@ impl DirectValueActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let expr: As2Expr = match &self.value {
             PushValue::Str(text) => As2Expr::string(text.clone()),
             PushValue::Constant(index) => As2Expr::string(self.resolve_constant(index.index)),
@@ -245,7 +245,7 @@ impl DirectValueActionItem {
                     src_data.local_name = Some(register.translate());
                     src_data.reg_index = register.number;
                 }
-                ItemTokens::as2_parsed(&printed_register(register, local_data))
+                ItemTokens::as2_parsed(&printed_register(register, shared, state))
             }
             other => ItemTokens::as2_parsed(&push_value_to_ecma(other).to_string_value()),
         };

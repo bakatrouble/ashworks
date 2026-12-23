@@ -23,7 +23,7 @@ use ash_ast::as3::ast::UnOp;
 
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -150,25 +150,37 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 /// the default delegates to `appendTo`;
 /// `DirectValueActionItem` overrides it).
 #[must_use]
-pub fn append_no_quotes_tokens(target: &GraphItem, local_data: &LocalData) -> ItemTokens {
+pub fn append_no_quotes_tokens(
+    target: &GraphItem,
+    shared: &SharedContext,
+    state: &RenderState,
+) -> ItemTokens {
     match target.as_item::<DirectValueActionItem>() {
-        Some(item) => item.tokens_no_quotes(local_data),
-        None => target.tokens(local_data),
+        Some(item) => item.tokens_no_quotes(shared, state),
+        None => target.tokens(shared, state),
     }
 }
 
 /// Unquoted string form (Java `toStringNoQuotes`).
 #[must_use]
-pub fn to_string_no_quotes(target: &GraphItem, local_data: &LocalData) -> String {
-    append_no_quotes_tokens(target, local_data).render_as2()
+pub fn to_string_no_quotes(
+    target: &GraphItem,
+    shared: &SharedContext,
+    state: &RenderState,
+) -> String {
+    append_no_quotes_tokens(target, shared, state).render_as2()
 }
 
 /// Appends with a trailing newline when the item
 /// needs one (Java `toStringNL`).
 #[must_use]
-pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens {
+pub fn append_nl_tokens(
+    target_id: ItemId,
+    shared: &SharedContext,
+    state: &RenderState,
+) -> ItemTokens {
     let mut tokens = with_item(target_id, |target| {
-        target.tokens_try_with(target_id, local_data, "", false)
+        target.tokens_try_with(target_id, shared, state, "", false)
     })
     .unwrap_or_default();
     let needs_new_line = with_item(target_id, GraphItem::needs_new_line).unwrap_or_default();
@@ -201,7 +213,11 @@ pub fn items_list_value_equals(a: &[ItemId], b: &[ItemId]) -> bool {
 }
 
 #[must_use]
-pub fn strip_quotes_tokens(target: &GraphItem, local_data: &LocalData) -> ItemTokens {
+pub fn strip_quotes_tokens(
+    target: &GraphItem,
+    shared: &SharedContext,
+    state: &RenderState,
+) -> ItemTokens {
     if let Some(item) = target.as_item::<DirectValueActionItem>()
         && item.is_string()
     {
@@ -209,7 +225,7 @@ pub fn strip_quotes_tokens(target: &GraphItem, local_data: &LocalData) -> ItemTo
             &item.get_as_string().unwrap_or_default(),
         ));
     }
-    target.tokens(local_data)
+    target.tokens(shared, state)
 }
 
 /// `name(arg, ...)` call node shared by the

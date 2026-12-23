@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use crate::flash::action::parser::script::variable_action_item::VariableActionItem;
 use crate::graph::graph_target_item::helpers::visit_recursively;
@@ -100,8 +100,13 @@ impl As2ClassMemberScope {
     /// Whether `object.member` may print shortened
     /// (Java static `canShorten`).
     #[must_use]
-    pub fn can_shorten(object: ItemId, member: ItemId, local_data: &LocalData) -> bool {
-        let Some(scope) = &local_data.as2_class_member_scope else {
+    pub fn can_shorten(
+        object: ItemId,
+        member: ItemId,
+        shared: &SharedContext,
+        _state: &RenderState,
+    ) -> bool {
+        let Some(scope) = &shared.as2_class_member_scope else {
             return false;
         };
         let Some(name) = with_item(member, |item| {

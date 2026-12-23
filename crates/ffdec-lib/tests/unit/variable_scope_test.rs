@@ -20,7 +20,7 @@ use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::{ItemId, current_arena, id_from_box, open_unit};
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::unit_arena::must_rc;
 
 fn id(boxed: GraphItem) -> ItemId {
@@ -204,8 +204,8 @@ fn scope_for_function_shadows_params_and_locals() {
 
     // canShorten: shadowed foo is blocked, unshadowed baz
     // on the class path shortens.
-    let mut local_data = LocalData::empty();
-    local_data.as2_class_member_scope = Some(scoped);
+    let mut local_data = LocalDataParts::empty();
+    local_data.shared.as2_class_member_scope = Some(scoped);
     let object = GetMemberActionItem::new(
         None,
         None,
@@ -220,12 +220,14 @@ fn scope_for_function_shadows_params_and_locals() {
     assert!(!As2ClassMemberScope::can_shorten(
         object_id,
         alloc_current(dv_str("foo")),
-        &local_data
+        &local_data.shared,
+        &local_data.state
     ));
     assert!(As2ClassMemberScope::can_shorten(
         object_id,
         alloc_current(dv_str("baz")),
-        &local_data
+        &local_data.shared,
+        &local_data.state
     ));
 }
 

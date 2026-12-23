@@ -14,7 +14,7 @@ use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -96,9 +96,10 @@ impl EscapeXElemAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
+            with_item(__value_id, |value| value.tokens(shared, state).render_as3())
+                .unwrap_or_default()
         });
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(format!(
             "{{{value_toks}}}"

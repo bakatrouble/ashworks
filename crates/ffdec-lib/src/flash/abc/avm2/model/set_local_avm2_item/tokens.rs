@@ -10,7 +10,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId, ItemRc, with_item};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
 
@@ -37,11 +37,11 @@ impl SetLocalAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name = local_reg_name(
-            &local_data.local_reg_names,
+            &state.local_reg_names,
             self.reg_index,
-            &local_data.used_deobfuscations,
+            &state.used_deobfuscations,
         );
         if self.hide_value {
             return ItemTokens::as3_expr(ItemTokens::as3_parsed(&name));
@@ -52,7 +52,7 @@ impl SetLocalAvm2Item {
         if let Some(compound_operator) = self.compound_operator {
             let value = self.compound_value.and_then(|__value_id| {
                 with_item(__value_id, |value| {
-                    value.tokens_try_with(__value_id, local_data, "", false)
+                    value.tokens_try_with(__value_id, shared, state, "", false)
                 })
             });
             if let Some(op) = as3_assign_op(compound_operator) {
@@ -72,7 +72,8 @@ impl SetLocalAvm2Item {
             with_item(handle_set_coerce(value, self.type_item), |item| {
                 item.tokens_try_with(
                     handle_set_coerce(value, self.type_item),
-                    local_data,
+                    shared,
+                    state,
                     "",
                     false,
                 )

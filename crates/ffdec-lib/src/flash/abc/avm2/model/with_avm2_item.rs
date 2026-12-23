@@ -9,7 +9,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -135,13 +135,13 @@ impl WithAvm2Item {
         visitor.visit(self.scope);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
         ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "with({}) {{",
-            with_item(self.scope, |item| item.tokens(local_data))
+            with_item(self.scope, |item| item.tokens(shared, state))
                 .unwrap_or_default()
                 .render_as3()
         )))

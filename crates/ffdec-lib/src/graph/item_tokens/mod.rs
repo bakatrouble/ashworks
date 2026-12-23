@@ -27,7 +27,7 @@ use ash_ast::as3::ast::{
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 mod render;
 
 use render::{
@@ -47,12 +47,13 @@ pub use super::token_render::{
 #[must_use]
 pub fn shared_is_as3(
     dialect: Option<&(dyn GraphTargetDialect + 'static)>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    _state: &RenderState,
 ) -> bool {
     match dialect.map(GraphTargetDialect::get_name) {
         Some(name) if name == "AVM2" => true,
         Some(name) if name == "Action" => false,
-        _ => local_data.is_as3(),
+        _ => shared.is_as3(),
     }
 }
 

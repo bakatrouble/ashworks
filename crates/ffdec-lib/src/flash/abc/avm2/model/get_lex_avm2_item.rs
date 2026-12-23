@@ -25,7 +25,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -151,38 +151,39 @@ impl GetLexAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if let Some(package_property) =
-            get_lexical_package_property_name(self.multiname_index, local_data)
+            get_lexical_package_property_name(self.multiname_index, shared, state)
         {
             // Java GetLexAVM2Item.appendTo (:99):
             // getSrcData().localName = packageProperty.
             self.base().src_data_mut().local_name = Some(package_property.clone());
             return ItemTokens::as3_expr(ItemTokens::as3_parsed(&package_property));
         }
-        let Some(constants) = &local_data.constants_avm2 else {
+        let Some(constants) = &shared.constants_avm2 else {
             let raw = self.full_property_name.to_raw_string();
             return ItemTokens::as3_expr(ItemTokens::as3_parsed(&raw));
         };
         let (local_name, mut custom_ns) = constants.multiname_get_name_and_custom_namespace(
             self.multiname_index,
-            &local_data.used_deobfuscations,
-            &local_data.fully_qualified_names,
+            &state.used_deobfuscations,
+            &state.fully_qualified_names,
             false,
             true,
-            local_data.script_index,
+            shared.script_index,
         );
         let mut local_namespace = false;
         let global_namespace = constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
         if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
-            let mut resolved = constants.find_custom_ns_of_multiname(
-                self.multiname_index,
-                local_data.class_index,
-                -1,
-            );
+            let mut resolved =
+                constants.find_custom_ns_of_multiname(self.multiname_index, shared.class_index, -1);
             if resolved.as_ref().is_none_or(DottedChain::is_empty) {
-                resolved =
-                    generated_namespace_for_multiname(local_data, constants, self.multiname_index);
+                resolved = generated_namespace_for_multiname(
+                    shared,
+                    state,
+                    constants,
+                    self.multiname_index,
+                );
             }
             if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
                 custom_ns = Some(chain);
@@ -195,15 +196,15 @@ impl GetLexAvm2Item {
             // (GetLexAVM2Item.java:125): the namespace
             // prefix prints only for a local namespace
             // or a null/true ambiguity.
-            let ambiguous: Option<bool> = if local_data.class_index > -1 {
-                local_data.abc_index.as_ref().and_then(|abc_index| {
-                    let abc = local_data.abc.as_ref()?;
+            let ambiguous: Option<bool> = if shared.class_index > -1 {
+                shared.abc_index.as_ref().and_then(|abc_index| {
+                    let abc = shared.abc.as_ref()?;
                     let instance = abc
                         .instances
-                        .get(usize::try_from(local_data.class_index).ok()?)?;
+                        .get(usize::try_from(shared.class_index).ok()?)?;
                     let full_class_name = constants.multiname_get_name_with_namespace(
                         i32::try_from(instance.name).unwrap_or(0),
-                        &local_data.used_deobfuscations,
+                        &state.used_deobfuscations,
                         false,
                     );
                     let abc_pos = abc_index.abc_pos_of(abc);
@@ -222,7 +223,7 @@ impl GetLexAvm2Item {
                 let ns_name = custom.get_last().to_string();
                 // Java GetLexAVM2Item.java:119:
                 // `printIdentifier(swf, used, true, nsname)`.
-                let mut used = local_data.used_deobfuscations.clone();
+                let mut used = state.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
                 prefix = format!("{identifier}::");
             }
@@ -277,7 +278,8 @@ impl SimpleValue for GetLexAvm2Item {
 /// `getGeneratedNamespace(Multiname,
 /// constants)`).
 fn generated_namespace_for_multiname(
-    local_data: &LocalData,
+    shared: &SharedContext,
+    _state: &RenderState,
     constants: &Avm2ConstantPool,
     multiname_index: i32,
 ) -> Option<DottedChain> {
@@ -289,5 +291,5 @@ fn generated_namespace_for_multiname(
     let uri = constants
         .multiname_simple_namespace_name(multiname_index)?
         .to_raw_string();
-    local_data.generated_namespace(&uri).cloned()
+    shared.generated_namespace(&uri).cloned()
 }

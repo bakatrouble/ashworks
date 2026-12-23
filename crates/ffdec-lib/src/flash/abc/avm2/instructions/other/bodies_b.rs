@@ -45,7 +45,8 @@ pub mod get_descendants_ins {
                     obj,
                     Some(alloc_current(Box::new(multiname))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -113,7 +114,8 @@ pub mod get_global_scope_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -175,7 +177,8 @@ pub mod get_global_slot_ins {
                     slot_name,
                     Some(slot_type),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -243,7 +246,7 @@ pub mod get_lex_ins {
             let multiname_index = ctx.operand(0);
             let resolution = resolve_lex_type(ctx, multiname_index);
             let constants = crate::helpers::expect_some(
-                ctx.local_data.constants_avm2.as_ref(),
+                ctx.local_data.shared.constants_avm2.as_ref(),
                 "getlex requires constants in local data",
             );
             ctx.stack.push_auto(
@@ -255,9 +258,10 @@ pub mod get_lex_ins {
                     type_item: Some(resolution.type_item),
                     call_type: Some(resolution.call_type),
                     is_static: resolution.is_static,
-                    used_deobfuscations: &ctx.local_data.used_deobfuscations,
+                    used_deobfuscations: &ctx.local_data.state.used_deobfuscations,
                 }))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -319,7 +323,8 @@ pub mod get_outer_scope_ins {
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 return;
@@ -333,7 +338,8 @@ pub mod get_outer_scope_ins {
             if is_global_this {
                 ctx.stack.push_auto(
                     alloc_current(Box::new(GlobalAvm2Item::new(None, None))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 return;

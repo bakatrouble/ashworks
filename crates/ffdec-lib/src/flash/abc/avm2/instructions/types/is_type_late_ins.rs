@@ -32,7 +32,8 @@ impl InsBehavior for IsTypeLateIns {
                 value,
                 type_item,
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }

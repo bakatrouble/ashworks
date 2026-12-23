@@ -13,7 +13,7 @@ use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -115,11 +115,11 @@ macro_rules! call_like {
                 base_needed_sources(self.base(), &[self.value()])
             }
 
-            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
-                let args = [self.value().tokens(local_data).render_as2()];
+                let args = [self.value().tokens(shared, state).render_as2()];
                 ItemTokens::as2_expr(crate::flash::action::model::action_item::call_expr(
                     $printed, &args,
                 ))

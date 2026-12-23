@@ -13,7 +13,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -153,11 +153,12 @@ impl CallPropertyAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let head = format_property_tokens(
             self.receiver,
             self.property_name,
-            local_data,
+            shared,
+            state,
             self.is_static,
             false,
         );
@@ -166,7 +167,7 @@ impl CallPropertyAvm2Item {
             .arguments
             .iter()
             .map(|argument| {
-                with_item(*argument, |item| item.tokens(local_data)).map_or_else(
+                with_item(*argument, |item| item.tokens(shared, state)).map_or_else(
                     || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as3,
                 )

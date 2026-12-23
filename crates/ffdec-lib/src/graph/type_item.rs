@@ -27,7 +27,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
 
@@ -189,14 +189,14 @@ impl SimpleValue for TypeItem {
 }
 
 impl TypeItem {
-    fn printable_name(&self, local_data: &LocalData) -> String {
+    fn printable_name(&self, shared: &SharedContext, state: &RenderState) -> String {
         // Java TypeItem.appendTo (TypeItem.java:168): fully
         // qualified -> printable chain, else printable last
         // identifier. `as3` is `constantsAvm2 != null` upstream.
-        let as3 = local_data.constants_avm2.is_some();
+        let as3 = shared.constants_avm2.is_some();
         let last_chain = DottedChain::parse_with_suffix(Some(self.full_type_name.get_last()));
         let mut used: HashSet<String> = HashSet::new();
-        let text = if local_data
+        let text = if state
             .fully_qualified_names
             .iter()
             .any(|name| name == &last_chain)
@@ -221,9 +221,9 @@ impl TypeItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name = self.printable_name(local_data);
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let name = self.printable_name(shared, state);
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
         } else {
             ItemTokens::as2_expr(ItemTokens::as2_parsed(&name))

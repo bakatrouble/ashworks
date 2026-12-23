@@ -43,7 +43,7 @@ use crate::flash::action::reader::entry::{
     read_action_list_from_bytes, read_action_list_from_bytes_with_mode,
 };
 use crate::flash::tags::do_action_tag::DoActionTag;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::ir::convert::convert_actions_body;
 use crate::ir::lower::indent_lines;
 use crate::ir::lower_as2::body_source;
@@ -192,12 +192,23 @@ fn append_actions(
     if deobfuscation_mode == 1 {
         ActionDeobfuscator::new().action_tree_created_stmt(&mut tree);
     }
-    let mut local_data = LocalData::new();
+    let mut local_data = LocalDataParts::new();
     local_data
+        .state
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    let body = convert_actions_body(tree, &local_data, captured_final_data.as_ref(), version);
-    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As2);
+    let body = convert_actions_body(
+        tree,
+        &local_data.shared,
+        &local_data.state,
+        captured_final_data.as_ref(),
+        version,
+    );
+    let print_ctx = PrintCtx::from_local_data(
+        &local_data.shared,
+        &local_data.state,
+        crate::ir::Dialect::As2,
+    );
     Some(body_source(&print_ctx, &body))
 }
 

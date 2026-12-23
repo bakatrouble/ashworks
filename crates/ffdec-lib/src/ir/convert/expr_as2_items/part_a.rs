@@ -50,7 +50,7 @@ pub(super) fn convert_init_object(
             .as_item::<DirectValueActionItem>()
             .filter(|_| simple_direct);
         let (name, name_paren) = if let Some(d) = direct {
-            let raw = d.to_string_no_quotes(ctx.ld());
+            let raw = d.to_string_no_quotes(ctx.shared(), ctx.state());
             (name_expr(&print_identifier(&raw), line), false)
         } else {
             (convert_expr(ctx, *name_item), true)
@@ -78,16 +78,23 @@ pub(super) fn convert_new_method(
         matches!(d.value, PushValue::Undefined)
             || matches!(&d.value, PushValue::Str(text) if text.is_empty())
     });
-    let callee = if As2ClassMemberScope::can_shorten(v.script_object, v.method_name, ctx.ld()) {
-        let text = direct.map_or_default(|d| d.to_string_no_quotes(ctx.ld()));
+    let callee = if As2ClassMemberScope::can_shorten(
+        v.script_object,
+        v.method_name,
+        ctx.shared(),
+        ctx.state(),
+    ) {
+        let text = direct.map_or_default(|d| d.to_string_no_quotes(ctx.shared(), ctx.state()));
         name_expr(&text, line)
     } else if blank {
         receiver
     } else if let Some(d) = direct {
         match &d.value {
             PushValue::Undefined => receiver,
-            PushValue::Str(_) if is_valid_name(&d.to_string_no_quotes(ctx.ld()), &[]) => {
-                let text = d.to_string_no_quotes(ctx.ld());
+            PushValue::Str(_)
+                if is_valid_name(&d.to_string_no_quotes(ctx.shared(), ctx.state()), &[]) =>
+            {
+                let text = d.to_string_no_quotes(ctx.shared(), ctx.state());
                 Expr::at(
                     ExprKind::Member {
                         base: Some(receiver),
@@ -162,10 +169,10 @@ pub(super) fn convert_start_drag(
 
 pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, line: i32) -> ExprRef {
     let target = if let Some(object) = &v.object {
-        if As2ClassMemberScope::can_shorten(*object, v.property_name, ctx.ld()) {
+        if As2ClassMemberScope::can_shorten(*object, v.property_name, ctx.shared(), ctx.state()) {
             let text = must_rc(v.property_name)
                 .as_item::<DirectValueActionItem>()
-                .map_or_default(|d| d.to_string_no_quotes(ctx.ld()));
+                .map_or_default(|d| d.to_string_no_quotes(ctx.shared(), ctx.state()));
             name_expr(&text, line)
         } else {
             let base = if let Some(d) = must_rc(*object).as_item::<DirectValueActionItem>() {
@@ -178,7 +185,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
             let direct_string = direct.is_some_and(DirectValueActionItem::is_string);
             if direct_string
                 && is_valid_name(
-                    &direct.map_or_default(|d| d.to_string_no_quotes(ctx.ld())),
+                    &direct.map_or_default(|d| d.to_string_no_quotes(ctx.shared(), ctx.state())),
                     &[],
                 )
             {
@@ -211,15 +218,17 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
                 .as_item::<DirectValueActionItem>()
                 .map_or_else(
                     || {
-                        with_item(v.property_name, |item| item.tokens(ctx.ld()).render_as2())
-                            .unwrap_or_default()
+                        with_item(v.property_name, |item| {
+                            item.tokens(ctx.shared(), ctx.state()).render_as2()
+                        })
+                        .unwrap_or_default()
                     },
-                    |d| d.to_string_no_quotes(ctx.ld()),
+                    |d| d.to_string_no_quotes(ctx.shared(), ctx.state()),
                 ),
             &[],
         ) {
             if let Some(d) = must_rc(v.property_name).as_item::<DirectValueActionItem>() {
-                name_expr(&d.to_string_no_quotes(ctx.ld()), line)
+                name_expr(&d.to_string_no_quotes(ctx.shared(), ctx.state()), line)
             } else {
                 name
             }

@@ -173,7 +173,8 @@ fn push_post_incdec(ctx: &mut InsTranslateCtx, head: SpliceHead, object_id: Item
                 alloc_current(get_prop_box),
                 Some(alloc_current(set_local_value)),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -184,7 +185,8 @@ fn push_post_incdec(ctx: &mut InsTranslateCtx, head: SpliceHead, object_id: Item
                 alloc_current(get_prop_box),
                 Some(alloc_current(set_local_value)),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }

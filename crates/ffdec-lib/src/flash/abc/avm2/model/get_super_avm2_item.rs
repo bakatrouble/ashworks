@@ -14,7 +14,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, Sele
 use ash_ids::Symbol;
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -124,7 +124,7 @@ impl GetSuperAvm2Item {
         visitor.visit(self.property_name);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let object_is_find_prop = with_item(self.object, |item| {
             must_rc(item.get_through_duplicate(self.object))
                 .as_item::<FindPropertyAvm2Item>()
@@ -132,7 +132,7 @@ impl GetSuperAvm2Item {
         })
         .unwrap_or_default();
         let base = if render_item_empty(self.object) != "this" && !object_is_find_prop {
-            let object = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+            let object = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             );
@@ -143,10 +143,11 @@ impl GetSuperAvm2Item {
         } else {
             As3Expr::spanless(As3ExprKind::Super)
         };
-        let property = with_item(self.property_name, |item| item.tokens(local_data)).map_or_else(
-            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
-            ItemTokens::expr_as3,
-        );
+        let property = with_item(self.property_name, |item| item.tokens(shared, state))
+            .map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
         let selector = match property.kind {
             As3ExprKind::Ident(name) => SelectorKind::Name(name),
             As3ExprKind::Qualified(q) => SelectorKind::Qualified(q),

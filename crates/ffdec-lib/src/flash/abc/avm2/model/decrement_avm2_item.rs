@@ -13,7 +13,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals};
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -104,7 +104,7 @@ impl DecrementAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let integer = self.is_integer();
         let value_id = self.get_value();
         let value = value_id.and_then(item_rc);
@@ -116,14 +116,14 @@ impl DecrementAvm2Item {
         });
         let core: As3Expr = match value {
             Some(value) if integer && !value_type_is_int => {
-                int_call(value.tokens(local_data).expr_as3())
+                int_call(value.tokens(shared, state).expr_as3())
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
                 As3Expr::spanless(As3ExprKind::Paren(vec![
-                    value.tokens(local_data).expr_as3(),
+                    value.tokens(shared, state).expr_as3(),
                 ]))
             }
-            Some(value) => value.tokens(local_data).expr_as3(),
+            Some(value) => value.tokens(shared, state).expr_as3(),
             None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         };
         let sum = As3Expr::spanless(As3ExprKind::Binary {

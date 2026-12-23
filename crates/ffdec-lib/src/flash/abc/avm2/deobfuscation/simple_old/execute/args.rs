@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::item_arena::ItemId;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::ir::ExprRef;
 
 use super::super::ResettableLocalRegs;
@@ -26,7 +26,7 @@ pub struct ExecuteInstructionsArgs<'b, 'a> {
     pub static_reg_ir: &'a mut HashMap<i32, ExprRef>,
     pub body: &'a mut MethodBody,
     pub abc: &'a Rc<Abc>,
-    pub local_data: &'a mut LocalData,
+    pub local_data: &'a mut LocalDataParts,
     pub registers: &'a mut ResettableLocalRegs,
     pub start: usize,
     pub code_rc: &'a Rc<Avm2Code>,

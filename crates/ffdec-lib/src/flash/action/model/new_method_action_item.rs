@@ -16,7 +16,7 @@ use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -142,70 +142,68 @@ impl NewMethodActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let method_rc = must_rc(self.method_name);
         let direct = method_rc.as_item::<DirectValueActionItem>();
         let blank_method = direct.is_some_and(|item| {
             matches!(item.value, PushValue::Undefined)
                 || matches!(&item.value, PushValue::Str(text) if text.is_empty())
         });
-        let callee: As2Expr =
-            if As2ClassMemberScope::can_shorten(self.script_object, self.method_name, local_data) {
-                append_no_quotes_tokens(&must_rc(self.method_name), local_data).expr_as2()
+        let callee: As2Expr = if As2ClassMemberScope::can_shorten(
+            self.script_object,
+            self.method_name,
+            shared,
+            state,
+        ) {
+            append_no_quotes_tokens(&must_rc(self.method_name), shared, state).expr_as2()
+        } else {
+            let object = with_item(self.script_object, |item| item.tokens(shared, state))
+                .map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                );
+            let name: Option<As2Expr> = if blank_method {
+                None
             } else {
-                let object = with_item(self.script_object, |item| item.tokens(local_data))
-                    .map_or_else(
-                        || {
-                            As2Spanned::new(
-                                As2Span::default(),
-                                As2ExprKind::Placeholder(String::new()),
-                            )
-                        },
-                        ItemTokens::expr_as2,
-                    );
-                let name: Option<As2Expr> = if blank_method {
-                    None
-                } else {
-                    match direct {
-                        Some(item)
-                            if matches!(&item.value, PushValue::Str(_))
-                                && super::action_item::is_valid_name(
-                                    &to_string_no_quotes(&must_rc(self.method_name), local_data),
-                                    &[],
-                                ) =>
-                        {
-                            Some(As2Expr::string(
-                                append_no_quotes_tokens(&must_rc(self.method_name), local_data)
-                                    .render_as2(),
-                            ))
-                        }
-                        _ => Some(
-                            with_item(self.method_name, |item| item.tokens(local_data))
-                                .map_or_else(
-                                    || {
-                                        As2Spanned::new(
-                                            As2Span::default(),
-                                            As2ExprKind::Placeholder(String::new()),
-                                        )
-                                    },
-                                    ItemTokens::expr_as2,
-                                ),
-                        ),
+                match direct {
+                    Some(item)
+                        if matches!(&item.value, PushValue::Str(_))
+                            && super::action_item::is_valid_name(
+                                &to_string_no_quotes(&must_rc(self.method_name), shared, state),
+                                &[],
+                            ) =>
+                    {
+                        Some(As2Expr::string(
+                            append_no_quotes_tokens(&must_rc(self.method_name), shared, state)
+                                .render_as2(),
+                        ))
                     }
-                };
-                match name {
-                    None => object,
-                    Some(name) => As2Spanned::new(
-                        As2Span::default(),
-                        As2ExprKind::Field(Box::new(object), Box::new(name)),
+                    _ => Some(
+                        with_item(self.method_name, |item| item.tokens(shared, state)).map_or_else(
+                            || {
+                                As2Spanned::new(
+                                    As2Span::default(),
+                                    As2ExprKind::Placeholder(String::new()),
+                                )
+                            },
+                            ItemTokens::expr_as2,
+                        ),
                     ),
                 }
             };
+            match name {
+                None => object,
+                Some(name) => As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Field(Box::new(object), Box::new(name)),
+                ),
+            }
+        };
         let args: Vec<As2Expr> = self
             .arguments
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data)).map_or_else(
+                with_item(*arg, |item| item.tokens(shared, state)).map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
                 )

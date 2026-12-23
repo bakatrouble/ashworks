@@ -18,7 +18,7 @@ use super::query;
 use super::{Expr, ExprKind, ExprRef, Lit};
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::numconv::sat_i32;
 
 /// Java `valToItem` (AVM2 dialect) as an IR literal.
@@ -35,7 +35,9 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
             {
                 let int = sat_i32(*number);
                 let int_item = IntegerValueAvm2Item::new(None, None, int);
-                let formatted = int_item.tokens(&LocalData::new()).render_as3();
+                let formatted = int_item
+                    .tokens(&SharedContext::new(), &RenderState::new())
+                    .render_as3();
                 let multiplicative = int_item.get_precedence() == PRECEDENCE_MULTIPLICATIVE;
                 Some(Expr::new(ExprKind::Lit(Lit::Int(
                     int,

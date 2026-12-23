@@ -110,7 +110,8 @@ pub mod get_slot_ins {
                     slot_name,
                     Some(slot_type),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -177,7 +178,8 @@ pub mod get_super_ins {
                     Some(resolution.call_type),
                     resolution.is_static,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -252,7 +254,8 @@ pub mod has_next2_ins {
                         Some(TypeItem::unbounded_boxed()),
                     )))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -302,7 +305,8 @@ pub mod has_next_ins {
                     Some(cur_index),
                     Some(obj),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

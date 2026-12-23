@@ -197,7 +197,8 @@ pub mod push_byte_ins {
                     ctx.line_start_instruction.clone(),
                     i32::from(crate::numconv::wrap_i8_i32(ctx.operand(0))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

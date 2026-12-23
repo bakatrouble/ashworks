@@ -22,7 +22,7 @@ use crate::graph::graph_target_item::NOPRECEDENCE;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::simple_value::SimpleValue;
 
 use super::super::action_item::{ActionItem, ActionItemBase, to_string_no_quotes};
@@ -106,7 +106,7 @@ impl ClassActionItem {
         traits: Vec<ClassTraitEntry>,
         traits_static: Vec<bool>,
     ) -> Self {
-        let empty = LocalData::empty();
+        let empty = LocalDataParts::empty();
         let mut all_usages: Vec<ItemId> = Vec::new();
         for (_, value) in &traits {
             let action_ids: Vec<ItemId> = match (value, current_arena()) {
@@ -127,13 +127,13 @@ impl ClassActionItem {
         }
         let mut uninitialized_vars: HashSet<String> = all_usages
             .iter()
-            .map(|item| to_string_no_quotes(&must_rc(*item), &empty))
+            .map(|item| to_string_no_quotes(&must_rc(*item), &empty.shared, &empty.state))
             .collect();
         for (key, _) in &traits {
             if let Some(arena) = current_arena() {
                 let name = {
                     let arena = arena.borrow();
-                    to_string_no_quotes(arena.get(*key), &empty)
+                    to_string_no_quotes(arena.get(*key), &empty.shared, &empty.state)
                 };
                 uninitialized_vars.remove(&name);
             }

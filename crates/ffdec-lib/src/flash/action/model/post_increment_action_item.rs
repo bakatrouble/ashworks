@@ -19,7 +19,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_POSTFIX, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -106,12 +106,12 @@ macro_rules! post_op_item {
                 visitor.visit(self.object);
             }
 
-            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let object_toks = crate::graph::item_arena::with_item(self.object, |item| {
-                    item.tokens(local_data)
+                    item.tokens(shared, state)
                 })
                 .unwrap_or_default()
                 .render_as2();

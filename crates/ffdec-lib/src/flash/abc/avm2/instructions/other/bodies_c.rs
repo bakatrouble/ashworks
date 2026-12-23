@@ -360,7 +360,8 @@ pub mod get_property_ins {
                     Some(resolution.call_type),
                     resolution.is_static,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

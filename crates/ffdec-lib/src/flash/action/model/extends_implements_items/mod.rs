@@ -13,7 +13,7 @@ use crate::graph::item_enum::GraphItem;
 use ash_ast::as2::ast::Expr as As2Expr;
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -95,12 +95,14 @@ impl ExtendsActionItem {
         )
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Expr::placeholder(format!(
             "{} extends {}",
-            with_item(self.subclass, |item| item.tokens(local_data).render_as2())
-                .unwrap_or_default(),
-            strip_quotes_tokens(&must_rc(self.superclass), local_data).render_as2()
+            with_item(self.subclass, |item| item
+                .tokens(shared, state)
+                .render_as2())
+            .unwrap_or_default(),
+            strip_quotes_tokens(&must_rc(self.superclass), shared, state).render_as2()
         )))
     }
 
@@ -219,19 +221,21 @@ impl ImplementsOpActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let supers_toks: Vec<String> = self
             .superclasses
             .iter()
             .map(|superclass| {
-                with_item(*superclass, |item| item.tokens(local_data).render_as2())
+                with_item(*superclass, |item| item.tokens(shared, state).render_as2())
                     .unwrap_or_default()
             })
             .collect();
         ItemTokens::as2_expr(As2Expr::placeholder(format!(
             "{} implements {}",
-            with_item(self.subclass, |item| item.tokens(local_data).render_as2())
-                .unwrap_or_default(),
+            with_item(self.subclass, |item| item
+                .tokens(shared, state)
+                .render_as2())
+            .unwrap_or_default(),
             supers_toks.join(",")
         )))
     }

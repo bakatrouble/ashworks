@@ -13,7 +13,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -78,11 +78,11 @@ impl LabelItem {
     pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Placeholder statement (no bare-label node form);
         // the legacy `name:` text rides as payload.
         let text = format!("{}:", self.label_name);
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Placeholder(text)))
         } else {
             ItemTokens::as2_stmt(As2Statement::placeholder(text))

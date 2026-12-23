@@ -12,14 +12,14 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::{ItemTokens, shared_is_as3};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 /// Item text plus `;` when the item needs one (Java
 /// `GraphTargetItem.toStringSemicoloned`).
 #[must_use]
-pub fn semicoloned_tokens(item: ItemId, local_data: &LocalData) -> ItemTokens {
+pub fn semicoloned_tokens(item: ItemId, shared: &SharedContext, state: &RenderState) -> ItemTokens {
     let (mut tokens, needs_semicolon) = must_with_item(item, |item| {
-        (item.tokens(local_data), item.needs_semicolon())
+        (item.tokens(shared, state), item.needs_semicolon())
     });
     if !needs_semicolon {
         return tokens;
@@ -35,8 +35,13 @@ pub fn semicoloned_tokens(item: ItemId, local_data: &LocalData) -> ItemTokens {
 /// comments become comment statements before the next item
 /// (trailing comment last), as the text form placed them.
 #[must_use]
-pub fn commands_tokens(local_data: &LocalData, commands: &[ItemId], as_block: bool) -> ItemTokens {
-    let as3 = shared_is_as3(None, local_data);
+pub fn commands_tokens(
+    shared: &SharedContext,
+    state: &RenderState,
+    commands: &[ItemId],
+    as_block: bool,
+) -> ItemTokens {
+    let as3 = shared_is_as3(None, shared, state);
     let mut stmts_as3: Vec<As3Stmt> = Vec::new();
     let mut stmts_as2: Vec<As2Statement> = Vec::new();
     let mut prev_comment = String::new();
@@ -61,9 +66,9 @@ pub fn commands_tokens(local_data: &LocalData, commands: &[ItemId], as_block: bo
             }
         }
         if as3 {
-            stmts_as3.push(semicoloned_tokens(*ti, local_data).stmt_as3());
+            stmts_as3.push(semicoloned_tokens(*ti, shared, state).stmt_as3());
         } else {
-            stmts_as2.push(semicoloned_tokens(*ti, local_data).stmt_as2());
+            stmts_as2.push(semicoloned_tokens(*ti, shared, state).stmt_as2());
         }
         any = true;
         prev_comment = comment;
@@ -95,20 +100,22 @@ pub fn commands_tokens(local_data: &LocalData, commands: &[ItemId], as_block: bo
 /// Command block text (Java `GraphTargetItem.appendBlock`).
 #[must_use]
 pub fn block_tokens(
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     commands: &[ItemId],
     prev_line_item: Option<ItemId>,
 ) -> ItemTokens {
     let _ = prev_line_item;
-    commands_tokens(local_data, commands, true)
+    commands_tokens(shared, state, commands, true)
 }
 
 /// `block_tokens` over arena ids (current unit arena).
 #[must_use]
 pub fn block_tokens_ids(
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     commands: &[ItemId],
     prev_line_item: Option<ItemId>,
 ) -> ItemTokens {
-    block_tokens(local_data, commands, prev_line_item)
+    block_tokens(shared, state, commands, prev_line_item)
 }

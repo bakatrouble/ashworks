@@ -215,7 +215,8 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
                 alloc_current(result_box),
                 type_item,
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -226,7 +227,8 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
                 alloc_current(result_box),
                 type_item,
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }
@@ -235,7 +237,7 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
 
 /// Register-zero (`this`) arm of [`translate_get_local`].
 fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instruction>) {
-    let class_index = ctx.local_data.class_index;
+    let class_index = ctx.local_data.shared.class_index;
     if class_index == -1 {
         ctx.stack.push_auto(
             alloc_current(Box::new(ThisAvm2Item::new(
@@ -245,12 +247,13 @@ fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instructio
                 false,
                 false,
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
         return;
     }
-    let instance_name = ctx.local_data.abc.as_ref().and_then(|abc| {
+    let instance_name = ctx.local_data.shared.abc.as_ref().and_then(|abc| {
         abc.instances
             .get(usize::try_from(class_index).ok()?)
             .map(|instance| instance.name)
@@ -265,7 +268,8 @@ fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instructio
                 false,
                 false,
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
         return;
@@ -276,17 +280,16 @@ fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instructio
         )));
         return;
     }
-    let class_name =
-        ctx.local_data
-            .constants_avm2
-            .as_deref()
-            .map_or_else(DottedChain::empty, |constants| {
-                constants.multiname_get_name_with_namespace(
-                    instance_name.cast_signed(),
-                    &ctx.local_data.used_deobfuscations,
-                    true,
-                )
-            });
+    let class_name = ctx.local_data.shared.constants_avm2.as_deref().map_or_else(
+        DottedChain::empty,
+        |constants| {
+            constants.multiname_get_name_with_namespace(
+                instance_name.cast_signed(),
+                &ctx.local_data.state.used_deobfuscations,
+                true,
+            )
+        },
+    );
     ctx.stack.push_auto(
         alloc_current(Box::new(ThisAvm2Item::new(
             Some(ins_rc),
@@ -295,7 +298,8 @@ fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instructio
             ctx.this_has_default_to_primitive,
             false,
         ))),
-        ctx.local_data,
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
         crate::ir::Dialect::As3,
     );
 }

@@ -59,7 +59,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     let item = &*item_rc;
     let any = item;
     if let Some(v) = any.as_item::<ClassAvm2Item>() {
-        let text = class_item_name(v, ctx.ld())?;
+        let text = class_item_name(v, ctx.shared(), ctx.state())?;
         return Some((
             "ClassAvm2Item",
             lit(
@@ -246,7 +246,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         ));
     }
     if let Some(v) = any.as_item::<GetSlotAvm2Item>() {
-        let display = v.get_name_as_str(ctx.ld());
+        let display = v.get_name_as_str(ctx.shared(), ctx.state());
         ctx.report.name_captured += 1;
         let scope = convert_expr(ctx, v.scope);
         return Some((
@@ -299,7 +299,7 @@ pub(super) fn try_getdef(ctx: &mut ConvertCtx<'_>, fm: &FullMultinameAvm2Item) -
     if fm.multiname_index <= 0 {
         return None;
     }
-    let constants = ctx.ld().constants_avm2.as_ref()?;
+    let constants = ctx.shared().constants_avm2.as_ref()?;
     let Multiname::MultinameL { ns_set } = constants.get_multiname(fm.multiname_index)? else {
         return None;
     };
@@ -311,7 +311,7 @@ pub(super) fn try_getdef(ctx: &mut ConvertCtx<'_>, fm: &FullMultinameAvm2Item) -
         return None;
     }
     let qualified = ctx
-        .ld()
+        .state()
         .fully_qualified_names
         .iter()
         .any(|q| *q == DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName")));

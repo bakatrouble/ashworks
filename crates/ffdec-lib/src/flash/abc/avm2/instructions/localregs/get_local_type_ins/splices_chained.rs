@@ -185,7 +185,8 @@ fn push_pre_incdec(
                 alloc_current(get_prop_box),
                 Some(alloc_current(Box::new(TypeItem::number()))),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -196,7 +197,8 @@ fn push_pre_incdec(
                 alloc_current(get_prop_box),
                 Some(alloc_current(Box::new(TypeItem::number()))),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }

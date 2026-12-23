@@ -23,7 +23,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::loop_item::{LoopItem, LoopItemBase};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -214,10 +214,10 @@ impl ForInAvm2Item {
         visitor.visit(alloc_current(Box::new((*self.expression).arena_copy())));
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let commands: &[ItemId] = self.commands.as_deref().unwrap_or(&[]);
-        let body = block_tokens_ids(local_data, commands, None).stmt_as3();
-        let in_expr = self.expression.tokens(local_data).expr_as3();
+        let body = block_tokens_ids(shared, state, commands, None).stmt_as3();
+        let in_expr = self.expression.tokens(shared, state).expr_as3();
         let stmt = if let As3ExprKind::Binary {
             op: BinOp::In,
             left,
@@ -233,8 +233,8 @@ impl ForInAvm2Item {
         } else {
             // Non-`in` expression forms (declared headers
             // keep the legacy whole-stmt text).
-            let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
-            let expr_text = self.expression.tokens(local_data).render_as3();
+            let body_toks = block_tokens_ids(shared, state, commands, None).render_as3();
+            let expr_text = self.expression.tokens(shared, state).render_as3();
             As3Stmt::new(As3StmtKind::Placeholder(format!(
                 "for({expr_text}) {body_toks}"
             )))

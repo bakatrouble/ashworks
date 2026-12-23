@@ -16,7 +16,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -144,9 +144,9 @@ impl CallAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let function_rc = must_rc(self.function);
-        let callee_expr = with_item(self.function, |item| item.tokens(local_data)).map_or_else(
+        let callee_expr = with_item(self.function, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
@@ -162,7 +162,7 @@ impl CallAvm2Item {
             .arguments
             .iter()
             .map(|argument| {
-                with_item(*argument, |item| item.tokens(local_data)).map_or_else(
+                with_item(*argument, |item| item.tokens(shared, state)).map_or_else(
                     || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as3,
                 )

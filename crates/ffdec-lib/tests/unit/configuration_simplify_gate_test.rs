@@ -23,7 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::configuration::{set_simplify_expressions, simplify_expressions};
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 
 use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
@@ -132,7 +132,7 @@ fn to_source_output_stack_simplify_is_gated() {
 
 #[test]
 fn append_try_simplify_branch_is_gated() {
-    let local_data = LocalData::new();
+    let local_data = LocalDataParts::new();
     let add = AddAvm2Item::new(
         None,
         None,
@@ -144,7 +144,8 @@ fn append_try_simplify_branch_is_gated() {
     let writer = GraphItem::from(add.arena_copy())
         .tokens_try_coerce(
             alloc_current(Box::new(add.arena_copy())),
-            &local_data,
+            &local_data.shared,
+            &local_data.state,
             "int",
             false,
         )
@@ -155,7 +156,8 @@ fn append_try_simplify_branch_is_gated() {
     let writer = GraphItem::from(add.arena_copy())
         .tokens_try_coerce(
             alloc_current(Box::new(add.arena_copy())),
-            &local_data,
+            &local_data.shared,
+            &local_data.state,
             "int",
             false,
         )

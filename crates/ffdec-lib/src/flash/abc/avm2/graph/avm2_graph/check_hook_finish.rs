@@ -41,7 +41,7 @@ impl Avm2Graph {
         let ld = cx.ir_ld();
         let dialect = cx.dialect();
         let peek_is_strict = {
-            let peeked = stack.peek_ir(&ld, dialect)?;
+            let peeked = stack.peek_ir(&ld.shared, &ld.state, dialect)?;
             matches!(
                 peeked.kind,
                 ExprKind::Binary {
@@ -61,7 +61,7 @@ impl Avm2Graph {
             }
         };
 
-        let first_set = stack.pop_ir(&ld, dialect)?;
+        let first_set = stack.pop_ir(&ld.shared, &ld.state, dialect)?;
         let (first_left, first_right) = strict_sides(&first_set)?;
         let mut case_values_left: Vec<ExprRef> = vec![first_left];
         let mut case_values_right: Vec<ExprRef> = vec![first_right];

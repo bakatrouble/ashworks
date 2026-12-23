@@ -21,7 +21,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::has_temp_index::HasTempIndex;
 use crate::graph::model::has_temp_index::unwrap_temp_chain;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -129,15 +129,16 @@ impl SimpleValue for SetTemporaryItem {
 }
 
 impl SetTemporaryItem {
-    fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
-        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+    fn tokens_fragment(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         if let Some(value) = self.value() {
             let val = unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
                     let suffix = if SHOW_SUFFIX { self.suffix() } else { "" };
                     return dialect.temporary_declaration_tokens(
-                        local_data,
+                        shared,
+                        state,
                         suffix,
                         self.temp_index,
                         val,
@@ -150,7 +151,7 @@ impl SetTemporaryItem {
         let name = format!("_temp{suffix}_{}", self.temp_index);
         let value = self.value().and_then(|value_id| {
             with_item(value_id, |value| {
-                value.tokens_try_with(value_id, local_data, "", false)
+                value.tokens_try_with(value_id, shared, state, "", false)
             })
         });
         if as3 {
@@ -187,8 +188,8 @@ impl SetTemporaryItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.tokens_fragment(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.tokens_fragment(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

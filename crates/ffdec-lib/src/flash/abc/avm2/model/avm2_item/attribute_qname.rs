@@ -12,16 +12,17 @@ use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 
 use crate::graph::item_arena::{ItemId, with_item};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 /// Attribute QName branch of
 /// [`full_multiname_property_tokens`].
-pub(super) fn attribute_qname_tokens(
+pub fn attribute_qname_tokens(
     full: &FullMultinameAvm2Item,
     head: Option<As3Expr>,
     null_condition: bool,
     constants: Option<&Avm2ConstantPool>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     namespace: ItemId,
 ) -> ItemTokens {
     let multiname_index = full.multiname_index;
@@ -31,7 +32,7 @@ pub(super) fn attribute_qname_tokens(
     // namespace and also works for attribute
     // assignment and deletion.
     let name_toks: String = if let Some(name_item) = &full.name {
-        with_item(*name_item, |item| item.tokens(local_data))
+        with_item(*name_item, |item| item.tokens(shared, state))
             .unwrap_or_default()
             .render_as3()
     } else {
@@ -44,11 +45,11 @@ pub(super) fn attribute_qname_tokens(
             std::cmp::Ordering::Less => String::new(),
         };
         StringAvm2Item::new(None, None, text)
-            .tokens(local_data)
+            .tokens(shared, state)
             .render_as3()
     };
     if null_condition {
-        let ns_expr = with_item(namespace, |item| item.tokens(local_data)).map_or_else(
+        let ns_expr = with_item(namespace, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
@@ -74,7 +75,7 @@ pub(super) fn attribute_qname_tokens(
         }));
     }
     let base = head.unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(String::new())));
-    let ns_expr = with_item(namespace, |item| item.tokens(local_data)).map_or_else(
+    let ns_expr = with_item(namespace, |item| item.tokens(shared, state)).map_or_else(
         || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         ItemTokens::expr_as3,
     );

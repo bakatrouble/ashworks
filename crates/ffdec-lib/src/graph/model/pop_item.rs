@@ -23,7 +23,7 @@ use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -120,12 +120,12 @@ impl PopItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         let resolved = self.resolved_value.and_then(item_rc);
         match (as3, resolved) {
             (true, Some(item)) => {
-                let expr = item.tokens(local_data).expr_as3();
+                let expr = item.tokens(shared, state).expr_as3();
                 let expr = if item.get_precedence() > PRECEDENCE_PRIMARY {
                     As3Expr::spanless(As3ExprKind::Paren(vec![expr]))
                 } else {
@@ -138,7 +138,7 @@ impl PopItem {
                 args: Vec::new(),
             })),
             (false, Some(item)) => {
-                let expr = item.tokens(local_data).expr_as2();
+                let expr = item.tokens(shared, state).expr_as2();
                 let expr = if item.get_precedence() > PRECEDENCE_PRIMARY {
                     As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)))
                 } else {

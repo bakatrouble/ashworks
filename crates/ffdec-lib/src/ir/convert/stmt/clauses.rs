@@ -12,6 +12,7 @@ use crate::flash::action::model::clauses::tell_target_action_item::TellTargetAct
 use crate::flash::action::model::clauses::with_action_item::WithActionItem;
 use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::model::switch_item::SwitchItem;
 use crate::ir::{Catch, ExprRef, Stmt, SwitchCase};
 
@@ -68,13 +69,13 @@ pub(super) fn convert_switch_try(
             .iter()
             .enumerate()
             .map(|(index, exception)| {
-                let mut var = exception_var_name(exception, ctx.ld());
+                let mut var = exception_var_name(exception, ctx.shared(), ctx.state());
                 if var.is_empty() {
                     var.clone_from(&v.fin_catch_name);
                 }
                 Catch {
                     var,
-                    ty: exception_type_name(exception, ctx.ld()),
+                    ty: exception_type_name(exception, ctx.shared(), ctx.state()),
                     body: v
                         .catch_commands
                         .get(index)
@@ -101,8 +102,11 @@ pub(super) fn convert_with_forin(
 ) -> Option<Vec<Stmt>> {
     if let Some(v) = any.downcast_ref::<WithActionItem>() {
         let target = convert_expr(ctx, v.scope);
-        let mut scoped = ctx.ld().clone();
-        scoped.as2_class_member_scope = None;
+        let mut scoped = LocalDataParts {
+            shared: ctx.shared().clone(),
+            state: ctx.state().clone(),
+        };
+        scoped.shared.as2_class_member_scope = None;
         let previous = ctx.set_scoped_ld(scoped);
         let body = match current_arena() {
             Some(_) => convert_list(ctx, &v.items),

@@ -112,8 +112,14 @@ fn exception_names_and_intact() {
         type_name: 3,
         variable_name: 5,
     };
-    assert_eq!(exception_var_name(&exception, &local_data), "bar");
-    assert_eq!(exception_type_name(&exception, &local_data), "Foo");
+    assert_eq!(
+        exception_var_name(&exception, &local_data.shared, &local_data.state),
+        "bar"
+    );
+    assert_eq!(
+        exception_type_name(&exception, &local_data.shared, &local_data.state),
+        "Foo"
+    );
 
     let default_exception = ash_abc_core::structured::Exception {
         from_offset: 0,
@@ -123,10 +129,13 @@ fn exception_names_and_intact() {
         variable_name: 0,
     };
     assert_eq!(
-        exception_var_name(&default_exception, &local_data),
+        exception_var_name(&default_exception, &local_data.shared, &local_data.state),
         "_loc_e_"
     );
-    assert_eq!(exception_type_name(&default_exception, &local_data), "*");
+    assert_eq!(
+        exception_type_name(&default_exception, &local_data.shared, &local_data.state),
+        "*"
+    );
 
     let item = ExceptionAvm2Item::new(exception.clone());
     assert_eq!(

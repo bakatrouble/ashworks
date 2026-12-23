@@ -20,7 +20,7 @@ use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::{ItemTokens, as2_typeof_expr};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -100,8 +100,8 @@ impl TypeOfActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks = self.value().tokens(local_data).render_as2();
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let value_toks = self.value().tokens(shared, state).render_as2();
         ItemTokens::as2_expr(as2_typeof_expr(
             &value_toks,
             self.value().get_precedence() > PRECEDENCE_UNARY,
@@ -210,8 +210,8 @@ impl MBStringLengthActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_expr = self.value().tokens(local_data).expr_as2();
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let value_expr = self.value().tokens(shared, state).expr_as2();
         let arg = if self.value().get_precedence() > PRECEDENCE_PRIMARY {
             As2Spanned::new(
                 As2Span::default(),

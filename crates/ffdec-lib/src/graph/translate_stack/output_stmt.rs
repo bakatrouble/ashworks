@@ -11,7 +11,7 @@ use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2I
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::script_end_item::ScriptEndItem;
 use crate::graph::translate_stack::TranslateStack;
@@ -76,7 +76,8 @@ impl TranslateStack {
         &mut self,
         out: &mut Vec<Stmt>,
         make_branch: bool,
-        ld: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         dialect: Dialect,
     ) {
         // Java `finishBlock` early-returns only when
@@ -91,7 +92,7 @@ impl TranslateStack {
                 .into_iter()
                 .map(Node::into_id)
                 .collect();
-            out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
+            out.extend(self.convert_queue_ir(&queue_boxes, shared, state, dialect));
             return;
         }
         let mut clen = out.len();
@@ -139,7 +140,7 @@ impl TranslateStack {
                 let expr = if let Some(expr) = ir {
                     expr
                 } else {
-                    self.convert_item_ir(id, ld, dialect)
+                    self.convert_item_ir(id, shared, state, dialect)
                 };
                 wrapped.push(if is_exit {
                     Stmt::Expr(expr)
@@ -160,7 +161,7 @@ impl TranslateStack {
             .into_iter()
             .map(Node::into_id)
             .collect();
-        out.extend(self.convert_queue_ir(&queue_boxes, ld, dialect));
+        out.extend(self.convert_queue_ir(&queue_boxes, shared, state, dialect));
     }
 
     /// Java `addToOutput(scriptEndItem)` exit drain:
@@ -175,7 +176,8 @@ impl TranslateStack {
     /// append after the checked-out items on restore.
     pub(crate) fn script_end_drain_stmts(
         &mut self,
-        ld: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         dialect: Dialect,
         item_dialect: Option<Rc<dyn GraphTargetDialect>>,
     ) -> Vec<Stmt> {
@@ -192,15 +194,21 @@ impl TranslateStack {
                 item_dialect,
             )))));
         let mut drained = Vec::new();
-        self.finish_block_stmts(&mut drained, false, ld, dialect);
+        self.finish_block_stmts(&mut drained, false, shared, state, dialect);
         drained
     }
 
     /// Converts one stack item to IR on demand (as in
     /// `pop_ir`: stack memo + generated namespaces ride
     /// along).
-    fn convert_item_ir(&mut self, item: ItemId, ld: &LocalData, dialect: Dialect) -> ExprRef {
-        let mut cctx = ConvertCtx::new(ld, dialect);
+    fn convert_item_ir(
+        &mut self,
+        item: ItemId,
+        shared: &SharedContext,
+        state: &RenderState,
+        dialect: Dialect,
+    ) -> ExprRef {
+        let mut cctx = ConvertCtx::new(shared, state, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
@@ -220,10 +228,11 @@ impl TranslateStack {
     pub(crate) fn convert_queue_ir(
         &mut self,
         items: &[ItemId],
-        ld: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         dialect: Dialect,
     ) -> Vec<Stmt> {
-        let mut cctx = ConvertCtx::new(ld, dialect);
+        let mut cctx = ConvertCtx::new(shared, state, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);

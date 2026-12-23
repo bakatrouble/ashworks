@@ -27,7 +27,7 @@ use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::unit_arena::must_rc;
 
 /// Doubling levels: register `i`'s computed value is
@@ -151,7 +151,9 @@ fn dag_alias_simplify_and_through_paths_complete() {
 
     // Printing a register is its name only: the computed
     // tree is never traversed for output.
-    let local_data = LocalData::new();
-    let writer = root_rc.tokens(&local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let writer = root_rc
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     assert!(!writer.is_empty());
 }

@@ -17,6 +17,7 @@ use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::ir_only_item::IrOnlyItem;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::unit_arena::must_rc;
 use crate::graph::unit_arena::must_source_rc;
@@ -124,9 +125,12 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
             }
             _ => String::new(),
         };
-        let mut scoped = ctx.ld().clone();
-        if let Some(scope) = &scoped.as2_class_member_scope {
-            scoped.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
+        let mut scoped = LocalDataParts {
+            shared: ctx.shared().clone(),
+            state: ctx.state().clone(),
+        };
+        if let Some(scope) = &scoped.shared.as2_class_member_scope {
+            scoped.shared.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
         }
         let previous = ctx.set_scoped_ld(scoped);
         let catch_body = v

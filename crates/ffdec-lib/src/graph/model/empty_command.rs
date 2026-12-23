@@ -10,7 +10,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -66,8 +66,8 @@ impl EmptyCommand {
     pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), local_data))
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), shared, state))
     }
     pub(crate) fn has_return_value() -> bool {
         false

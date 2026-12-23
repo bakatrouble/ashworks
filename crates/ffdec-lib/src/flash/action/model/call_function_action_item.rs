@@ -16,7 +16,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -135,25 +135,25 @@ impl CallFunctionActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let callee_expr: As2Expr = if must_rc(self.function_name)
             .as_item::<DirectValueActionItem>()
             .is_some()
         {
             if is_valid_name(
-                &to_string_no_quotes(&must_rc(self.function_name), local_data),
+                &to_string_no_quotes(&must_rc(self.function_name), shared, state),
                 &[],
             ) {
-                append_no_quotes_tokens(&must_rc(self.function_name), local_data).expr_as2()
+                append_no_quotes_tokens(&must_rc(self.function_name), shared, state).expr_as2()
             } else {
-                with_item(self.function_name, |item| item.tokens(local_data)).map_or_else(
+                with_item(self.function_name, |item| item.tokens(shared, state)).map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
                 )
             }
         } else {
             let mut expr = with_item(self.function_name, |item| {
-                item.tokens_try_with(self.function_name, local_data, "", false)
+                item.tokens_try_with(self.function_name, shared, state, "", false)
             })
             .map_or_else(
                 || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
@@ -170,7 +170,7 @@ impl CallFunctionActionItem {
         let args: Vec<As2Expr> = self
             .arguments
             .iter()
-            .map(|arg| append_nl_tokens(*arg, local_data).expr_as2())
+            .map(|arg| append_nl_tokens(*arg, shared, state).expr_as2())
             .collect();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),

@@ -11,7 +11,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, TypeRef};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -173,9 +173,9 @@ impl InitVectorAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let subtype_toks = with_item(self.subtype, |item| {
-            item.tokens_try_with(self.subtype, local_data, "", false)
+            item.tokens_try_with(self.subtype, shared, state, "", false)
                 .render_as3()
         })
         .unwrap_or_default();
@@ -184,7 +184,7 @@ impl InitVectorAvm2Item {
             .iter()
             .map(|argument| {
                 with_item(*argument, |item| {
-                    item.tokens_try_with(*argument, local_data, "", false)
+                    item.tokens_try_with(*argument, shared, state, "", false)
                 })
                 .map_or_else(
                     || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),

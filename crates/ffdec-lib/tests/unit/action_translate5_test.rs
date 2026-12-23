@@ -21,7 +21,7 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::ir::node::Node;
 
@@ -37,8 +37,8 @@ fn local_data() -> ActionLocalData {
 }
 
 fn render(item: &GraphItem) -> String {
-    let data = LocalData::new();
-    let writer = item.tokens(&data).render_as3();
+    let data = LocalDataParts::new();
+    let writer = item.tokens(&data.shared, &data.state).render_as3();
     writer.as_str().to_string()
 }
 

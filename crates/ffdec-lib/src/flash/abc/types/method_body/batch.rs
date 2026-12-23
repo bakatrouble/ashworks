@@ -42,7 +42,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
@@ -290,8 +290,12 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         seen_methods: &mut seen_methods,
     });
     let count = body_ir.stmts.len();
-    let local_data = LocalData::new();
-    let print_ctx = PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3);
+    let local_data = LocalDataParts::new();
+    let print_ctx = PrintCtx::from_local_data(
+        &local_data.shared,
+        &local_data.state,
+        crate::ir::Dialect::As3,
+    );
     let text = body_source(&print_ctx, &body_ir);
     (count, text)
 }

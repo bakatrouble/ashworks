@@ -2,7 +2,7 @@
 //! Dual-carry IR helpers for `TranslateStack` (
 //! S3 foundation; split of `translate_stack::mod`).
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{Dialect, ExprRef};
 
@@ -66,8 +66,14 @@ impl TranslateStack {
     /// (flipped producers whose old construction is kept
     /// as the transitional fallback; converter state —
     /// generated namespaces — carries across pushes).
-    pub fn push_auto(&mut self, item: ItemId, ld: &LocalData, dialect: Dialect) {
-        let mut cctx = ConvertCtx::new(ld, dialect);
+    pub fn push_auto(
+        &mut self,
+        item: ItemId,
+        shared: &SharedContext,
+        state: &RenderState,
+        dialect: Dialect,
+    ) {
+        let mut cctx = ConvertCtx::new(shared, state, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
@@ -120,13 +126,18 @@ impl TranslateStack {
     /// Pops the top entry as IR (flipped consumers):
     /// recorded IR when present, else converts the popped
     /// old item on demand.
-    pub fn pop_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
+    pub fn pop_ir(
+        &mut self,
+        shared: &SharedContext,
+        state: &RenderState,
+        dialect: Dialect,
+    ) -> Option<ExprRef> {
         let (old, ir) = self.pop_entry_impl()?;
         if let Some(ir) = ir {
             self.record_addr_for(old, &ir);
             return Some(ir);
         }
-        let mut cctx = ConvertCtx::new(ld, dialect);
+        let mut cctx = ConvertCtx::new(shared, state, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);
@@ -145,7 +156,12 @@ impl TranslateStack {
     /// demand when not recorded; each conversion mints a
     /// fresh `Rc`, so identity sharing needs `pop_ir`).
     #[must_use]
-    pub fn peek_ir(&mut self, ld: &LocalData, dialect: Dialect) -> Option<ExprRef> {
+    pub fn peek_ir(
+        &mut self,
+        shared: &SharedContext,
+        state: &RenderState,
+        dialect: Dialect,
+    ) -> Option<ExprRef> {
         self.heal_ir_alignment();
         if let Some(Some(ir)) = self.ir_items.last() {
             let ir = ir.clone();
@@ -155,7 +171,7 @@ impl TranslateStack {
             return Some(ir);
         }
         let top = *self.items.last()?;
-        let mut cctx = ConvertCtx::new(ld, dialect);
+        let mut cctx = ConvertCtx::new(shared, state, dialect);
         cctx.gen_ns.clone_from(&self.ir_gen_ns);
         cctx.memo = Some(&mut self.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);

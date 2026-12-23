@@ -70,12 +70,12 @@ fn lexical_fixture_abc() -> Rc<Abc> {
 fn lexical_package_property_name_with_index() {
     use ffdec_lib::flash::abc::avm2::model::avm2_item::format_property::get_lexical_package_property_name;
     use ffdec_lib::graph::dotted_chain::DottedChain;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     let abc = lexical_fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let make = |with_index: bool| {
-        let mut local_data = LocalData::create(CreateArgs {
+        let mut local_data = LocalDataParts::create(CreateArgs {
             call_stack: vec![],
             abc: &abc,
             local_reg_names: std::collections::HashMap::new(),
@@ -87,22 +87,25 @@ fn lexical_package_property_name_with_index() {
             script_index: 0,
         });
         if with_index {
-            local_data.abc_index = Some(Rc::new(index.clone()));
+            local_data.shared.abc_index = Some(Rc::new(index.clone()));
         }
         local_data
     };
     // Java null-abcIndex branch.
-    assert_eq!(get_lexical_package_property_name(2, &make(false)), None);
+    assert_eq!(
+        get_lexical_package_property_name(2, &make(false).shared, &make(false).state),
+        None
+    );
     // Found, not fully qualified: the plain name.
     assert_eq!(
-        get_lexical_package_property_name(2, &make(true)),
+        get_lexical_package_property_name(2, &make(true).shared, &make(true).state),
         Some("hello".to_string())
     );
     // Fully qualified segment: the package chain.
     let mut qualified = make(true);
-    qualified.fully_qualified_names = vec![DottedChain::parse_with_suffix(Some("hello"))];
+    qualified.state.fully_qualified_names = vec![DottedChain::parse_with_suffix(Some("hello"))];
     assert_eq!(
-        get_lexical_package_property_name(2, &qualified),
+        get_lexical_package_property_name(2, &qualified.shared, &qualified.state),
         Some("com.example.hello".to_string())
     );
 }
@@ -174,13 +177,13 @@ fn hierarchy_fixture_abc() -> Rc<Abc> {
 fn coerce_downcast_display_with_index() {
     use ffdec_lib::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
     use ffdec_lib::graph::item_enum::GraphItem;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
     use ffdec_lib::graph::type_item::TypeItem;
 
     let abc = hierarchy_fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let render = |item: &CoerceAvm2Item, with_index: bool| {
-        let mut local_data = LocalData::create(CreateArgs {
+        let mut local_data = LocalDataParts::create(CreateArgs {
             call_stack: vec![],
             abc: &abc,
             local_reg_names: std::collections::HashMap::new(),
@@ -192,10 +195,10 @@ fn coerce_downcast_display_with_index() {
             script_index: 0,
         });
         if with_index {
-            local_data.abc_index = Some(Rc::new(index.clone()));
+            local_data.shared.abc_index = Some(Rc::new(index.clone()));
         }
         let writer = GraphItem::from(item.arena_copy())
-            .tokens(&local_data)
+            .tokens(&local_data.shared, &local_data.state)
             .render_as3();
         writer.as_str().to_string()
     };

@@ -26,7 +26,7 @@ use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::not_item::NotItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -123,8 +123,8 @@ impl ToBooleanActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let arg = self.value().tokens(local_data).expr_as2();
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let arg = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {

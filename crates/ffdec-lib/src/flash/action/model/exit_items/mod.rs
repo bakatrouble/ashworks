@@ -18,7 +18,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -112,10 +112,10 @@ impl ReturnActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let args = self
-            .value()
-            .map_or_else(Vec::new, |value| vec![value.tokens(local_data).expr_as2()]);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let args = self.value().map_or_else(Vec::new, |value| {
+            vec![value.tokens(shared, state).expr_as2()]
+        });
         ItemTokens::as2_stmt(As2Spanned::new(
             As2Span::default(),
             As2StatementKind::Return(args),
@@ -247,8 +247,8 @@ impl ThrowActionItem {
         base_needed_sources(self.base(), &[self.value()])
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_expr = self.value().tokens(local_data).expr_as2();
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let value_expr = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_stmt(As2Spanned::new(
             As2Span::default(),
             As2StatementKind::Throw(vec![value_expr]),

@@ -35,7 +35,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -62,7 +62,7 @@ use crate::graph::item_arena::ItemId;
 pub struct InsTranslateCtx<'a> {
     /// Printing local data (Java `AVM2LocalData` base
     /// fields: constants, ABC, names, versions).
-    pub local_data: &'a mut LocalData,
+    pub local_data: &'a mut LocalDataParts,
     /// Operand stack (Java `stack`).
     pub stack: &'a mut TranslateStack,
     /// Current instruction (Java `ins`).
@@ -246,7 +246,7 @@ pub fn resolve_multiname_translate(
     let mut name = None;
     let mut namespace = None;
     let mut resolved = None;
-    let constants_rc = ctx.local_data.constants_avm2.clone();
+    let constants_rc = ctx.local_data.shared.constants_avm2.clone();
     if let Some(constants) = &constants_rc
         && multiname_index > 0
         && multiname_index < constants.get_multiname_count()
@@ -259,7 +259,7 @@ pub fn resolve_multiname_translate(
         }
         resolved = Some(constants.multiname_get_name(
             multiname_index,
-            &ctx.local_data.used_deobfuscations,
+            &ctx.local_data.state.used_deobfuscations,
             &[],
             true,
             true,

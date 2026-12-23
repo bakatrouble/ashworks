@@ -27,7 +27,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -218,24 +218,24 @@ impl GetVariableActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name_rc = must_rc(self.name);
         let direct = name_rc.as_item::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
-            let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
+            let text = direct.map_or_default(|item| item.to_string_no_quotes(shared, state));
             let printed = print_identifier(&text);
             return ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed));
         }
         let valid_string_name = direct.is_some_and(|item| {
             item.is_string()
                 && (self.print_obfuscated_name
-                    || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
+                    || is_valid_name(&item.to_string_no_quotes(shared, state), &["this", "super"]))
         });
         if valid_string_name {
-            strip_quotes_tokens(&must_rc(self.name), local_data)
+            strip_quotes_tokens(&must_rc(self.name), shared, state)
         } else {
             let arg = with_item(self.name, |item| {
-                item.tokens_try_with(self.name, local_data, "", false)
+                item.tokens_try_with(self.name, shared, state, "", false)
                     .expr_as2()
             })
             .unwrap_or_else(|| As2Expr::placeholder(String::new()));

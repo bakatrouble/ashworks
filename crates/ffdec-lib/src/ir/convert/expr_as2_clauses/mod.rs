@@ -17,6 +17,7 @@ use crate::flash::action::model::get_variable_action_item::GetVariableActionItem
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
 use crate::flash::action::model::strict_pop_items::StrictModeActionItem;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
+use crate::graph::model::local_data::LocalDataParts;
 
 use super::expr_as2::name_expr;
 use super::stmt::convert_trimmed;
@@ -42,7 +43,7 @@ pub(super) fn no_quotes_name(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Strin
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     if let Some(d) = item.as_item::<DirectValueActionItem>() {
-        return d.to_string_no_quotes(ctx.ld());
+        return d.to_string_no_quotes(ctx.shared(), ctx.state());
     }
     ctx.render_item(item_id)
 }
@@ -52,7 +53,7 @@ fn no_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId, line: i32) -> ExprR
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     if let Some(d) = item.as_item::<DirectValueActionItem>() {
-        return name_expr(&d.to_string_no_quotes(ctx.ld()), line);
+        return name_expr(&d.to_string_no_quotes(ctx.shared(), ctx.state()), line);
     }
     convert_expr(ctx, item_id)
 }
@@ -120,7 +121,7 @@ const DEFINE_NAME_EXCEPTIONS: &[&str] = &[
 
 fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, line: i32) -> ExprRef {
     let name = if let Some(d) = must_rc(v.name).as_item::<DirectValueActionItem>() {
-        let raw = d.to_string_no_quotes(ctx.ld());
+        let raw = d.to_string_no_quotes(ctx.shared(), ctx.state());
         if d.is_string() && !is_valid_name(&raw, DEFINE_NAME_EXCEPTIONS) {
             name_expr(&print_identifier(&raw), line)
         } else if d.is_string() {
@@ -197,8 +198,12 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
             Rc::from(text.as_str())
         })
         .collect();
-    let mut scoped = ctx.ld().clone();
-    scoped.as2_class_member_scope = scoped
+    let mut scoped = LocalDataParts {
+        shared: ctx.shared().clone(),
+        state: ctx.state().clone(),
+    };
+    scoped.shared.as2_class_member_scope = scoped
+        .shared
         .as2_class_member_scope
         .as_ref()
         .map(|s| s.for_function(v));

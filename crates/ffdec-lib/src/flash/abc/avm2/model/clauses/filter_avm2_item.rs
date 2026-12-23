@@ -14,7 +14,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -94,9 +94,9 @@ impl FilterAvm2Item {
         visitor.visit(self.collection);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let base = with_item(self.collection, |item| {
-            item.tokens_try_with(self.collection, local_data, "", false)
+            item.tokens_try_with(self.collection, shared, state, "", false)
         })
         .map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
@@ -104,7 +104,7 @@ impl FilterAvm2Item {
         );
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
         let predicate = with_item(self.expression, |item| {
-            item.tokens_try_with(self.expression, local_data, "Boolean", true)
+            item.tokens_try_with(self.expression, shared, state, "Boolean", true)
         })
         .map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),

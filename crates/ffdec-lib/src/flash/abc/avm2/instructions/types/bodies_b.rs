@@ -51,7 +51,8 @@ pub mod coerce_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -114,10 +115,10 @@ pub mod coerce_ins {
         }
 
         fn target_type(&self, ctx: &InsTranslateCtx) -> Option<ItemId> {
-            let constants = ctx.local_data.constants_avm2.as_deref()?;
+            let constants = ctx.local_data.shared.constants_avm2.as_deref()?;
             multiname_to_type(
                 constants,
-                &ctx.local_data.used_deobfuscations,
+                &ctx.local_data.state.used_deobfuscations,
                 ctx.operand(0),
             )
         }
@@ -252,7 +253,8 @@ pub mod coerce_s_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

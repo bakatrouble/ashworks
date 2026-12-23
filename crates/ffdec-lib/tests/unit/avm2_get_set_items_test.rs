@@ -322,7 +322,7 @@ fn get_lex_lexical_branch_records_src_data_local_name() {
     use ash_abc_core::constant_pool::{ConstantPool, Multiname};
     use ash_abc_core::structured::{Abc, Script, Trait};
     use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     // Pool: strings 1="pkg" 2="bar"; ns1=(package,pkg),
     // ns2=(namespace,pkg) kind 8; multiname 1 =
@@ -365,11 +365,11 @@ fn get_lex_lexical_branch_records_src_data_local_name() {
     });
     let constants = Avm2ConstantPool::new(abc_rc.clone());
     let indexing = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc_rc));
-    let mut local_data = LocalData::new();
-    local_data.abc = Some(abc_rc.clone());
-    local_data.constants_avm2 = Some(Rc::new(constants.clone()));
-    local_data.abc_index = Some(Rc::new(indexing));
-    local_data.script_index = 0;
+    let mut local_data = LocalDataParts::new();
+    local_data.shared.abc = Some(abc_rc.clone());
+    local_data.shared.constants_avm2 = Some(Rc::new(constants.clone()));
+    local_data.shared.abc_index = Some(Rc::new(indexing));
+    local_data.shared.script_index = 0;
     let used: HashSet<String> = HashSet::new();
     let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
         instruction: None,

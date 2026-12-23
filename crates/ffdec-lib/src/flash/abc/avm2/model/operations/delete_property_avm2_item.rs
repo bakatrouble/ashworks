@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::{ItemTokens, as3_delete_expr};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -135,18 +135,20 @@ impl DeletePropertyAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let inner: String = if let Some(property_name) = &self.property_name {
             format_property_tokens(
                 self.object,
                 *property_name,
-                local_data,
+                shared,
+                state,
                 self.is_static,
                 false,
             )
             .render_as3()
         } else {
-            with_item(self.object, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
+            with_item(self.object, |item| item.tokens(shared, state).render_as3())
+                .unwrap_or_default()
         };
         ItemTokens::as3_expr(as3_delete_expr(&inner))
     }

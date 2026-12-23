@@ -11,7 +11,7 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::helpers::reference::Reference;
@@ -49,7 +49,7 @@ impl PrintCx<'_> {
     /// IR conversion local data for on-demand
     /// item→IR conversion during print (step-7 flip).
     #[must_use]
-    pub fn ir_ld(&self) -> LocalData {
+    pub fn ir_ld(&self) -> LocalDataParts {
         self.local_data.borrow().ir_local_data()
     }
 

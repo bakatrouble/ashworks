@@ -37,7 +37,8 @@ pub mod in_ins {
                     name,
                     obj,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -132,7 +133,8 @@ pub mod next_name_ins {
                     index,
                     obj,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -190,7 +192,8 @@ pub mod next_value_ins {
                     index,
                     obj,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

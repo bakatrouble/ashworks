@@ -49,7 +49,8 @@ pub mod convert_b_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -136,7 +137,8 @@ pub mod convert_d_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -223,7 +225,8 @@ pub mod convert_i_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -311,7 +314,8 @@ pub mod convert_o_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

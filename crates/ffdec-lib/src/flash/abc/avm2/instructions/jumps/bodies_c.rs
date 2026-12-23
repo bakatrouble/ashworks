@@ -46,7 +46,8 @@ pub mod if_ngt_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -86,7 +87,8 @@ pub mod if_ngt_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -137,7 +139,8 @@ pub mod if_nle_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -177,7 +180,8 @@ pub mod if_nle_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -228,7 +232,8 @@ pub mod if_nlt_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -268,7 +273,8 @@ pub mod if_nlt_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -319,7 +325,8 @@ pub mod if_strict_eq_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -358,7 +365,8 @@ pub mod if_strict_eq_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

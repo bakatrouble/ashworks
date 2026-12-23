@@ -30,7 +30,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::translate_stack::TranslateStack;
 
 pub mod push_define_local;
@@ -176,7 +176,7 @@ pub(super) fn translate_get_variable_named(
     local_data: &mut dyn BaseLocalData,
     stack: &mut TranslateStack,
 ) {
-    let name_str = name_item.to_string_no_quotes(&LocalData::empty());
+    let name_str = name_item.to_string_no_quotes(&SharedContext::empty(), &RenderState::new());
     let computed = variables_get(local_data, &name_str);
     if matches!(&name_item.value, PushValue::Str(text) if text == "/:$version") {
         stack.push(alloc_current(Box::new(GetVersionActionItem::new(

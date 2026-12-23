@@ -13,7 +13,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
 
@@ -62,7 +62,7 @@ pub(super) fn method_print_ctx(args: MethodPrintCtxArgs) -> PrintCtx {
         let chain = DottedChain::parse_with_suffix(Some(&name));
         fqn2.retain(|existing| *existing != chain);
     }
-    let local_data = LocalData::create(CreateArgs {
+    let local_data = LocalDataParts::create(CreateArgs {
         call_stack,
         abc,
         local_reg_names,
@@ -73,7 +73,11 @@ pub(super) fn method_print_ctx(args: MethodPrintCtxArgs) -> PrintCtx {
         class_index,
         script_index,
     });
-    PrintCtx::from_local_data(&local_data, crate::ir::Dialect::As3)
+    PrintCtx::from_local_data(
+        &local_data.shared,
+        &local_data.state,
+        crate::ir::Dialect::As3,
+    )
 }
 
 /// Arguments for [`method_body_source_full`].

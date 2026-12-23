@@ -16,7 +16,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -100,20 +100,20 @@ impl GetSlotAvm2Item {
 
     /// Slot name as string (Java `getNameAsStr`).
     #[must_use]
-    pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
+    pub fn get_name_as_str(&self, shared: &SharedContext, state: &RenderState) -> String {
         match self.slot_name_index {
             None => {
                 let object = with_item(self.slot_object, |item| {
-                    item.tokens(local_data).render_as3()
+                    item.tokens(shared, state).render_as3()
                 })
                 .unwrap_or_default();
                 format!("{object}.§§slot[{}]", self.slot_index)
             }
-            Some(index) => match &local_data.constants_avm2 {
+            Some(index) => match &shared.constants_avm2 {
                 Some(constants) => constants.multiname_get_name(
                     index,
-                    &local_data.used_deobfuscations,
-                    &local_data.fully_qualified_names,
+                    &state.used_deobfuscations,
+                    &state.fully_qualified_names,
                     false,
                     true,
                 ),
@@ -124,8 +124,8 @@ impl GetSlotAvm2Item {
 
     /// Slot name tokens (Java `getName`).
     #[must_use]
-    pub fn name_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(local_data)))
+    pub fn name_tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(shared, state)))
     }
 
     /// Java `hashCode()` (`67`-based over scope and slot
@@ -154,8 +154,8 @@ impl GetSlotAvm2Item {
         visitor.visit(self.slot_object);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name = self.get_name_as_str(local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let name = self.get_name_as_str(shared, state);
         // Java GetSlotAVM2Item.appendTo (:88):
         // getSrcData().localName = name.
         self.base().src_data_mut().local_name = Some(name.clone());

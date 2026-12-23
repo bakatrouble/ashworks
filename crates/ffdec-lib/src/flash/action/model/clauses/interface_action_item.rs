@@ -13,7 +13,7 @@ use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -94,8 +94,8 @@ impl InterfaceActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks = append_no_quotes_tokens(&must_rc(self.name), local_data).render_as2();
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let name_toks = append_no_quotes_tokens(&must_rc(self.name), shared, state).render_as2();
         let extends = if self.super_interfaces.is_empty() {
             None
         } else {
@@ -108,7 +108,7 @@ impl InterfaceActionItem {
                     };
                     let copy = arena.borrow_mut().copy_subtree(*id);
                     let stripped = without_global(copy);
-                    append_no_quotes_tokens(&must_rc(stripped), local_data).render_as2()
+                    append_no_quotes_tokens(&must_rc(stripped), shared, state).render_as2()
                 })
                 .collect();
             Some(As2Spanned::new(As2Span::default(), items_toks.join(", ")))

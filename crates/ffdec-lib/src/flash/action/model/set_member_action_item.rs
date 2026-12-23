@@ -19,7 +19,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as2_assign_operator, as2_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -169,15 +169,15 @@ impl SetMemberActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let target: As2Expr =
-            if As2ClassMemberScope::can_shorten(self.object, self.object_name, local_data) {
-                strip_quotes_tokens(&must_rc(self.object_name), local_data).expr_as2()
+            if As2ClassMemberScope::can_shorten(self.object, self.object_name, shared, state) {
+                strip_quotes_tokens(&must_rc(self.object_name), shared, state).expr_as2()
             } else {
                 let long_object = must_rc(self.object)
                     .as_item::<DirectValueActionItem>()
                     .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-                let mut object = with_item(self.object, |item| item.tokens(local_data))
+                let mut object = with_item(self.object, |item| item.tokens(shared, state))
                     .map_or_else(
                         || {
                             As2Spanned::new(
@@ -197,11 +197,11 @@ impl SetMemberActionItem {
                     None => true,
                     Some(item) => {
                         !item.is_string()
-                            || !is_valid_name(&item.to_string_no_quotes(local_data), &[])
+                            || !is_valid_name(&item.to_string_no_quotes(shared, state), &[])
                     }
                 };
                 let name = if bracket {
-                    with_item(self.object_name, |item| item.tokens(local_data)).map_or_else(
+                    with_item(self.object_name, |item| item.tokens(shared, state)).map_or_else(
                         || {
                             As2Spanned::new(
                                 As2Span::default(),
@@ -212,7 +212,7 @@ impl SetMemberActionItem {
                     )
                 } else {
                     As2Expr::string(
-                        strip_quotes_tokens(&must_rc(self.object_name), local_data).render_as2(),
+                        strip_quotes_tokens(&must_rc(self.object_name), shared, state).render_as2(),
                     )
                 };
                 As2Spanned::new(
@@ -221,9 +221,9 @@ impl SetMemberActionItem {
                 )
             };
         if let Some(operator) = self.compound_operator {
-            let value = self
-                .compound_value
-                .and_then(|value_id| with_item(value_id, |compound| compound.tokens(local_data)));
+            let value = self.compound_value.and_then(|value_id| {
+                with_item(value_id, |compound| compound.tokens(shared, state))
+            });
             if let Some(op) = as2_assign_operator(operator) {
                 let value_expr = as2_option_expr(value);
                 return ItemTokens::as2_expr(As2Spanned::new(
@@ -241,7 +241,7 @@ impl SetMemberActionItem {
                 )),
             ));
         }
-        let value_expr = self.value().tokens(local_data).expr_as2();
+        let value_expr = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::BinaryOperator(

@@ -53,7 +53,7 @@ use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDi
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::graph::graph_target_item::TargetBase;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 
 /// Shared AVM2 item state (Java `AVM2Item` fields).
 #[derive(Debug, Clone)]
@@ -172,8 +172,12 @@ pub trait Avm2Item {
 /// used by the super items' `this` checks).
 #[must_use]
 pub(crate) fn render_item_empty(item_id: ItemId) -> String {
-    let local_data = LocalData::new();
-    with_item(item_id, |item| item.tokens(&local_data).render_as3()).unwrap_or_default()
+    let local_data = LocalDataParts::new();
+    with_item(item_id, |item| {
+        item.tokens(&local_data.shared, &local_data.state)
+            .render_as3()
+    })
+    .unwrap_or_default()
 }
 
 /// Creates an instruction (Java static `ins`): operands

@@ -16,7 +16,7 @@ pub(super) fn convert_member(
     v: &GetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    if As2ClassMemberScope::can_shorten(v.object, v.member_name, ctx.ld()) {
+    if As2ClassMemberScope::can_shorten(v.object, v.member_name, ctx.shared(), ctx.state()) {
         let member_rc = must_rc(v.member_name);
         let direct = member_rc.as_item::<DirectValueActionItem>();
         let text = direct
@@ -82,43 +82,44 @@ pub(super) fn convert_set_member(
     v: &SetMemberActionItem,
     line: i32,
 ) -> ExprRef {
-    let target = if As2ClassMemberScope::can_shorten(v.object, v.object_name, ctx.ld()) {
-        let text = must_rc(v.object_name)
-            .as_item::<DirectValueActionItem>()
-            .and_then(DirectValueActionItem::get_as_string)
-            .unwrap_or_default();
-        name_expr(&text, line)
-    } else {
-        let base = convert_expr(ctx, v.object);
-        let object_rc = must_rc(v.object_name);
-        let direct = object_rc.as_item::<DirectValueActionItem>();
-        let bracket = match direct {
-            None => true,
-            Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
-        };
-        if bracket {
-            let index = convert_expr(ctx, v.object_name);
-            Expr::at(ExprKind::Index { base, index }, line)
-        } else {
-            let text = direct
+    let target =
+        if As2ClassMemberScope::can_shorten(v.object, v.object_name, ctx.shared(), ctx.state()) {
+            let text = must_rc(v.object_name)
+                .as_item::<DirectValueActionItem>()
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default();
-            Expr::at(
-                ExprKind::Member {
-                    base: Some(base),
-                    display: Rc::from(text.as_str()),
-                    dot: true,
-                    null_cond: false,
-                    eval_name: None,
-                    ty: None,
-                    call_type: None,
-                    name: None,
-                    namespace: None,
-                },
-                line,
-            )
-        }
-    };
+            name_expr(&text, line)
+        } else {
+            let base = convert_expr(ctx, v.object);
+            let object_rc = must_rc(v.object_name);
+            let direct = object_rc.as_item::<DirectValueActionItem>();
+            let bracket = match direct {
+                None => true,
+                Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
+            };
+            if bracket {
+                let index = convert_expr(ctx, v.object_name);
+                Expr::at(ExprKind::Index { base, index }, line)
+            } else {
+                let text = direct
+                    .and_then(DirectValueActionItem::get_as_string)
+                    .unwrap_or_default();
+                Expr::at(
+                    ExprKind::Member {
+                        base: Some(base),
+                        display: Rc::from(text.as_str()),
+                        dot: true,
+                        null_cond: false,
+                        eval_name: None,
+                        ty: None,
+                        call_type: None,
+                        name: None,
+                        namespace: None,
+                    },
+                    line,
+                )
+            }
+        };
     let (value, compound) = if let Some(op) = &v.compound_operator {
         (
             v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
@@ -186,7 +187,12 @@ pub(super) fn convert_call_method(
                 line,
             );
         }
-        if As2ClassMemberScope::can_shorten(v.script_object, v.method_name, ctx.ld()) {
+        if As2ClassMemberScope::can_shorten(
+            v.script_object,
+            v.method_name,
+            ctx.shared(),
+            ctx.state(),
+        ) {
             let text = direct_display(d, ctx);
             return Expr::at(
                 ExprKind::Call {

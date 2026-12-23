@@ -16,7 +16,7 @@ use ash_ast::as3::ast::{
 };
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -118,8 +118,8 @@ impl ApplyTypeAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let base = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let base = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
@@ -133,7 +133,7 @@ impl ApplyTypeAvm2Item {
                 if must_rc(*param).as_item::<NullAvm2Item>().is_some() {
                     return TypeRef::any_spanless();
                 }
-                let text = with_item(*param, |item| item.tokens(local_data).render_as3())
+                let text = with_item(*param, |item| item.tokens(shared, state).render_as3())
                     .unwrap_or_default();
                 let ty = TypeRef::from_printed_spanless(&text);
                 if ty.printed() == text {

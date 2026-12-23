@@ -106,9 +106,10 @@ macro_rules! comparison_item {
 
             pub(crate) fn tokens(
                 &self,
-                local_data: &LocalData,
+                shared: &SharedContext,
+                state: &RenderState,
             ) -> crate::graph::item_tokens::ItemTokens {
-                self.bin.tokens_binary(local_data)
+                self.bin.tokens_binary(shared, state)
             }
 
             pub(crate) fn is_compile_time(&self) -> bool {

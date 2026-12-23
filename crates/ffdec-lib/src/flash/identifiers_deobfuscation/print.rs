@@ -13,7 +13,7 @@ use crate::flash::app_resources;
 use crate::flash::swf::Swf;
 
 use crate::graph::model::doc_comment_item::DocCommentItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::escape::escape_o_identifier;
 use super::valid::{
@@ -354,7 +354,8 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
             app_resources::translate("decompilationWarning.replacementsFollow"),
         );
         let lines: Vec<Option<String>> = comment_lines.into_iter().map(Some).collect();
-        let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
+        let doc =
+            DocCommentItem::from_lines(lines).tokens(&SharedContext::empty(), &RenderState::new());
         match out {
             ItemTokens::As3(_) => {
                 let text = doc.render_as3();

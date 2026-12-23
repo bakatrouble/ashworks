@@ -50,7 +50,8 @@ pub mod add_p_ins {
                     v1,
                     v2,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -128,7 +129,8 @@ pub mod convert_m_ins {
                     value,
                     alloc_current(Box::new(TypeItem::from_name(Some("decimal")))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -214,7 +216,8 @@ pub mod convert_mp_ins {
                     value,
                     alloc_current(Box::new(TypeItem::from_name(Some("decimal")))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -314,7 +317,8 @@ pub mod dec_local_p_ins {
                         top,
                         Some(alloc_current(decimal_type())),
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 is_post = true;

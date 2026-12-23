@@ -13,7 +13,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::{
 };
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::FullMultinameAvm2Item;
 use super::qualifier::{NameForm, combined_qualifier, qualified_expr};
@@ -25,13 +25,30 @@ use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
 
+#[derive(Clone, Copy)]
+struct LocalNamePairArgs<'a> {
+    constants: &'a Avm2ConstantPool,
+    fully_qualified_names: &'a [DottedChain],
+    is_attribute: bool,
+    after_dot: bool,
+    namespace_suffix: &'a str,
+}
+#[derive(Clone, Copy)]
+struct TokensIndexedArgs<'a> {
+    constants: &'a Avm2ConstantPool,
+    fully_qualified_names: &'a [DottedChain],
+    after_dot: bool,
+    parent_type: Option<&'a TypeItem>,
+    head: &'a (bool, Option<As3Expr>),
+}
+
 impl FullMultinameAvm2Item {
     /// Attribute flag and namespace qualifier expression.
-    fn tokens_head(&self, local_data: &LocalData) -> (bool, Option<As3Expr>) {
-        let constants = local_data.constants_avm2.as_deref();
+    fn tokens_head(&self, shared: &SharedContext, state: &RenderState) -> (bool, Option<As3Expr>) {
+        let constants = shared.constants_avm2.as_deref();
         let is_attr = self.is_runtime_name_attribute(constants);
         let qualifier = self.namespace.as_ref().and_then(|namespace| {
-            with_item(*namespace, |item| item.tokens(local_data)).map(ItemTokens::expr_as3)
+            with_item(*namespace, |item| item.tokens(shared, state)).map(ItemTokens::expr_as3)
         });
         (is_attr, qualifier)
     }
@@ -39,13 +56,17 @@ impl FullMultinameAvm2Item {
     /// Local name and custom namespace of an indexed multiname.
     fn tokens_local_name_pair(
         &self,
-        local_data: &LocalData,
-        constants: &Avm2ConstantPool,
-        fully_qualified_names: &[DottedChain],
-        is_attribute: bool,
-        after_dot: bool,
-        namespace_suffix: &str,
+        shared: &SharedContext,
+        state: &RenderState,
+        args: &LocalNamePairArgs<'_>,
     ) -> (String, Option<DottedChain>) {
+        let LocalNamePairArgs {
+            constants,
+            fully_qualified_names,
+            is_attribute,
+            after_dot,
+            namespace_suffix,
+        } = *args;
         let used_empty: HashSet<String> = HashSet::new();
         if !is_attribute
             && after_dot
@@ -58,16 +79,16 @@ impl FullMultinameAvm2Item {
                 fully_qualified_names,
                 true,
                 true,
-                local_data.script_index,
+                shared.script_index,
             )
         } else {
             constants.multiname_get_name_and_custom_namespace(
                 self.multiname_index,
-                &local_data.used_deobfuscations,
+                &state.used_deobfuscations,
                 fully_qualified_names,
                 false,
                 true,
-                local_data.script_index,
+                shared.script_index,
             )
         }
     }
@@ -75,7 +96,8 @@ impl FullMultinameAvm2Item {
     /// Resolves the custom namespace when none is recorded.
     fn tokens_custom_ns(
         &self,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         constants: &Avm2ConstantPool,
         custom_ns: Option<DottedChain>,
     ) -> (Option<DottedChain>, bool) {
@@ -83,14 +105,15 @@ impl FullMultinameAvm2Item {
         let mut local_namespace = false;
         let global_namespace = constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
         if custom_ns.is_none() && global_namespace.as_ref().is_none_or(DottedChain::is_empty) {
-            let mut resolved = constants.find_custom_ns_of_multiname(
-                self.multiname_index,
-                local_data.class_index,
-                -1,
-            );
+            let mut resolved =
+                constants.find_custom_ns_of_multiname(self.multiname_index, shared.class_index, -1);
             if resolved.as_ref().is_none_or(DottedChain::is_empty) {
-                resolved =
-                    generated_namespace_for_multiname(local_data, constants, self.multiname_index);
+                resolved = generated_namespace_for_multiname(
+                    shared,
+                    state,
+                    constants,
+                    self.multiname_index,
+                );
             }
             if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
                 custom_ns = Some(chain);
@@ -104,7 +127,8 @@ impl FullMultinameAvm2Item {
     /// `FullMultinameAVM2Item.java:259-264`).
     fn tokens_is_ambiguous(
         &self,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         constants: &Avm2ConstantPool,
         fully_qualified_names: &[DottedChain],
         parent_type: Option<&TypeItem>,
@@ -112,14 +136,14 @@ impl FullMultinameAvm2Item {
         parent_type.and_then(|parent_item| {
             let raw_name = constants.multiname_get_name(
                 self.multiname_index,
-                &local_data.used_deobfuscations,
+                &state.used_deobfuscations,
                 fully_qualified_names,
                 true,
                 true,
             );
             let parent_name = parent_item.full_type_name.to_string();
-            let abc_index = local_data.abc_index.as_ref()?;
-            let abc_pos = local_data
+            let abc_index = shared.abc_index.as_ref()?;
+            let abc_pos = shared
                 .abc
                 .as_ref()
                 .and_then(|abc| abc_index.abc_pos_of(abc));
@@ -131,7 +155,8 @@ impl FullMultinameAvm2Item {
     /// multiname.
     fn tokens_prefix(
         &self,
-        local_data: &LocalData,
+        _shared: &SharedContext,
+        state: &RenderState,
         constants: &Avm2ConstantPool,
         custom_ns: Option<&DottedChain>,
         local_namespace: bool,
@@ -143,7 +168,7 @@ impl FullMultinameAvm2Item {
                 // Java FullMultinameAVM2Item.java:274:
                 // printIdentifier(swf, used, true, nsname);
                 // SWF None + cloned used set (FindDef doc).
-                let mut used = local_data.used_deobfuscations.clone();
+                let mut used = state.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
                 return Some(ItemTokens::as3_parsed(&identifier));
             }
@@ -190,18 +215,22 @@ impl FullMultinameAvm2Item {
     /// In-range indexed multiname form.
     fn tokens_indexed(
         &self,
-        local_data: &LocalData,
-        constants: &Avm2ConstantPool,
-        fully_qualified_names: &[DottedChain],
-        after_dot: bool,
-        parent_type: Option<&TypeItem>,
-        head: &(bool, Option<As3Expr>),
+        shared: &SharedContext,
+        state: &RenderState,
+        args: &TokensIndexedArgs<'_>,
     ) -> ItemTokens {
+        let TokensIndexedArgs {
+            constants,
+            fully_qualified_names,
+            after_dot,
+            parent_type,
+            head,
+        } = *args;
         let (is_attr, ns_qualifier) = head;
         if !after_dot
             && !self.property
             && let Some(package_property) =
-                get_lexical_package_property_name(self.multiname_index, local_data)
+                get_lexical_package_property_name(self.multiname_index, shared, state)
         {
             return ItemTokens::as3_expr(qualified_expr(
                 ns_qualifier.clone(),
@@ -229,18 +258,23 @@ impl FullMultinameAvm2Item {
         let is_attribute = constants.multiname_is_attribute(self.multiname_index);
         let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
         let (local_name, custom_ns) = self.tokens_local_name_pair(
-            local_data,
-            constants,
-            fully_qualified_names,
-            is_attribute,
-            after_dot,
-            &namespace_suffix,
+            shared,
+            state,
+            &LocalNamePairArgs {
+                constants,
+                fully_qualified_names,
+                is_attribute,
+                after_dot,
+                namespace_suffix: &namespace_suffix,
+            },
         );
-        let (custom_ns, local_namespace) = self.tokens_custom_ns(local_data, constants, custom_ns);
+        let (custom_ns, local_namespace) =
+            self.tokens_custom_ns(shared, state, constants, custom_ns);
         let is_ambiguous =
-            self.tokens_is_ambiguous(local_data, constants, fully_qualified_names, parent_type);
+            self.tokens_is_ambiguous(shared, state, constants, fully_qualified_names, parent_type);
         let prefix = self.tokens_prefix(
-            local_data,
+            shared,
+            state,
             constants,
             custom_ns.as_ref(),
             local_namespace,
@@ -263,16 +297,17 @@ impl FullMultinameAvm2Item {
     #[must_use]
     pub fn tokens_full(
         &self,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         after_dot: bool,
         parent_type: Option<&TypeItem>,
         _is_static: bool,
     ) -> ItemTokens {
-        let (is_attr, ns_qualifier) = self.tokens_head(local_data);
+        let (is_attr, ns_qualifier) = self.tokens_head(shared, state);
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
-            let computed = with_item(*name, |item| item.tokens(local_data)).map_or_else(
+            let computed = with_item(*name, |item| item.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             );
@@ -283,7 +318,7 @@ impl FullMultinameAvm2Item {
                 is_attr,
             ));
         }
-        let constants = local_data.constants_avm2.as_deref();
+        let constants = shared.constants_avm2.as_deref();
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);
             // the port falls back to the out-of-range form.
@@ -292,16 +327,19 @@ impl FullMultinameAvm2Item {
         let fully_qualified_names: &[DottedChain] = if after_dot {
             &[]
         } else {
-            &local_data.fully_qualified_names
+            &state.fully_qualified_names
         };
         if self.multiname_index > 0 && self.multiname_index < constants.get_multiname_count() {
             self.tokens_indexed(
-                local_data,
-                constants,
-                fully_qualified_names,
-                after_dot,
-                parent_type,
-                &(is_attr, ns_qualifier),
+                shared,
+                state,
+                &TokensIndexedArgs {
+                    constants,
+                    fully_qualified_names,
+                    after_dot,
+                    parent_type,
+                    head: &(is_attr, ns_qualifier),
+                },
             )
         } else {
             multiname_fallback(self.multiname_index, is_attr, ns_qualifier.as_ref())
@@ -313,7 +351,8 @@ impl FullMultinameAvm2Item {
 /// `getGeneratedNamespace(Multiname,
 /// constants)`).
 fn generated_namespace_for_multiname(
-    local_data: &LocalData,
+    shared: &SharedContext,
+    _state: &RenderState,
     constants: &Avm2ConstantPool,
     multiname_index: i32,
 ) -> Option<DottedChain> {
@@ -323,7 +362,7 @@ fn generated_namespace_for_multiname(
     let uri = constants
         .multiname_simple_namespace_name(multiname_index)?
         .to_raw_string();
-    local_data.generated_namespace(&uri).cloned()
+    shared.generated_namespace(&uri).cloned()
 }
 
 /// Out-of-range multiname fallback (`§§multiname(i)`).

@@ -38,13 +38,13 @@ pub mod construct_prop_ins {
         multiname: &FullMultinameAvm2Item,
         args: &[ItemId],
     ) -> bool {
-        let is_reg_exp = ctx.local_data.abc.as_ref().is_some_and(|abc| {
+        let is_reg_exp = ctx.local_data.shared.abc.as_ref().is_some_and(|abc| {
             multiname.is_top_level(
                 "RegExp",
                 abc,
-                &ctx.local_data.local_reg_names,
-                &ctx.local_data.fully_qualified_names,
-                &ctx.local_data.seen_methods,
+                &ctx.local_data.state.local_reg_names,
+                &ctx.local_data.state.fully_qualified_names,
+                &ctx.local_data.state.seen_methods,
             )
         });
         if !(is_reg_exp
@@ -78,7 +78,8 @@ pub mod construct_prop_ins {
                 Some(ctx.ins_rc()),
                 ctx.line_start_instruction.clone(),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
         true
@@ -111,12 +112,12 @@ pub mod construct_prop_ins {
             let mut multiname = resolve_multiname_translate(ctx, true, multiname_index);
             let (obj, _obj_ir) = ctx.pop_entry_required();
 
-            if let Some(abc) = ctx.local_data.abc.as_ref()
+            if let Some(abc) = ctx.local_data.shared.abc.as_ref()
                 && multiname.is_xml(
                     abc,
-                    &ctx.local_data.local_reg_names,
-                    &ctx.local_data.fully_qualified_names,
-                    &ctx.local_data.seen_methods,
+                    &ctx.local_data.state.local_reg_names,
+                    &ctx.local_data.state.fully_qualified_names,
+                    &ctx.local_data.state.seen_methods,
                 )
                 && args.len() == 1
             {
@@ -128,7 +129,8 @@ pub mod construct_prop_ins {
                             ctx.line_start_instruction.clone(),
                             xml_lines,
                         ))),
-                        ctx.local_data,
+                        &ctx.local_data.shared,
+                        &ctx.local_data.state,
                         crate::ir::Dialect::As3,
                     );
                     return;
@@ -154,7 +156,8 @@ pub mod construct_prop_ins {
                     type_item,
                     is_static,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

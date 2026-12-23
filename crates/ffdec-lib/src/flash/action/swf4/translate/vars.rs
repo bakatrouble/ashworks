@@ -25,7 +25,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
@@ -43,7 +43,7 @@ use crate::graph::unit_arena::must_rc;
 fn name_string(item: ItemId) -> Option<String> {
     with_item(item, |item| {
         if let Some(direct) = item.as_item::<DirectValueActionItem>() {
-            return Some(direct.to_string_no_quotes(&LocalData::empty()));
+            return Some(direct.to_string_no_quotes(&SharedContext::empty(), &RenderState::new()));
         }
         if item.is_compile_time() {
             return item.get_result().map(|result| result.to_string_value());

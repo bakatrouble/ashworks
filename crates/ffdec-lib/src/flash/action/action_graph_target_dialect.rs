@@ -25,7 +25,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::true_item::TrueItem;
 
 use super::model::direct_value_action_item::DirectValueActionItem;
@@ -135,13 +135,14 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
 
     fn temporary_declaration_tokens(
         &self,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         suffix: &str,
         temp_index: i32,
         value: ItemId,
     ) -> ItemTokens {
         let value_expr = with_item(value, |item| {
-            item.tokens_try_with(value, local_data, "", false)
+            item.tokens_try_with(value, shared, state, "", false)
                 .expr_as2()
         });
         let declaration = Declaration {

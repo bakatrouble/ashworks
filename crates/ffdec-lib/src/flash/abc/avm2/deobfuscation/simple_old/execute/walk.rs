@@ -16,7 +16,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behav
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::{ItemId, ids_from_nodes};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::ExprRef;
@@ -55,7 +55,7 @@ pub(crate) struct ExecuteWalk<'a, 'r> {
     pub(super) static_reg_ir: &'a mut HashMap<i32, ExprRef>,
     pub(super) body: &'a mut MethodBody,
     pub(super) abc: &'a Rc<Abc>,
-    pub(super) local_data: &'a mut LocalData,
+    pub(super) local_data: &'a mut LocalDataParts,
     pub(super) registers: &'a mut ResettableLocalRegs,
     pub(super) code_rc: &'a Rc<Avm2Code>,
     pub(super) inline_ins: &'a [Avm2Instruction],

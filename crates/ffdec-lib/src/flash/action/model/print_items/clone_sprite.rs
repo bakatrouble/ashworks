@@ -9,7 +9,7 @@ use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -114,11 +114,11 @@ impl CloneSpriteActionItem {
         )
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let args: Vec<As2Expr> = [self.target, self.source, self.depth]
             .iter()
             .map(|id| {
-                with_item(*id, |item| item.tokens(local_data))
+                with_item(*id, |item| item.tokens(shared, state))
                     .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2)
             })
             .collect();

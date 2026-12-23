@@ -62,7 +62,8 @@ pub mod construct_ins {
                     obj,
                     args,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -125,7 +126,7 @@ pub mod construct_ins {
         let mut is_xml = false;
         if let Some(gpt) = must_rc(obj).as_item::<GetPropertyAvm2Item>()
             && let Some(fpt) = must_rc(gpt.object).as_item::<FindPropertyAvm2Item>()
-            && let Some(abc) = ctx.local_data.abc.as_ref()
+            && let Some(abc) = ctx.local_data.shared.abc.as_ref()
             && let Some(fpt_mult) = must_rc(fpt.property_name).as_item::<FullMultinameAvm2Item>()
             && let Some(gpt_mult) = must_rc(gpt.property_name).as_item::<FullMultinameAvm2Item>()
         {
@@ -134,23 +135,23 @@ pub mod construct_ins {
             // ports as not-XML instead of throwing.
             is_xml = fpt_mult.is_xml(
                 abc,
-                &ctx.local_data.local_reg_names,
-                &ctx.local_data.fully_qualified_names,
-                &ctx.local_data.seen_methods,
+                &ctx.local_data.state.local_reg_names,
+                &ctx.local_data.state.fully_qualified_names,
+                &ctx.local_data.state.seen_methods,
             ) && gpt_mult.is_xml(
                 abc,
-                &ctx.local_data.local_reg_names,
-                &ctx.local_data.fully_qualified_names,
-                &ctx.local_data.seen_methods,
+                &ctx.local_data.state.local_reg_names,
+                &ctx.local_data.state.fully_qualified_names,
+                &ctx.local_data.state.seen_methods,
             );
         }
         if let Some(glt) = must_rc(obj).as_item::<GetLexAvm2Item>()
-            && let Some(constants) = &ctx.local_data.constants_avm2
+            && let Some(constants) = &ctx.local_data.shared.constants_avm2
         {
             is_xml = constants.multiname_get_name(
                 glt.multiname_index,
-                &ctx.local_data.used_deobfuscations,
-                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.state.used_deobfuscations,
+                &ctx.local_data.state.fully_qualified_names,
                 true,
                 true,
             ) == "XML";
@@ -170,7 +171,8 @@ pub mod construct_ins {
                         ctx.line_start_instruction.clone(),
                         xml_lines,
                     ))),
-                    ctx.local_data,
+                    &ctx.local_data.shared,
+                    &ctx.local_data.state,
                     crate::ir::Dialect::As3,
                 );
                 return true;
@@ -185,31 +187,31 @@ pub mod construct_ins {
         let mut is_reg_exp = false;
         if let Some(gpt) = must_rc(obj).as_item::<GetPropertyAvm2Item>()
             && let Some(fpt) = must_rc(gpt.object).as_item::<FindPropertyAvm2Item>()
-            && let Some(abc) = ctx.local_data.abc.as_ref()
+            && let Some(abc) = ctx.local_data.shared.abc.as_ref()
             && let Some(fpt_mult) = must_rc(fpt.property_name).as_item::<FullMultinameAvm2Item>()
             && let Some(gpt_mult) = must_rc(gpt.property_name).as_item::<FullMultinameAvm2Item>()
         {
             is_reg_exp = fpt_mult.is_top_level(
                 "RegExp",
                 abc,
-                &ctx.local_data.local_reg_names,
-                &ctx.local_data.fully_qualified_names,
-                &ctx.local_data.seen_methods,
+                &ctx.local_data.state.local_reg_names,
+                &ctx.local_data.state.fully_qualified_names,
+                &ctx.local_data.state.seen_methods,
             ) && gpt_mult.is_top_level(
                 "RegExp",
                 abc,
-                &ctx.local_data.local_reg_names,
-                &ctx.local_data.fully_qualified_names,
-                &ctx.local_data.seen_methods,
+                &ctx.local_data.state.local_reg_names,
+                &ctx.local_data.state.fully_qualified_names,
+                &ctx.local_data.state.seen_methods,
             );
         }
         if let Some(glt) = must_rc(obj).as_item::<GetLexAvm2Item>()
-            && let Some(constants) = &ctx.local_data.constants_avm2
+            && let Some(constants) = &ctx.local_data.shared.constants_avm2
         {
             is_reg_exp = constants.multiname_get_name(
                 glt.multiname_index,
-                &ctx.local_data.used_deobfuscations,
-                &ctx.local_data.fully_qualified_names,
+                &ctx.local_data.state.used_deobfuscations,
+                &ctx.local_data.state.fully_qualified_names,
                 true,
                 true,
             ) == "RegExp";
@@ -249,7 +251,8 @@ pub mod construct_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
             return true;

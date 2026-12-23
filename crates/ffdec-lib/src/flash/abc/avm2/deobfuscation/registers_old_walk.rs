@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::item_arena::{ItemId, alloc_current, ids_from_nodes};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -91,7 +91,7 @@ pub(crate) struct VisitWalk<'a> {
     code_rc: &'a Rc<Avm2Code>,
     abc: &'a Rc<Abc>,
     body_rc: Rc<MethodBody>,
-    local_data: &'a mut LocalData,
+    local_data: &'a mut LocalDataParts,
     ignored: &'a HashSet<i32>,
     ignored_gets: &'a HashSet<i32>,
     is_static: bool,

@@ -20,12 +20,14 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 use ffdec_lib::graph::unit_arena::must_rc;
 
 fn render(item: &GraphItem) -> String {
-    let local_data = LocalData::new();
-    let writer = item.tokens(&local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let writer = item
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     writer.clone()
 }
 
@@ -94,17 +96,20 @@ fn scalar_value_items() {
 
 #[test]
 fn local_reg_naming_and_through_register() {
-    let mut local_data = LocalData::new();
-    local_data.local_reg_names.insert(2, "myVar".to_string());
+    let mut local_data = LocalDataParts::new();
+    local_data
+        .state
+        .local_reg_names
+        .insert(2, "myVar".to_string());
     let reg = LocalRegAvm2Item::new(None, None, 2, None, None);
     let writer = GraphItem::from(reg.arena_copy())
-        .tokens(&local_data)
+        .tokens(&local_data.shared, &local_data.state)
         .render_as3();
     assert_eq!(writer.clone(), "myVar");
 
     let this_reg = LocalRegAvm2Item::new(None, None, 0, None, None);
     let writer = GraphItem::from(this_reg.arena_copy())
-        .tokens(&LocalData::new())
+        .tokens(&SharedContext::new(), &RenderState::new())
         .render_as3();
     assert_eq!(writer.clone(), "this");
 
@@ -114,15 +119,18 @@ fn local_reg_naming_and_through_register() {
     // IdentifiersDeobfuscation.
     let unnamed = LocalRegAvm2Item::new(None, None, 3, None, None);
     let writer = GraphItem::from(unnamed.arena_copy())
-        .tokens(&LocalData::new())
+        .tokens(&SharedContext::new(), &RenderState::new())
         .render_as3();
     assert_eq!(writer.clone(), "_loc3_");
 
-    let mut invalid_named = LocalData::new();
-    invalid_named.local_reg_names.insert(4, "9bad".to_string());
+    let mut invalid_named = LocalDataParts::new();
+    invalid_named
+        .state
+        .local_reg_names
+        .insert(4, "9bad".to_string());
     let invalid_reg = LocalRegAvm2Item::new(None, None, 4, None, None);
     let writer = GraphItem::from(invalid_reg.arena_copy())
-        .tokens(&invalid_named)
+        .tokens(&invalid_named.shared, &invalid_named.state)
         .render_as3();
     assert_eq!(writer.clone(), "§9bad§");
 

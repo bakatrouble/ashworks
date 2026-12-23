@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -109,12 +109,12 @@ impl ConstructSuperAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let args: Vec<As3Expr> = self
             .args
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data)).map_or_else(
+                with_item(*arg, |item| item.tokens(shared, state)).map_or_else(
                     || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as3,
                 )
@@ -123,7 +123,7 @@ impl ConstructSuperAvm2Item {
         let callee = if render_item_empty(self.object) == "this" {
             As3Expr::spanless(As3ExprKind::Super)
         } else {
-            let object = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+            let object = with_item(self.object, |item| item.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             );

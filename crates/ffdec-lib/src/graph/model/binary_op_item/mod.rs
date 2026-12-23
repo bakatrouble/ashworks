@@ -41,7 +41,7 @@ use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
@@ -129,7 +129,7 @@ impl BinaryOpItemBase {
     /// Binary-operation tokens with Java
     /// `BinaryOpItem.appendTo` parenthesis rules.
     #[must_use]
-    pub fn tokens_binary(&self, local_data: &LocalData) -> ItemTokens {
+    pub fn tokens_binary(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let precedence = self.base.precedence;
         let left_rc = item_rc(self.left_side);
         let left_wrap = left_rc
@@ -139,13 +139,13 @@ impl BinaryOpItemBase {
         let right_wrap = right_rc.as_deref().is_some_and(|r| {
             r.get_precedence() >= precedence && r.get_precedence() != NOPRECEDENCE
         });
-        if local_data.is_as3() {
-            let left = binary_side_as3(left_rc.as_ref(), local_data, left_wrap);
-            let right = binary_side_as3(right_rc.as_ref(), local_data, right_wrap);
+        if shared.is_as3() {
+            let left = binary_side_as3(left_rc.as_ref(), shared, state, left_wrap);
+            let right = binary_side_as3(right_rc.as_ref(), shared, state, right_wrap);
             ItemTokens::as3_expr(as3_binary_node(self.operator, left, right))
         } else {
-            let left = binary_side_as2(left_rc.as_ref(), local_data, left_wrap);
-            let right = binary_side_as2(right_rc.as_ref(), local_data, right_wrap);
+            let left = binary_side_as2(left_rc.as_ref(), shared, state, left_wrap);
+            let right = binary_side_as2(right_rc.as_ref(), shared, state, right_wrap);
             ItemTokens::as2_expr(As2Spanned::new(
                 As2Span::default(),
                 As2ExprKind::BinaryOperator(self.operator, Box::new(left), Box::new(right)),
@@ -223,8 +223,8 @@ impl BinaryOpItemBase {
         visitor.visit(self.right_side);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.tokens_binary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.tokens_binary(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

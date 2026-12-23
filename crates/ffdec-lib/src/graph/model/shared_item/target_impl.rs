@@ -4,7 +4,7 @@
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::TargetBase;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 
 use super::SharedItem;
@@ -43,8 +43,8 @@ impl SharedItem {
         self.effective_mut().base_mut()
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.effective().tokens(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.effective().tokens(shared, state)
     }
 
     pub(crate) fn has_return_value(&self) -> bool {
@@ -198,34 +198,45 @@ impl SharedItem {
         self.effective().get_through_duplicate(self_id)
     }
 
-    pub(crate) fn tokens_no_parenthesis(&self, local_data: &LocalData) -> ItemTokens {
-        self.effective().tokens_no_parenthesis(local_data)
+    pub(crate) fn tokens_no_parenthesis(
+        &self,
+        shared: &SharedContext,
+        state: &RenderState,
+    ) -> ItemTokens {
+        self.effective().tokens_no_parenthesis(shared, state)
     }
 
     pub(crate) fn tokens_try_with(
         &self,
         self_id: ItemId,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> ItemTokens {
         self.effective()
-            .tokens_try_with(self_id, local_data, implicit_coerce, no_parenthesis)
+            .tokens_try_with(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
     pub(crate) fn tokens_try_coerce(
         &self,
         self_id: ItemId,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> ItemTokens {
         self.effective()
-            .tokens_try_coerce(self_id, local_data, implicit_coerce, no_parenthesis)
+            .tokens_try_coerce(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
-    pub(crate) fn tokens_bool(&self, self_id: ItemId, local_data: &LocalData) -> ItemTokens {
-        self.effective().tokens_bool(self_id, local_data)
+    pub(crate) fn tokens_bool(
+        &self,
+        self_id: ItemId,
+        shared: &SharedContext,
+        state: &RenderState,
+    ) -> ItemTokens {
+        self.effective().tokens_bool(self_id, shared, state)
     }
 
     pub(crate) fn to_source(

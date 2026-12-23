@@ -9,6 +9,7 @@ use super::{
 };
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::type_item::TypeItem;
 
 pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line: i32) -> ExprRef {
@@ -43,8 +44,12 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
         }
         static_members
     };
-    let mut scoped = ctx.ld().clone();
-    scoped.as2_class_member_scope = Some(As2ClassMemberScope::new(v.class_name, static_members));
+    let mut scoped = LocalDataParts {
+        shared: ctx.shared().clone(),
+        state: ctx.state().clone(),
+    };
+    scoped.shared.as2_class_member_scope =
+        Some(As2ClassMemberScope::new(v.class_name, static_members));
     let previous = ctx.set_scoped_ld(scoped);
     let name = no_quotes_expr(ctx, v.class_name, line);
     let extends = v.extends_op.map(|e| no_quotes_expr(ctx, e, line));

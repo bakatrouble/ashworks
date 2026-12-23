@@ -2,7 +2,7 @@
 //! `arena_copy` for `DirectValueActionItem` (split of
 //! `mod.rs` for the layout limit).
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::DirectValueActionItem;
 use crate::flash::action::swf4::push::RegisterNumber;
@@ -28,7 +28,11 @@ impl DirectValueActionItem {
 /// DirectValueActionItem.java:149-151/:175/:208;
 /// SWF None + cloned used set — see
 /// FindDefAVM2Item doc, 6e-97).
-pub(super) fn printed_register(register: &RegisterNumber, local_data: &LocalData) -> String {
-    let mut used = local_data.used_deobfuscations.clone();
+pub fn printed_register(
+    register: &RegisterNumber,
+    _shared: &SharedContext,
+    state: &RenderState,
+) -> String {
+    let mut used = state.used_deobfuscations.clone();
     print_identifier(None, &mut used, false, &register.translate(), &[])
 }

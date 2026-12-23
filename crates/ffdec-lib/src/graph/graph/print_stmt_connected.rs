@@ -22,7 +22,7 @@ pub fn make_all_commands_cmd(
     let ld = cx.ir_ld();
     let dialect = cx.dialect();
     let mut drained: Vec<Stmt> = Vec::new();
-    stack.finish_block_stmts(&mut drained, true, &ld, dialect);
+    stack.finish_block_stmts(&mut drained, true, &ld.shared, &ld.state, dialect);
     sl_extend_plain(list, drained);
 }
 

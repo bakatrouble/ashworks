@@ -18,7 +18,7 @@ use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
@@ -45,15 +45,16 @@ fn local_item(reg: i32) -> GraphItem {
     GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
-fn render_old(item: &GraphItem, ld: &LocalData) -> String {
-    let writer = item.tokens(ld).render_as3();
+fn render_old(item: &GraphItem, shared: &SharedContext, state: &RenderState) -> String {
+    let writer = item.tokens(shared, state).render_as3();
     writer.as_str().to_string()
 }
 
 fn render_new(
     ctx: &mut ConvertCtx<'_>,
     item: &GraphItem,
-    ld: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> (String, ffdec_lib::ir::ExprRef) {
     let item_id = {
         let arena = current_arena().expect("unit arena");
@@ -61,7 +62,7 @@ fn render_new(
         item.arena_shallow_copy(&mut arena)
     };
     let converted = convert_expr(ctx, item_id);
-    let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
+    let print_ctx = PrintCtx::from_local_data(shared, state, Dialect::As3);
     let text = expr_source(&print_ctx, &converted);
     (text, converted)
 }
@@ -112,12 +113,12 @@ fn local_reg_clone_preserves_explicit_computed_ir() {
 
 #[test]
 fn local_conversion_shares_recorded_computed_value() {
-    let ld = LocalData::new();
+    let ld = LocalDataParts::new();
     let ir = Expr::new(ExprKind::Lit(Lit::Int(7, Rc::from("7"), false)));
     let mut local = LocalRegAvm2Item::new(None, None, 2, Some(alloc_current(int_item(7))), None);
     local.set_computed_ir(Some(ir.clone()));
     let converted = convert_expr(
-        &mut ConvertCtx::new(&ld, Dialect::As3),
+        &mut ConvertCtx::new(&ld.shared, &ld.state, Dialect::As3),
         alloc_current(Box::new(local.arena_copy())),
     );
     let ExprKind::Local {
@@ -167,8 +168,8 @@ fn ir_divide_by_zero_quirk_matches_old() {
     ensure_unit();
     // DivideAvm2Item.getResult: left<0 -> -inf, >0 -> +inf,
     // else NaN (Java quirk preserved in eval.rs).
-    let ld = LocalData::new();
-    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
+    let ld = LocalDataParts::new();
+    let mut ctx = ConvertCtx::new(&ld.shared, &ld.state, Dialect::As3);
     ctx.check_eval = true;
     for (left, expect_inf_sign) in [(8, 1.0f64), (-8, f64::NEG_INFINITY.signum()), (0, f64::NAN)] {
         let old = DivideAvm2Item::new(
@@ -178,7 +179,12 @@ fn ir_divide_by_zero_quirk_matches_old() {
             alloc_current(int_item(0)),
         );
         let old_result = GraphItem::from(old.arena_copy()).get_result();
-        let (_text, converted) = render_new(&mut ctx, &GraphItem::from(old.arena_copy()), &ld);
+        let (_text, converted) = render_new(
+            &mut ctx,
+            &GraphItem::from(old.arena_copy()),
+            &ld.shared,
+            &ld.state,
+        );
         let mut eval_ctx = EvalCtx::new();
         let new_result = eval_const(&converted, &mut eval_ctx);
         let nan_eq = matches!(
@@ -212,8 +218,8 @@ fn ir_binary_precedence_parens_match_old() {
     ensure_unit();
     // (a + b) / 2 and 8 / (4 / 2): central precedence
     // reproduces BinaryOpItemBase paren rules exactly.
-    let ld = LocalData::new();
-    let mut ctx = ConvertCtx::new(&ld, Dialect::As3);
+    let ld = LocalDataParts::new();
+    let mut ctx = ConvertCtx::new(&ld.shared, &ld.state, Dialect::As3);
     let add = AddAvm2Item::new(
         None,
         None,
@@ -227,13 +233,26 @@ fn ir_binary_precedence_parens_match_old() {
         alloc_current(int_item(2)),
     );
     assert_eq!(
-        normalize(&render_old(&GraphItem::from(old.arena_copy()), &ld)),
+        normalize(&render_old(
+            &GraphItem::from(old.arena_copy()),
+            &ld.shared,
+            &ld.state
+        )),
         normalize("(_loc1_ + _loc2_) / 2")
     );
-    let (new_text, _) = render_new(&mut ctx, &GraphItem::from(old.arena_copy()), &ld);
+    let (new_text, _) = render_new(
+        &mut ctx,
+        &GraphItem::from(old.arena_copy()),
+        &ld.shared,
+        &ld.state,
+    );
     assert_eq!(
         normalize(&new_text),
-        normalize(&render_old(&GraphItem::from(old.arena_copy()), &ld))
+        normalize(&render_old(
+            &GraphItem::from(old.arena_copy()),
+            &ld.shared,
+            &ld.state
+        ))
     );
 
     let inner = DivideAvm2Item::new(
@@ -248,10 +267,19 @@ fn ir_binary_precedence_parens_match_old() {
         alloc_current(int_item(8)),
         alloc_current(Box::new(inner)),
     );
-    let (new_text2, _) = render_new(&mut ctx, &GraphItem::from(old2.arena_copy()), &ld);
+    let (new_text2, _) = render_new(
+        &mut ctx,
+        &GraphItem::from(old2.arena_copy()),
+        &ld.shared,
+        &ld.state,
+    );
     assert_eq!(
         normalize(&new_text2),
-        normalize(&render_old(&GraphItem::from(old2.arena_copy()), &ld))
+        normalize(&render_old(
+            &GraphItem::from(old2.arena_copy()),
+            &ld.shared,
+            &ld.state
+        ))
     );
     assert_eq!(normalize(&new_text2), normalize("8 / (4 / 2)"));
 }
@@ -351,9 +379,9 @@ fn ir_bundled_call_parse_int_radix_bug() {
 
 #[test]
 fn ir_names_pass_resolves_registers() {
-    let mut ld = LocalData::new();
-    ld.local_reg_names.insert(2, "myVar".to_string());
-    let ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
+    let mut ld = LocalDataParts::new();
+    ld.state.local_reg_names.insert(2, "myVar".to_string());
+    let ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
     assert_eq!(ctx.reg_name(2), "myVar");
     assert_eq!(ctx.reg_name(0), "this");
     assert_eq!(ctx.reg_name(7), "_loc7_");

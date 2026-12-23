@@ -41,7 +41,7 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::numconv::{count_f64_u64, sat_i64, wrap_u32_i64, wrap_u64_i64};
@@ -163,8 +163,8 @@ macro_rules! binary_op_item {
                 self.binary_base().needed_sources(self.base())
             }
 
-            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-                self.bin.tokens_binary(local_data)
+            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+                self.bin.tokens_binary(shared, state)
             }
 
             pub(crate) fn is_compile_time(&self) -> bool {

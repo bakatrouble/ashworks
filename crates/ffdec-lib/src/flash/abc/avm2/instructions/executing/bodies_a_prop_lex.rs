@@ -73,7 +73,8 @@ pub mod call_prop_lex_ins {
                         is_static,
                     },
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

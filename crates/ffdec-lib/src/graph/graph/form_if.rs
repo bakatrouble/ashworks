@@ -212,7 +212,7 @@ fn try_short_circuit_form(args: FormShortCircuitArgs) -> bool {
     };
     let ld = cx.ir_ld();
     let dialect = cx.dialect();
-    let Some(original_prev) = stack.pop_ir(&ld, dialect) else {
+    let Some(original_prev) = stack.pop_ir(&ld.shared, &ld.state, dialect) else {
         return true;
     };
     let prev_box = original_prev.clone();

@@ -192,7 +192,7 @@ pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> V
         {
             let ld = branch_cx.ir_ld();
             let dialect = branch_cx.dialect();
-            sub_stack.finish_block_stmts(&mut items, true, &ld, dialect);
+            sub_stack.finish_block_stmts(&mut items, true, &ld.shared, &ld.state, dialect);
         }
         if will_have_break
             && !items.is_empty()

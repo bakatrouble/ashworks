@@ -52,7 +52,8 @@ pub mod apply_type_ins {
                     object,
                     params,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -133,12 +134,12 @@ pub mod as_type_ins {
                         Some(ctx.ins_rc()),
                         ctx.line_start_instruction.clone(),
                         ctx.operand(0),
-                        Some(ctx.local_data.constants_avm2.as_deref().map_or_else(
+                        Some(ctx.local_data.shared.constants_avm2.as_deref().map_or_else(
                             String::new,
                             |c| {
                                 c.multiname_get_name(
                                     ctx.operand(0),
-                                    &ctx.local_data.used_deobfuscations,
+                                    &ctx.local_data.state.used_deobfuscations,
                                     &[],
                                     true,
                                     true,
@@ -147,7 +148,8 @@ pub mod as_type_ins {
                         )),
                     ))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -229,7 +231,8 @@ pub mod as_type_late_ins {
                     value,
                     cls,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -313,7 +316,8 @@ pub mod coerce_a_ins {
                     value,
                     target_type,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

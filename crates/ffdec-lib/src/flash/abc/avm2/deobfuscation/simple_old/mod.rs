@@ -51,7 +51,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 
@@ -251,8 +251,8 @@ pub fn new_local_data(
     abc: &Rc<Abc>,
     script_index: i32,
     class_index: i32,
-) -> LocalData {
-    LocalData::create(CreateArgs {
+) -> LocalDataParts {
+    LocalDataParts::create(CreateArgs {
         call_stack: vec![Rc::new(body.clone())],
         abc,
         local_reg_names: HashMap::new(),

@@ -11,7 +11,7 @@ use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_eq
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -100,15 +100,19 @@ impl NameValuePair {
     /// number names stay numeric keys, other names become
     /// parenthesized computed keys (Java NameValuePair
     /// appendTo parenthesization).
-    pub(crate) fn key_value(&self, local_data: &LocalData) -> (ObjectKey, As3Expr) {
+    pub(crate) fn key_value(
+        &self,
+        shared: &SharedContext,
+        state: &RenderState,
+    ) -> (ObjectKey, As3Expr) {
         let not_coerced =
             with_item(self.name, |item| item.get_not_coerced(self.name)).unwrap_or(self.name);
-        let value = self.pair_value(local_data);
+        let value = self.pair_value(shared, state);
         if let Some(s) = must_rc(not_coerced).as_item::<StringAvm2Item>() {
             return (ObjectKey::Str(s.value.clone()), value);
         }
         if is_number_value(not_coerced) {
-            let text = with_item(self.name, |item| item.tokens(local_data).render_as3())
+            let text = with_item(self.name, |item| item.tokens(shared, state).render_as3())
                 .unwrap_or_default();
             return (ObjectKey::Num(text), value);
         }
@@ -125,8 +129,8 @@ impl NameValuePair {
             .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
             .and_then(item_rc);
         let name_expr = match unwrapped {
-            Some(inner) => inner.tokens(local_data).expr_as3(),
-            None => with_item(self.name, |item| item.tokens(local_data)).map_or_else(
+            Some(inner) => inner.tokens(shared, state).expr_as3(),
+            None => with_item(self.name, |item| item.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             ),
@@ -142,14 +146,14 @@ impl NameValuePair {
 
     /// Pair value expression (ternary values keep their
     /// legacy parentheses).
-    fn pair_value(&self, local_data: &LocalData) -> As3Expr {
+    fn pair_value(&self, shared: &SharedContext, state: &RenderState) -> As3Expr {
         match self.get_value().and_then(item_rc) {
             Some(value) if value.as_item::<TernarOpItem>().is_some() => {
                 As3Expr::spanless(As3ExprKind::Paren(vec![
-                    value.tokens(local_data).expr_as3(),
+                    value.tokens(shared, state).expr_as3(),
                 ]))
             }
-            Some(value) => value.tokens(local_data).expr_as3(),
+            Some(value) => value.tokens(shared, state).expr_as3(),
             None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         }
     }
@@ -179,8 +183,8 @@ impl NameValuePair {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let (key, value) = self.key_value(local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let (key, value) = self.key_value(shared, state);
         let key_expr = match key {
             ObjectKey::Str(text) => As3Expr::spanless(As3ExprKind::Str(text)),
             ObjectKey::Num(text) => As3Expr::spanless(As3ExprKind::Number(text)),

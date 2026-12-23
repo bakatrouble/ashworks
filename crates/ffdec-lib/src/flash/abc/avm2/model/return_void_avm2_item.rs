@@ -11,7 +11,7 @@ use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -77,7 +77,7 @@ impl ReturnVoidAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Return {
             expr: None,
             span: ash_ast::as3::Span::ZERO,

@@ -15,7 +15,7 @@ use ffdec_lib::graph::fast_hasher::FastHashMap;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_enum::GraphItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
@@ -107,21 +107,23 @@ pub fn make_abc() -> Abc {
     }
 }
 
-pub fn make_local_data(abc_rc: &Rc<Abc>) -> LocalData {
-    let mut local_data = LocalData::new();
-    local_data.abc = Some(abc_rc.clone());
-    local_data.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));
+pub fn make_local_data(abc_rc: &Rc<Abc>) -> LocalDataParts {
+    let mut local_data = LocalDataParts::new();
+    local_data.shared.abc = Some(abc_rc.clone());
+    local_data.shared.constants_avm2 = Some(Rc::new(Avm2ConstantPool::new(abc_rc.clone())));
     local_data
 }
 
-pub fn render(item: &GraphItem, local_data: &LocalData) -> String {
-    let writer = item.tokens(local_data).render_as3();
+pub fn render(item: &GraphItem, local_data: &LocalDataParts) -> String {
+    let writer = item
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     writer.as_str().to_string()
 }
 
 /// Shared instruction-translation fixture for InsBehavior tests.
 pub struct InsFixture {
-    pub local_data: LocalData,
+    pub local_data: LocalDataParts,
     pub stack: TranslateStack,
     pub local_regs: FastHashMap<i32, ItemId>,
     pub local_reg_types: FastHashMap<i32, ItemId>,

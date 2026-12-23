@@ -10,7 +10,7 @@ use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -78,12 +78,12 @@ impl InvalidAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
             name: "§§invalid".to_string(),
             args: vec![
                 super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone())
-                    .tokens(local_data)
+                    .tokens(shared, state)
                     .expr_as3(),
             ],
         }))

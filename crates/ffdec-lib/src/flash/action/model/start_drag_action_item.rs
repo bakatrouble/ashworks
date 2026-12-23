@@ -18,7 +18,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::false_item::FalseItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -216,7 +216,7 @@ impl StartDragActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let literal_constrain = must_rc(self.constrain)
             .as_item::<DirectValueActionItem>()
             .is_some()
@@ -231,9 +231,9 @@ impl StartDragActionItem {
             })
             .unwrap_or_default();
         let mut args: Vec<As2Expr> = vec![
-            with_item(self.target, |item| item.tokens(local_data))
+            with_item(self.target, |item| item.tokens(shared, state))
                 .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
-            with_item(self.lock_center, |item| item.tokens(local_data))
+            with_item(self.lock_center, |item| item.tokens(shared, state))
                 .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
         ];
         if !constrain_zero {
@@ -247,7 +247,7 @@ impl StartDragActionItem {
             .flatten()
             {
                 args.push(
-                    with_item(*item, |item| item.tokens(local_data))
+                    with_item(*item, |item| item.tokens(shared, state))
                         .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
                 );
             }

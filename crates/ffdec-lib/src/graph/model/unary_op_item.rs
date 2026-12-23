@@ -31,7 +31,7 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -114,14 +114,14 @@ impl UnaryOpItemBase {
     /// when its precedence exceeds this item's; `null` when no
     /// value. Unary-operation tokens as a structured fragment.
     #[must_use]
-    pub fn tokens_unary(&self, local_data: &LocalData) -> ItemTokens {
-        if local_data.is_as3() {
+    pub fn tokens_unary(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if shared.is_as3() {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Unary {
                 op: self.operator,
-                operand: Box::new(self.operand_as3(local_data)),
+                operand: Box::new(self.operand_as3(shared, state)),
             }))
         } else {
-            let operand = self.operand_as2(local_data);
+            let operand = self.operand_as2(shared, state);
             let kind = match as2_unary_operator(self.operator) {
                 Some(op) => As2ExprKind::UnaryOperator(op, Box::new(operand)),
                 None => As2ExprKind::TypeOf(Box::new(operand)),
@@ -133,10 +133,10 @@ impl UnaryOpItemBase {
     /// Operand as an AS3 expression (`null` literal when
     /// the value is missing; parenthesized on higher
     /// value precedence, per Java `appendTo`).
-    fn operand_as3(&self, local_data: &LocalData) -> As3Expr {
+    fn operand_as3(&self, shared: &SharedContext, state: &RenderState) -> As3Expr {
         match self.base.value.and_then(item_rc) {
             Some(value) => {
-                let expr = value.tokens(local_data).expr_as3();
+                let expr = value.tokens(shared, state).expr_as3();
                 if value.get_precedence() > self.base.precedence {
                     As3Expr::spanless(As3ExprKind::Paren(vec![expr]))
                 } else {
@@ -150,10 +150,10 @@ impl UnaryOpItemBase {
     /// Operand as an AS2 expression (placeholder `null`
     /// when the value is missing; parenthesized on
     /// higher value precedence, per Java `appendTo`).
-    fn operand_as2(&self, local_data: &LocalData) -> As2Expr {
+    fn operand_as2(&self, shared: &SharedContext, state: &RenderState) -> As2Expr {
         match self.base.value.and_then(item_rc) {
             Some(value) => {
-                let expr = value.tokens(local_data).expr_as2();
+                let expr = value.tokens(shared, state).expr_as2();
                 if value.get_precedence() > self.base.precedence {
                     As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)))
                 } else {
@@ -209,8 +209,8 @@ impl UnaryOpItemBase {
         defaults::visit_children(self.base(), visitor);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.tokens_unary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.tokens_unary(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

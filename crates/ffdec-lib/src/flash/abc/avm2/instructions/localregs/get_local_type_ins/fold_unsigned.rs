@@ -233,7 +233,8 @@ fn push_post_update(ctx: &mut InsTranslateCtx, parts: FoldParts) {
                 alloc_current(original_box),
                 Some(alloc_current(Box::new(TypeItem::uint()))),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -244,7 +245,8 @@ fn push_post_update(ctx: &mut InsTranslateCtx, parts: FoldParts) {
                 alloc_current(original_box),
                 Some(alloc_current(Box::new(TypeItem::uint()))),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }

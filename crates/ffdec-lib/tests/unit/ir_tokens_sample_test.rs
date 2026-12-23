@@ -18,7 +18,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::lower::{body_source, supports};
 use ffdec_lib::ir::names::PrintCtx;
@@ -272,7 +272,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
                     init_trait_classes: Vec::new(),
                     seen_methods: &mut seen_methods,
                 });
-                let ld = LocalData::create(CreateArgs {
+                let ld = LocalDataParts::create(CreateArgs {
                     call_stack: vec![Rc::new(body_ref.clone())],
                     abc: &abc_ref,
                     local_reg_names: local_reg_names.clone(),
@@ -283,7 +283,7 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
                     class_index: 0,
                     script_index: -1,
                 });
-                let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
+                let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
                 let supported = stmts_supported(&body_ir.stmts);
                 let new_tokens = body_source(&print_ctx, &body_ir);
                 (supported, normalize(&new_tokens))

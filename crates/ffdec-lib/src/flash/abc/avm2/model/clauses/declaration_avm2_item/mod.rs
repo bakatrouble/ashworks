@@ -20,7 +20,7 @@ use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::token_render::as3_type_ref;
 
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 use tokens_dispatch::var_stmt_tokens;
 
@@ -132,13 +132,13 @@ impl DeclarationAvm2Item {
         visitor.visit(self.assignment);
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
         if let Some(local_reg) = assignment_rc.as_item::<LocalRegAvm2Item>() {
             let local_name = local_reg_name(
-                &local_data.local_reg_names,
+                &state.local_reg_names,
                 local_reg.reg_index,
-                &local_data.used_deobfuscations,
+                &state.used_deobfuscations,
             );
             // Java DeclarationAVM2Item (:108-120).
             {
@@ -153,7 +153,7 @@ impl DeclarationAvm2Item {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(as3_type_ref(
                     &with_item(*type_item, |item| {
-                        item.tokens_try_with(*type_item, local_data, "", false)
+                        item.tokens_try_with(*type_item, shared, state, "", false)
                     })
                     .unwrap_or_default()
                     .render_as3(),
@@ -168,7 +168,7 @@ impl DeclarationAvm2Item {
             // Java DeclarationAVM2Item (:127-133).
             {
                 let mut src_data = self.base().src_data_mut();
-                src_data.local_name = Some(get_slot.get_name_as_str(local_data));
+                src_data.local_name = Some(get_slot.get_name_as_str(shared, state));
                 src_data.declaration = true;
             }
             let ty = if let Some(type_item) = &self.type_item
@@ -177,7 +177,7 @@ impl DeclarationAvm2Item {
                 self.base().src_data_mut().declared_type = Some(declared_type_of(Some(*type_item)));
                 Some(as3_type_ref(
                     &with_item(*type_item, |item| {
-                        item.tokens_try_with(*type_item, local_data, "", false)
+                        item.tokens_try_with(*type_item, shared, state, "", false)
                     })
                     .unwrap_or_default()
                     .render_as3(),
@@ -186,9 +186,9 @@ impl DeclarationAvm2Item {
                 self.base().src_data_mut().declared_type = Some(DottedChain::all());
                 None
             };
-            return var_stmt_tokens(&get_slot.name_tokens(local_data).render_as3(), ty, None);
+            return var_stmt_tokens(&get_slot.name_tokens(shared, state).render_as3(), ty, None);
         }
-        self.tokens_rest(local_data)
+        self.tokens_rest(shared, state)
     }
 
     pub(crate) fn has_return_value() -> bool {

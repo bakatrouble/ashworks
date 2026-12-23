@@ -293,5 +293,5 @@ pub fn base_make_all_commands_stmt(
 ) {
     let ld = cx.ir_ld();
     let dialect = cx.dialect();
-    stack.finish_block_stmts(commands, true, &ld, dialect);
+    stack.finish_block_stmts(commands, true, &ld.shared, &ld.state, dialect);
 }

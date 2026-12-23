@@ -23,7 +23,7 @@ use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::integer_value_type_item::IntegerValueTypeItem;
 use ffdec_lib::graph::model::label_item::LabelItem;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
 use ffdec_lib::graph::model::logical_op_item::LogicalOpItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::unary_op::UnaryOp;
@@ -45,7 +45,9 @@ fn id(boxed: GraphItem) -> ItemId {
 }
 
 fn render(item: &GraphItem) -> String {
-    let writer = item.tokens(&LocalData::empty()).render_as3();
+    let writer = item
+        .tokens(&SharedContext::empty(), &RenderState::new())
+        .render_as3();
     writer.clone()
 }
 

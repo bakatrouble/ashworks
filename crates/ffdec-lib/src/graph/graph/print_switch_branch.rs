@@ -136,7 +136,7 @@ pub fn handle_switch_branch(args: HandleSwitchBranchArgs) {
         .map_or(0, |item| must_source_rc(*item).get_line());
     let ld = cx.ir_ld();
     let dialect = cx.dialect();
-    let Some(original_switched) = stack.pop_ir(&ld, dialect) else {
+    let Some(original_switched) = stack.pop_ir(&ld.shared, &ld.state, dialect) else {
         return;
     };
     make_all_commands_cmd(graph, cx, current_ret, stack);

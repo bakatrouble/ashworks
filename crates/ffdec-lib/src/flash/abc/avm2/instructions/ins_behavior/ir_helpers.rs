@@ -196,7 +196,11 @@ impl InsTranslateCtx<'_> {
         if let Some(ir) = ir {
             return (old, ir);
         }
-        let mut cctx = ConvertCtx::new(self.local_data, Dialect::As3);
+        let mut cctx = ConvertCtx::new(
+            &self.local_data.shared,
+            &self.local_data.state,
+            Dialect::As3,
+        );
         cctx.gen_ns.clone_from(&self.stack.ir_gen_ns);
         cctx.memo = Some(&mut self.stack.ir_memo);
         cctx.computed_limit = Some(COMPUTED_LIMIT);

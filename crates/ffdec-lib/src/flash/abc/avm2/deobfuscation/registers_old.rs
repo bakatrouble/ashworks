@@ -22,7 +22,7 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 
 use super::registers_old_walk::VisitWalk;
 use super::simple_old::{is_get_local, is_set_local, local_reserved_count, register_id};
@@ -87,7 +87,7 @@ pub(crate) struct VisitCodeArgs<'a> {
     pub code_rc: &'a Rc<Avm2Code>,
     pub body: &'a MethodBody,
     pub abc: &'a Rc<Abc>,
-    pub local_data: &'a mut LocalData,
+    pub local_data: &'a mut LocalDataParts,
     pub ignored: &'a HashSet<i32>,
     pub ignored_gets: &'a HashSet<i32>,
     pub is_static: bool,

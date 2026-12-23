@@ -187,6 +187,7 @@ pub mod push_decimal_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let value = ctx
                 .local_data
+                .shared
                 .constants_avm2
                 .as_ref()
                 .map_or_else(Decimal128::zero, |constants| {

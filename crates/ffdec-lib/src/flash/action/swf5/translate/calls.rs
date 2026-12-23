@@ -15,7 +15,7 @@ use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::action::swf5::translate::vars::HandleSetMemberArgs;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::translate_stack::TranslateStack;
 
 use super::vars::handle_set_member;
@@ -58,7 +58,11 @@ pub fn call_function(
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
     let mut item = CallFunctionActionItem::new(src, line, function_name, args);
-    let key = to_string_no_quotes(&must_rc(function_name), &LocalData::empty());
+    let key = to_string_no_quotes(
+        &must_rc(function_name),
+        &SharedContext::empty(),
+        &RenderState::new(),
+    );
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         item.calculated_function = ld.functions.borrow().get(&key).copied();
     }

@@ -37,11 +37,13 @@ pub mod push_double_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     ctx.local_data
+                        .shared
                         .constants_avm2
                         .as_deref()
                         .map_or(0.0, |c| c.get_double(ctx.operand(0))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -114,7 +116,8 @@ pub mod push_false_ins {
                         .clone()
                         .map(|ins| alloc_source_current(ins)),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -183,11 +186,13 @@ pub mod push_int_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                     ctx.local_data
+                        .shared
                         .constants_avm2
                         .as_deref()
                         .map_or(0, |c| c.get_int(ctx.operand(0))),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -311,7 +316,8 @@ pub mod push_nan_ins {
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

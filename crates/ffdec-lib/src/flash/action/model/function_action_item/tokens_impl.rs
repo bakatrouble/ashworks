@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{is_valid_name, print_identifier};
@@ -66,8 +66,8 @@ impl FunctionActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let _name = self.printed_name(local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let _name = self.printed_name(shared, state);
         let function_type = match (self.is_getter, self.is_setter) {
             (true, true) => FunctionType::GetterSetter,
             (true, false) => FunctionType::Getter,
@@ -76,7 +76,7 @@ impl FunctionActionItem {
         };
         let name_toks: String =
             if self.calculated_function_name.is_some() || !self.function_name.is_empty() {
-                self.function_name_tokens(local_data).render_as2()
+                self.function_name_tokens(shared, state).render_as2()
             } else {
                 String::new()
             };
@@ -106,14 +106,18 @@ impl FunctionActionItem {
             })
             .collect();
         // Java scope swap (forFunction) around the body.
-        let mut owned = local_data.clone();
+        let mut owned = LocalDataParts {
+            shared: shared.clone(),
+            state: state.clone(),
+        };
         let scoped = owned
+            .shared
             .as2_class_member_scope
             .as_ref()
             .map(|s| s.for_function(self));
-        owned.as2_class_member_scope = scoped;
+        owned.shared.as2_class_member_scope = scoped;
         let body_tokens = match current_arena() {
-            Some(_arena) => graph_to_tokens(&self.actions, &owned),
+            Some(_arena) => graph_to_tokens(&self.actions, &owned.shared, &owned.state),
             None => ItemTokens::empty(false),
         };
         let body = match body_tokens.stmt_as2().value {

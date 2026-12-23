@@ -20,7 +20,7 @@ use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, open_unit};
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 
 fn ensure_unit() {
     if current_arena().is_none() {
@@ -40,8 +40,10 @@ fn ids(boxes: Vec<GraphItem>) -> Vec<ItemId> {
 }
 
 fn render(item: &GraphItem) -> String {
-    let local_data = LocalData::new();
-    let writer = item.tokens(&local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let writer = item
+        .tokens(&local_data.shared, &local_data.state)
+        .render_as3();
     writer.as_str().to_string()
 }
 

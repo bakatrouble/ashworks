@@ -26,7 +26,7 @@ use crate::flash::action::model::constant_pool::ConstantPool;
 use crate::flash::action::swf4::ActionSetVariable;
 use crate::flash::action::swf5::ActionStoreRegister;
 use crate::flash::swf::container::Swf;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::translate_stack::TranslateStack;
 
 /// Store-type action interface (Java
@@ -54,14 +54,19 @@ impl StoreTypeAction for ActionSetVariable {
         if stack.size() < 2 {
             return None;
         }
-        let mut local_data = LocalData::empty();
+        let mut local_data = LocalDataParts::empty();
         local_data
+            .state
             .used_deobfuscations
             .clone_from(used_deobfuscations);
         // Java: stack.get(size - 2).toStringNoQuotes(...)
         // (second-from-top = the name operand).
         let item = stack.peek_from_top_ref_rc(2)?;
-        Some(to_string_no_quotes(&item, &local_data))
+        Some(to_string_no_quotes(
+            &item,
+            &local_data.shared,
+            &local_data.state,
+        ))
     }
 }
 

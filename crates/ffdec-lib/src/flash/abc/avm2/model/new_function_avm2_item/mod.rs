@@ -35,7 +35,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -54,6 +54,13 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
+
+/// Trailing render inputs packed for `nested_items`.
+struct NestedItemsArgs<'a> {
+    seen: &'a mut HashSet<i32>,
+    call_stack: &'a [Rc<ash_abc_core::structured::MethodBody>],
+    path: &'a str,
+}
 
 /// Nested-body conversion key (Java `NewFunctionAVM2Item.
 /// appendTo` re-converts the body at
@@ -172,18 +179,21 @@ impl NewFunctionAvm2Item {
         &self,
         body: &Rc<ash_abc_core::structured::MethodBody>,
         indexing: &AbcIndexing,
-        local_data: &LocalData,
-        seen: &mut HashSet<i32>,
-        call_stack: &[Rc<ash_abc_core::structured::MethodBody>],
-        path: &str,
+        shared: &SharedContext,
+        state: &RenderState,
+        args: NestedItemsArgs<'_>,
     ) -> crate::ir::Body {
+        let NestedItemsArgs {
+            seen,
+            call_stack,
+            path,
+        } = args;
         let mut inner_convert_data = ConvertData::new();
-        inner_convert_data.heuristic_local_names = local_data.heuristic_local_names;
-        inner_convert_data.deobfuscation_mode = local_data.deobfuscation_mode;
+        inner_convert_data.heuristic_local_names = shared.heuristic_local_names;
+        inner_convert_data.deobfuscation_mode = shared.deobfuscation_mode;
         let mut seen_sorted: Vec<i32> = seen.iter().copied().collect();
         seen_sorted.sort_unstable();
-        let mut deobf_sorted: Vec<String> =
-            local_data.used_deobfuscations.iter().cloned().collect();
+        let mut deobf_sorted: Vec<String> = state.used_deobfuscations.iter().cloned().collect();
         deobf_sorted.sort();
         let key = NestedConvertKey {
             abc_ptr: Rc::as_ptr(&self.abc).cast::<u8>() as usize,
@@ -192,19 +202,19 @@ impl NewFunctionAvm2Item {
             class_index: self.class_index,
             is_static: self.is_static,
             path: path.to_string(),
-            swf_version: local_data.swf_version,
-            local_class_index: local_data.class_index,
-            heuristic_local_names: local_data.heuristic_local_names,
-            deobfuscation_mode: local_data.deobfuscation_mode,
+            swf_version: shared.swf_version,
+            local_class_index: shared.class_index,
+            heuristic_local_names: shared.heuristic_local_names,
+            deobfuscation_mode: shared.deobfuscation_mode,
             seen_sorted,
             call_stack_methods: call_stack.iter().map(|b| b.method).collect(),
-            fully_qualified_names: local_data
+            fully_qualified_names: state
                 .fully_qualified_names
                 .iter()
                 .map(ToString::to_string)
                 .collect(),
             used_deobfuscations_sorted: deobf_sorted,
-            abc_index_addr: local_data.abc_index.as_ref().map_or(0, |index| {
+            abc_index_addr: shared.abc_index.as_ref().map_or(0, |index| {
                 std::ptr::addr_of!(*index.as_ref()).cast::<()>() as usize
             }),
         };
@@ -218,18 +228,18 @@ impl NewFunctionAvm2Item {
                 abc: &self.abc,
                 abc_index: indexing,
                 body,
-                swf_version: local_data.swf_version,
+                swf_version: shared.swf_version,
                 script_index: self.script_index,
                 class_index: self.class_index,
                 convert_data: &mut inner_convert_data,
                 call_stack: call_stack.to_vec(),
                 path,
-                fully_qualified_names: &local_data.fully_qualified_names,
+                fully_qualified_names: &state.fully_qualified_names,
                 is_static: self.is_static,
                 initializer_type: 0,
                 init_traits: None,
                 seen_methods: seen,
-                used_deobfuscations: &local_data.used_deobfuscations,
+                used_deobfuscations: &state.used_deobfuscations,
             });
             let mut cache = cache.borrow_mut();
             if cache.len() >= NESTED_CONVERT_CACHE_CAP {
@@ -250,8 +260,8 @@ impl NewFunctionAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if local_data.seen_methods.contains(&self.method_index) {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if state.seen_methods.contains(&self.method_index) {
             let text = format!(
                 "undefined /* recursive function reference (id={}) */",
                 self.method_index
@@ -279,44 +289,53 @@ impl NewFunctionAvm2Item {
                 &self.abc,
                 method,
                 Some(body),
-                &local_data.fully_qualified_names,
+                &state.fully_qualified_names,
             )
         } else {
             String::new()
         };
         let return_toks: String = method.map_or_else(String::new, |method| {
-            return_type_raw(&pool, method, &local_data.fully_qualified_names)
+            return_type_raw(&pool, method, &state.fully_qualified_names)
         });
         let mut body_text = String::new();
         if let Some(body) = &body_rc {
             let empty_index;
-            let indexing = if let Some(index) = &local_data.abc_index {
+            let indexing = if let Some(index) = &shared.abc_index {
                 index.as_ref()
             } else {
                 empty_index = AbcIndexing::new();
                 &empty_index
             };
-            let mut seen = local_data.seen_methods.clone();
-            let mut call_stack = local_data.call_stack.clone();
+            let mut seen = state.seen_methods.clone();
+            let mut call_stack = state.call_stack.clone();
             call_stack.push(body.clone());
             let path = format!("{}/inner", self.path);
-            let items =
-                self.nested_items(body, indexing, local_data, &mut seen, &call_stack, &path);
+            let items = self.nested_items(
+                body,
+                indexing,
+                shared,
+                state,
+                NestedItemsArgs {
+                    seen: &mut seen,
+                    call_stack: &call_stack,
+                    path: &path,
+                },
+            );
             // Java toString classIndex is localData.classIndex
             // (:138), not the item field used by convert above.
             body_text = method_body_source_full(MethodBodySourceFullArgs {
                 abc: &self.abc,
                 body,
                 converted: &items,
-                swf_version: local_data.swf_version,
+                swf_version: shared.swf_version,
                 script_index: self.script_index,
-                class_index: local_data.class_index,
+                class_index: shared.class_index,
                 call_stack,
-                fully_qualified_names: &local_data.fully_qualified_names,
+                fully_qualified_names: &state.fully_qualified_names,
                 seen_methods: &seen,
-                used_deobfuscations: &local_data.used_deobfuscations,
-                heuristic_local_names: local_data.heuristic_local_names,
-                deobfuscation_mode: local_data.deobfuscation_mode,
+                used_deobfuscations: &state.used_deobfuscations,
+                heuristic_local_names: shared.heuristic_local_names,
+                deobfuscation_mode: shared.deobfuscation_mode,
             });
         }
         match params::function_def(function_name, &params_toks, &return_toks, &body_text) {

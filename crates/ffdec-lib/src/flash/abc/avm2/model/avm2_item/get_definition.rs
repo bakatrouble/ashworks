@@ -10,7 +10,7 @@ use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2I
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 
 /// Token-tree `getDefinitionByName` construct form when
 /// the multiname is a runtime-name multiname with a
@@ -21,14 +21,15 @@ use crate::graph::model::local_data::LocalData;
 /// runtime name item (Java NPE) prints nothing extra.
 pub(crate) fn get_definition_by_name_tokens(
     fm: &FullMultinameAvm2Item,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> Option<ItemTokens> {
     use ash_abc_core::constant_pool::Multiname;
 
     if fm.multiname_index <= 0 {
         return None;
     }
-    let constants = local_data.constants_avm2.as_deref()?;
+    let constants = shared.constants_avm2.as_deref()?;
     let Some(Multiname::MultinameL { ns_set }) = constants.get_multiname(fm.multiname_index) else {
         return None;
     };
@@ -39,7 +40,7 @@ pub(crate) fn get_definition_by_name_tokens(
     {
         return None;
     }
-    let callee = if local_data.fully_qualified_names.iter().any(|qualified| {
+    let callee = if state.fully_qualified_names.iter().any(|qualified| {
         *qualified == DottedChain::parse_no_suffix(Some("flash.utils.getDefinitionByName"))
     }) {
         "flash.utils.getDefinitionByName"
@@ -61,7 +62,7 @@ pub(crate) fn get_definition_by_name_tokens(
     let name_expr = fm.name.map_or_else(
         || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         |__value_id| {
-            with_item(__value_id, |name| name.tokens(local_data)).map_or_else(
+            with_item(__value_id, |name| name.tokens(shared, state)).map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as3,
             )

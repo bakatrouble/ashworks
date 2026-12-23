@@ -73,7 +73,8 @@ pub mod new_object_ins {
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
                         alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
-                        ctx.local_data,
+                        &ctx.local_data.shared,
+                        &ctx.local_data.state,
                         crate::ir::Dialect::As3,
                     );
                     return;
@@ -86,7 +87,8 @@ pub mod new_object_ins {
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
                         alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
-                        ctx.local_data,
+                        &ctx.local_data.shared,
+                        &ctx.local_data.state,
                         crate::ir::Dialect::As3,
                     );
                     return;

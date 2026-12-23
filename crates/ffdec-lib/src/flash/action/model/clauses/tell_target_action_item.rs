@@ -16,7 +16,7 @@ use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -113,12 +113,12 @@ impl TellTargetActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let target_toks = match current_arena() {
             Some(arena) => arena
                 .borrow()
                 .get(self.target)
-                .tokens(local_data)
+                .tokens(shared, state)
                 .render_as2(),
             None => String::new(),
         };
@@ -126,7 +126,7 @@ impl TellTargetActionItem {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
+                .map(|id| semicoloned_tokens(*id, shared, state).stmt_as2())
                 .collect(),
             None => Vec::new(),
         };

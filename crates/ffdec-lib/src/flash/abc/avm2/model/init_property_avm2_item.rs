@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -233,11 +233,12 @@ impl InitPropertyAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let head = format_property_tokens(
             self.object,
             self.property_name,
-            local_data,
+            shared,
+            state,
             self.is_static,
             false,
         );
@@ -245,7 +246,7 @@ impl InitPropertyAvm2Item {
         if let Some(compound_operator) = self.compound_operator {
             let value = self
                 .compound_value
-                .and_then(|value_id| with_item(value_id, |value| value.tokens(local_data)));
+                .and_then(|value_id| with_item(value_id, |value| value.tokens(shared, state)));
             if let Some(op) = as3_assign_op(compound_operator) {
                 let value_expr = as3_option_expr(value);
                 return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
@@ -263,7 +264,7 @@ impl InitPropertyAvm2Item {
         }
         let value = self
             .get_value()
-            .and_then(|value_id| with_item(value_id, |value| value.tokens(local_data)));
+            .and_then(|value_id| with_item(value_id, |value| value.tokens(shared, state)));
         let value_expr = as3_option_expr(value);
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
             op: AssignOp::Eq,

@@ -24,7 +24,7 @@ use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -200,7 +200,7 @@ impl SetSuperAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let object_is_find_prop = with_item(self.object, |item| {
             must_rc(item.get_through_duplicate(self.object))
                 .as_item::<FindPropertyAvm2Item>()
@@ -209,7 +209,7 @@ impl SetSuperAvm2Item {
         .unwrap_or_default();
         let base = if render_item_empty(self.object) != "this" && !object_is_find_prop {
             let object = with_item(self.object, |item| {
-                item.tokens_try_with(self.object, local_data, "", false)
+                item.tokens_try_with(self.object, shared, state, "", false)
             })
             .map_or_else(
                 || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
@@ -222,10 +222,11 @@ impl SetSuperAvm2Item {
         } else {
             As3Expr::spanless(As3ExprKind::Super)
         };
-        let property = with_item(self.property_name, |item| item.tokens(local_data)).map_or_else(
-            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
-            ItemTokens::expr_as3,
-        );
+        let property = with_item(self.property_name, |item| item.tokens(shared, state))
+            .map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
         let selector = match property.kind {
             As3ExprKind::Ident(name) => SelectorKind::Name(name),
             As3ExprKind::Qualified(q) => SelectorKind::Qualified(q),
@@ -240,7 +241,7 @@ impl SetSuperAvm2Item {
         if let Some(compound_operator) = self.compound_operator {
             let value = self.compound_value.and_then(|value_id| {
                 with_item(value_id, |value| {
-                    value.tokens_try_with(value_id, local_data, "", false)
+                    value.tokens_try_with(value_id, shared, state, "", false)
                 })
             });
             if let Some(op) = as3_assign_op(compound_operator) {
@@ -260,7 +261,7 @@ impl SetSuperAvm2Item {
         }
         let value = self.get_value().and_then(|value| {
             with_item(handle_set_coerce(value, self.type_item), |item| {
-                item.tokens(local_data)
+                item.tokens(shared, state)
             })
         });
         let value_expr = as3_option_expr(value);

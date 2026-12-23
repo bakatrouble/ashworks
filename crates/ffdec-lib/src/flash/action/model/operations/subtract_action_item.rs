@@ -20,7 +20,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -136,7 +136,7 @@ impl SubtractActionItem {
         self.binary_base().needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java SubtractActionItem.appendTo (coerce
         // arguments of nested toString dropped, as in
         // the BinaryOpItemBase port): a zero left side
@@ -145,7 +145,7 @@ impl SubtractActionItem {
             let precedence = self.bin.base().precedence;
             let right_precedence =
                 with_item(self.bin.right_side, GraphItem::get_precedence).unwrap_or_default();
-            let right_expr = with_item(self.bin.right_side, |item| item.tokens(local_data))
+            let right_expr = with_item(self.bin.right_side, |item| item.tokens(shared, state))
                 .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
             let right = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
                 As2Spanned::new(
@@ -160,7 +160,7 @@ impl SubtractActionItem {
                 As2ExprKind::UnaryOperator(UnaryOperator::Sub, Box::new(right)),
             ));
         }
-        self.bin.tokens_binary(local_data)
+        self.bin.tokens_binary(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {

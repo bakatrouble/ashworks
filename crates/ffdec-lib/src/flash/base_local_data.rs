@@ -12,7 +12,7 @@ use std::collections::HashSet;
 
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::SourceId;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::helpers::reference::Reference;
 
@@ -37,11 +37,12 @@ pub trait BaseLocalData {
     /// fields (mirrors the AS2 boundary construction);
     /// `Avm2LocalData` overrides with the full ABC-backed
     /// data (mirrors instruction-time construction).
-    fn ir_local_data(&self) -> LocalData {
-        let mut ld = LocalData::new();
-        ld.used_deobfuscations
+    fn ir_local_data(&self) -> LocalDataParts {
+        let mut ld = LocalDataParts::new();
+        ld.state
+            .used_deobfuscations
             .clone_from(self.used_deobfuscations());
-        ld.swf_version = self.swf_version();
+        ld.shared.swf_version = self.swf_version();
         ld
     }
     /// Maximum temp index cell (Java `maxTempIndex`).

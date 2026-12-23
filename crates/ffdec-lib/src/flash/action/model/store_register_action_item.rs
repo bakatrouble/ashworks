@@ -21,7 +21,7 @@ use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::{as2_assign_operator, as2_option_expr};
 use crate::graph::type_item::TypeItem;
@@ -168,9 +168,9 @@ impl StoreRegisterActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if self.temporary {
-            return self.value().tokens(local_data);
+            return self.value().tokens(shared, state);
         }
         let printed = print_identifier(&self.register.translate());
         let target: As2Expr = if self.define {
@@ -189,9 +189,9 @@ impl StoreRegisterActionItem {
             ItemTokens::as2_parsed(&printed)
         };
         if let Some(operator) = self.compound_operator {
-            let value = self
-                .compound_value
-                .and_then(|value_id| with_item(value_id, |compound| compound.tokens(local_data)));
+            let value = self.compound_value.and_then(|value_id| {
+                with_item(value_id, |compound| compound.tokens(shared, state))
+            });
             if let Some(op) = as2_assign_operator(operator) {
                 let value_expr = as2_option_expr(value);
                 return ItemTokens::as2_expr(As2Spanned::new(
@@ -216,7 +216,7 @@ impl StoreRegisterActionItem {
         if value_is_undefined_direct {
             return ItemTokens::as2_expr(target);
         }
-        let value_expr = self.value().tokens(local_data).expr_as2();
+        let value_expr = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::BinaryOperator(

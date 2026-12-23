@@ -16,7 +16,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -178,7 +178,7 @@ impl IntegerValueAvm2Item {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
             self.formatted.clone(),
         )))

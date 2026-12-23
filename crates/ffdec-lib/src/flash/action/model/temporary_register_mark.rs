@@ -5,7 +5,7 @@
 
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -68,7 +68,7 @@ impl TemporaryRegisterMark {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let out = String::new();
         ItemTokens::as2_expr(ItemTokens::as2_parsed(&(out)))
     }

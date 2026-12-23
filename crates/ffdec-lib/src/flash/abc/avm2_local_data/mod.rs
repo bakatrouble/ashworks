@@ -33,7 +33,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_eq;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::unit_arena::alloc_source_current;
@@ -274,9 +274,9 @@ impl BaseLocalData for Avm2LocalData {
         self.base.used_deobfuscations()
     }
 
-    fn ir_local_data(&self) -> LocalData {
+    fn ir_local_data(&self) -> LocalDataParts {
         if let Some(abc) = &self.abc {
-            LocalData::create(CreateArgs {
+            LocalDataParts::create(CreateArgs {
                 call_stack: self.call_stack.clone(),
                 abc,
                 local_reg_names: self.local_reg_names.clone(),
@@ -288,10 +288,11 @@ impl BaseLocalData for Avm2LocalData {
                 script_index: self.script_index,
             })
         } else {
-            let mut ld = LocalData::new();
-            ld.used_deobfuscations
+            let mut ld = LocalDataParts::new();
+            ld.state
+                .used_deobfuscations
                 .clone_from(self.base.used_deobfuscations());
-            ld.swf_version = self.base.swf_version();
+            ld.shared.swf_version = self.base.swf_version();
             ld
         }
     }

@@ -17,7 +17,7 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -95,8 +95,8 @@ impl IntegerValueItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
                 self.int_value.to_string(),
             )))

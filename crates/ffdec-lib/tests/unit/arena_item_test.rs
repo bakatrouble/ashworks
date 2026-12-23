@@ -73,7 +73,7 @@ fn live_counter_returns_to_baseline_on_drop() {
 fn build_and_render() -> String {
     use ffdec_lib::graph::item_arena::alloc_current;
     use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
-    use ffdec_lib::graph::model::local_data::LocalData;
+    use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
     use ffdec_lib::graph::translate_stack::TranslateStack;
 
     let mut stack = TranslateStack::new(None);
@@ -86,7 +86,11 @@ fn build_and_render() -> String {
     let mut out = Vec::new();
     stack.finish_block(&mut out);
     out.iter()
-        .map(|id| must_rc(*id).tokens(&LocalData::empty()).render_as2())
+        .map(|id| {
+            must_rc(*id)
+                .tokens(&SharedContext::empty(), &RenderState::new())
+                .render_as2()
+        })
         .collect::<Vec<_>>()
         .join(";")
 }

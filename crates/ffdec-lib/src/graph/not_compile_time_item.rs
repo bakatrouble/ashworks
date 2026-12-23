@@ -9,7 +9,7 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -94,13 +94,13 @@ impl NotCompileTimeItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java: object.toString(localData) (NPEs on null).
         self.object.map_or_else(
-            || ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), local_data)),
+            || ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), shared, state)),
             |object| {
-                with_item(object, |item| item.tokens(local_data))
-                    .unwrap_or_else(|| ItemTokens::empty(local_data.is_as3()))
+                with_item(object, |item| item.tokens(shared, state))
+                    .unwrap_or_else(|| ItemTokens::empty(shared.is_as3()))
             },
         )
     }

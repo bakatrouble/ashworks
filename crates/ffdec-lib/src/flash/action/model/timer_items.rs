@@ -16,7 +16,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -78,7 +78,7 @@ impl GetTimeActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -190,7 +190,7 @@ impl GetVersionActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {

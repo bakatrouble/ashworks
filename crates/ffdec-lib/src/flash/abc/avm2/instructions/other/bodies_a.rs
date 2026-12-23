@@ -124,7 +124,8 @@ pub mod delete_property_ins {
                     Some(alloc_current(Box::new(multiname))),
                     resolution.is_static,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -183,7 +184,8 @@ pub mod find_def_ins {
                     ctx.line_start_instruction.clone(),
                     multiname_index,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -261,7 +263,8 @@ pub mod find_property_ins {
                     ctx.line_start_instruction.clone(),
                     alloc_current(Box::new(multiname)),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }
@@ -347,7 +350,8 @@ pub mod find_property_strict_ins {
                     ctx.line_start_instruction.clone(),
                     alloc_current(Box::new(multiname)),
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

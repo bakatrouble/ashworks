@@ -67,7 +67,8 @@ pub mod new_array_ins {
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
                         alloc_current(Box::new(NullAvm2Item::new(Some(ins_rc), line))),
-                        ctx.local_data,
+                        &ctx.local_data.shared,
+                        &ctx.local_data.state,
                         crate::ir::Dialect::As3,
                     );
                     return;
@@ -215,13 +216,16 @@ pub mod new_class_ins {
             // for clsIndex (LocalData.create); the port clones
             // the printing local data with class_index set.
             let mut local_data = ctx.local_data.clone();
-            local_data.class_index = cls_index;
-            let base_type = with_item(obj, |item| item.tokens(&local_data))
-                .unwrap_or_default()
-                .render_as3();
+            local_data.shared.class_index = cls_index;
+            let base_type = with_item(obj, |item| {
+                item.tokens(&local_data.shared, &local_data.state)
+            })
+            .unwrap_or_default()
+            .render_as3();
 
             let class_name = ctx
                 .local_data
+                .shared
                 .abc
                 .as_deref()
                 .and_then(|abc| {
@@ -231,15 +235,19 @@ pub mod new_class_ins {
                 })
                 .and_then(|name_index| {
                     let name_index = i32::try_from(name_index).ok()?;
-                    ctx.local_data.constants_avm2.as_ref().map(|constants| {
-                        constants.multiname_get_name(
-                            name_index,
-                            &ctx.local_data.used_deobfuscations,
-                            &ctx.local_data.fully_qualified_names,
-                            false,
-                            true,
-                        )
-                    })
+                    ctx.local_data
+                        .shared
+                        .constants_avm2
+                        .as_ref()
+                        .map(|constants| {
+                            constants.multiname_get_name(
+                                name_index,
+                                &ctx.local_data.state.used_deobfuscations,
+                                &ctx.local_data.state.fully_qualified_names,
+                                false,
+                                true,
+                            )
+                        })
                 })
                 .unwrap_or_default();
 
@@ -313,7 +321,7 @@ pub mod new_function_ins {
                 new_scope_stack.push(item);
             }
             let abc = crate::helpers::expect_some(
-                ctx.local_data.abc.clone(),
+                ctx.local_data.shared.abc.clone(),
                 "newfunction requires abc in local data",
             );
             ctx.stack.push_auto(
@@ -324,14 +332,15 @@ pub mod new_function_ins {
                         function_name: String::new(),
                         path: ctx.path.to_string(),
                         is_static: false,
-                        script_index: ctx.local_data.script_index,
-                        class_index: ctx.local_data.class_index,
+                        script_index: ctx.local_data.shared.script_index,
+                        class_index: ctx.local_data.shared.class_index,
                         abc,
                         method_index,
                         scope_stack: Some(Rc::new(new_scope_stack)),
                     },
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

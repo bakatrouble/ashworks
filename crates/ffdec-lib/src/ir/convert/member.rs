@@ -18,6 +18,7 @@ use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::{ExprKind, TypeExpr};
@@ -167,7 +168,7 @@ fn convert_member_tail(
     } = args;
     // E4X attribute QName form (format_property.rs:321)
     // is not modelled in S2: counted opaque fallback.
-    let constants = ctx.ld().constants_avm2.as_deref();
+    let constants = ctx.shared().constants_avm2.as_deref();
     let idx = full.multiname_index;
     let is_attribute = constants.is_some_and(|c| {
         idx >= 0 && idx < c.get_multiname_count() && c.multiname_is_attribute(idx)
@@ -265,11 +266,20 @@ fn convert_member_final(
     // formatProperty non-empty context.
     let parent_type = with_item(object_id, |item| item.return_type(object_id)).unwrap_or(object_id);
     let display = {
-        let mut ld = ctx.ld().clone();
-        ld.generated_namespaces = Some(ctx.gen_ns.clone());
+        let mut ld = LocalDataParts {
+            shared: ctx.shared().clone(),
+            state: ctx.state().clone(),
+        };
+        ld.shared.generated_namespaces = Some(Rc::new(ctx.gen_ns.clone()));
         let parent_rc = must_rc(parent_type);
-        full.tokens_full(&ld, true, parent_rc.as_item::<TypeItem>(), false)
-            .render_as3()
+        full.tokens_full(
+            &ld.shared,
+            &ld.state,
+            true,
+            parent_rc.as_item::<TypeItem>(),
+            false,
+        )
+        .render_as3()
     };
     ctx.report.name_captured += 1;
     let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);

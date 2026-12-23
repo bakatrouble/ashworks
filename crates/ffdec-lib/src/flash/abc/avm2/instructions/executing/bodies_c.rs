@@ -59,7 +59,8 @@ pub mod call_super_ins {
                     alloc_current(Box::new(multiname)),
                     args,
                 ))),
-                ctx.local_data,
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
                 crate::ir::Dialect::As3,
             );
         }

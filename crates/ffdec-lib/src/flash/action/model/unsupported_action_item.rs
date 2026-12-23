@@ -9,7 +9,7 @@
 
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -81,7 +81,7 @@ impl UnsupportedActionItem {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         let value = &self.value;
         ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
             "// Unsupported by decompiler:{value}"

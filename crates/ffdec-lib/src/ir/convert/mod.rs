@@ -10,21 +10,18 @@
 //! carried across renders in body order, so the IR printer
 //! stays side-effect free.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 
-use super::eval::{self, EvalCtx};
+use super::eval;
 use super::expr::TypeExpr;
 use super::{Body, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 mod capture;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::item_arena::ItemBox;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
@@ -53,145 +50,10 @@ pub mod size;
 pub mod stmt;
 pub mod stmt_if;
 
-/// Conversion accounting (opaque counts are reported, never
-/// silent —  risk 4).
-#[derive(Debug, Default)]
-pub struct ConvertReport {
-    /// Expressions converted structurally.
-    pub converted_exprs: usize,
-    /// Statements converted structurally.
-    pub converted_stmts: usize,
-    /// Childless pure-text opaque captures by Java type.
-    pub opaque_childless: HashMap<String, usize>,
-    /// Not-yet-modelled nodes with children (rendered-text
-    /// fallback) by Java type.
-    pub opaque_with_children: HashMap<String, usize>,
-    /// Name/display texts captured from old printers
-    /// (member-empty-base, getlex, slot, this, namexpr).
-    pub name_captured: usize,
-    /// Eval cross-checks performed (old vs new per node).
-    pub eval_checks: usize,
-    /// Eval mismatches found.
-    pub eval_mismatches: usize,
-    /// First mismatch descriptions (capped).
-    pub eval_mismatch_examples: Vec<String>,
-    /// Print-render mismatches are measured by tests, not
-    /// here; this counter tracks fallback renders.
-    pub fallback_renders: usize,
-    /// Dup reads served from the recorded stack IR:
-    /// `(temp_index, shared expr)` per hit (temp-read
-    /// accounting for the post-inject unread sweep).
-    pub dup_reads: Vec<(i32, ExprRef)>,
-    /// Source instruction addresses by converted-expr `Rc`
-    /// pointer for local-reg/set-local/has-next items
-    /// (final-process register-usage keys; Java
-    /// `src.getAddress()`).
-    pub expr_addrs: HashMap<usize, i32>,
-    /// Source instruction positions by converted-expr
-    /// `Rc` pointer for AS2 store-register/direct-value
-    /// items (copied-enumeration-key read matching;
-    /// Java `getPos()`).
-    pub expr_positions: HashMap<usize, i32>,
-}
-
-/// Shared Rc-conversion memo (Weak retention both
-/// sides; see `ConvertCtx::memo`).
-pub type ConversionMemo = HashMap<usize, (std::rc::Weak<ItemBox>, std::rc::Weak<Expr>)>;
-
-/// Conversion context.
-pub struct ConvertCtx<'a> {
-    /// Outer local data (naming input).
-    pub ld: &'a LocalData,
-    /// Body dialect.
-    pub dialect: Dialect,
-    /// Scoped local-data override (AS2 class/with/function/try
-    /// scopes clone `LocalData` like the old printers).
-    pub ld_override: Option<LocalData>,
-    /// Generated-namespace registrations carried in order.
-    pub gen_ns: HashMap<String, DottedChain>,
-    /// Eval memo.
-    pub eval: EvalCtx,
-    /// Report accumulator.
-    pub report: ConvertReport,
-    /// Whether eval cross-checks run (dual tests enable).
-    pub check_eval: bool,
-    /// Shared conversion memo for Rc-sourced items
-    /// (stack-carried in production; `None` in tests).
-    /// Weak retention keyed by `Rc` data pointer (a hit
-    /// requires the same allocation still alive, and
-    /// dead entries pin nothing); bounded by
-    /// clear-on-cap in `convert_memoized`.
-    pub memo: Option<&'a mut ConversionMemo>,
-    /// Production unfolded-size cap for converted
-    /// `computed_value` trees (`None` = unlimited, the
-    /// dual-test setting; see `size::COMPUTED_LIMIT`).
-    pub computed_limit: Option<usize>,
-    /// Production per-conversion node budget (`None` =
-    /// unlimited, the dual-test setting). Each
-    /// `convert_expr` entry spends one node; at zero
-    /// the subtree converts to a cheap counted opaque
-    /// (no render, no recursion). Bounds transitional
-    /// dual-carry conversion of huge operand trees
-    /// arriving unrecorded via splice/output paths
-    /// (idx372 measured O(n^2) reconversion at ~175M
-    /// conversions vs <1M bounded); recorded IR
-    /// (output flip) makes this path cold.
-    pub budget: Option<usize>,
-}
-
-/// Production per-conversion node budget (see
-/// `ConvertCtx::budget`).
-pub const PROD_CONVERSION_BUDGET: usize = 2048;
-
-/// Body-level safety cap for converting a whole structured
-/// method body to IR for production printing. Counted and
-/// reported; generous so normal bodies never trip it, while
-/// pathological DAGs still fail loudly.
-pub const BODY_CONVERSION_BUDGET: usize = 2_000_000;
-
-impl<'a> ConvertCtx<'a> {
-    /// New context over `ld`.
-    #[must_use]
-    pub fn new(ld: &'a LocalData, dialect: Dialect) -> Self {
-        Self {
-            ld,
-            dialect,
-            ld_override: None,
-            gen_ns: HashMap::new(),
-            eval: EvalCtx::new(),
-            report: ConvertReport::default(),
-            check_eval: false,
-            memo: None,
-            computed_limit: None,
-            budget: None,
-        }
-    }
-
-    /// Effective local data (scoped clone when active).
-    #[must_use]
-    pub fn ld(&self) -> &LocalData {
-        self.ld_override.as_ref().unwrap_or(self.ld)
-    }
-
-    /// Installs a scoped local-data clone, returning the previous
-    /// override for restoration.
-    pub fn set_scoped_ld(&mut self, ld: LocalData) -> Option<LocalData> {
-        self.ld_override.replace(ld)
-    }
-
-    /// Restores a previous scoped local-data override.
-    pub fn restore_ld(&mut self, previous: Option<LocalData>) {
-        self.ld_override = previous;
-    }
-
-    /// Renders an old item once (naming capture), carrying
-    /// generated-namespace registrations forward.
-    pub fn render_item(&mut self, item_id: ItemId) -> String {
-        let mut ld = self.ld().clone();
-        ld.generated_namespaces = Some(self.gen_ns.clone());
-        with_item(item_id, |item| item.tokens(&ld).render_as3()).unwrap_or_default()
-    }
-}
+mod ctx;
+pub use ctx::{
+    BODY_CONVERSION_BUDGET, ConversionMemo, ConvertCtx, ConvertReport, PROD_CONVERSION_BUDGET,
+};
 
 /// Finishes an AS1/2 action tree to a token-printable
 /// `Body` (step-7 flip: the tree is already IR from
@@ -200,11 +62,12 @@ impl<'a> ConvertCtx<'a> {
 #[must_use]
 pub fn convert_actions_body(
     mut stmts: Vec<Stmt>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     captured_final_data: Option<&FinalProcessLocalData>,
     version: i32,
 ) -> Body {
-    let mut ctx = ConvertCtx::new(local_data, Dialect::As2);
+    let mut ctx = ConvertCtx::new(shared, state, Dialect::As2);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(size::COMPUTED_LIMIT);
     finish_boundary_ref(&mut ctx, &mut stmts, captured_final_data);
@@ -243,8 +106,13 @@ pub fn convert_actions_body(
 
 /// Converts a top-level item list into a body.
 #[must_use]
-pub fn convert_body(items: &[ItemId], ld: &LocalData, dialect: Dialect) -> (Body, ConvertReport) {
-    let mut ctx = ConvertCtx::new(ld, dialect);
+pub fn convert_body(
+    items: &[ItemId],
+    shared: &SharedContext,
+    state: &RenderState,
+    dialect: Dialect,
+) -> (Body, ConvertReport) {
+    let mut ctx = ConvertCtx::new(shared, state, dialect);
     let stmts = stmt::convert_list(&mut ctx, items);
     (
         Body {

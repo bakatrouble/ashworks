@@ -30,7 +30,7 @@ use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::logical_op_item::LogicalOpItem;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
@@ -174,8 +174,8 @@ impl NotItem {
         self.unary.base_mut()
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        self.unary.tokens_unary(local_data)
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.unary.tokens_unary(shared, state)
     }
 
     pub(crate) fn is_compile_time(&self) -> bool {
@@ -194,7 +194,8 @@ impl NotItem {
     pub(crate) fn tokens_try_with(
         &self,
         self_id: ItemId,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> ItemTokens {
@@ -202,15 +203,16 @@ impl NotItem {
             && let Some(value_id) = self.elided_value()
             && let Some(value) = item_rc(value_id)
         {
-            return value.tokens_bool(value_id, local_data);
+            return value.tokens_bool(value_id, shared, state);
         }
-        try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
+        try_with_tokens(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
     pub(crate) fn tokens_try_coerce(
         &self,
         self_id: ItemId,
-        local_data: &LocalData,
+        shared: &SharedContext,
+        state: &RenderState,
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) -> ItemTokens {
@@ -221,11 +223,11 @@ impl NotItem {
             && let Some(value_id) = self.elided_value()
             && let Some(value) = item_rc(value_id)
         {
-            return value.tokens_bool(value_id, local_data);
+            return value.tokens_bool(value_id, shared, state);
         }
         // Trait-default body (no trait-super call exists;
         // delegate to the free fn as other port helpers do).
-        try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
+        try_with_tokens(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
     pub(crate) fn get_result(&self) -> EcmaValue {

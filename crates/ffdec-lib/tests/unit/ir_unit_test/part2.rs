@@ -8,20 +8,25 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
     // the recorded Rc (identity sharing), converts on
     // demand for unflipped pushes.
     use ffdec_lib::graph::translate_stack::TranslateStack;
-    let ld = LocalData::new();
+    let ld = LocalDataParts::new();
     let mut stack = TranslateStack::new(None);
     stack.push_auto(
         alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 180))),
-        &ld,
+        &ld.shared,
+        &ld.state,
         Dialect::As3,
     );
-    let peeked = stack.peek_ir(&ld, Dialect::As3).expect("peeked ir");
+    let peeked = stack
+        .peek_ir(&ld.shared, &ld.state, Dialect::As3)
+        .expect("peeked ir");
     assert!(
         matches!(&peeked.kind, ExprKind::Lit(Lit::Int(180, f, true)) if f.as_ref() == "3 * 60"),
         "smart-format int: {:?}",
         peeked.kind
     );
-    let popped = stack.pop_ir(&ld, Dialect::As3).expect("popped ir");
+    let popped = stack
+        .pop_ir(&ld.shared, &ld.state, Dialect::As3)
+        .expect("popped ir");
     assert!(Rc::ptr_eq(&peeked, &popped), "recorded IR shared by Rc");
     assert!(stack.pop().is_none());
 
@@ -29,7 +34,7 @@ fn ir_stack_dual_carry_push_auto_pop_ir() {
         None, None, 7,
     ))));
     let converted = stack
-        .pop_ir(&ld, Dialect::As3)
+        .pop_ir(&ld.shared, &ld.state, Dialect::As3)
         .expect("converted on demand");
     assert!(matches!(
         converted.kind,

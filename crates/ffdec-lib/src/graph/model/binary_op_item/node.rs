@@ -9,20 +9,21 @@ use ash_ast::as3::ast::{BinOp as As3BinOp, Expr as As3Expr, ExprKind as As3ExprK
 
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::token_render::as3_type_ref;
 
 /// One operand as an AS3 expression (empty placeholder
 /// when the child is missing, parenthesized when the
 /// Java parenthesis rule applies).
-pub(super) fn binary_side_as3(
+pub fn binary_side_as3(
     child: Option<&ItemRc>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     wrap: bool,
 ) -> As3Expr {
     let expr = child.map_or_else(
         || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
-        |item| item.tokens(local_data).expr_as3(),
+        |item| item.tokens(shared, state).expr_as3(),
     );
     if wrap {
         As3Expr::spanless(As3ExprKind::Paren(vec![expr]))
@@ -34,14 +35,15 @@ pub(super) fn binary_side_as3(
 /// One operand as an AS2 expression (empty placeholder
 /// when the child is missing, parenthesized when the
 /// Java parenthesis rule applies).
-pub(super) fn binary_side_as2(
+pub fn binary_side_as2(
     child: Option<&ItemRc>,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
     wrap: bool,
 ) -> As2Expr {
     let expr = child.map_or_else(
         || As2Expr::placeholder(String::new()),
-        |item| item.tokens(local_data).expr_as2(),
+        |item| item.tokens(shared, state).expr_as2(),
     );
     if wrap {
         As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)))

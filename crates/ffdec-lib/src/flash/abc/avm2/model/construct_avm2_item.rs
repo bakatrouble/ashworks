@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_va
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::token_render::as3_option_expr;
 
@@ -120,9 +120,10 @@ impl ConstructAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let object_rc = must_rc(self.object);
-        let object_expr = as3_option_expr(with_item(self.object, |item| item.tokens(local_data)));
+        let object_expr =
+            as3_option_expr(with_item(self.object, |item| item.tokens(shared, state)));
         if object_rc.as_item::<NewFunctionAvm2Item>().is_some() {
             return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
                 callee: Box::new(object_expr),
@@ -139,7 +140,7 @@ impl ConstructAvm2Item {
             .and_then(|get_property| {
                 let prop_rc = must_rc(get_property.property_name);
                 let fm = prop_rc.as_item::<FullMultinameAvm2Item>()?;
-                get_definition_by_name_tokens(fm, local_data)
+                get_definition_by_name_tokens(fm, shared, state)
             });
         let callee: As3Expr = if let Some(definition) = definition {
             definition.expr_as3()
@@ -171,7 +172,7 @@ impl ConstructAvm2Item {
         let args: Vec<As3Expr> = self
             .args
             .iter()
-            .map(|arg| as3_option_expr(with_item(*arg, |item| item.tokens(local_data))))
+            .map(|arg| as3_option_expr(with_item(*arg, |item| item.tokens(shared, state))))
             .collect();
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
             callee: Box::new(callee),

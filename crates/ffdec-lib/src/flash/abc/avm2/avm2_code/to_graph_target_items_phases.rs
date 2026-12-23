@@ -11,7 +11,7 @@ use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitIn
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::{CreateArgs, LocalData};
+use crate::graph::model::local_data::{CreateArgs, LocalDataParts, RenderState, SharedContext};
 use crate::ir::final_passes;
 use crate::ir::{Dialect, ExprRef, Stmt};
 
@@ -33,7 +33,7 @@ use crate::ir::temp_reads::collect_temp_reads_list_visible;
 pub(super) struct BoundaryOut {
     pub stmts: Vec<Stmt>,
     pub final_data: Option<FinalProcessLocalData>,
-    pub local_data: LocalData,
+    pub local_data: LocalDataParts,
     pub conversion_dup_reads: Vec<(i32, ExprRef)>,
     pub conversion_expr_addrs: std::collections::HashMap<usize, i32>,
 }
@@ -63,7 +63,7 @@ pub(super) fn post_translate_boundary(
             fqn2.retain(|existing| *existing != chain);
         }
     }
-    let mut local_data = LocalData::create(CreateArgs {
+    let mut local_data = LocalDataParts::create(CreateArgs {
         call_stack: args.call_stack.clone(),
         abc: &args.abc,
         local_reg_names: args.local_reg_names.clone(),
@@ -74,9 +74,10 @@ pub(super) fn post_translate_boundary(
         class_index: args.class_index,
         script_index: args.script_index,
     });
-    local_data.heuristic_local_names = args.convert_data.heuristic_local_names;
-    local_data.deobfuscation_mode = args.convert_data.deobfuscation_mode;
-    let mut ctx = crate::ir::convert::ConvertCtx::new(&local_data, Dialect::As3);
+    local_data.shared.heuristic_local_names = args.convert_data.heuristic_local_names;
+    local_data.shared.deobfuscation_mode = args.convert_data.deobfuscation_mode;
+    let mut ctx =
+        crate::ir::convert::ConvertCtx::new(&local_data.shared, &local_data.state, Dialect::As3);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
     ctx.computed_limit = Some(COMPUTED_LIMIT);
     let mut stmts = items;
@@ -154,11 +155,12 @@ pub(super) fn structure_and_passes(
 }
 
 /// Trait-initializer promotion and trait-list finish.
-pub(super) fn promote_and_finish_traits(
+pub fn promote_and_finish_traits(
     mut stmts: Vec<Stmt>,
     args: &mut ToGraphTargetItemsArgs,
     constants: &Avm2ConstantPool,
-    local_data: &LocalData,
+    shared: &SharedContext,
+    state: &RenderState,
 ) -> Vec<Stmt> {
     let mut script_local_initializers: Vec<Stmt> = Vec::new();
     if let Some(init_traits_vec) = &args.init_traits {
@@ -177,7 +179,8 @@ pub(super) fn promote_and_finish_traits(
             init_trait_classes: &args.init_trait_classes,
             assigned: &mut args.convert_data.assigned_values,
             script_local_initializers: &mut script_local_initializers,
-            ld: local_data,
+            shared,
+            state,
         });
     }
 

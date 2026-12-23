@@ -11,7 +11,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
 
 use super::super::super::action_item::{
     append_no_quotes_tokens, is_valid_name, print_identifier, strip_quotes_tokens,
@@ -48,10 +48,14 @@ fn legacy_try_tokens(
 }
 
 /// Per-command statements for a clause body.
-fn command_stmts(commands: &[ItemId], local_data: &LocalData) -> Vec<As2Statement> {
+fn command_stmts(
+    commands: &[ItemId],
+    shared: &SharedContext,
+    state: &RenderState,
+) -> Vec<As2Statement> {
     commands
         .iter()
-        .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
+        .map(|id| semicoloned_tokens(*id, shared, state).stmt_as2())
         .collect()
 }
 
@@ -103,15 +107,15 @@ impl TryActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let try_tokens = self.try_commands.as_ref().map_or_else(
             || ItemTokens::empty(false),
-            |try_commands| block_tokens_ids(local_data, try_commands, None),
+            |try_commands| block_tokens_ids(shared, state, try_commands, None),
         );
         let try_body = self
             .try_commands
             .as_ref()
-            .map_or_else(Vec::new, |commands| command_stmts(commands, local_data));
+            .map_or_else(Vec::new, |commands| command_stmts(commands, shared, state));
         // First pass: per-catch name/type/body records.
         let mut records: Vec<(String, Option<String>, ItemTokens, Vec<As2Statement>)> = Vec::new();
         for index in 0..self.catch_exception_names.len() {
@@ -120,13 +124,13 @@ impl TryActionItem {
                 Some(arena) => {
                     let arena = arena.borrow();
                     let item = arena.get(*name_item);
-                    let text = to_string_no_quotes(item, local_data);
+                    let text = to_string_no_quotes(item, shared, state);
                     let toks = if text.is_empty() {
                         Self::DEFAULT_EXCEPTION_NAME.to_string()
                     } else if !is_valid_name(&text, &[]) {
                         print_identifier(&text)
                     } else {
-                        strip_quotes_tokens(item, local_data).render_as2()
+                        strip_quotes_tokens(item, shared, state).render_as2()
                     };
                     (text, toks)
                 }
@@ -134,23 +138,28 @@ impl TryActionItem {
             };
             let type_name: Option<String> = match self.catch_exception_types.get(index) {
                 Some(Some(exception_id)) => current_arena().map(|arena| {
-                    append_no_quotes_tokens(arena.borrow().get(*exception_id), local_data)
+                    append_no_quotes_tokens(arena.borrow().get(*exception_id), shared, state)
                         .render_as2()
                 }),
                 _ => None,
             };
-            let mut owned = local_data.clone();
-            if let Some(scope) = &owned.as2_class_member_scope {
-                owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
+            let mut owned = LocalDataParts {
+                shared: shared.clone(),
+                state: state.clone(),
+            };
+            if let Some(scope) = &owned.shared.as2_class_member_scope {
+                owned.shared.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
             }
             let body_tokens = self.catch_commands.get(index).map_or_else(
                 || ItemTokens::empty(false),
-                |commands| block_tokens_ids(&owned, commands, None),
+                |commands| block_tokens_ids(&owned.shared, &owned.state, commands, None),
             );
             let body_stmts = self
                 .catch_commands
                 .get(index)
-                .map_or_else(Vec::new, |commands| command_stmts(commands, &owned));
+                .map_or_else(Vec::new, |commands| {
+                    command_stmts(commands, &owned.shared, &owned.state)
+                });
             records.push((name_toks, type_name, body_tokens, body_stmts));
         }
         let untyped_count = records.iter().filter(|(_, ty, _, _)| ty.is_none()).count();
@@ -160,7 +169,7 @@ impl TryActionItem {
             .is_some_and(|commands| !commands.is_empty());
         let finally_tokens = self.finally_commands.as_ref().map_or_else(
             || ItemTokens::empty(false),
-            |commands| block_tokens_ids(local_data, commands, None),
+            |commands| block_tokens_ids(shared, state, commands, None),
         );
         if untyped_count > 1 {
             // The AST has one catch-all slot; the token
@@ -187,7 +196,7 @@ impl TryActionItem {
         let finally_body = if self.catch_exception_names.is_empty() || finally_non_empty {
             self.finally_commands
                 .as_ref()
-                .map_or_else(Vec::new, |commands| command_stmts(commands, local_data))
+                .map_or_else(Vec::new, |commands| command_stmts(commands, shared, state))
         } else {
             Vec::new()
         };

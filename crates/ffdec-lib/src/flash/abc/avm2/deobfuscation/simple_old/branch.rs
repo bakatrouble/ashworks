@@ -13,7 +13,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::execute::pop_instruction;
@@ -40,7 +40,7 @@ pub(super) struct HandleBranchArgs<'b, 'a> {
     pub body: &'a mut MethodBody,
     pub abc: &'a Rc<Abc>,
     pub stack: &'a mut TranslateStack,
-    pub local_data: &'a LocalData,
+    pub local_data: &'a LocalDataParts,
     pub ins: &'a Avm2Instruction,
     pub idx: i32,
     pub execution_start: i32,
@@ -83,8 +83,9 @@ pub(super) fn handle_branch(mut args: HandleBranchArgs) -> BranchOutcome {
     let Some((top, top_ir)) = stack.pop_entry_impl() else {
         return BranchOutcome::FoldedReturn;
     };
-    let top_ir =
-        top_ir.unwrap_or_else(|| super::ir_walk::convert_stack_item(stack, local_data, top));
+    let top_ir = top_ir.unwrap_or_else(|| {
+        super::ir_walk::convert_stack_item(stack, &local_data.shared, &local_data.state, top)
+    });
     let (res, address) = if ins.definition.code == op::LookupSwitch {
         match branch_switch_address(ins, &top_ir, &mut *stack) {
             Some(pair) => pair,

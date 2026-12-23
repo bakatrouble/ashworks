@@ -67,7 +67,7 @@ pub(super) fn call_name(name: &str, args: Vec<ExprRef>, line: i32) -> ExprRef {
 }
 
 fn direct_display(v: &DirectValueActionItem, ctx: &ConvertCtx<'_>) -> String {
-    v.to_string_no_quotes(ctx.ld())
+    v.to_string_no_quotes(ctx.shared(), ctx.state())
 }
 
 fn binary_as2(

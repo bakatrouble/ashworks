@@ -15,7 +15,7 @@ use crate::graph::item_arena::item_rc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::item_tokens::shared_is_as3;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
@@ -92,12 +92,12 @@ impl PushItem {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         // Java: value.appendTry(localData) in both branches.
         let value = self.value().and_then(|value_id| {
             with_item(value_id, |value| {
-                value.tokens_try_with(value_id, local_data, "", false)
+                value.tokens_try_with(value_id, shared, state, "", false)
             })
         });
         match (as3, value) {

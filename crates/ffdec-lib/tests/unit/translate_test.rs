@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
 use crate::graph_test::{StubCode, StubInsn};
@@ -60,7 +60,7 @@ fn translate_first_pass_throws_second_pass_exception() {
 #[test]
 fn graph_to_string_renders_items() {
     let tree = vec![alloc_current(Box::new(TrueItem::new(None, None, None)))];
-    let local_data = LocalData::new();
-    let rendered = graph_to_tokens(&tree, &local_data).render_as3();
+    let local_data = LocalDataParts::new();
+    let rendered = graph_to_tokens(&tree, &local_data.shared, &local_data.state).render_as3();
     assert!(rendered.contains("true"), "rendered: {rendered:?}");
 }

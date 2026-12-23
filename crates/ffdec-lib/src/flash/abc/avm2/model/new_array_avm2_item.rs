@@ -19,7 +19,7 @@ use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
@@ -110,12 +110,12 @@ impl NewArrayAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let values: Vec<As3Expr> = self
             .values
             .iter()
             .map(|value| {
-                with_item(*value, |item| item.tokens(local_data)).map_or_else(
+                with_item(*value, |item| item.tokens(shared, state)).map_or_else(
                     || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as3,
                 )

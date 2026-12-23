@@ -203,7 +203,8 @@ fn push_post(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, incre
                 object,
                 Some(type_item),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -214,7 +215,8 @@ fn push_post(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, incre
                 object,
                 Some(type_item),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }
@@ -229,7 +231,8 @@ fn push_pre(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, increm
                 object,
                 Some(type_item),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     } else {
@@ -240,7 +243,8 @@ fn push_pre(ctx: &mut InsTranslateCtx, object: ItemId, type_item: ItemId, increm
                 object,
                 Some(type_item),
             ))),
-            ctx.local_data,
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
             crate::ir::Dialect::As3,
         );
     }

@@ -132,7 +132,7 @@ pub fn base_get_if_expression(
     _output: &mut Vec<Stmt>,
 ) -> Option<ExprRef> {
     let ld = local_data.ir_local_data();
-    stack.pop_ir(&ld, dialect_of(local_data))
+    stack.pop_ir(&ld.shared, &ld.state, dialect_of(local_data))
 }
 
 pub fn is_terminal_exit_part(

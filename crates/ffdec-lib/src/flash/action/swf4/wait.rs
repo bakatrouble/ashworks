@@ -135,7 +135,7 @@ impl Action for ActionWaitForFrame2 {
         // statement (converted verbatim downstream).
         let ld = local_data.ir_local_data();
         let frame = stack
-            .pop_ir(&ld, crate::ir::Dialect::As2)
+            .pop_ir(&ld.shared, &ld.state, crate::ir::Dialect::As2)
             .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
         let body = translate_wait_body(
             local_data,

@@ -12,7 +12,7 @@ use crate::graph::graph_source_item_container::TranslateContainerArgs;
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
-use crate::graph::model::local_data::LocalData;
+use crate::graph::model::local_data::LocalDataParts;
 
 /// With (Java `ActionWith`, a
 /// `GraphSourceItemContainer` whose body handling is
@@ -113,9 +113,9 @@ impl Action for ActionWith {
         // popped scope object goes to the output.
         // Step-7 flip: emitted as a recorded-IR carrier
         // statement (converted verbatim downstream).
-        let ld = LocalData::new();
+        let ld = LocalDataParts::new();
         let scope = stack
-            .pop_ir(&ld, crate::ir::Dialect::As2)
+            .pop_ir(&ld.shared, &ld.state, crate::ir::Dialect::As2)
             .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
         let body = content.into_iter().next().unwrap_or_default();
         stack.add_to_output(alloc_current(Box::new(IrOnlyItem::new_stmts(vec![

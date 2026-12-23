@@ -197,7 +197,10 @@ fn slot_family_printing() {
         render(&GraphItem::from(named.arena_copy()), &local_data),
         "myProp"
     );
-    assert_eq!(named.get_name_as_str(&local_data), "myProp");
+    assert_eq!(
+        named.get_name_as_str(&local_data.shared, &local_data.state),
+        "myProp"
+    );
 
     let set_slot = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
         instruction: None,
@@ -219,7 +222,10 @@ fn slot_family_printing() {
     assert_eq!(render(&must_rc(get_object), &local_data), "myProp");
 
     // Activation-parameter self-assignment prints nothing.
-    local_data.local_reg_names.insert(5, "myProp".to_string());
+    local_data
+        .state
+        .local_reg_names
+        .insert(5, "myProp".to_string());
     let self_assign = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
         instruction: None,
         line_start_ins: None,
