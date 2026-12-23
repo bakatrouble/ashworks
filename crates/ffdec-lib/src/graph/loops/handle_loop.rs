@@ -14,8 +14,8 @@ use std::rc::Rc;
 
 use crate::graph::GraphContext;
 use crate::graph::hooks::graph_hooks_base::create_translate_stack;
-use crate::graph::hooks::hooks::process_other;
 use crate::graph::hooks::hooks_dispatch::supports_labeled_breaks_and_continues;
+use crate::graph::hooks::loop_hooks::process_other;
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::handle_loop_transform::handle_loop_dowhile_transform;
 use crate::graph::loops::handle_loop_transform::handle_loop_while_transform;

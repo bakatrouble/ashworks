@@ -87,7 +87,7 @@ fn tell_target_expr(stmt: &Stmt) -> Option<ExprRef> {
 }
 
 fn is_empty_string_result(expr: &ExprRef) -> bool {
-    eval_const(expr, &mut crate::ir::eval_ctx::EvalCtx::new())
+    eval_const(expr, &mut super::super::super::eval_ctx::EvalCtx::new())
         == Some(EcmaValue::Str(String::new()))
 }
 

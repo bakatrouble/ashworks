@@ -4,7 +4,7 @@
 
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
-use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::hooks::loop_hooks::make_all_commands_stmt;
 use crate::graph::print::print_graph::print_graph_with_cx;
 use crate::graph::print::print_inputs::PrintGraphInnerInputs;
 use crate::graph::print::print_state::PrintCx;

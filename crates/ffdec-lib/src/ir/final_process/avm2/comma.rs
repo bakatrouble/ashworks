@@ -85,7 +85,7 @@ fn retarget_continues(list: &mut Vec<Stmt>, loop_id: i64, step: &[ExprRef]) {
 /// final-process walks and can form both shapes again).
 pub fn lift_and_simplify_all(list: &mut Vec<Stmt>) {
     lift_comma_headers_all(list);
-    crate::ir::final_process::avm2::invert::simplify_negated_comparisons(list);
+    super::invert::simplify_negated_comparisons(list);
 }
 
 /// Whole-tree sweep (late pipeline stages that can form

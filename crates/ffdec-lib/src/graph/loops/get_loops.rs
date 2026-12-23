@@ -14,20 +14,20 @@
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
-use crate::graph::finalize::finalize::{FinalizeLoopInputs, FinalizeLoopOutputs};
+use crate::graph::finalize::loop_finalize::{FinalizeLoopInputs, FinalizeLoopOutputs};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use std::rc::Rc;
 
-use crate::graph::finalize::finalize::finalize_loop;
+use crate::graph::finalize::loop_finalize::finalize_loop;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
-use crate::graph::hooks::hooks::check_get_loops_part;
-use crate::graph::hooks::hooks::part_is_switch;
 use crate::graph::hooks::hooks_dispatch::check_part;
+use crate::graph::hooks::loop_hooks::check_get_loops_part;
+use crate::graph::hooks::loop_hooks::part_is_switch;
 use crate::graph::loops::get_loops_branches::walk_many_branches;
-use crate::graph::reachability::reachability::get_common_part;
+use crate::graph::reachability::reachable_parts::get_common_part;
 
 pub(super) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))

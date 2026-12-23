@@ -13,15 +13,15 @@
 
 use std::rc::Rc;
 
+use super::print_if_setup::{
+    IfBranchFlags, IfBranchInputs, IfBranchOutputs, handle_if_branch_flags,
+};
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loops::handle_loop::stmt_cond_expr;
 use crate::graph::print::if_branch_printing::{
     IfBranchesPrintInputs, IfFinishInputs, IfFinishOutputs, handle_if_finish, handle_if_make_all,
     handle_if_print_branches, handle_if_ternar_phase,
-};
-use crate::graph::print::print_if_setup::{
-    IfBranchFlags, IfBranchInputs, IfBranchOutputs, handle_if_branch_flags,
 };
 use crate::graph::print::print_state::{PrintCx, PrintState};
 use crate::graph::stop_part_kind::StopPartKind;
@@ -92,12 +92,11 @@ pub fn handle_if_branch(
     let current_ret = &mut *outputs.current_ret;
     let ret_local = &mut *outputs.ret_local;
     let expression_stack_join = &mut *outputs.expression_stack_join;
-    let Some(setup) =
-        crate::graph::print::print_if_setup::phase_if_setup(graph, cx, stack, part, current_ret)
+    let Some(setup) = super::print_if_setup::phase_if_setup(graph, cx, stack, part, current_ret)
     else {
         return;
     };
-    let crate::graph::print::print_if_setup::IfSetup {
+    let super::print_if_setup::IfSetup {
         code,
         mut expr,
         nps,

@@ -22,7 +22,7 @@ use ffdec_lib::graph::throw_state::ThrowState;
 
 use crate::graph_test::{StubCode, StubInsn, link};
 use ffdec_lib::graph::new_graph_context;
-use ffdec_lib::graph::reachability::reachability::get_reachable_parts;
+use ffdec_lib::graph::reachability::reachable_parts::get_reachable_parts;
 
 #[test]
 fn all_set_covers_exact_range() {

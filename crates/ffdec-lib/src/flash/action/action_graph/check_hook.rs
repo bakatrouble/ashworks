@@ -32,7 +32,7 @@ use super::super::action_local_data::ActionLocalData;
 use super::super::swf4::ActionJump;
 use crate::flash::action::action_second_pass::ActionSecondPassData;
 use crate::graph::hooks::graph_hooks_base::part_is_loop_cont_bre_pre;
-use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::hooks::loop_hooks::make_all_commands_stmt;
 use crate::graph::print::print_stack_ref::print_graph;
 use crate::graph::switches::handle_switch::handle_switch;
 use crate::graph::unit_arena::must_source_rc;

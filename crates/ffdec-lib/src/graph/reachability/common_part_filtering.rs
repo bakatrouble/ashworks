@@ -17,8 +17,8 @@ use crate::graph::throw_state::ThrowState;
 
 use super::common_part::{PartCommon, bump};
 use crate::graph::reachability::closure_plumbing::closure_reachable_bits;
-use crate::graph::reachability::reachability::get_reachable_parts;
 use crate::graph::reachability::reachability_plumbing::get_reachability_part_index;
+use crate::graph::reachability::reachable_parts::get_reachable_parts;
 use crate::graph::reachability::reachable_walk::get_reachable_parts_stop;
 
 /// Deduped parts + phase-1 loop continues of

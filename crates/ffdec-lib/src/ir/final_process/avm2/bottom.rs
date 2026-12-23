@@ -110,7 +110,7 @@ fn descend_nb_expr(
             }
         }
         _ => {
-            for child in crate::ir::query::children(expr) {
+            for child in super::super::super::query::children(expr) {
                 walk_nb_expr(&child, stack, visit);
             }
         }

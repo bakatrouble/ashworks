@@ -152,7 +152,7 @@ fn count_subtree(
         }
         if !expanded {
             stack.push((expr.clone(), true));
-            for child in crate::ir::query::children(&expr) {
+            for child in super::super::super::query::children(&expr) {
                 if !memo.contains_key(&ptr_of(&child)) {
                     stack.push((child, false));
                 }
@@ -165,7 +165,7 @@ fn count_subtree(
         {
             counts[pos] += 1;
         }
-        for child in crate::ir::query::children(&expr) {
+        for child in super::super::super::query::children(&expr) {
             if let Some(child_counts) = memo.get(&ptr_of(&child)) {
                 for (count, child_count) in counts.iter_mut().zip(child_counts.iter()) {
                     *count += *child_count;

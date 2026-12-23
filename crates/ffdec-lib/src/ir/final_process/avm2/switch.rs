@@ -262,7 +262,7 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
                 .get(new_index)
                 .and_then(|commands| commands.last())
                 .is_some_and(|last_cmd| {
-                    !crate::ir::final_process::after::is_exit_stmt(last_cmd)
+                    !super::super::after::is_exit_stmt(last_cmd)
                         && !matches!(last_cmd, Stmt::Break { .. } | Stmt::Continue { .. })
                 });
             if last_is_breakable {

@@ -25,7 +25,7 @@ use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
 use ffdec_lib::graph::graph_source::GraphSourceError;
-use ffdec_lib::graph::hooks::hooks::part_is_switch;
+use ffdec_lib::graph::hooks::loop_hooks::part_is_switch;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::new_graph_context;
 use ffdec_lib::graph::new_graph_context_with_hooks;

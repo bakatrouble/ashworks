@@ -269,10 +269,10 @@ pub(super) fn exprs_equal_guarded(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<P
     if let Some(r) = eq_group_b(a, b, seen) {
         return r;
     }
-    if let Some(r) = crate::ir::final_process::avm2::equal_groups::eq_group_c(a, b, seen) {
+    if let Some(r) = super::equal_groups::eq_group_c(a, b, seen) {
         return r;
     }
-    if let Some(r) = crate::ir::final_process::avm2::equal_groups::eq_group_d(a, b, seen) {
+    if let Some(r) = super::equal_groups::eq_group_d(a, b, seen) {
         return r;
     }
     a.kind == b.kind

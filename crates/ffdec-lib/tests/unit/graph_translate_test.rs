@@ -11,7 +11,7 @@ use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::graph_test::{StubCode, StubInsn, link};
-use ffdec_lib::graph::finalize::finalize::get_loops;
+use ffdec_lib::graph::finalize::loop_finalize::get_loops;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::loop_::LoopRef;
 use ffdec_lib::graph::new_graph_context;

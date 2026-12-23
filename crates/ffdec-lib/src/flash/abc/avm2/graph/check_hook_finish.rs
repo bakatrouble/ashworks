@@ -9,7 +9,7 @@ use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::hooks::graph_hooks_base::part_is_loop_cont_bre_pre;
-use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::hooks::loop_hooks::make_all_commands_stmt;
 use crate::graph::print::print_graph::print_graph_with_cx;
 use crate::graph::print::print_inputs::PrintGraphInnerInputs;
 use crate::graph::print::print_state::PrintCx;

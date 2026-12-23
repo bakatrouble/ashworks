@@ -14,8 +14,8 @@ use crate::graph::loop_::LoopRef;
 
 use super::Avm2Graph;
 use super::throw_states::is_catch_all;
-use crate::graph::hooks::hooks::is_part_empty;
-use crate::graph::reachability::reachability::get_reachable_parts;
+use crate::graph::hooks::loop_hooks::is_part_empty;
+use crate::graph::reachability::reachable_parts::get_reachable_parts;
 use crate::graph::structure::make_graph::search_part;
 
 /// Arguments for [`Avm2Graph::finally_index_for`].

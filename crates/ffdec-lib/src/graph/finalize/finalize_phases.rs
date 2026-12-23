@@ -12,12 +12,12 @@ use crate::graph::GraphContext;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::hooks::hooks::can_be_break_candidate;
 use crate::graph::hooks::hooks_dispatch::check_part;
+use crate::graph::hooks::loop_hooks::can_be_break_candidate;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-use super::finalize::{find_parts_outside_try, removed_upsert};
+use super::loop_finalize::{find_parts_outside_try, removed_upsert};
 
 /// Candidate vectors threaded through the finalization
 /// phases of `finalize_loop`.

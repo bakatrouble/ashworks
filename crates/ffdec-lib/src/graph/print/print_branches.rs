@@ -25,8 +25,8 @@ use super::print_branches_detect::{
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph_part::reachability::leads_to;
-use crate::graph::hooks::hooks::part_is_switch;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
+use crate::graph::hooks::loop_hooks::part_is_switch;
 use crate::graph::print::print_if_branch::handle_if_branch;
 use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::print::print_switch_branch::handle_switch_branch;

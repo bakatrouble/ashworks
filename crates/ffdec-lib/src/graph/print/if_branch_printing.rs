@@ -16,8 +16,8 @@ use crate::ir::{ExprRef, Stmt};
 
 use super::print_stack_ref::{PrintGraphInputs, print_graph};
 use crate::graph::hooks::graph_hooks_base::can_be_commaised;
-use crate::graph::hooks::hooks::handle_ternar;
 use crate::graph::hooks::hooks_dispatch::prepare_branch_local_data;
+use crate::graph::hooks::loop_hooks::handle_ternar;
 use crate::graph::ifs::form_if::form_if_or_short_circuit;
 use crate::graph::print::print_if_branch::{
     expr_contains_pop, last_is_continue, last_is_push, push_value_as_ternar_branch,

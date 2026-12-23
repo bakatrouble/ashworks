@@ -123,11 +123,11 @@ pub fn any_expr() -> ExprRef {
 /// value carries none.
 fn set_local_object(stmt: &Stmt, reg: i32) -> ExprRef {
     let ty = stmt_assign_value(stmt).and_then(|value| {
-        let name = crate::ir::query::return_type_name(&value)?;
+        let name = super::super::query::return_type_name(&value)?;
         Some(crate::ir::TypeExpr {
             name: Rc::from(name.as_str()),
-            is_type_item: crate::ir::query::return_type_is_type_item(&value),
-            key: crate::ir::query::return_type_key(&value),
+            is_type_item: super::super::query::return_type_is_type_item(&value),
+            key: super::super::query::return_type_key(&value),
         })
     });
     Expr::new(ExprKind::Local {

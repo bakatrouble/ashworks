@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::hooks::hooks::can_handle_visited;
+use crate::graph::hooks::loop_hooks::can_handle_visited;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loops::loop_precontinue::ensure_part_label;
 use crate::graph::print::print_state::{PrintCx, PrintState, is_exit_stmt};

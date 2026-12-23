@@ -54,7 +54,7 @@ fn walk_expr(expr: &ExprRef, preserved_temp: i32, seen: &mut HashSet<usize>) -> 
         } => value
             .as_ref()
             .is_none_or(|value| walk_expr(value, preserved_temp, seen)),
-        _ => crate::ir::query::children(expr)
+        _ => super::super::super::query::children(expr)
             .iter()
             .all(|child| walk_expr(child, preserved_temp, seen)),
     }

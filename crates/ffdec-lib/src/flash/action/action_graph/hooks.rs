@@ -34,7 +34,7 @@ use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
 use crate::graph::hooks::graph_hooks_base::base_check_part_with_output;
-use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::hooks::loop_hooks::make_all_commands_stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::print_arena::sl_extend_plain;

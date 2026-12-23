@@ -61,7 +61,7 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
         ExprKind::As2Function { .. } => {
             let expr_mut = Rc::make_mut(expr);
             if let ExprKind::As2Function { body, .. } = &mut expr_mut.kind {
-                crate::ir::final_process::as2::walk(body, level + 1, ctx);
+                super::walk(body, level + 1, ctx);
             }
         }
         ExprKind::As2Class { .. } | ExprKind::As2Interface { .. } => {

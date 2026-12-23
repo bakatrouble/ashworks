@@ -12,8 +12,8 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::hooks::hooks::clear_loops;
-use crate::graph::hooks::hooks::clear_throw_states;
+use crate::graph::hooks::loop_hooks::clear_loops;
+use crate::graph::hooks::loop_hooks::clear_throw_states;
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::get_loops::get_loops_walk;
 use crate::graph::throw_state::ThrowState;
@@ -113,13 +113,13 @@ pub(crate) fn finalize_loop(
     let loops = &mut *outputs.loops;
     let throw_states = &mut *outputs.throw_states;
     let visited = &mut *outputs.visited;
-    let mut st = crate::graph::finalize::finalize_phases::phase_collect_candidates(
+    let mut st = super::finalize_phases::phase_collect_candidates(
         graph,
         local_data,
         current_loop,
         throw_states,
     );
-    crate::graph::finalize::finalize_phases::phase_stop_winners(
+    super::finalize_phases::phase_stop_winners(
         graph,
         code,
         local_data,
@@ -127,7 +127,7 @@ pub(crate) fn finalize_loop(
         current_loop,
         &mut st,
     );
-    crate::graph::finalize::finalize_phases::phase_merge_candidates(
+    super::finalize_phases::phase_merge_candidates(
         graph,
         code,
         local_data,
@@ -135,7 +135,7 @@ pub(crate) fn finalize_loop(
         loops,
         &mut st,
     );
-    crate::graph::finalize::finalize_phases::phase_pick_winner(current_loop, loops, &mut st);
+    super::finalize_phases::phase_pick_winner(current_loop, loops, &mut st);
     let loops_snapshot = loops.clone();
     let mut start = false;
     for el in &loops_snapshot {

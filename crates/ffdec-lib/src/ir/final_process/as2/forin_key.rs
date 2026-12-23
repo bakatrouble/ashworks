@@ -222,9 +222,8 @@ fn drain_enumerates(drain_cond: &[ExprRef]) -> bool {
     let Some((drain_left, drain_right)) = comparison_sides(&drain_cond[0]) else {
         return false;
     };
-    (crate::ir::final_process::as2::is_enumerated_expr(&drain_left) && is_null_expr(&drain_right))
-        || (crate::ir::final_process::as2::is_enumerated_expr(&drain_right)
-            && is_null_expr(&drain_left))
+    (super::is_enumerated_expr(&drain_left) && is_null_expr(&drain_right))
+        || (super::is_enumerated_expr(&drain_right) && is_null_expr(&drain_left))
 }
 
 /// Non-null side of an equality condition against null.
@@ -294,7 +293,7 @@ fn through_dup_enumerated(expr: &ExprRef) -> bool {
                 value: Some(inner),
                 ..
             } => current = inner.clone(),
-            _ => return crate::ir::final_process::as2::is_enumerated_expr(&current),
+            _ => return super::is_enumerated_expr(&current),
         }
     }
 }

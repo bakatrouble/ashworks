@@ -21,7 +21,7 @@ use crate::ir::process_switches::fix_switch_end;
 use crate::ir::{ExprRef, Stmt, SwitchCase};
 
 use super::handle_switch_cases::{have_independent_switch_cases, sort_switch_case_bodies};
-use crate::graph::hooks::hooks::is_part_return_only;
+use crate::graph::hooks::loop_hooks::is_part_return_only;
 use crate::graph::reachability::common_part::get_most_common_part_walk;
 use crate::graph::switches::handle_switch::unique_parts;
 

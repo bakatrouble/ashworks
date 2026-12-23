@@ -4,7 +4,7 @@
 //! `Graph` subclass hook surface).
 
 pub mod graph_hooks_base;
-pub mod hooks;
 pub mod hooks_dispatch;
 pub mod hooks_trait;
 pub mod hooks_trait_check;
+pub mod loop_hooks;

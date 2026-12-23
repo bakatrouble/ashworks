@@ -42,9 +42,7 @@ pub(super) fn enumeration_recheck(list: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'
         if is_filtered_chain(&hn_obj) {
             // Java `checkLoop` filtered branch: the loop
             // is consumed into a direct filter assignment.
-            if let Some(next) = crate::ir::final_process::avm2::filter::try_convert_filtered(
-                list, i, &hn_obj, &hn_index,
-            ) {
+            if let Some(next) = super::filter::try_convert_filtered(list, i, &hn_obj, &hn_index) {
                 i = next;
                 continue;
             }

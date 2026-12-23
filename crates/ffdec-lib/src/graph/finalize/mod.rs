@@ -6,5 +6,5 @@
 pub mod change_breaks;
 pub mod eliminate_breaks;
 pub mod final_process;
-pub mod finalize;
 pub mod finalize_phases;
+pub mod loop_finalize;

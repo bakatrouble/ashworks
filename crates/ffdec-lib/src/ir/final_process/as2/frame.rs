@@ -106,7 +106,7 @@ fn stmt_as_expr(stmt: &Stmt) -> Option<ExprRef> {
 }
 
 fn stmt_line_of(stmt: &Stmt) -> i32 {
-    crate::ir::final_process::stmt_line(stmt)
+    super::super::stmt_line(stmt)
 }
 
 fn name_expr_ref(text: &str, line: i32) -> ExprRef {

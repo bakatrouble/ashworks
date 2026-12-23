@@ -21,7 +21,7 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::new_graph_context;
 use ffdec_lib::graph::reachability::common_part::get_most_common_part;
-use ffdec_lib::graph::reachability::reachability::get_common_part;
+use ffdec_lib::graph::reachability::reachable_parts::get_common_part;
 use ffdec_lib::graph::structure::make_graph::make_graph;
 use ffdec_lib::graph::structure::make_graph::search_part;
 use ffdec_lib::graph::structure::populate::{deep_copy, populate_parts, reset_graph};

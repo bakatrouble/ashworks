@@ -7,8 +7,8 @@ use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
 use crate::graph::graph_part::GraphPartRef;
 
 use super::graphreach_memo;
-use super::reachability;
 use super::reachability_cache::{ClosureStore, ReachabilityCache, ReachabilityContext};
+use super::reachable_parts;
 use crate::graph::structure::effective_context;
 
 /// Reachability caches, closure store and memo tables
@@ -50,7 +50,7 @@ pub struct ReachabilityState {
     pub(crate) graphreach_memo_refs: usize,
     /// Memoized `getCommonPart` results by query key.
     pub(crate) common_part_cache: std::collections::HashMap<
-        reachability::CommonPartKey,
+        reachable_parts::CommonPartKey,
         (Vec<GraphPartRef>, Option<GraphPartRef>),
         FastBuildHasher,
     >,

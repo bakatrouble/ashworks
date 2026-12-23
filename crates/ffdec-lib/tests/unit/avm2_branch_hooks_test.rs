@@ -22,10 +22,10 @@ use ffdec_lib::ir::print_arena::empty_stmt_list;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
-use ffdec_lib::graph::hooks::hooks::get_if_expression;
-use ffdec_lib::graph::hooks::hooks::handle_ternar;
-use ffdec_lib::graph::hooks::hooks::make_all_branch_commands_cmd;
-use ffdec_lib::graph::hooks::hooks::make_all_commands;
+use ffdec_lib::graph::hooks::loop_hooks::get_if_expression;
+use ffdec_lib::graph::hooks::loop_hooks::handle_ternar;
+use ffdec_lib::graph::hooks::loop_hooks::make_all_branch_commands_cmd;
+use ffdec_lib::graph::hooks::loop_hooks::make_all_commands;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;

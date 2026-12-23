@@ -31,7 +31,7 @@ pub fn get_reachable_parts_stop(
         ret.extend(cached);
         return;
     }
-    let mut st = crate::graph::reachability::reachable_walk_phases::phase_build_reach_setup(
+    let mut st = super::reachable_walk_phases::phase_build_reach_setup(
         graph,
         part,
         ret,
@@ -39,9 +39,7 @@ pub fn get_reachable_parts_stop(
         throw_states,
         stop_parts,
     );
-    crate::graph::reachability::reachable_walk_phases::phase_reach_walk(
-        graph, local_data, part, ret, &mut st,
-    );
+    super::reachable_walk_phases::phase_reach_walk(graph, local_data, part, ret, &mut st);
     // Write snapshot marks back (legacy scans mutate
     // the shared Loop objects; later walks observe
     // the final marks).

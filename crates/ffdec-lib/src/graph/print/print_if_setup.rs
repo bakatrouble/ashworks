@@ -21,9 +21,9 @@ use crate::graph::graph_part::reachability::LeadsToInputs;
 
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::hooks::graph_hooks_base::is_terminal_exit_part;
-use crate::graph::hooks::hooks::get_if_expression;
 use crate::graph::hooks::hooks_dispatch::get_next_parts;
-use crate::graph::reachability::reachability::get_common_part;
+use crate::graph::hooks::loop_hooks::get_if_expression;
+use crate::graph::reachability::reachable_parts::get_common_part;
 use crate::ir::ExprRef;
 
 pub(super) struct IfSetup {

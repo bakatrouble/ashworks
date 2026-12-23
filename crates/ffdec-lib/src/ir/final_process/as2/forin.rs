@@ -23,9 +23,7 @@ pub(super) fn structure_for_in_loops(list: &mut Vec<Stmt>, ctx: &mut As2FinalCtx
     let mut t: i64 = 1;
     while t < i64::try_from(list.len()).unwrap_or(i64::MAX) {
         let index = usize::try_from(t).unwrap_or(usize::MAX);
-        if crate::ir::final_process::as2::forin_key::structure_copied_enumeration_key(
-            list, index, ctx,
-        ) {
+        if super::forin_key::structure_copied_enumeration_key(list, index, ctx) {
             continue;
         }
         if let Some(next) = restructure_for_in_at(list, index, ctx) {

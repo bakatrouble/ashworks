@@ -35,9 +35,7 @@ pub fn base_final_process_after(list: &mut Vec<Stmt>, level: i32) {
                     _ => false,
                 }
         };
-        if last_is_exit_pop
-            && crate::ir::final_process::cond_tails::check::is_block_stmt(&list[list.len() - 2])
-        {
+        if last_is_exit_pop && super::cond_tails::check::is_block_stmt(&list[list.len() - 2]) {
             let exit_item = list[list.len() - 1].clone();
             let block_index = list.len() - 2;
             if process_sub_blk(&mut list[block_index], &exit_item) {
@@ -70,7 +68,7 @@ fn process_sub_blk(block_item: &mut Stmt, replacement: &Stmt) -> bool {
             has_break = true;
             last_pos -= 1;
         }
-        if crate::ir::final_process::cond_tails::check::is_block_stmt(&sub[last_pos]) {
+        if super::cond_tails::check::is_block_stmt(&sub[last_pos]) {
             if process_sub_blk(&mut sub[last_pos], replacement) {
                 at_least_one = true;
             } else {
@@ -158,7 +156,7 @@ pub fn restructure_while_true_continue_outer(list: &mut Vec<Stmt>) {
 
         // New condition from the if expression.
         let expr = if plan.invert_cond {
-            crate::ir::query::invert(&plan.if_expression)
+            super::super::query::invert(&plan.if_expression)
         } else {
             plan.if_expression.clone()
         };
@@ -335,7 +333,7 @@ pub fn insert_before_breaks_of_loop(
             if !clone_items {
                 return;
             }
-        } else if crate::ir::final_process::cond_tails::check::is_block_stmt(&commands[i]) {
+        } else if super::cond_tails::check::is_block_stmt(&commands[i]) {
             let mut stop = false;
             for sub in commands[i].subs_mut() {
                 insert_before_breaks_of_loop(sub, loop_id, to_insert, clone_items);

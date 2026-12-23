@@ -179,14 +179,14 @@ pub(super) fn process_one_if(ifi_id: ItemId, list: &mut Vec<ItemId>, i: usize) {
     if !phase_move_false_after(&arena, ifi_id, list, i) {
         return;
     }
-    if !crate::graph::ifs::process_one_if_phases::phase_invert_swap(&arena, ifi_id, list, i) {
+    if !super::process_one_if_phases::phase_invert_swap(&arena, ifi_id, list, i) {
         return;
     }
-    if !crate::graph::ifs::process_one_if_phases::phase_break_swap(&arena, ifi_id, list, i) {
+    if !super::process_one_if_phases::phase_break_swap(&arena, ifi_id, list, i) {
         return;
     }
-    if !crate::graph::ifs::process_one_if_phases::phase_last_break_swap(&arena, ifi_id, list, i) {
+    if !super::process_one_if_phases::phase_last_break_swap(&arena, ifi_id, list, i) {
         return;
     }
-    if !crate::graph::ifs::process_one_if_phases::phase_pop_duplicated(&arena, ifi_id, list, i) {}
+    if !super::process_one_if_phases::phase_pop_duplicated(&arena, ifi_id, list, i) {}
 }

@@ -13,7 +13,7 @@ use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::{Loop, LoopRef};
 use crate::graph::throw_state::ThrowState;
 
-use crate::graph::hooks::hooks::can_be_break_candidate;
+use crate::graph::hooks::loop_hooks::can_be_break_candidate;
 use crate::graph::loops::get_loops::opt_ptr_eq;
 
 /// Last phase-1 loop + candidate flag of

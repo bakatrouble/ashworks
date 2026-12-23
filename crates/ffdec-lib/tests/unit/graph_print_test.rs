@@ -23,7 +23,7 @@ use ffdec_lib::ir::print_arena::{StmtList, empty_stmt_list, sl_push, sl_snapshot
 use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 use crate::graph_test::{StubCode, StubInsn, link};
-use ffdec_lib::graph::finalize::finalize::get_loops;
+use ffdec_lib::graph::finalize::loop_finalize::get_loops;
 use ffdec_lib::graph::loops::handle_loop::handle_loop;
 use ffdec_lib::graph::new_graph_context;
 use ffdec_lib::graph::print::print_stack_ref::print_graph;
