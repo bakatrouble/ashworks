@@ -9,6 +9,7 @@ use ash_ast::as2::ast::Expr as As2Expr;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::graph_target_item::TargetBase;
@@ -209,7 +210,7 @@ impl GraphTargetItem for DuplicateSourceItem {
         })
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         self.value().and_then(|__value_id| {
             with_item(__value_id, super::super::item_enum::GraphItem::get_result)
                 .unwrap_or_default()

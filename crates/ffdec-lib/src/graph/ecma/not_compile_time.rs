@@ -15,6 +15,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::graph::eval_value::EcmaValue;
+
 /// Not statically computable value (Java
 /// `NotCompileTime`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,8 +30,8 @@ impl NotCompileTime {
     /// The singleton as an `EcmaValue` (execute-domain
     /// push form).
     #[must_use]
-    pub fn value() -> crate::graph::eval_value::EcmaValue {
-        crate::graph::eval_value::EcmaValue::NotCompileTime(Self::instance())
+    pub fn value() -> EcmaValue {
+        EcmaValue::NotCompileTime(Self::instance())
     }
 
     /// The singleton instance (Java `INSTANCE`).

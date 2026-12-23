@@ -3,6 +3,8 @@
 //! expressions (split of `query.rs` for the layout
 //! gate; re-exported as `crate::ir::query::*`).
 
+use crate::graph::eval_value::EcmaValue;
+
 use super::{ExprKind, ExprRef};
 
 /// Call parts of an expression: `(receiver, name, args)`
@@ -43,8 +45,7 @@ pub fn call_parts(expr: &ExprRef) -> Option<(&ExprRef, Option<String>, &[ExprRef
 /// Constant ECMA value of a literal (post-coerce)
 /// expression (Java `getResult` over value items).
 #[must_use]
-pub fn const_ecma_value(expr: &ExprRef) -> Option<crate::graph::eval_value::EcmaValue> {
-    use crate::graph::eval_value::EcmaValue;
+pub fn const_ecma_value(expr: &ExprRef) -> Option<EcmaValue> {
     match &expr.kind {
         ExprKind::Lit(lit) => Some(match lit {
             crate::ir::Lit::Null => EcmaValue::Null,

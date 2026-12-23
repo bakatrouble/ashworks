@@ -10,6 +10,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_ASSIGNMENT;
 use crate::graph::graph_target_item::TargetBase;
@@ -224,7 +225,7 @@ impl GraphTargetItem for SetTemporaryItem {
         })
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         self.value().and_then(|__value_id| {
             with_item(__value_id, super::super::item_enum::GraphItem::get_result)
                 .unwrap_or_default()
