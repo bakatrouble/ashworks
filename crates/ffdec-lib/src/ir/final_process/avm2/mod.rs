@@ -224,26 +224,26 @@ pub fn final_process_all_avm2(stmts: &mut Vec<Stmt>, ctx: &mut Avm2FinalCtx<'_>)
 }
 
 fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut Avm2FinalCtx<'_>) {
-    crate::ir::final_process::avm2::enumeration::enumeration_recheck(list, ctx);
-    crate::ir::final_process::avm2::switch::merge_switches(list);
+    enumeration::enumeration_recheck(list, ctx);
+    switch::merge_switches(list);
     // Seam-2 fold keys on whole-body read counts, so it
     // only runs on the top-level list (nested switches
     // decline; see `fold_switch_scrutinee_temps`).
     if level == 0 {
-        crate::ir::final_process::avm2::switch_fold::fold_switch_scrutinee_temps(list, ctx);
+        switch_fold::fold_switch_scrutinee_temps(list, ctx);
     }
     if level == 0 && matches!(list.last(), Some(Stmt::Return(None))) {
         list.pop();
     }
     if level == 0 {
-        crate::ir::final_process::avm2::cleanup::final_process_self_assignments(list, ctx);
+        cleanup::final_process_self_assignments(list, ctx);
     }
     has_next_ifs(list);
-    crate::ir::final_process::avm2::cleanup::final_process_cleanup(list, ctx);
-    crate::ir::final_process::avm2::bottom::final_process_bottom_setlocals(list, ctx);
+    cleanup::final_process_cleanup(list, ctx);
+    bottom::final_process_bottom_setlocals(list, ctx);
     base_final_process(list);
-    crate::ir::final_process::avm2::comma::lift_comma_headers(list);
-    crate::ir::final_process::avm2::invert::simplify_negated_comparisons(list);
+    comma::lift_comma_headers(list);
+    invert::simplify_negated_comparisons(list);
     let mut block_indices: Vec<usize> = Vec::new();
     for (i, item) in list.iter().enumerate() {
         if is_block_stmt(item) {
@@ -272,8 +272,8 @@ fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut Avm2FinalCtx<'_>) {
             }
         }
     }
-    crate::ir::final_process::after::base_final_process_after(list, level);
-    crate::ir::final_process::avm2::cleanup::final_process_exception_sets(list, ctx);
+    super::after::base_final_process_after(list, level);
+    cleanup::final_process_exception_sets(list, ctx);
 }
 
 /// Legacy `getSubs` expression lists (while/do-while
@@ -284,9 +284,9 @@ fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut Avm2FinalCtx<'_>) {
 /// cleanup finally-exception removal, bottom hoisting,
 /// and exception-set removal (after-hook position).
 fn walk_exprs(exprs: &mut Vec<ExprRef>, _level: i32, ctx: &mut Avm2FinalCtx<'_>) {
-    crate::ir::final_process::avm2::cleanup::cleanup_exprs_finally(exprs, ctx);
-    crate::ir::final_process::avm2::bottom::bottom_setlocals_exprs(exprs, ctx);
-    crate::ir::final_process::avm2::cleanup::exception_sets_exprs(exprs, ctx);
+    cleanup::cleanup_exprs_finally(exprs, ctx);
+    bottom::bottom_setlocals_exprs(exprs, ctx);
+    cleanup::exception_sets_exprs(exprs, ctx);
 }
 
 /// Java `finalProcess` HasNext-if segment: converts

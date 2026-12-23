@@ -175,10 +175,10 @@ pub(super) fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut As2FinalCtx<'_>) 
     if level == 0 {
         hoist_functions(list);
     }
-    crate::ir::final_process::as2::tell::tell_target_pass(list);
-    crate::ir::final_process::as2::frame::resolve_frame_loaded(list, ctx);
-    crate::ir::final_process::as2::chains::resolve_duplicated_comparison_chains(list);
-    crate::ir::final_process::as2::forin::structure_for_in_loops(list, ctx);
+    tell::tell_target_pass(list);
+    frame::resolve_frame_loaded(list, ctx);
+    chains::resolve_duplicated_comparison_chains(list);
+    forin::structure_for_in_loops(list, ctx);
     enumerated_removal(list);
     base_final_process(list);
     unreachable_goto_cleanup(list, ctx);
@@ -226,11 +226,11 @@ pub(super) fn walk(list: &mut Vec<Stmt>, level: i32, ctx: &mut As2FinalCtx<'_>) 
     // here for every non-function statement.
     for item in list.iter_mut() {
         if !is_function_stmt(item) {
-            crate::ir::final_process::as2::deep::walk_stmt_bodies(item, level, ctx);
+            deep::walk_stmt_bodies(item, level, ctx);
         }
     }
-    crate::ir::final_process::after::base_final_process_after(list, level);
-    crate::ir::final_process::as2::forin::structure_for_in_loops(list, ctx);
+    super::after::base_final_process_after(list, level);
+    forin::structure_for_in_loops(list, ctx);
     label_cleanup(list, ctx);
 }
 

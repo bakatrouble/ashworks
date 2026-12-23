@@ -2,10 +2,10 @@
 borrowed-bundle|flash/abc/avm2/instructions/ins_behavior/mod.rs|1|InsTranslateCtx is the InsBehavior trait context: every instruction handler receives this one context by contract; splitting it changes the trait surface
 borrowed-bundle|graph/graph_source.rs|1|TranslatePartArgs is the GraphSource trait contract: every source impl receives this one args record from translate_part; splitting it changes the trait surface
 mech-name|flash/abc/abc_method_indexing.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: find_method_body
-mech-name|flash/abc/avm2/graph/avm2_graph/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
-mech-name|flash/abc/avm2/graph/avm2_graph/part_checks.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
-mech-name|flash/abc/avm2/graph/avm2_graph/simple_hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|flash/abc/avm2/graph/avm2_graph/throw_state_queries.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: nearest_non_empty_part, part_has_push_byte_only
+mech-name|flash/abc/avm2/graph/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
+mech-name|flash/abc/avm2/graph/part_checks.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
+mech-name|flash/abc/avm2/graph/simple_hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
+mech-name|flash/abc/avm2/graph/throw_state_queries.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: nearest_non_empty_part, part_has_push_byte_only
 mech-name|flash/abc/avm2/graph/avm2_graph_source.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
 mech-name|flash/abc/avm2/model/clauses/for_each_in_avm2_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
 mech-name|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
@@ -39,17 +39,17 @@ mech-name|flash/action/model/set_member_action_item.rs|1|GraphPart domain term: 
 mech-name|flash/action/model/set_property_action_item.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
 mech-name|flash/action/model/set_variable_action_item.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
 mech-name|flash/action/model/store_register_action_item.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|graph/graph/common_part.rs|3|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): PartCommon, common_part, get_most_common_part
-mech-name|graph/graph/graph_hooks_base.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: is_terminal_exit_part, part_is_loop_cont_bre_pre
-mech-name|graph/graph/handle_switch.rs|1|Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): base_get_independent_switch_case_tail
-mech-name|graph/graph/handle_switch_parts.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: handle_switch_break_part
-mech-name|graph/graph/hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_get_loops_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|graph/graph/hooks_dispatch.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part
-mech-name|graph/graph/hooks_trait.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|graph/graph/make_graph.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: search_part
-mech-name|graph/graph/mod.rs|3|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): common_part; GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: base_check_part; GraphSource::translate_part trait contract record shared by every source impl: translate_part
-mech-name|graph/graph/reachability.rs|2|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): get_common_part, get_next_common_part
-mech-name|graph/graph/translate_part.rs|2|GraphSource::translate_part trait contract record shared by every source impl: translate_part
+mech-name|graph/reachability/common_part.rs|3|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): PartCommon, common_part, get_most_common_part
+mech-name|graph/hooks/graph_hooks_base.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: is_terminal_exit_part, part_is_loop_cont_bre_pre
+mech-name|graph/switches/handle_switch.rs|1|Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): base_get_independent_switch_case_tail
+mech-name|graph/switches/handle_switch_parts.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: handle_switch_break_part
+mech-name|graph/hooks/hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_get_loops_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
+mech-name|graph/hooks/hooks_dispatch.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part
+mech-name|graph/hooks/hooks_trait.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
+mech-name|graph/structure/make_graph.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: search_part
+mech-name|graph/structure/mod.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
+mech-name|graph/reachability/reachability.rs|2|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): get_common_part, get_next_common_part
+mech-name|graph/structure/translate_part.rs|2|GraphSource::translate_part trait contract record shared by every source impl: translate_part
 mech-name|graph/graph_part/mod.rs|5|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: GraphPart, contains_part, part_eq, part_hash, part_key
 mech-name|graph/graph_part_marked_array_list.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: index_of_part, start_part
 mech-name|graph/graph_part_queue.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: remove_part
@@ -59,7 +59,8 @@ mech-name|graph/graph_target_item/item_trait.rs|1|GraphPart domain term: `part` 
 mech-name|graph/item_enum/box_forwarding.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
 mech-name|graph/item_enum/graph_item_ops.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
 mech-name|graph/loop_.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): in_loop_body
-mech-name|graph/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: graph_part
+mech-name|graph/mod.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: graph_part, base_check_part
+mech-name|graph/reachability/mod.rs|1|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): common_part
 mech-name|graph/model/binary_op_item/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
 mech-name|graph/model/dowhile_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
 mech-name|graph/model/for_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
@@ -75,7 +76,7 @@ mega:AbcIndexingState|flash/abc/avm2/parser/script/abc_indexing/index.rs|1|pendi
 mega:ActionGraph|flash/action/action_graph/mod.rs|1|graph source state owner interfacing graph hooks
 mega:Avm2Code|flash/abc/avm2/avm2_code/mod.rs|1|instruction array plus address index; methods mutate both in lockstep
 mega:Avm2ConstantPool|flash/abc/avm2/avm2_constant_pool/mod.rs|1|constant-pool lookup service; name caches must stay coherent with the pool
-mega:Avm2Graph|flash/abc/avm2/graph/avm2_graph/mod.rs|1|graph engine owning code/abc/body plus hook state; ~69 methods operate on the whole record, splitting fields breaks graph-construction invariants
+mega:Avm2Graph|flash/abc/avm2/graph/mod.rs|1|graph engine owning code/abc/body plus hook state; ~69 methods operate on the whole record, splitting fields breaks graph-construction invariants
 mega:Avm2LocalData|flash/abc/avm2_local_data/mod.rs|1|per-body local-data state bag threaded through print phases (Java LocalData port)
 mega:BevelFilter|flash/types/filters/bevel_filter.rs|1|SWF bevel filter wire record
 mega:BezierArea|flash/math/area/bezier_area.rs|1|geometry value computed from curve edges (2 fields); method-concentrated
@@ -113,7 +114,7 @@ mega:LineStyle2|flash/types/line_style2.rs|1|SWF line-style wire record
 mega:LocalDataArea|flash/action/local_data_area.rs|1|AS2 local-data area state record
 mega:Loop|graph/loop_.rs|1|loop record (loop-head/continue/break parts)
 mega:LoopDetector|graph/loop_detector/mod.rs|1|detector engine (1 field); method-concentrated
-mega:LoopLocalData|graph/graph/loop_local_data.rs|1|saved loop print state record
+mega:LoopLocalData|graph/loops/loop_local_data.rs|1|saved loop print state record
 mega:Lower|ir/lower/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
 mega:Lower|ir/lower_as2/mod.rs|1|single-owner lowering engine (1 field, ~80 methods); behavior is method-concentrated, not field-bundled
 mega:Matrix|flash/exporters/commonshape/matrix.rs|1|2D affine matrix value type
@@ -121,17 +122,17 @@ mega:MorphLineStyle2|flash/types/morph_line_style2.rs|1|SWF morph line-style wir
 mega:NestedConvertKey|flash/abc/avm2/model/new_function_avm2_item/mod.rs|1|nested-conversion recursion key record
 mega:NewWithPartsInputs|flash/tags/place_object3_tag/mod.rs|1|all-owned constructor parameter record for PlaceObject3Tag mirroring the Java constructor shape
 mega:ObjectType|flash/amf/amf3/types/object_type/mod.rs|1|AMF3 object model record with traversal methods
-mega:Order2Curve|flash/math/area/order2.rs|1|quadratic coefficient record; coefficients are one geometric unit
-mega:Order3Curve|flash/math/area/order3.rs|1|cubic coefficient record; coefficients are one geometric unit
+mega:Order2Curve|flash/math/area/quadratic_curve.rs|1|quadratic coefficient record; coefficients are one geometric unit
+mega:Order3Curve|flash/math/area/cubic_curve.rs|1|cubic coefficient record; coefficients are one geometric unit
 mega:PackedBinaryData|flash/tags/base/packed_binary_data.rs|1|binary-data tag payload record
 mega:PixlImage|flash/tags/profiles/pixl_image.rs|1|Pixl profile image tag wire record
 mega:PlaceFields|flash/tags/place_object4_tag/mod.rs|1|field set decoded from one PlaceObject4 record
 mega:PlaceObject2Tag|flash/tags/place_object2_tag.rs|1|SWF PlaceObject2 wire record mirroring tag layout
 mega:PlaceObject3Tag|flash/tags/place_object3_tag/mod.rs|1|SWF PlaceObject3 wire record mirroring tag layout
 mega:PlaceObject4Tag|flash/tags/place_object4_tag/mod.rs|1|SWF PlaceObject4 wire record; 33 fields mirror the tag layout
-mega:PrintSession|graph/graph/print_graph.rs|1|print walk session state seeded by print_session_setup and driven by the print loop
-mega:ReachabilityState|graph/graph/reachability_state.rs|1|reachability state record
-mega:RegionCollect|graph/graph/reachability_closure.rs|1|reachability region-collection state accumulated by closure walks
+mega:PrintSession|graph/print/print_graph.rs|1|print walk session state seeded by print_session_setup and driven by the print loop
+mega:ReachabilityState|graph/reachability/reachability_state.rs|1|reachability state record
+mega:RegionCollect|graph/reachability/reachability_closure.rs|1|reachability region-collection state accumulated by closure walks
 mega:ShapePlaneWalk|flash/xfl/converter/shape_walk.rs|1|shape-plane conversion walk-state context driven by plane-walk methods
 mega:SourceGeneratorLocalData|flash/source_generator_local_data.rs|1|per-body source-generator state record (Java port)
 mega:SplitWalk|flash/types/shape_layers_split.rs|1|shape-layer split walk-state context driven by split methods
@@ -145,8 +146,8 @@ mega:TargetBase|graph/graph_target_item/target_base.rs|1|shared base fields of g
 mega:ToGraphTargetItemsInputs|flash/abc/avm2/avm2_code/to_graph_target_items_inputs.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_target_items_inputs.rs
 mega:ToSourceParams|flash/abc/avm2/avm2_code/to_source_output.rs|1|source-generation parameter record threaded through emitters as one context
 mega:TranslateStack|graph/translate_stack/mod.rs|1|operand/scope stack state; ~63 methods maintain stack invariants across fields
-mega:TranslateViaGraphInputs|flash/abc/avm2/graph/avm2_graph/mod.rs|1|all-owned parameter record mirroring the Java translateViaGraph constructor shape
+mega:TranslateViaGraphInputs|flash/abc/avm2/graph/mod.rs|1|all-owned parameter record mirroring the Java translateViaGraph constructor shape
 mega:TranslateViaGraphParams|flash/action/action_graph/translate.rs|1|AS2 translate parameter record
-mega:TryDetectWalk|flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs|1|try-detection walk-state context seeded from the graph owner and driven by detection methods
-mega:TryDetection|flash/abc/avm2/graph/avm2_graph/check_try.rs|1|try-detection accumulated state record
+mega:TryDetectWalk|flash/abc/avm2/graph/check_try_detect_walk.rs|1|try-detection walk-state context seeded from the graph owner and driven by detection methods
+mega:TryDetection|flash/abc/avm2/graph/check_try.rs|1|try-detection accumulated state record
 mega:VisitWalk|flash/abc/avm2/deobfuscation/register_search_walk.rs|1|pending dissolution in flash/abc/avm2/deobfuscation/register_search_walk.rs

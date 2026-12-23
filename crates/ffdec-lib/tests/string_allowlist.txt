@@ -21,13 +21,13 @@ as-format|flash/action/model/extends_implements_items/mod.rs|2
 as-format|flash/action/model/set_member_action_item.rs|1
 as-format|flash/action/model/set_variable_action_item.rs|1
 as-format|flash/action/model/store_register_action_item.rs|1
-as-format|graph/graph/common_part.rs|1
-as-format|graph/graph/translate.rs|1
 as-format|graph/graph_part/mod.rs|2
 as-format|graph/graph_part_edge.rs|1
 as-format|graph/loop_.rs|2
 as-format|graph/loop_detector/reach.rs|1
 as-format|graph/precontinues/graph_precontinue_detector/mod.rs|3
+as-format|graph/reachability/common_part.rs|1
+as-format|graph/structure/translate.rs|1
 as-format|graph/type_function_item.rs|1
 op-literal|flash/abc/avm2/model/avm2_item/attribute_qname.rs|1
 op-literal|flash/abc/avm2/model/avm2_item/format_property.rs|1

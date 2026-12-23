@@ -28,8 +28,8 @@ pub fn base_final_process_all(stmts: &mut Vec<Stmt>, _dialect: Dialect) {
 
 fn walk(list: &mut Vec<Stmt>, level: i32) {
     base_final_process(list);
-    crate::ir::final_process::avm2::comma::lift_comma_headers(list);
-    crate::ir::final_process::avm2::invert::simplify_negated_comparisons(list);
+    avm2::comma::lift_comma_headers(list);
+    avm2::invert::simplify_negated_comparisons(list);
     let mut block_indices: Vec<usize> = Vec::new();
     for (i, item) in list.iter().enumerate() {
         if is_block_stmt(item) {
@@ -42,7 +42,7 @@ fn walk(list: &mut Vec<Stmt>, level: i32) {
             walk(sub, level + 1);
         }
     }
-    crate::ir::final_process::after::base_final_process_after(list, level);
+    after::base_final_process_after(list, level);
 }
 
 /// Source line of a statement (Java `getLine()`):
