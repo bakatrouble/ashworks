@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::ItemTokens;
+use crate::graph::item_tokens::{ItemTokens, as2_delete_text};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -161,7 +161,7 @@ impl GraphTargetItem for DeleteActionItem {
         {
             let name_toks =
                 append_no_quotes_tokens(&**must_rc(self.property_name), local_data).render_as2();
-            return ItemTokens::literal_as2(&format!("delete {name_toks}"));
+            return ItemTokens::literal_as2(&as2_delete_text(&name_toks));
         }
         if let Some(object) = &self.object {
             let direct_string = must_rc(self.property_name)
@@ -185,10 +185,8 @@ impl GraphTargetItem for DeleteActionItem {
                     .unwrap_or_default()
                 )
             };
-            return ItemTokens::literal_as2(&format!(
-                "delete {}{tail}",
-                append_no_quotes_tokens(&**must_rc(*object), local_data,).render_as2()
-            ));
+            let object_toks = append_no_quotes_tokens(&**must_rc(*object), local_data).render_as2();
+            return ItemTokens::literal_as2(&as2_delete_text(&format!("{object_toks}{tail}")));
         }
         let inner: String = if is_valid_name(
             &to_string_no_quotes_text(&**must_rc(self.property_name), local_data),
@@ -209,7 +207,7 @@ impl GraphTargetItem for DeleteActionItem {
         } else {
             inner
         };
-        ItemTokens::literal_as2(&format!("delete {inner}"))
+        ItemTokens::literal_as2(&as2_delete_text(&inner))
     }
 
     fn has_side_effect(&self) -> bool {

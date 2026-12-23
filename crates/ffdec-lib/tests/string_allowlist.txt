@@ -16,8 +16,7 @@ as-format|flash/abc/avm2/model/clauses/for_each_in_avm2_item.rs|1
 as-format|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1
 as-format|flash/abc/avm2/model/clauses/try_avm2_item.rs|3
 as-format|flash/abc/avm2/model/coerce_avm2_item/mod.rs|1
-as-format|flash/abc/avm2/model/construct_avm2_item.rs|4
-as-format|flash/abc/avm2/model/construct_prop_avm2_item.rs|1
+as-format|flash/abc/avm2/model/construct_avm2_item.rs|3
 as-format|flash/abc/avm2/model/construct_super_avm2_item.rs|2
 as-format|flash/abc/avm2/model/convert_avm2_item.rs|1
 as-format|flash/abc/avm2/model/decrement_avm2_item.rs|4
@@ -38,7 +37,6 @@ as-format|flash/abc/avm2/model/increment_avm2_item.rs|4
 as-format|flash/abc/avm2/model/init_property_avm2_item.rs|2
 as-format|flash/abc/avm2/model/init_vector_avm2_item.rs|1
 as-format|flash/abc/avm2/model/invalid_avm2_item.rs|1
-as-format|flash/abc/avm2/model/name_space_avm2_item.rs|1
 as-format|flash/abc/avm2/model/name_value_pair.rs|2
 as-format|flash/abc/avm2/model/new_array_avm2_item.rs|1
 as-format|flash/abc/avm2/model/new_function_avm2_item/mod.rs|2
@@ -46,12 +44,10 @@ as-format|flash/abc/avm2/model/new_object_avm2_item.rs|2
 as-format|flash/abc/avm2/model/next_name_avm2_item.rs|1
 as-format|flash/abc/avm2/model/next_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/operations/add_avm2_item.rs|2
-as-format|flash/abc/avm2/model/operations/delete_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/operations/divide_avm2_item.rs|2
 as-format|flash/abc/avm2/model/operations/modulo_avm2_item.rs|2
 as-format|flash/abc/avm2/model/operations/multiply_avm2_item.rs|2
 as-format|flash/abc/avm2/model/operations/subtract_avm2_item.rs|2
-as-format|flash/abc/avm2/model/reg_exp_avm2_item.rs|1
 as-format|flash/abc/avm2/model/return_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_local_avm2_item.rs|2
 as-format|flash/abc/avm2/model/set_property_avm2_item.rs|2
@@ -73,7 +69,7 @@ as-format|flash/action/model/clauses/try_action_item.rs|3
 as-format|flash/action/model/clauses/with_action_item.rs|1
 as-format|flash/action/model/constant_pool.rs|1
 as-format|flash/action/model/define_local_action_item.rs|2
-as-format|flash/action/model/delete_action_item.rs|5
+as-format|flash/action/model/delete_action_item.rs|2
 as-format|flash/action/model/enumerate_action_item.rs|1
 as-format|flash/action/model/exit_items/mod.rs|1
 as-format|flash/action/model/extends_implements_items/mod.rs|2
@@ -85,8 +81,7 @@ as-format|flash/action/model/get_variable_action_item.rs|1
 as-format|flash/action/model/goto_frame2_action_item.rs|1
 as-format|flash/action/model/init_array_action_item.rs|1
 as-format|flash/action/model/init_object_action_item.rs|3
-as-format|flash/action/model/new_method_action_item.rs|2
-as-format|flash/action/model/new_object_action_item.rs|1
+as-format|flash/action/model/new_method_action_item.rs|1
 as-format|flash/action/model/operations/add_action_item.rs|2
 as-format|flash/action/model/operations/bit_xor_action_item.rs|1
 as-format|flash/action/model/operations/bitwise_binary_op_action_item.rs|2
@@ -101,7 +96,7 @@ as-format|flash/action/model/start_drag_action_item.rs|1
 as-format|flash/action/model/store_register_action_item.rs|3
 as-format|flash/action/model/strict_pop_items.rs|1
 as-format|flash/action/model/string_items/mod.rs|2
-as-format|flash/action/model/type_of_action_item/mod.rs|4
+as-format|flash/action/model/type_of_action_item/mod.rs|2
 as-format|flash/action/model/unresolved_constant_action_item.rs|1
 as-format|graph/graph/common_part.rs|1
 as-format|graph/graph/translate.rs|1

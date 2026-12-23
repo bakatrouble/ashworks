@@ -56,7 +56,7 @@ use std::path::PathBuf;
 use census::{lib_src, scan};
 
 /// Total violations permitted by the current step.
-const EXPECTED_MAX: usize = 305;
+const EXPECTED_MAX: usize = 293;
 
 fn allowlist_path() -> PathBuf {
     lib_src()

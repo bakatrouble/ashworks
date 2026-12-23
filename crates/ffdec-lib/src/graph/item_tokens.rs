@@ -16,6 +16,13 @@
 /// Dialect choice for a shared graph item: the item's own
 /// dialect (`"AVM2"` / `"Action"`) wins, then the print
 /// context (AS3 when an AVM2 constant pool is present).
+use ash_ast::as2::ast::{Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Program as As3Program, Stmt as As3Stmt,
+    StmtKind as As3StmtKind,
+};
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::model::local_data::LocalData;
 #[must_use]
@@ -187,6 +194,100 @@ pub fn indent_text(text: &str, levels: usize) -> String {
         out.push_str(part);
     }
     out
+}
+
+/// AS2 expression text rendered through `ash-print`
+/// (statement-wrapped, trailing `;` and newline stripped).
+#[must_use]
+pub fn as2_expr_text(expr: As2Expr) -> String {
+    let stmt = As2Spanned::expr_stmt(expr);
+    let document = As2Document {
+        statements: vec![stmt],
+    };
+    let options = ash_print::as2::PrintOptions {
+        max_width: usize::MAX,
+        ..ash_print::as2::PrintOptions::default()
+    };
+    let text = ash_print::as2::print_document(&document, &options);
+    let text = text.strip_suffix('\n').unwrap_or(&text);
+    text.strip_suffix(';').unwrap_or(text).to_string()
+}
+
+/// `delete <inner>` AS2 text through the AST printer.
+#[must_use]
+pub fn as2_delete_text(inner: &str) -> String {
+    as2_expr_text(As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::Delete(Box::new(As2Expr::raw_text(inner))),
+    ))
+}
+
+/// `typeof <inner>` AS2 text through the AST printer,
+/// parenthesizing the operand when requested.
+#[must_use]
+pub fn as2_typeof_text(inner: &str, parenthesized: bool) -> String {
+    let operand = As2Expr::raw_text(inner);
+    let operand = if parenthesized {
+        As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Parenthesis(Box::new(operand)),
+        )
+    } else {
+        operand
+    };
+    as2_expr_text(As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::TypeOf(Box::new(operand)),
+    ))
+}
+
+/// `new <head>(<joined_args>)` AS2 text through the AST
+/// printer (the argument list arrives pre-joined, as one
+/// raw operand, preserving the legacy joining spelling).
+#[must_use]
+pub fn as2_new_text(head: &str, joined_args: &str) -> String {
+    as2_expr_text(As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::New {
+            name: Box::new(As2Expr::raw_text(head)),
+            args: vec![As2Expr::raw_text(joined_args)],
+        },
+    ))
+}
+
+/// AS3 expression text rendered through `ash-print`
+/// (statement-wrapped, trailing `;` and newline stripped).
+#[must_use]
+pub fn as3_expr_text(expr: As3Expr) -> String {
+    let stmt = As3Stmt::new(As3StmtKind::Expr(expr));
+    let program = As3Program::new(Vec::new(), vec![stmt]);
+    let options = ash_print::as3::PrintOptions {
+        max_width: usize::MAX,
+        ..ash_print::as3::PrintOptions::default()
+    };
+    let text = ash_print::as3::print_program(&program, &options);
+    let text = text.strip_suffix('\n').unwrap_or(&text);
+    text.strip_suffix(';').unwrap_or(text).to_string()
+}
+
+/// `delete <inner>` AS3 text through the AST printer.
+#[must_use]
+pub fn as3_delete_text(inner: &str) -> String {
+    as3_expr_text(As3Expr::spanless(As3ExprKind::Delete(Box::new(
+        As3Expr::spanless(As3ExprKind::RawText(inner.to_string())),
+    ))))
+}
+
+/// `new <head>(<joined_args>)` AS3 text through the AST
+/// printer (arguments pre-joined as one raw operand).
+#[must_use]
+pub fn as3_new_text(head: &str, joined_args: &str) -> String {
+    as3_expr_text(As3Expr::spanless(As3ExprKind::New {
+        callee: Box::new(As3Expr::spanless(As3ExprKind::RawText(head.to_string()))),
+        args: vec![As3Expr::spanless(As3ExprKind::RawText(
+            joined_args.to_string(),
+        ))],
+    }))
 }
 
 /// `{ ... }` block text: `{}` when empty, else
