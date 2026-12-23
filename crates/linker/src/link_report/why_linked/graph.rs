@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use super::WhyStep;
+use super::WhyChainLink;
 use crate::link_report::ReportScript;
 
 pub(super) fn folded(id: &str) -> String {
@@ -102,7 +102,7 @@ pub(super) fn chains_from(
     graph: &Graph,
     names: &[String],
     root: usize,
-) -> Vec<Option<Vec<WhyStep>>> {
+) -> Vec<Option<Vec<WhyChainLink>>> {
     let mut parent: Vec<Option<(usize, String)>> = vec![None; names.len()];
     let mut seen: HashSet<usize> = HashSet::from([root]);
     let mut queue: VecDeque<usize> = VecDeque::from([root]);
@@ -124,14 +124,14 @@ pub(super) fn chains_from(
             loop {
                 let (step, prev) = match parent.get(walk).and_then(|p| p.as_ref()) {
                     Some((prev, via)) => (
-                        WhyStep {
+                        WhyChainLink {
                             script: names[walk].clone(),
                             via_def: Some(via.clone()),
                         },
                         Some(*prev),
                     ),
                     None => (
-                        WhyStep {
+                        WhyChainLink {
                             script: names[walk].clone(),
                             via_def: None,
                         },

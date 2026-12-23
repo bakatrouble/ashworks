@@ -14,7 +14,7 @@
 
 use ash_media::{SymbolSource, extract_symbol_tags, to_swf_font};
 
-use super::emit::{EmitSinks, emit_asset_tags_inner};
+use super::emit::{EmitSinks, emit_prepared_asset_tags};
 use super::prepare::PreparedAsset;
 use super::types::{EmbedAsset, LinkError};
 
@@ -62,7 +62,7 @@ pub fn emit_asset_tags_with_jobs<'a>(
         use rayon::prelude::*;
         pool.install(|| prepared.par_iter().map(&convert_one).collect())
     };
-    emit_asset_tags_inner(
+    emit_prepared_asset_tags(
         prepared,
         assets,
         font_names,

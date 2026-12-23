@@ -18,7 +18,7 @@ fn script_key(hit: &ash_swc::DefHit) -> (String, String) {
 
 /// Resolve one def name to its next step: linked script key, extern,
 /// local, or missing.
-fn resolve_step<S: std::hash::BuildHasher>(
+fn resolve_def_name<S: std::hash::BuildHasher>(
     name: &str,
     local_defs: &HashSet<String, S>,
     ctx: &SwcContext,
@@ -92,7 +92,7 @@ fn drain_one<S: std::hash::BuildHasher>(
     ctx: &SwcContext,
     forced_externs: &HashSet<String, S>,
 ) -> DrainAction {
-    match resolve_step(dep, local_defs, ctx, forced_externs) {
+    match resolve_def_name(dep, local_defs, ctx, forced_externs) {
         Step::Local => DrainAction::Skip,
         Step::Extern(name) => DrainAction::Extern(name),
         Step::Missing(name) => DrainAction::Missing(name),
@@ -141,7 +141,7 @@ fn classify_start<S: std::hash::BuildHasher>(
     seen_unresolved: &mut HashSet<String>,
     closure: &mut FrameworkClosure,
 ) -> Option<(String, String)> {
-    match resolve_step(start_name, local_defs, ctx, forced_externs) {
+    match resolve_def_name(start_name, local_defs, ctx, forced_externs) {
         Step::Local => None,
         Step::Extern(name) => {
             record_extern(seen_extern, &mut closure.extern_refs, name);
@@ -324,7 +324,7 @@ pub fn resolve_framework_closure<S: std::hash::BuildHasher>(
             if *cursor < children.len() {
                 let child_def = children[*cursor].clone();
                 *cursor += 1;
-                match resolve_step(&child_def, local_defs, ctx, forced_externs) {
+                match resolve_def_name(&child_def, local_defs, ctx, forced_externs) {
                     Step::Local => continue,
                     Step::Extern(name) => {
                         record_extern(&mut seen_extern, &mut closure.extern_refs, name);

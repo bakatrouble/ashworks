@@ -136,7 +136,8 @@ pub use render::{
     unit_script_report,
 };
 pub use why_linked::{
-    WhyLinkedDelta, WhyLinkedDeltaKind, WhyLinkedEntry, WhyLinkedPackage, WhyLinkedPackageDelta,
-    WhyLinkedReport, WhyLinkedRoot, WhyLinkedRootDelta, WhyLinkedScriptDelta, WhyStep,
-    analyze_why_linked, diff_why_linked, render_why_linked, render_why_linked_delta,
+    WhyChainLink, WhyLinkedDelta, WhyLinkedDeltaKind, WhyLinkedEntry, WhyLinkedPackage,
+    WhyLinkedPackageDelta, WhyLinkedReport, WhyLinkedRoot, WhyLinkedRootDelta,
+    WhyLinkedScriptDelta, analyze_why_linked, diff_why_linked, render_why_linked,
+    render_why_linked_delta,
 };

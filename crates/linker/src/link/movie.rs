@@ -1,4 +1,4 @@
-//! `link::inner`: split from `link.rs`.
+//! Shared movie-link pipeline behind the `link_with_*` entry points.
 use super::emit::emit_asset_tags;
 use super::finalize::{finalize_asset_tags, fxg_top_ids, symbol_class_emit_order};
 use super::prepare::{PreparedAsset, prepare_assets};
@@ -189,7 +189,7 @@ fn emit_symbol_class<'t>(
     tags.push(swf::Tag::SymbolClass(links));
 }
 
-pub(super) fn link_inner<S: std::hash::BuildHasher>(
+pub(super) fn link_movie<S: std::hash::BuildHasher>(
     units: &[LinkUnit],
     framework: &[crate::FrameworkScript],
     config: &LinkConfig,

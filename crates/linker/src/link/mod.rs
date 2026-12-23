@@ -35,7 +35,7 @@ mod emit;
 mod emit_par;
 mod finalize;
 mod flex_movie;
-mod inner;
+mod movie;
 mod prepare;
 mod prepare_par;
 mod prepare_partition;

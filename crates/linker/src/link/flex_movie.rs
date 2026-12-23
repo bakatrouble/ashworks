@@ -1,6 +1,6 @@
 //! `link::flex_movie`: split from `link.rs`.
 use super::finalize::symbol_class_order;
-use super::inner::build_asset_tags;
+use super::movie::build_asset_tags;
 use super::prepare::prepare_assets;
 use super::topo::{topo_order, unresolved_symbols};
 use super::types::{

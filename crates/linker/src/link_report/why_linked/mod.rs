@@ -41,7 +41,7 @@ use graph::{Graph, chains_from, folded, resolve_root, simple};
 /// One step of a pull chain: the script reached, and the def id by
 /// which the previous step pulled it (`None` on the root step).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WhyStep {
+pub struct WhyChainLink {
     /// Script name (`ReportScript.name`).
     pub script: String,
     /// Recorded `pre`/`dep` id that pulled this step in.
@@ -69,7 +69,7 @@ pub struct WhyLinkedEntry {
     /// One shortest chain per entry of `roots` (same order): script
     /// names from the root to this script, the last step being this
     /// script itself.
-    pub chains: Vec<Vec<WhyStep>>,
+    pub chains: Vec<Vec<WhyChainLink>>,
     /// Direct pullers: included scripts with a `pre`/`dep` edge to a
     /// def this script owns (sorted, self excluded).
     pub pulled_by: Vec<String>,
@@ -241,14 +241,14 @@ fn build_entries(
     scripts: &[ReportScript],
     names: &[String],
     root_idxs: &[usize],
-    per_root: &[Vec<Option<Vec<WhyStep>>>],
+    per_root: &[Vec<Option<Vec<WhyChainLink>>>],
     total_size: u64,
 ) -> (Vec<WhyLinkedEntry>, Vec<String>) {
     let mut entries: Vec<WhyLinkedEntry> = Vec::with_capacity(scripts.len());
     let mut unreachable: Vec<String> = Vec::new();
     for (index, script) in scripts.iter().enumerate() {
         let mut entry_roots: Vec<String> = Vec::new();
-        let mut entry_chains: Vec<Vec<WhyStep>> = Vec::new();
+        let mut entry_chains: Vec<Vec<WhyChainLink>> = Vec::new();
         for (pos, root) in root_idxs.iter().enumerate() {
             if let Some(Some(chain)) = per_root.get(pos).and_then(|chains| chains.get(index)) {
                 entry_roots.push(names[*root].clone());
@@ -284,7 +284,7 @@ fn build_root_attribution(
     scripts: &[ReportScript],
     names: &[String],
     root_idxs: &[usize],
-    per_root: &[Vec<Option<Vec<WhyStep>>>],
+    per_root: &[Vec<Option<Vec<WhyChainLink>>>],
 ) -> Vec<WhyLinkedRoot> {
     root_idxs
         .iter()
@@ -362,7 +362,7 @@ pub fn analyze_why_linked(report: &LinkReport, roots: &[String]) -> WhyLinkedRep
     let names: Vec<String> = scripts.iter().map(|s| s.name.clone()).collect();
     let graph = Graph::build(scripts);
     let (root_idxs, unknown_roots, roots_inferred) = select_roots(&graph, scripts, &names, roots);
-    let per_root: Vec<Vec<Option<Vec<WhyStep>>>> = root_idxs
+    let per_root: Vec<Vec<Option<Vec<WhyChainLink>>>> = root_idxs
         .iter()
         .map(|&root| chains_from(&graph, &names, root))
         .collect();

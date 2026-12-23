@@ -3,9 +3,9 @@
 
 use std::fmt::Write as _;
 
-use super::{WhyLinkedEntry, WhyLinkedReport, WhyStep};
+use super::{WhyChainLink, WhyLinkedEntry, WhyLinkedReport};
 
-fn chain_text(chain: &[WhyStep]) -> String {
+fn chain_text(chain: &[WhyChainLink]) -> String {
     let mut out = String::new();
     for (i, step) in chain.iter().enumerate() {
         if i > 0 {

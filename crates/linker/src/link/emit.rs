@@ -1,5 +1,5 @@
 //! `link::emit`: split from `link.rs` (asset tag emission + stub links).
-use super::inner::link_inner;
+use super::movie::link_movie;
 use super::prepare::PreparedAsset;
 use super::sprites::{emit_bitmap_sprite, emit_fxg_sprite, emit_svg_sprite};
 use super::types::{
@@ -20,7 +20,7 @@ pub fn link_with_assets<S: std::hash::BuildHasher>(
     post_link: Option<&dyn PostLink>,
     assets: &[EmbedAsset],
 ) -> Result<Vec<u8>, LinkError> {
-    link_inner(units, &[], config, swc, externs, post_link, assets)
+    link_movie(units, &[], config, swc, externs, post_link, assets)
 }
 
 /// Framework link: [`link_with_assets`] plus real `library.swf` ABCs
@@ -57,7 +57,7 @@ pub fn link_with_framework<S: std::hash::BuildHasher>(
             }
         }
     }
-    link_inner(units, framework, config, swc, externs, post_link, assets)
+    link_movie(units, framework, config, swc, externs, post_link, assets)
 }
 
 /// Emit one asset's `Define*` tags in dependency order, recording
@@ -124,7 +124,7 @@ fn emit_font2_tags<'a>(
     sinks.bindings.push((id, Some(asset_index)));
 }
 
-/// Jobs-less [`emit_asset_tags_inner`] entry: delegates to
+/// Jobs-less [`emit_prepared_asset_tags`] entry: delegates to
 /// the pooled glyph precompute at the default pool
 /// (`jobs == 0` resolution; always pool).
 #[expect(
@@ -168,7 +168,7 @@ pub fn emit_asset_tags<'a>(
     clippy::too_many_lines,
     reason = "positional tag-emission plumbing over the AssetKind table mirrors the MovieEncoder visitAfter shape"
 )]
-pub(super) fn emit_asset_tags_inner<'a>(
+pub(super) fn emit_prepared_asset_tags<'a>(
     prepared: &'a [PreparedAsset],
     assets: &'a [EmbedAsset],
     font_names: &'a [String],

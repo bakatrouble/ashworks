@@ -540,10 +540,6 @@ mech-name|crates/ffdec-lib/tests/unit/ir_unit_test/part2.rs|1|pending mechanical
 mech-name|crates/format/src/format_mxml.rs|1|pending mechanical rename in crates/format/src/format_mxml.rs
 mech-name|crates/inspect/src/abc_summary.rs|1|pending mechanical rename in crates/inspect/src/abc_summary.rs
 mech-name|crates/inspect/src/cli/args.rs|3|pending mechanical rename in crates/inspect/src/cli/args.rs
-mech-name|crates/linker/src/framework/traverse.rs|1|pending mechanical rename in crates/linker/src/framework/traverse.rs
-mech-name|crates/linker/src/link/emit.rs|1|pending mechanical rename in crates/linker/src/link/emit.rs
-mech-name|crates/linker/src/link/inner.rs|1|pending mechanical rename in crates/linker/src/link/inner.rs
-mech-name|crates/linker/src/link_report/why_linked/mod.rs|1|pending mechanical rename in crates/linker/src/link_report/why_linked/mod.rs
 mech-name|crates/lint/src/lint_semis.rs|1|pending mechanical rename in crates/lint/src/lint_semis.rs
 mech-name|crates/localization/src/lib.rs|1|pending mechanical rename in crates/localization/src/lib.rs
 mech-name|crates/media/src/fxg/emit/node.rs|1|pending mechanical rename in crates/media/src/fxg/emit/node.rs
