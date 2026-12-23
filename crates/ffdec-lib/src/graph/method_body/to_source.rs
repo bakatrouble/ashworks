@@ -145,19 +145,27 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
     // keeps the PushFalseIfFalse-only path.
     let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
     let (converted_body, mut code, warnings) =
-        super::convert_method_body(&super::ConvertMethodBodyInputs {
-            abc,
-            body,
-            path,
-            level,
-            script_index,
-            class_index,
-            is_static,
-            trait_: None,
-        });
-    let mut local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
+        crate::flash::abc::types::method_body::convert_method_body(
+            &crate::flash::abc::types::method_body::ConvertMethodBodyInputs {
+                abc,
+                body,
+                path,
+                level,
+                script_index,
+                class_index,
+                is_static,
+                trait_: None,
+            },
+        );
+    let mut local_reg_names =
+        crate::flash::abc::types::method_body::get_local_reg_names(abc, &converted_body, &code);
     if convert_data.heuristic_local_names {
-        let extra = super::heuristic_local_names(abc, &converted_body, &code, &local_reg_names);
+        let extra = crate::flash::abc::types::method_body::heuristic_local_names(
+            abc,
+            &converted_body,
+            &code,
+            &local_reg_names,
+        );
         local_reg_names.extend(extra);
     }
     let cached_local_reg_names = local_reg_names.clone();
