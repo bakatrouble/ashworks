@@ -17,6 +17,8 @@ use crate::flash::abc::types::traits::trait_convert::{
 };
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::{RenderState, SharedContext};
+use ash_abc_core::structured::MethodBody;
+
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::to_graph_ir_promote::{
@@ -40,13 +42,16 @@ pub(super) struct PromotePrep {
 
 /// Prep phase of [`promote_trait_initializers_ir`].
 pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
+    class_index: i32,
+    body: Option<&MethodBody>,
+    init_trait_classes: &[i32],
     inputs: &PromoteTraitInitializersIrInputs<'_, S>,
     outputs: &PromoteTraitInitializersIrOutputs<'_>,
 ) -> PromotePrep {
     // (class name, traits) pairs; `None` = own traits.
     let mut init_class_names: Vec<(Option<String>, Vec<Trait>)> = Vec::new();
     if inputs.initializer_type == TRAIT_SCRIPT_INITIALIZER {
-        for c in inputs.init_trait_classes {
+        for c in init_trait_classes {
             if let (Some(instance), Some(class)) = (
                 inputs
                     .abc
@@ -70,7 +75,7 @@ pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
     }
     init_class_names.push((None, inputs.init_traits.to_vec()));
 
-    let activation_names: Vec<String> = inputs.body.map_or_else(Vec::new, |body| {
+    let activation_names: Vec<String> = body.map_or_else(Vec::new, |body| {
         body.traits
             .iter()
             .filter(|t| t.name > 0)
@@ -83,7 +88,7 @@ pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
             inputs.abc,
             inputs.constants,
             inputs.used_deobfuscations,
-            inputs.class_index,
+            class_index,
             &*outputs.assigned,
             &mut uninitialized_inherited_names,
         );

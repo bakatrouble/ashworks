@@ -26,12 +26,9 @@ pub struct PromoteTraitInitializersIrInputs<'a, S> {
     pub initializer_type: i32,
     pub method_index: i32,
     pub is_static: bool,
-    pub class_index: i32,
     pub abc: &'a Rc<Abc>,
-    pub body: Option<&'a MethodBody>,
     pub fully_qualified_names: &'a [DottedChain],
     pub init_traits: &'a [Trait],
-    pub init_trait_classes: &'a [i32],
 }
 
 /// Mutable outputs of [`promote_trait_initializers_ir`].
@@ -45,10 +42,13 @@ pub struct PromoteTraitInitializersIrOutputs<'a> {
 pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
     shared: &SharedContext,
     state: &RenderState,
+    class_index: i32,
+    body: Option<&MethodBody>,
+    init_trait_classes: &[i32],
     inputs: &PromoteTraitInitializersIrInputs<'_, S>,
     outputs: &mut PromoteTraitInitializersIrOutputs<'_>,
 ) {
-    let prep = promote_prep(inputs, outputs);
+    let prep = promote_prep(class_index, body, init_trait_classes, inputs, outputs);
     let constants = inputs.constants;
     let used_deobfuscations = inputs.used_deobfuscations;
     let initializer_type = inputs.initializer_type;

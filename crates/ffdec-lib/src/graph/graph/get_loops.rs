@@ -97,17 +97,19 @@ pub(crate) fn get_loops_walk(
             return;
         }
 
-        walk_throw_targets(&mut ThrowTargetWalk {
-            graph: &mut *graph,
-            code,
-            local_data,
-            throw_states: &mut *throw_states,
+        walk_throw_targets(
+            &mut ThrowTargetWalk {
+                graph: &mut *graph,
+                code,
+                local_data,
+                throw_states: &mut *throw_states,
+                visited: &mut *visited,
+                loops: &mut *loops,
+            },
             stop_part,
-            visited: &mut *visited,
             level,
-            part: &part,
-            loops: &mut *loops,
-        });
+            &part,
+        );
 
         if let Some(tail) = walk_branches(
             graph,
@@ -152,26 +154,27 @@ pub(crate) fn get_loops_walk(
     }
 }
 
-/// Throw-target recursion parameters of
-/// [`get_loops_walk`].
+/// Throw-target recursion state of [`get_loops_walk`].
 struct ThrowTargetWalk<'a> {
     graph: &'a mut GraphContext,
     code: &'a Rc<dyn GraphSource>,
     local_data: &'a dyn BaseLocalData,
     throw_states: &'a mut [ThrowState],
-    stop_part: Option<&'a [GraphPartRef]>,
     visited: &'a mut Vec<GraphPartRef>,
-    level: i32,
-    part: &'a GraphPartRef,
     loops: &'a mut Vec<LoopRef>,
 }
 
 /// Recurses into throw-target parts not yet visited.
-fn walk_throw_targets(ctx: &mut ThrowTargetWalk<'_>) {
+fn walk_throw_targets(
+    ctx: &mut ThrowTargetWalk<'_>,
+    stop_part: Option<&[GraphPartRef]>,
+    level: i32,
+    part: &GraphPartRef,
+) {
     let throw_targets: Vec<GraphPartRef> = ctx
         .throw_states
         .iter()
-        .filter(|ts| contains_part(&ts.throwing_parts, ctx.part))
+        .filter(|ts| contains_part(&ts.throwing_parts, part))
         .filter_map(|ts| ts.target_part.clone())
         .collect();
     for target in throw_targets {
@@ -182,8 +185,8 @@ fn walk_throw_targets(ctx: &mut ThrowTargetWalk<'_>) {
                     code: ctx.code,
                     local_data: ctx.local_data,
                     part_in: &target,
-                    stop_part: ctx.stop_part,
-                    level: ctx.level,
+                    stop_part,
+                    level,
                 },
                 &mut GetLoopsWalkOutputs {
                     loops: &mut *ctx.loops,

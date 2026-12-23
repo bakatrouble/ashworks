@@ -169,18 +169,18 @@ pub fn promote_and_finish_traits(
         promote_trait_initializers_ir(
             shared,
             state,
+            args.class_index,
+            args.body.as_deref(),
+            &args.init_trait_classes,
             &PromoteTraitInitializersIrInputs {
                 constants,
                 used_deobfuscations: &args.used_deobfuscations,
                 initializer_type: args.initializer_type,
                 method_index: args.method_index,
                 is_static: args.is_static,
-                class_index: args.class_index,
                 abc: &args.abc,
-                body: args.body.as_deref(),
                 fully_qualified_names: &args.fully_qualified_names,
                 init_traits: init_traits_vec,
-                init_trait_classes: &args.init_trait_classes,
             },
             &mut PromoteTraitInitializersIrOutputs {
                 list: &mut stmts,
