@@ -12,7 +12,7 @@ use write_fonts::tables::glyf::Bbox;
 
 use crate::flash::types::shape::Shape;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
-use crate::numconv::sat_i32;
+use crate::numconv::{sat_i32, sat_u16};
 
 /// One raw glyph contour point `(x, y, on_curve)`
 /// in unscaled tag coordinates.
@@ -70,14 +70,7 @@ pub(super) fn clamp_i16(value: i32) -> i16 {
 
 /// Clamp rounded font units to `u16` advances.
 pub(super) fn clamp_u16(value: f64) -> u16 {
-    let rounded = value.round().clamp(0.0, f64::from(u16::MAX));
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "value clamped to [0, 65535] above"
-    )]
-    let units = rounded as u16;
-    units
+    sat_u16(value.round().clamp(0.0, f64::from(u16::MAX)))
 }
 
 /// Java `Math.round(v / divider)` clamped to

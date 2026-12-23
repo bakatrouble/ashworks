@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 };
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::graph::fast_hasher::FastBuildHasher;
-use crate::numconv::wrap_u8_i32;
+use crate::numconv::{wrap_u8_i32, wrap_u16_i32};
 
 /// Byte reader over method code (Java `ABCInputStream`
 /// seek/position/available surface used by the ctor).
@@ -157,11 +157,6 @@ pub(super) fn decode_lookup_operands(
 }
 
 /// Regular operand decode.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "(short)/(byte) casts truncate the U30 operands"
-)]
 pub(super) fn decode_regular_operands(
     reader: &mut CodeReader<'_>,
     instr: &InstructionDefinition,
@@ -173,7 +168,7 @@ pub(super) fn decode_regular_operands(
             OPT_U30 => reader.read_u30(),
             OPT_S16 => reader
                 .read_u30()
-                .map(|v| i32::from((v as u16).cast_signed())),
+                .map(|v| i32::from((wrap_u16_i32(v)).cast_signed())),
             OPT_U8 => reader.read_u8(),
             OPT_S8 => reader
                 .read_u8()

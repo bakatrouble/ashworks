@@ -15,7 +15,7 @@
 use num_bigint::BigUint;
 
 use super::decimal128_dpd_table::dpd2_bin;
-use crate::numconv::{wrap_i32_u32, wrap_usize_i32};
+use crate::numconv::{wrap_i32_u32, wrap_u16_u32, wrap_usize_i32};
 
 /// Java `DEC_NAN` (Decimal128.java:27).
 pub(super) const DEC_NAN: u8 = 0x01;
@@ -107,10 +107,10 @@ impl IeeeRep {
             }
         } else {
             let exp_msb = if combo & 0x18 == 0x18 {
-                top_digit = 8 + (combo & 0x01) as u16;
+                top_digit = 8 + wrap_u16_u32(combo & 0x01);
                 (combo >> 1) & 0x3
             } else {
-                top_digit = (combo & 0x7) as u16;
+                top_digit = wrap_u16_u32(combo & 0x7);
                 combo >> 3
             };
             exponent = (wrap_i32_u32((data[0] >> 14) & 0xFFF)) | ((wrap_i32_u32(exp_msb)) << 12);
@@ -127,10 +127,6 @@ impl IeeeRep {
 
     /// Java `getUnit()` (:362-387): top digit first, then
     /// 10-bit DPD units most-significant-first.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "datum/bit state is non-negative after the first getUnit (int state replicated); result is a masked 10-bit unit"
-    )]
     fn get_unit(&mut self) -> u16 {
         if self.current_datum == -1 {
             self.current_datum = 0;
@@ -156,7 +152,7 @@ impl IeeeRep {
             result |= self.data[next] >> (32 - overlap);
             self.current_bit = 32 - overlap;
         }
-        dpd2_bin(result as u16)
+        dpd2_bin(wrap_u16_u32(result))
     }
 }
 

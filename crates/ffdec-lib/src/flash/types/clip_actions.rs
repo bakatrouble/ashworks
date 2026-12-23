@@ -29,6 +29,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::clip_event_flags::ClipEventFlags;
+use crate::numconv::wrap_u16_i32;
 
 /// Clip actions block (Java `CLIPACTIONS`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -227,12 +228,7 @@ pub fn key_to_string(key: i32) -> String {
     {
         return (*name).to_string();
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "(char) cast truncates to one UTF-16 unit"
-    )]
-    let unit = key as u16;
+    let unit = wrap_u16_i32(key);
     String::from_utf16_lossy(&[unit])
 }
 

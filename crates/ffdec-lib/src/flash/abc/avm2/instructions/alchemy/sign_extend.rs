@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::avm2::model::alchemy_sign_extend_avm2_item::AlchemySignExtendAvm2Item;
 use crate::graph::item_arena::alloc_current;
-use crate::numconv::wrap_u8_i32;
+use crate::numconv::{wrap_u8_i32, wrap_u16_i32};
 
 /// `Sxi1` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Sxi1Ins.java`).
 /// Sxi1Ins instruction behavior (Java `Sxi1Ins`).
@@ -134,7 +134,6 @@ pub(super) fn sign_extend_sxi16_translate(ctx: &mut InsTranslateCtx) {
 
 #[expect(
     clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
     reason = "(short) narrowing sign-extends exactly by design"
 )]
 pub(super) fn sign_extend_sxi16_execute(
@@ -142,7 +141,7 @@ pub(super) fn sign_extend_sxi16_execute(
     _constants: &Avm2ConstantPool,
     _ins: &Avm2Instruction,
 ) -> bool {
-    let value = i32::from((pop_operand(lda).to_int32() & 0xffff) as u16 as i16);
+    let value = i32::from(wrap_u16_i32(pop_operand(lda).to_int32() & 0xffff) as i16);
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(value)));
     true

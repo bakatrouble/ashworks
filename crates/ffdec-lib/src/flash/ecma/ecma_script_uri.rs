@@ -9,23 +9,18 @@
 //! leading-bit test shifts a two-hex-digit value by 15.
 
 use crate::flash::EcmaValue;
-use crate::numconv::wrap_u8_i32;
+use crate::numconv::{wrap_u8_i32, wrap_u16_i32};
 
 /// Java `toHex` (EcmaScript.java:738-740): hex digit for
 /// values < 10 uppercase-letters beyond; the Java `(char)`
 /// cast truncates to 16 bits.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "(char) cast truncates to one UTF-16 unit (quotient/remainder)"
-)]
 fn to_hex(ch: i32) -> char {
     let value = if ch < 10 {
         i32::from(b'0') + ch
     } else {
         i32::from(b'A') + ch - 10
     };
-    char::from_u32(u32::from(value as u16)).unwrap_or('\u{fffd}')
+    char::from_u32(u32::from(wrap_u16_i32(value))).unwrap_or('\u{fffd}')
 }
 
 /// Java `customEncode` (:758-770): iterates UTF-16 code
@@ -55,11 +50,6 @@ fn custom_encode(input: &str, valid_chars: &str) -> String {
 /// upstream (two hex digits shift to 0) and kept as
 /// written. Buffer bytes decode as UTF-8 with U+FFFD
 /// replacement (Java `String(bytes, "UTF-8")`).
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "byteArrayOutputStream.write(int) low-byte semantics (values are two-hex-digit parses, 0..=255)"
-)]
 fn custom_decode(input: &str, reserved_set: &str) -> String {
     let units: Vec<u16> = input.encode_utf16().collect();
     let reserved: Vec<u16> = reserved_set.encode_utf16().collect();
@@ -75,7 +65,7 @@ fn custom_decode(input: &str, reserved_set: &str) -> String {
                 let mut b_value = b;
                 let mut msb = (b_value >> 15) & 1;
                 if msb == 0 {
-                    let c = b_value as u16;
+                    let c = wrap_u16_i32(b_value);
                     if reserved.contains(&c) {
                         // Utf8Helper.getBytes(input.substring(k, k+3))
                         let original: String = units[k..k + 3]
