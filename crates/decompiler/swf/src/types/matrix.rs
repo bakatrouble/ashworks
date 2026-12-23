@@ -262,6 +262,7 @@ impl fmt::Display for Matrix {
 /// digits, plain notation in `[1e-3, 1e7)` (with
 /// a trailing `.0` for integral values), otherwise
 /// scientific `d.dddE<exp>`.
+#[must_use]
 pub fn java_float_to_string(value: f32) -> String {
     if value.is_nan() {
         return "NaN".to_string();

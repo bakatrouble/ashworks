@@ -17,6 +17,7 @@ use super::{DottedChain, DottedChainSegment};
 /// Java `String.hashCode()` over UTF-16 code units
 /// (`h = 31 * h + unit`), wrapping, as used by
 /// `Objects.hashCode(String)` in the ported hash codes.
+#[must_use]
 pub fn java_string_hash(s: &str) -> i32 {
     let mut hash: i32 = 0;
     for unit in s.encode_utf16() {
