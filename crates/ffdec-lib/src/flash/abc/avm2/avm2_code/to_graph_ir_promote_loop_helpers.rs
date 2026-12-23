@@ -100,9 +100,8 @@ pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
     }
 }
 
-/// Shared state of the promotion helpers.
-pub(super) struct PromoteWalk<'a, S> {
-    pub(super) list: &'a mut Vec<Stmt>,
+/// Read-only inputs of the promotion helpers.
+pub(super) struct PromoteWalkInputs<'a, S> {
     pub(super) constants: &'a Avm2ConstantPool,
     pub(super) used_deobfuscations: &'a HashSet<String, S>,
     pub(super) initializer_type: i32,
@@ -111,10 +110,13 @@ pub(super) struct PromoteWalk<'a, S> {
     pub(super) abc: &'a Rc<Abc>,
     pub(super) fully_qualified_names: &'a [DottedChain],
     pub(super) init_traits: &'a [Trait],
+}
+
+/// Mutable state of the promotion helpers.
+pub(super) struct PromoteWalkOutputs<'a> {
+    pub(super) list: &'a mut Vec<Stmt>,
     pub(super) assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
     pub(super) script_local_initializers: &'a mut Vec<Stmt>,
-    pub(super) shared: &'a SharedContext,
-    pub(super) state: &'a RenderState,
     pub(super) init_class_names: Vec<(Option<String>, Vec<Trait>)>,
     pub(super) activation_names: Vec<String>,
     pub(super) uninitialized_inherited_names: HashSet<String>,
@@ -123,11 +125,14 @@ pub(super) struct PromoteWalk<'a, S> {
 /// Global setslot script promotion; `true` when the
 /// statement was promoted.
 pub(super) fn promote_set_slot<S: std::hash::BuildHasher + Clone>(
-    walk: &mut PromoteWalk<S>,
+    shared: &SharedContext,
+    state: &RenderState,
+    inputs: &PromoteWalkInputs<'_, S>,
+    outputs: &mut PromoteWalkOutputs<'_>,
     i: usize,
 ) -> bool {
     // Global setslot script promotion.
-    let set_slot_info = assign_parts(&walk.list[i]).and_then(|(target, value, _)| {
+    let set_slot_info = assign_parts(&outputs.list[i]).and_then(|(target, value, _)| {
         if let ExprKind::Slot {
             slot_object: Some(object),
             slot_index,
@@ -141,44 +146,40 @@ pub(super) fn promote_set_slot<S: std::hash::BuildHasher + Clone>(
     });
     if let Some((is_global, slot_index, value)) = &set_slot_info
         && *is_global
-        && walk.initializer_type == TRAIT_SCRIPT_INITIALIZER
+        && inputs.initializer_type == TRAIT_SCRIPT_INITIALIZER
     {
         let mut promoted = false;
-        for trait_ in walk.init_traits {
+        for trait_ in inputs.init_traits {
             if is_slot_const_trait(trait_)
                 && i32::try_from(trait_.slot_or_disp).unwrap_or(-1) == *slot_index
             {
                 let key = TraitKey::of(trait_);
                 if let Some(value) = value.clone()
-                    && !has_assigned(walk.assigned, &key)
+                    && !has_assigned(outputs.assigned, &key)
                 {
                     if matches!(value.kind, ExprKind::FunctionRef { .. }) {
-                        let name = walk.constants.multiname_get_name(
+                        let name = inputs.constants.multiname_get_name(
                             i32::try_from(trait_.name).unwrap_or(0),
-                            walk.used_deobfuscations,
-                            walk.fully_qualified_names,
+                            inputs.used_deobfuscations,
+                            inputs.fully_qualified_names,
                             true,
                             true,
                         );
-                        if let Some(current) = assign_parts(&walk.list[i]).and_then(|(_, v, _)| v)
-                            && let Some(renamed) = rename_function_ref(
-                                &current,
-                                &name,
-                                walk.abc,
-                                walk.shared,
-                                walk.state,
-                            )
+                        if let Some(current) =
+                            assign_parts(&outputs.list[i]).and_then(|(_, v, _)| v)
+                            && let Some(renamed) =
+                                rename_function_ref(&current, &name, inputs.abc, shared, state)
                         {
-                            walk.list[i] = with_value(&walk.list[i], renamed);
+                            outputs.list[i] = with_value(&outputs.list[i], renamed);
                         }
                     }
                     let av = AssignedValueIr::new(
-                        Some(walk.list[i].clone()),
+                        Some(outputs.list[i].clone()),
                         value,
-                        walk.initializer_type,
-                        walk.method_index,
+                        inputs.initializer_type,
+                        inputs.method_index,
                     );
-                    put_assigned(walk.assigned, key, av);
+                    put_assigned(outputs.assigned, key, av);
                     promoted = true;
                 }
                 break;
@@ -198,17 +199,20 @@ pub(super) enum PropOutcome {
 
 /// InitProperty/SetProperty promotion of one statement.
 pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
-    walk: &mut PromoteWalk<S>,
+    shared: &SharedContext,
+    state: &RenderState,
+    inputs: &PromoteWalkInputs<'_, S>,
+    outputs: &mut PromoteWalkOutputs<'_>,
     i: usize,
 ) -> PropOutcome {
-    let prop_info = assign_parts(&walk.list[i])
+    let prop_info = assign_parts(&outputs.list[i])
         .filter(|(target, _, _)| matches!(target.kind, ExprKind::Member { .. }));
     let Some((target, value, _init)) = prop_info else {
-        if !walk.is_static {
-            if walk.initializer_type == TRAIT_INSTANCE_INITIALIZER
-                && (is_set_local_stmt(&walk.list[i])
-                    || is_declaration_stmt(&walk.list[i])
-                    || is_store_new_activation(&walk.list[i]))
+        if !inputs.is_static {
+            if inputs.initializer_type == TRAIT_INSTANCE_INITIALIZER
+                && (is_set_local_stmt(&outputs.list[i])
+                    || is_declaration_stmt(&outputs.list[i])
+                    || is_store_new_activation(&outputs.list[i]))
             {
                 return PropOutcome::Advance;
             }
@@ -216,66 +220,72 @@ pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
         }
         return PropOutcome::Advance;
     };
-    let Some((key, is_own_class, trait_pos)) = promote_prop_key(walk, &target) else {
+    let Some((key, is_own_class, trait_pos)) = promote_prop_key(inputs, outputs, &target) else {
         return PropOutcome::Advance;
     };
     let Some(mut value) = value else {
         return PropOutcome::Advance;
     };
-    if has_assigned(walk.assigned, &key) {
+    if has_assigned(outputs.assigned, &key) {
         return PropOutcome::Advance;
     }
     if !is_own_class && tree_has_method_local(&value) {
-        walk.script_local_initializers.push(walk.list[i].clone());
+        outputs
+            .script_local_initializers
+            .push(outputs.list[i].clone());
         return PropOutcome::Advance;
     }
-    if !walk.is_static {
-        let later_names: Vec<String> = walk
+    if !inputs.is_static {
+        let later_names: Vec<String> = inputs
             .init_traits
             .iter()
             .skip(trait_pos + 1)
             .filter(|t| t.name > 0)
-            .map(|t| trait_name(walk.constants, walk.used_deobfuscations, t))
+            .map(|t| trait_name(inputs.constants, inputs.used_deobfuscations, t))
             .collect();
-        let mut uninit_names = walk.uninitialized_inherited_names.clone();
+        let mut uninit_names = outputs.uninitialized_inherited_names.clone();
         collect_uninitialized_instance_slot_names(
-            walk.abc,
-            walk.constants,
-            walk.used_deobfuscations,
-            walk.init_traits,
-            walk.assigned,
+            inputs.abc,
+            inputs.constants,
+            inputs.used_deobfuscations,
+            inputs.init_traits,
+            outputs.assigned,
             &mut uninit_names,
         );
-        if tree_bails(&value, &later_names, &walk.activation_names, &uninit_names) {
+        if tree_bails(
+            &value,
+            &later_names,
+            &outputs.activation_names,
+            &uninit_names,
+        ) {
             return PropOutcome::Advance;
         }
     }
-    if walk.initializer_type == TRAIT_SCRIPT_INITIALIZER
+    if inputs.initializer_type == TRAIT_SCRIPT_INITIALIZER
         && is_own_class
         && matches!(value.kind, ExprKind::FunctionRef { .. })
     {
-        let name = walk.constants.multiname_get_name(
+        let name = inputs.constants.multiname_get_name(
             i32::try_from(key.name_index).unwrap_or(0),
-            walk.used_deobfuscations,
-            walk.fully_qualified_names,
+            inputs.used_deobfuscations,
+            inputs.fully_qualified_names,
             true,
             true,
         );
-        if let Some(renamed) = rename_function_ref(&value, &name, walk.abc, walk.shared, walk.state)
-        {
+        if let Some(renamed) = rename_function_ref(&value, &name, inputs.abc, shared, state) {
             value = renamed.clone();
-            walk.list[i] = with_value(&walk.list[i], renamed);
+            outputs.list[i] = with_value(&outputs.list[i], renamed);
         }
     }
     let command = if is_own_class {
-        Some(walk.list[i].clone())
+        Some(outputs.list[i].clone())
     } else {
         None
     };
-    let av = AssignedValueIr::new(command, value, walk.initializer_type, walk.method_index);
-    put_assigned(walk.assigned, key, av);
-    if !walk.is_static {
-        walk.list.remove(i);
+    let av = AssignedValueIr::new(command, value, inputs.initializer_type, inputs.method_index);
+    put_assigned(outputs.assigned, key, av);
+    if !inputs.is_static {
+        outputs.list.remove(i);
         return PropOutcome::Removed;
     }
     PropOutcome::Advance
@@ -283,7 +293,8 @@ pub(super) fn promote_prop<S: std::hash::BuildHasher + Clone>(
 
 /// Trait key resolution of [`promote_prop`].
 pub(super) fn promote_prop_key<S: std::hash::BuildHasher + Clone>(
-    walk: &PromoteWalk<S>,
+    inputs: &PromoteWalkInputs<'_, S>,
+    outputs: &PromoteWalkOutputs<'_>,
     target: &ExprRef,
 ) -> Option<(TraitKey, bool, usize)> {
     let prop_name: Option<String> = match &target.kind {
@@ -304,7 +315,8 @@ pub(super) fn promote_prop_key<S: std::hash::BuildHasher + Clone>(
         _ => None,
     };
     prop_name.as_ref().and_then(|prop_name| {
-        walk.init_class_names
+        outputs
+            .init_class_names
             .iter()
             .find_map(|(class_name, traits)| {
                 if let Some(class_name) = class_name
@@ -314,7 +326,7 @@ pub(super) fn promote_prop_key<S: std::hash::BuildHasher + Clone>(
                 }
                 traits.iter().find_map(|trait_| {
                     if is_slot_const_trait(trait_)
-                        && trait_name(walk.constants, walk.used_deobfuscations, trait_)
+                        && trait_name(inputs.constants, inputs.used_deobfuscations, trait_)
                             == *prop_name
                     {
                         let j = traits.iter().position(|t| t == trait_)?;

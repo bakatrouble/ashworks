@@ -22,14 +22,19 @@ pub(super) enum ReadInnerOutcome {
     ReturnEntry,
 }
 
-/// Shared state of [`read_at_pos_inner`].
-pub(super) struct ReadInnerWalk<'a, 'b> {
+/// Read-only-bounds inputs of [`read_at_pos_inner`];
+/// the stream itself is advanced in place.
+pub(super) struct ReadInnerInputs<'a, 'b> {
     pub(super) sis: &'a mut SwfInputStream<'b>,
     pub(super) version: i32,
-    pub(super) actions: &'a mut BTreeMap<i64, ActionBox>,
-    pub(super) next_offsets: &'a mut HashMap<i64, i64>,
     pub(super) start_ip: i64,
     pub(super) end_ip: i64,
+}
+
+/// Mutable outputs of [`read_at_pos_inner`].
+pub(super) struct ReadInnerOutputs<'a> {
+    pub(super) actions: &'a mut BTreeMap<i64, ActionBox>,
+    pub(super) next_offsets: &'a mut HashMap<i64, i64>,
     pub(super) visited_containers: &'a mut Vec<i64>,
     pub(super) boolean: &'a mut Option<&'a mut BooleanReadContext>,
     pub(super) cpool: Option<Vec<String>>,
@@ -39,53 +44,56 @@ pub(super) struct ReadInnerWalk<'a, 'b> {
 
 /// Inner read loop of [`read_at_pos`].
 pub(super) fn read_at_pos_inner(
-    walk: &mut ReadInnerWalk,
+    inputs: &mut ReadInnerInputs<'_, '_>,
+    outputs: &mut ReadInnerOutputs<'_>,
     ip_in: i64,
     mut boolean_stack: Option<Vec<Option<bool>>>,
 ) -> ReadInnerOutcome {
     let mut ip = ip_in;
-    while walk.end_ip == -1 || walk.end_ip > ip {
-        let first_read = !walk.actions.contains_key(&ip);
+    while inputs.end_ip == -1 || inputs.end_ip > ip {
+        let first_read = !outputs.actions.contains_key(&ip);
         if first_read {
-            walk.sis.seek(ip);
-            let Some(mut action) = read_action(&mut *walk.sis, walk.version) else {
+            inputs.sis.seek(ip);
+            let Some(mut action) = read_action(&mut *inputs.sis, inputs.version) else {
                 break;
             };
             action.action_base_mut().file_offset = ip;
-            walk.actions.insert(ip, action);
+            outputs.actions.insert(ip, action);
         }
-        if walk.entry.is_none() {
-            walk.entry = Some(ip);
+        if outputs.entry.is_none() {
+            outputs.entry = Some(ip);
         }
-        if !first_read && walk.boolean.is_none() {
+        if !first_read && outputs.boolean.is_none() {
             break;
         }
-        match read_at_pos_gate(walk, ip, &mut boolean_stack) {
+        match read_at_pos_gate(outputs, ip, &mut boolean_stack) {
             ReadGateOutcome::ReturnEntry => return ReadInnerOutcome::ReturnEntry,
             ReadGateOutcome::BreakLoop => break,
             ReadGateOutcome::Go => {}
         }
         let action_len = if first_read {
-            walk.actions
+            outputs
+                .actions
                 .get(&ip)
                 .map_or(0, |action| i64::from(action.get_total_action_length()))
         } else {
-            walk.next_offsets.get(&ip).copied().unwrap_or(ip) - ip
+            outputs.next_offsets.get(&ip).copied().unwrap_or(ip) - ip
         };
         if first_read {
-            walk.next_offsets.insert(ip, ip + action_len);
-            if let Some(action) = walk.actions.get_mut(&ip) {
+            outputs.next_offsets.insert(ip, ip + action_len);
+            if let Some(action) = outputs.actions.get_mut(&ip) {
                 action.set_address(ip);
             }
         }
-        let Some(action) = walk.actions.get(&ip) else {
+        let Some(action) = outputs.actions.get(&ip) else {
             break;
         };
         let is_exit = action.action_is_exit();
         let classified = classify(action.as_ref(), ip, action_len);
         let mut current_len = action_len;
         match read_at_pos_classify(
-            walk,
+            inputs,
+            outputs,
             ip,
             first_read,
             &mut boolean_stack,
@@ -113,32 +121,32 @@ enum ReadGateOutcome {
 
 /// Boolean gate of [`read_at_pos_inner`].
 fn read_at_pos_gate(
-    walk: &mut ReadInnerWalk,
+    outputs: &mut ReadInnerOutputs<'_>,
     ip: i64,
     boolean_stack: &mut Option<Vec<Option<bool>>>,
 ) -> ReadGateOutcome {
-    if walk.boolean.is_some() {
+    if outputs.boolean.is_some() {
         let is_unsupported = {
-            let action = walk.actions.get(&ip).map(|a| &**a);
+            let action = outputs.actions.get(&ip).map(|a| &**a);
             action.is_some_and(|action| {
                 store_size(action).is_some() || is_skip_next_action(action.as_any())
             })
         };
         if is_unsupported {
-            if let Some(ctx) = walk.boolean.as_deref_mut() {
+            if let Some(ctx) = outputs.boolean.as_deref_mut() {
                 ctx.unsupported = true;
             }
             return ReadGateOutcome::ReturnEntry;
         }
         let stack_in = boolean_stack.take().unwrap_or_default();
-        let merged = match walk.boolean.as_deref_mut() {
+        let merged = match outputs.boolean.as_deref_mut() {
             Some(ctx) => ctx.merge(ip, stack_in),
             None => Some(stack_in),
         };
         let Some(mut merged) = merged else {
             return ReadGateOutcome::BreakLoop;
         };
-        if let Some(action) = walk.actions.get(&ip).map(|a| &**a) {
+        if let Some(action) = outputs.actions.get(&ip).map(|a| &**a) {
             update_read_booleans(action, &mut merged);
         }
         *boolean_stack = Some(merged);
@@ -149,7 +157,8 @@ fn read_at_pos_gate(
 /// Classified-action phase of [`read_at_pos_inner`];
 /// `Ok(true)` breaks the inner loop.
 fn read_at_pos_classify(
-    walk: &mut ReadInnerWalk,
+    inputs: &mut ReadInnerInputs<'_, '_>,
+    outputs: &mut ReadInnerOutputs<'_>,
     ip: i64,
     first_read: bool,
     boolean_stack: &mut Option<Vec<Option<bool>>>,
@@ -160,8 +169,8 @@ fn read_at_pos_classify(
     match classified {
         Classified::Push => {
             if first_read
-                && let Some(pool) = &walk.cpool
-                && let Some(push) = walk
+                && let Some(pool) = &outputs.cpool
+                && let Some(push) = outputs
                     .actions
                     .get_mut(&ip)
                     .and_then(|action| action.as_any_mut().downcast_mut::<ActionPush>())
@@ -170,27 +179,31 @@ fn read_at_pos_classify(
             }
         }
         Classified::Pool(pool) => {
-            walk.cpool = Some(pool);
+            outputs.cpool = Some(pool);
         }
         Classified::If(next_ip) => {
-            if walk.boolean.is_some() {
+            if outputs.boolean.is_some() {
                 let condition = match boolean_stack.as_mut() {
                     Some(stack) => pop_read_boolean(stack),
                     None => None,
                 };
                 if condition != Some(false) && next_ip >= 0 {
-                    walk.jump_queue.push_back((next_ip, boolean_stack.clone()));
+                    outputs
+                        .jump_queue
+                        .push_back((next_ip, boolean_stack.clone()));
                 }
                 if condition == Some(true) {
                     break_outer = true;
                 }
             } else if next_ip >= 0 {
-                walk.jump_queue.push_back((next_ip, None));
+                outputs.jump_queue.push_back((next_ip, None));
             }
         }
         Classified::Jump(next_ip) => {
             if next_ip >= 0 {
-                walk.jump_queue.push_back((next_ip, boolean_stack.clone()));
+                outputs
+                    .jump_queue
+                    .push_back((next_ip, boolean_stack.clone()));
             }
             break_outer = true;
         }
@@ -202,35 +215,35 @@ fn read_at_pos_classify(
                     if try_outer {
                         let mut sub_queue: VecDeque<PendingRead> = VecDeque::new();
                         read_at_pos(ReadAtPosArgs {
-                            sis: &mut *walk.sis,
-                            version: walk.version,
-                            actions: &mut *walk.actions,
-                            next_offsets: &mut *walk.next_offsets,
+                            sis: &mut *inputs.sis,
+                            version: inputs.version,
+                            actions: &mut *outputs.actions,
+                            next_offsets: &mut *outputs.next_offsets,
                             ip_in: inner_start,
-                            start_ip: walk.start_ip,
+                            start_ip: inputs.start_ip,
                             end_ip: inner_end,
-                            visited_containers: &mut *walk.visited_containers,
+                            visited_containers: &mut *outputs.visited_containers,
                             outer_queue: Some(&mut sub_queue),
-                            cpool_in: walk.cpool.clone(),
-                            boolean: walk.boolean.as_deref_mut(),
+                            cpool_in: outputs.cpool.clone(),
+                            boolean: outputs.boolean.as_deref_mut(),
                         });
-                        walk.jump_queue.extend(sub_queue);
+                        outputs.jump_queue.extend(sub_queue);
                     } else {
                         read_at_pos(ReadAtPosArgs {
-                            sis: &mut *walk.sis,
-                            version: walk.version,
-                            actions: &mut *walk.actions,
-                            next_offsets: &mut *walk.next_offsets,
+                            sis: &mut *inputs.sis,
+                            version: inputs.version,
+                            actions: &mut *outputs.actions,
+                            next_offsets: &mut *outputs.next_offsets,
                             ip_in: inner_start,
-                            start_ip: walk.start_ip,
+                            start_ip: inputs.start_ip,
                             end_ip: inner_end,
-                            visited_containers: &mut *walk.visited_containers,
+                            visited_containers: &mut *outputs.visited_containers,
                             outer_queue: None,
-                            cpool_in: walk.cpool.clone(),
-                            boolean: walk.boolean.as_deref_mut(),
+                            cpool_in: outputs.cpool.clone(),
+                            boolean: outputs.boolean.as_deref_mut(),
                         });
                     }
-                    if walk.boolean.as_ref().is_some_and(|ctx| ctx.unsupported) {
+                    if outputs.boolean.as_ref().is_some_and(|ctx| ctx.unsupported) {
                         return Err(ReadInnerOutcome::ReturnEntry);
                     }
                     *current_len += size;

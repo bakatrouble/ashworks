@@ -27,7 +27,7 @@ use crate::flash::action::special::ActionDeobfuscateJump;
 
 mod read_inner;
 
-use read_inner::{ReadInnerOutcome, ReadInnerWalk, read_at_pos_inner};
+use read_inner::{ReadInnerInputs, ReadInnerOutcome, ReadInnerOutputs, read_at_pos_inner};
 
 type ActionBox = Box<dyn Action>;
 
@@ -172,13 +172,15 @@ pub(crate) fn read_at_pos(args: ReadAtPosArgs) -> Option<i64> {
     };
     let mut jump_queue: VecDeque<PendingRead> = VecDeque::new();
     jump_queue.push_back((ip_in, boolean.as_ref().map(|_| Vec::new())));
-    let mut walk = ReadInnerWalk {
+    let mut inputs = ReadInnerInputs {
         sis,
         version,
-        actions,
-        next_offsets,
         start_ip,
         end_ip,
+    };
+    let mut outputs = ReadInnerOutputs {
+        actions,
+        next_offsets,
         visited_containers,
         boolean: &mut boolean,
         cpool: cpool_in,
@@ -186,42 +188,44 @@ pub(crate) fn read_at_pos(args: ReadAtPosArgs) -> Option<i64> {
         jump_queue: &mut jump_queue,
     };
     'main: loop {
-        while let Some((ip, boolean_stack)) = walk.jump_queue.pop_front() {
+        while let Some((ip, boolean_stack)) = outputs.jump_queue.pop_front() {
             if ip < start_ip {
                 continue;
             }
             if end_ip != -1 && ip >= end_ip {
                 if let Some(queue) = &mut outer_queue {
                     queue.push_back((ip, boolean_stack));
-                } else if walk.boolean.is_some() && !is_root {
+                } else if outputs.boolean.is_some() && !is_root {
                     // A revisit from another container may
                     // reveal a successor beyond that
                     // container; read it with the outer
                     // script's limit (Java comment).
-                    if let Some(ctx) = walk.boolean.as_deref_mut() {
+                    if let Some(ctx) = outputs.boolean.as_deref_mut() {
                         ctx.root_pending.push((ip, boolean_stack));
                     }
                 }
                 continue;
             }
-            if read_at_pos_inner(&mut walk, ip, boolean_stack) == ReadInnerOutcome::ReturnEntry {
-                return walk.entry;
+            if read_at_pos_inner(&mut inputs, &mut outputs, ip, boolean_stack)
+                == ReadInnerOutcome::ReturnEntry
+            {
+                return outputs.entry;
             }
         }
         if is_root {
-            let drained: Vec<PendingRead> = match walk.boolean.as_deref_mut() {
+            let drained: Vec<PendingRead> = match outputs.boolean.as_deref_mut() {
                 Some(ctx) => std::mem::take(&mut ctx.root_pending),
                 None => Vec::new(),
             };
             if drained.is_empty() {
                 break 'main;
             }
-            walk.jump_queue.extend(drained);
+            outputs.jump_queue.extend(drained);
             continue 'main;
         }
         break 'main;
     }
-    walk.entry
+    outputs.entry
 }
 
 pub(crate) fn jump_offset_of(action: &dyn Action) -> i64 {

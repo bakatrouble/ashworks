@@ -16,7 +16,8 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::Stmt;
 
 use super::to_graph_ir_promote_loop_helpers::{
-    PromotePrep, PromoteWalk, PropOutcome, promote_prep, promote_prop, promote_set_slot,
+    PromotePrep, PromoteWalkInputs, PromoteWalkOutputs, PropOutcome, promote_prep, promote_prop,
+    promote_set_slot,
 };
 
 /// Read-only inputs of [`promote_trait_initializers_ir`].
@@ -65,8 +66,7 @@ pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
         activation: activation_names,
         uninitialized_inherited: uninitialized_inherited_names,
     } = prep;
-    let mut walk = PromoteWalk {
-        list,
+    let walk_inputs = PromoteWalkInputs {
         constants,
         used_deobfuscations,
         initializer_type,
@@ -75,24 +75,25 @@ pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
         abc,
         fully_qualified_names,
         init_traits,
+    };
+    let mut walk_outputs = PromoteWalkOutputs {
+        list,
         assigned,
         script_local_initializers,
-        shared,
-        state,
         init_class_names,
         activation_names,
         uninitialized_inherited_names,
     };
 
     let mut i = 0usize;
-    while i < walk.list.len() {
-        if promote_set_slot(&mut walk, i) {
+    while i < walk_outputs.list.len() {
+        if promote_set_slot(shared, state, &walk_inputs, &mut walk_outputs, i) {
             i += 1;
             continue;
         }
 
         // InitProperty/SetProperty promotion.
-        match promote_prop(&mut walk, i) {
+        match promote_prop(shared, state, &walk_inputs, &mut walk_outputs, i) {
             PropOutcome::Advance => {
                 i += 1;
             }
