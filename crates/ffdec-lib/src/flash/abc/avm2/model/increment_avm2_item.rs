@@ -9,6 +9,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
@@ -129,21 +132,27 @@ impl GraphTargetItem for IncrementAvm2Item {
                 .downcast_ref::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
         });
-        let core: String = match value {
+        let core: As3Expr = match value {
             Some(value) if integer && !value_type_is_int => {
-                let value_toks = value.tokens(local_data).render_as3();
-                format!("int({value_toks})")
+                int_call(value.tokens(local_data).expr_as3())
             }
             Some(value) if value.get_precedence() > PRECEDENCE_ADDITIVE => {
-                format!("({})", value.tokens(local_data).render_as3())
+                As3Expr::spanless(As3ExprKind::Paren(vec![
+                    value.tokens(local_data).expr_as3(),
+                ]))
             }
-            Some(value) => value.tokens(local_data).render_as3(),
-            None => String::new(),
+            Some(value) => value.tokens(local_data).expr_as3(),
+            None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         };
+        let sum = As3Expr::spanless(As3ExprKind::Binary {
+            op: BinOp::Add,
+            left: Box::new(core),
+            right: Box::new(As3Expr::spanless(As3ExprKind::Number("1".to_string()))),
+        });
         if integer {
-            ItemTokens::literal_as3(&format!("int({core} + 1)"))
+            ItemTokens::as3_expr(int_call(sum))
         } else {
-            ItemTokens::literal_as3(&format!("{core} + 1"))
+            ItemTokens::as3_expr(sum)
         }
     }
 
@@ -217,4 +226,12 @@ impl SimpleValue for IncrementAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
     }
+}
+
+/// `int(<arg>)` call expression.
+fn int_call(arg: As3Expr) -> As3Expr {
+    As3Expr::spanless(As3ExprKind::Call {
+        callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern("int")))),
+        args: vec![arg],
+    })
 }
