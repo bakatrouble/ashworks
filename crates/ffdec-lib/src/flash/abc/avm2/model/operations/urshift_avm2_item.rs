@@ -31,8 +31,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// URShiftAvm2Item (Java `URShiftAVM2Item`).
 #[derive(Debug)]

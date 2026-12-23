@@ -12,8 +12,7 @@ use crate::flash::xfl::filter_tween_detector;
 use crate::flash::xfl::motion_tween_segments::Segment;
 use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
-use crate::numconv::round_to_i32;
-use crate::numconv::sat_i32;
+use crate::numconv::{round_to_i32, sat_i32};
 
 pub(crate) const POSITION_TOLERANCE: f64 = 0.051;
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;

@@ -15,6 +15,7 @@ use super::scene_layers::convert_sound_layers;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::script::action_script12;
 use crate::flash::xfl::converter::script_instance::initclip_script;
+use crate::numconv::wrap_usize_u32;
 
 #[expect(
     clippy::cast_possible_truncation,
@@ -121,7 +122,10 @@ fn convert_label_layers(
             let frame_index = scene_start + i;
             if let Some((label, anchor)) = labels.get(lay) {
                 if duration > 0 {
-                    frames.push(empty_frame(frame_index - duration as usize, duration));
+                    frames.push(empty_frame(
+                        frame_index - wrap_usize_u32(duration),
+                        duration,
+                    ));
                 }
                 let mut raw = RawAttrs::from([
                     ("keyMode".to_string(), KEY_MODE_NORMAL.to_string()),

@@ -12,7 +12,9 @@ use super::{
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
 use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
-use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64};
+use crate::numconv::{
+    sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_usize_i32,
+};
 
 impl EcmaNumberToString {
     /// Java constructor (EcmaNumberToString.java:157-298
@@ -179,7 +181,7 @@ impl EcmaNumberToString {
         let n_tiny_bits = std::cmp::max(0, n_fract_bits - exponent - 1);
         if !(MIN_SMALL_BIN_EXP..=MAX_SMALL_BIN_EXP).contains(&exponent)
             || n_tiny_bits >= wrap_i32_usize(POWERS_OF_5.len())
-            || (n_fract_bits + super::N_BITS_POWER_OF_5[n_tiny_bits as usize]) >= 64
+            || (n_fract_bits + super::N_BITS_POWER_OF_5[wrap_usize_i32(n_tiny_bits)]) >= 64
             || n_tiny_bits != 0
         {
             return None;
@@ -202,7 +204,7 @@ impl EcmaNumberToString {
         let mut dec_exp: i32 = 0;
         if i != 0 {
             // 10^i == 5^i * 2^i
-            let power_of_10 = POWERS_OF_5[i as usize] << i;
+            let power_of_10 = POWERS_OF_5[wrap_usize_i32(i)] << i;
             let residue = bits % power_of_10;
             bits /= power_of_10;
             dec_exp += i;
@@ -220,15 +222,15 @@ impl EcmaNumberToString {
             bits /= 10;
         }
         while bits != 0 {
-            digits0[digitno as usize] = (c + i32::from(b'0')) as u8;
+            digits0[wrap_usize_i32(digitno)] = (c + i32::from(b'0')) as u8;
             digitno -= 1;
             dec_exp += 1;
             c = wrap_i32_u64(bits % 10);
             bits /= 10;
         }
-        digits0[digitno as usize] = (c + i32::from(b'0')) as u8;
-        let ndigits = (20 - digitno) as usize;
-        let digits = digits0[digitno as usize..digitno as usize + ndigits].to_vec();
+        digits0[wrap_usize_i32(digitno)] = (c + i32::from(b'0')) as u8;
+        let ndigits = wrap_usize_i32(20 - digitno);
+        let digits = digits0[wrap_usize_i32(digitno)..wrap_usize_i32(digitno) + ndigits].to_vec();
         Some(Self {
             is_nan: false,
             is_negative,
@@ -323,9 +325,9 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
         m2,
         mut dec_exponent,
     } = *args;
-    let mut b = wrap_i64_u64((bits.wrapping_mul(POWERS_OF_5[b5 as usize])) << b2);
-    let s = wrap_i64_u64(POWERS_OF_5[s5 as usize] << s2);
-    let mut m = wrap_i64_u64(POWERS_OF_5[m5 as usize] << m2);
+    let mut b = wrap_i64_u64((bits.wrapping_mul(POWERS_OF_5[wrap_usize_i32(b5)])) << b2);
+    let s = wrap_i64_u64(POWERS_OF_5[wrap_usize_i32(s5)] << s2);
+    let mut m = wrap_i64_u64(POWERS_OF_5[wrap_usize_i32(m5)] << m2);
     let tens = s.wrapping_mul(10);
 
     // Unrolled first iteration.

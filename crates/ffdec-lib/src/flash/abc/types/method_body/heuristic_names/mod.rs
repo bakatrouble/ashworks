@@ -12,6 +12,7 @@
 //! parallel batch renders agree). It only ever
 //! names registers the ABC/debug info did not —
 //! `local_reg_names` entries and register 0
+
 //! (`this`) are preserved, with one exception:
 //! a synthetic `param1` placeholder (no ABC
 //! parameter name) whose declared type is an

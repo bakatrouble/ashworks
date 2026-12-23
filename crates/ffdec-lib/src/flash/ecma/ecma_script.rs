@@ -19,8 +19,7 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;
-use crate::numconv::sat_i64;
-use crate::numconv::{count_f64_i64, wrap_i32_u32};
+use crate::numconv::{count_f64_i64, sat_i64, wrap_i32_u32, wrap_usize_i32};
 
 /// Java `EcmaScript.toNumber` (EcmaScript.java:40-85)
 /// over the port domain. The string arm is the Java
@@ -200,10 +199,6 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /// - `Character.isWhitespace` skipping uses Rust's
 ///   `char::is_whitespace` set.
 #[must_use]
-#[expect(
-    clippy::cast_sign_loss,
-    reason = "the returned long converts to f64 as in toNumber(long))"
-)]
 pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
     let input = value.to_string_value();
     let s_original = input.trim_start_matches(char::is_whitespace);
@@ -232,7 +227,7 @@ pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
         s = &s[2..];
         r = 16;
     }
-    let allowed_digits = &ALL_DIGITS[..r as usize];
+    let allowed_digits = &ALL_DIGITS[..wrap_usize_i32(r)];
     let mut z = s;
     for (i, ch) in s.chars().enumerate() {
         if allowed_digits.contains(ch) {

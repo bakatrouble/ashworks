@@ -21,8 +21,7 @@ use crate::flash::ecma::number_to_string;
 
 use super::render;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string as string_avm2_item_escape_action_script_string;
-use crate::numconv::sat_i64;
-use crate::numconv::{count_f64_i64, wrap_i32};
+use crate::numconv::{count_f64_i64, sat_i64, wrap_i32};
 
 /// Populates all object instances and their references and
 /// generates aliases (Java `populateObjects`).

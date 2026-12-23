@@ -2,6 +2,7 @@
 //! `PartBitSet`: minimal `java.util.BitSet` stand-in
 //! for reachability sets (split of
 //! `reachability_cache.rs`).
+use crate::numconv::wrap_usize_u32;
 
 /// Minimal `java.util.BitSet` stand-in (set/get by index).
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -79,7 +80,7 @@ impl PartBitSet {
                 if word == 0 {
                     return None;
                 }
-                let bit = word.trailing_zeros() as usize;
+                let bit = wrap_usize_u32(word.trailing_zeros());
                 word &= word - 1;
                 Some(word_index * 64 + bit)
             })

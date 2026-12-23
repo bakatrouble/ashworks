@@ -35,6 +35,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_path::GraphPath;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source::visit_code;
+use crate::numconv::wrap_usize_i32;
 
 struct MakeGraphWindow {
     parent: Option<GraphPartRef>,
@@ -172,12 +173,8 @@ struct MakeGraphWalk<'a> {
 }
 
 /// Visited-index conversion (callers assert ip >= 0).
-#[expect(
-    clippy::cast_sign_loss,
-    reason = "ip indexing mirrors boolean[] access; callers assert ip >= 0"
-)]
 fn visited_index(ip: i32) -> usize {
-    ip as usize
+    wrap_usize_i32(ip)
 }
 
 /// Seed phase of [`make_graph`].

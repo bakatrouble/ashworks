@@ -6,8 +6,7 @@
 use crate::flash::value_too_large_exception::ValueTooLargeException;
 
 use super::{SwfOutputResult, SwfOutputStream};
-use crate::numconv::sat_i64;
-use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32};
+use crate::numconv::{sat_i32, sat_i64, wrap_i32, wrap_i32_u32};
 
 impl SwfOutputStream {
     /// Writes UB[nBits] (Java `writeUB`, line 563).

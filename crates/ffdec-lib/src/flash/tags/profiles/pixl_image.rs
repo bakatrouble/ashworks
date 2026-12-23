@@ -23,7 +23,7 @@ use crate::flash::tags::base::character_id_tag::CharacterIdTag;
 use crate::flash::tags::base::image_tag::ImageTag;
 use crate::flash::tags::tag::Tag;
 use crate::flash::types::rect::Rect;
-use crate::numconv::{wrap_i32, wrap_i64_usize};
+use crate::numconv::{wrap_i32, wrap_i64_usize, wrap_usize_i64};
 
 fn le_u32(data: &[u8], offset: usize) -> i64 {
     i64::from(u32::from_le_bytes([
@@ -135,7 +135,7 @@ impl PixlImage {
         if !(0..=8).contains(&relocation_count) {
             return Err(EndOfStreamException::new());
         }
-        let footer_len = (relocation_count as usize) * 4 + 4;
+        let footer_len = (wrap_usize_i64(relocation_count)) * 4 + 4;
         let mut header_offset: Option<usize> = None;
         let scan_end = payload_len.saturating_sub(96 + footer_len);
         for i in 20..=scan_end {
@@ -278,8 +278,8 @@ impl PixlImage {
         {
             return None;
         }
-        let mut offset = pixel_offset as usize;
-        let mut out = Vec::with_capacity((pixel_count as usize) * 4);
+        let mut offset = wrap_usize_i64(pixel_offset);
+        let mut out = Vec::with_capacity((wrap_usize_i64(pixel_count)) * 4);
         for _ in 0..pixel_count {
             let b = data[offset];
             let g = data[offset + 1];

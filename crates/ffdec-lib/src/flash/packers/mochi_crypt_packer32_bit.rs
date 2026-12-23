@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 
 use super::packer::Packer;
-use crate::numconv::wrap_i32_usize;
+use crate::numconv::{wrap_i32_usize, wrap_usize_i32};
 
 /// MochiCrypt 32-bit packer (Java class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -40,7 +40,7 @@ fn handle_xor(payload: &mut [u8]) -> bool {
         inner_idx =
             (inner_idx + sum_val[outer_idx] + i32::from(payload[term_count + (outer_idx & 31)]))
                 & 255;
-        sum_val.swap(outer_idx, inner_idx as usize);
+        sum_val.swap(outer_idx, wrap_usize_i32(inner_idx));
         outer_idx += 1;
     }
     let mut term_count = payload.len() - KEY_LEN;
@@ -51,10 +51,10 @@ fn handle_xor(payload: &mut [u8]) -> bool {
     let mut third_idx = 0usize;
     while third_idx < term_count {
         outer_idx = (outer_idx + 1) & 255;
-        let u_input = sum_val[outer_idx as usize];
+        let u_input = sum_val[wrap_usize_i32(outer_idx)];
         inner_idx = (inner_idx + u_input) & 255;
-        let v_input = sum_val[inner_idx as usize];
-        payload[third_idx] ^= sum_val[((u_input + v_input) & 255) as usize] as u8;
+        let v_input = sum_val[wrap_usize_i32(inner_idx)];
+        payload[third_idx] ^= sum_val[wrap_usize_i32((u_input + v_input) & 255)] as u8;
         third_idx += 1;
     }
     true

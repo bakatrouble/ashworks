@@ -12,6 +12,7 @@ use super::classic_tween_detector::{DetectedKind, DetectedTween, detect_tweens};
 use crate::flash::xfl::converter::timeline::KEY_MODE_CLASSIC_TWEEN;
 use crate::flash::xfl::converter::timeline::KEY_MODE_MOTION_TWEEN;
 use crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL;
+use crate::numconv::wrap_usize_u32;
 
 /// Apply tween detection to collapsed depth
 /// frames (Java XML rewrite, lines 198-250):
@@ -160,11 +161,11 @@ fn motion_tween_frames(
     let endpoint = &frames[end];
     let remaining_hold = (endpoint.index
         + usize::try_from(endpoint.duration).unwrap_or(usize::MAX))
-    .saturating_sub(frames[i].index + duration as usize);
+    .saturating_sub(frames[i].index + wrap_usize_u32(duration));
     let mut out = vec![frame];
     if remaining_hold > 0 {
         let mut hold = endpoint.clone();
-        hold.index = frames[i].index + duration as usize;
+        hold.index = frames[i].index + wrap_usize_u32(duration);
         hold.duration = u32::try_from(remaining_hold).unwrap_or(u32::MAX);
         hold.tween_type = None;
         hold.raw_attrs

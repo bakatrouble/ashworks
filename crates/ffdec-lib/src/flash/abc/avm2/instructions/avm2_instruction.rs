@@ -20,8 +20,7 @@ use super::generated::definition_table::{
 };
 use super::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// AVM2 instruction (Java `AVM2Instruction`).
 #[derive(Debug)]

@@ -25,6 +25,7 @@ use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
+use crate::numconv::wrap_usize_u32;
 
 /// `getCommonPart` memo key: the query's full input
 /// (candidate part identities, phase-1 loop key sets,
@@ -49,8 +50,8 @@ fn part_ptr(part: &GraphPartRef) -> usize {
 fn throw_fingerprint(states: &[ThrowState]) -> Vec<usize> {
     let mut fingerprint = Vec::new();
     for state in states {
-        fingerprint.push(state.exception_id.cast_unsigned() as usize);
-        fingerprint.push(state.state.cast_unsigned() as usize);
+        fingerprint.push(wrap_usize_u32(state.exception_id.cast_unsigned()));
+        fingerprint.push(wrap_usize_u32(state.state.cast_unsigned()));
         fingerprint.push(state.target_part.as_ref().map_or(0, part_ptr));
         fingerprint.push(state.start_part.as_ref().map_or(0, part_ptr));
         fingerprint.push(state.throwing_parts.len());

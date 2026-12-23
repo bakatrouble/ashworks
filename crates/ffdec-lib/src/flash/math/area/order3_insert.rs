@@ -2,10 +2,6 @@
 //! `Order3.insert`/`addInstance`/
 //! `getHorizontalParams`/`split` statics split
 //! from `order3.rs` (Java `Order3`).
-#![expect(
-    clippy::cast_sign_loss,
-    reason = "insertion indices come from non-negative loop counters and curve counts; the usize casts cannot sign-loss"
-)]
 
 use crate::flash::math::area::order3::Order3CurveArgs;
 use std::rc::Rc;
@@ -13,6 +9,7 @@ use std::rc::Rc;
 use super::curve::{Curve, DECREASING};
 use super::order3::Order3Curve;
 use super::quadratic_equation::QuadraticEquation;
+use crate::numconv::wrap_usize_i32;
 
 /// Arguments for [`add_instance`].
 pub struct AddInstanceArgs<'a1> {
@@ -99,11 +96,7 @@ impl Order3Curve {
             index += numparams * 6;
         }
         while numparams >= 0 {
-            #[expect(
-                clippy::cast_sign_loss,
-                reason = "index is non-negative by construction"
-            )]
-            let idx = index as usize;
+            let idx = wrap_usize_i32(index);
             Self::add_instance(AddInstanceArgs {
                 curves,
                 x0: tmp[idx],
@@ -195,9 +188,9 @@ impl Order3Curve {
         let mut j = 0_i32;
         if numroots > 0 {
             for i in 0..numroots {
-                let t = res[i as usize];
+                let t = res[wrap_usize_i32(i)];
                 if t > 0.0 && t < 1.0 {
-                    ret[j as usize] = t;
+                    ret[wrap_usize_i32(j)] = t;
                     j += 1;
                 }
             }

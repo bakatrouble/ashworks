@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
-use crate::numconv::wrap_i32_usize;
+use crate::numconv::{wrap_i32_usize, wrap_usize_i32, wrap_usize_u32};
 
 const MAX_INDEXED_STARTS: i32 = 1 << 16;
 const PAGE_SHIFT: u32 = 8;
@@ -31,11 +31,7 @@ impl VisitedGraphParts {
     #[must_use]
     pub fn new(code_size: i32) -> Self {
         let indexed_starts = code_size.clamp(0, MAX_INDEXED_STARTS);
-        #[expect(
-            clippy::cast_sign_loss,
-            reason = "indexed_starts clamped to [0, 1<<16] above, non-negative by construction"
-        )]
-        let pages = ((indexed_starts + PAGE_SIZE - 1) >> PAGE_SHIFT) as usize;
+        let pages = wrap_usize_i32((indexed_starts + PAGE_SIZE - 1) >> PAGE_SHIFT);
         Self {
             indexed_starts,
             end_by_start: vec![None; pages],
@@ -61,15 +57,11 @@ impl VisitedGraphParts {
             )
         };
         if regular {
-            let page = &self.end_by_start[(start.cast_unsigned() >> PAGE_SHIFT) as usize];
+            let page = &self.end_by_start[wrap_usize_u32(start.cast_unsigned() >> PAGE_SHIFT)];
             let Some(page) = page else {
                 return false;
             };
-            #[expect(
-                clippy::cast_sign_loss,
-                reason = "start is a regular part start (>= 0) here"
-            )]
-            let stored_end = page[(start & (PAGE_SIZE - 1)) as usize];
+            let stored_end = page[wrap_usize_i32(start & (PAGE_SIZE - 1))];
             if stored_end == end + 1 {
                 return true;
             }
@@ -98,7 +90,7 @@ impl VisitedGraphParts {
             )
         };
         if regular {
-            let page_index = (start.cast_unsigned() >> PAGE_SHIFT) as usize;
+            let page_index = wrap_usize_u32(start.cast_unsigned() >> PAGE_SHIFT);
             if self.end_by_start[page_index].is_none() {
                 let remaining = self.indexed_starts - ((wrap_i32_usize(page_index)) << PAGE_SHIFT);
                 let page_len = usize::try_from(remaining.clamp(0, PAGE_SIZE)).unwrap_or(0);

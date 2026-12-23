@@ -44,8 +44,7 @@ use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
-use crate::numconv::count_f64_u64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_u64, sat_i64};
 
 pub(crate) fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);

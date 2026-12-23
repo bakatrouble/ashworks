@@ -15,8 +15,7 @@
 
 use super::bezier_edge::BezierEdge;
 use super::point2d::Point2d;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// Distance helpers (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]

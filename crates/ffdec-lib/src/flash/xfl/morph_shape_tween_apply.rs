@@ -12,9 +12,7 @@ use ash_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
 use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};
 use crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN;
-use crate::numconv::count_f64;
-use crate::numconv::ordering_i32;
-use crate::numconv::round_to_i32;
+use crate::numconv::{count_f64, ordering_i32, round_to_i32};
 
 struct Match {
     end_pos: usize,

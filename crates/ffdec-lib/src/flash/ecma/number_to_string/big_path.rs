@@ -13,7 +13,7 @@ use std::cmp::Ordering;
 use num_bigint::BigUint;
 
 use super::{N_BITS_POWER_OF_5, POWERS_OF_5};
-use crate::numconv::{wrap_i32_u32, wrap_i32_usize};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_usize_i32};
 
 thread_local! {
     /// Java `powerOf5Cache` (EcmaNumberToString.java:601).
@@ -24,7 +24,7 @@ thread_local! {
 /// 5^power, recursively via 5^(p/2) * 5^(p-q).
 #[must_use]
 pub fn big_power_of_5(power: i32) -> BigUint {
-    let power_u = power as usize;
+    let power_u = wrap_usize_i32(power);
     POWER_OF_5_CACHE.with(|cache| {
         {
             let borrowed = cache.borrow();
@@ -78,9 +78,9 @@ pub fn construct_power_of_5_and_2(p5: i32, p2: i32) -> BigUint {
 #[must_use]
 pub fn shift_big_integer_left(value: &BigUint, n: i32) -> BigUint {
     if n >= 0 {
-        value << (n as usize)
+        value << (wrap_usize_i32(n))
     } else {
-        value >> ((-n) as usize)
+        value >> (wrap_usize_i32(-n))
     }
 }
 
@@ -227,7 +227,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
 #[must_use]
 pub fn n_bits_power_of_5(power5: i32) -> i32 {
     if power5 < wrap_i32_usize(N_BITS_POWER_OF_5.len()) {
-        N_BITS_POWER_OF_5[power5 as usize]
+        N_BITS_POWER_OF_5[wrap_usize_i32(power5)]
     } else {
         power5 * 3
     }

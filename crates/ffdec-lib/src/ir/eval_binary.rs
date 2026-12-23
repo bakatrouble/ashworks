@@ -10,9 +10,7 @@ use super::eval::eval_const;
 use super::eval_ctx::EvalCtx;
 use super::ops::BinOp;
 use crate::flash::ecma::ecma_script::{to_number, to_primitive};
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i32;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i32, sat_i64};
 
 /// Comparison arm group of [`eval_binary`].
 pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {

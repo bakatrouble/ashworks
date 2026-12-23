@@ -9,8 +9,7 @@ use crate::flash::xfl::filter_tween_detector;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 use super::classic_tween_detector::Sample;
-use crate::numconv::count_f64;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f64, sat_i32, sat_usize};
 use std::f64::consts::PI;
 
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
@@ -345,12 +344,7 @@ pub fn native_sin(degrees: f64) -> f64 {
     let degrees = (degrees % 360.0 + 360.0) % 360.0;
     let lower = (degrees * 4.0).floor() / 4.0;
     let table = native_sin_table();
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "normalized degrees give a quarter index in 0..1440"
-    )]
-    let index = (lower * 4.0) as usize;
+    let index = sat_usize(lower * 4.0);
     let a = table[index];
     a + (degrees - lower) * (table[index + 1] - a)
 }

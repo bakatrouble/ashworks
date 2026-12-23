@@ -18,6 +18,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::numconv::wrap_usize_u32;
 
 /// Production cap (unfolded nodes) for converted
 /// `computed_value` trees; larger computed values
@@ -53,7 +54,7 @@ impl Counter {
         if self.count > self.cap {
             return;
         }
-        let key = item_id.0 as usize;
+        let key = wrap_usize_u32(item_id.0);
         if let Some(size) = self.memo.get(&key) {
             self.count = self.count.saturating_add(*size);
             return;

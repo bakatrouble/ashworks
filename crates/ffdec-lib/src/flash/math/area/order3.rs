@@ -3,16 +3,13 @@
 //! `com.jpexs.decompiler.flash.math.area.Order3`
 //! (cubic curve variant of `Curve`; `TforY`/
 //! `refine` split into `order3_tfory`).
-#![expect(
-    clippy::cast_sign_loss,
-    reason = "quadratic root indices come from non-negative loop counters; the usize casts cannot sign-loss"
-)]
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use super::curve::Curve;
 use super::quadratic_equation::QuadraticEquation;
+use crate::numconv::wrap_usize_i32;
 
 /// Order-3 (cubic) curve data.
 #[derive(Debug)]
@@ -201,7 +198,7 @@ impl Order3Curve {
         let mut t1 = t1_in;
         if numroots > 0 {
             for i in 0..numroots {
-                let root = res[i as usize];
+                let root = res[wrap_usize_i32(i)];
                 if root > t0 && root < t1 {
                     t1 = root;
                 }

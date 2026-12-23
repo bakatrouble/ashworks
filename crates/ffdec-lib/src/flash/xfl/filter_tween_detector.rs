@@ -22,8 +22,7 @@ pub use super::filter_tween_identity::normalize_identity;
 use ash_xfl::FilterEntry;
 
 use super::filter_tween_read::FilterReadWalk;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// One recognized filter's numeric channels
 /// (Java `FilterTweenDetector.Filter`).

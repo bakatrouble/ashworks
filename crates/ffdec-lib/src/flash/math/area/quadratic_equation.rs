@@ -2,6 +2,8 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.math.area.QuadraticEquation`.
 
+use crate::numconv::wrap_usize_i32;
+
 /// Quadratic solver (Java `QuadraticEquation`;
 /// stateless class as a unit struct).
 #[derive(Debug, Clone, Copy, Default)]
@@ -12,10 +14,6 @@ impl QuadraticEquation {
     /// writing roots into `res` (Java `solve`;
     /// `-1` when degenerate constant, else the
     /// root count).
-    #[expect(
-        clippy::cast_sign_loss,
-        reason = "root counter non-negative; a/b/c locals"
-    )]
     pub fn solve(eqn: &mut [f64], res: &mut [f64]) -> i32 {
         let leading_coeff = eqn[2];
         let linear_coeff = eqn[1];
@@ -25,7 +23,7 @@ impl QuadraticEquation {
             if linear_coeff == 0.0 {
                 return -1;
             }
-            res[roots as usize] = -constant_coeff / linear_coeff;
+            res[wrap_usize_i32(roots)] = -constant_coeff / linear_coeff;
             roots += 1;
         } else {
             let mut discriminant =
@@ -38,10 +36,10 @@ impl QuadraticEquation {
                 discriminant = -discriminant;
             }
             let quotient = (linear_coeff + discriminant) / -2.0;
-            res[roots as usize] = quotient / leading_coeff;
+            res[wrap_usize_i32(roots)] = quotient / leading_coeff;
             roots += 1;
             if quotient != 0.0 {
-                res[roots as usize] = constant_coeff / quotient;
+                res[wrap_usize_i32(roots)] = constant_coeff / quotient;
                 roots += 1;
             }
         }

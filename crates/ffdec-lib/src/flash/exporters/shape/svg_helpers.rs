@@ -12,6 +12,7 @@ use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::gradient::Gradient;
 use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgb::Rgb;
+use crate::numconv::wrap_usize_u32;
 
 /// Even-odd winding (Java `ShapeTag.WIND_EVEN_ODD`).
 pub const WIND_EVEN_ODD: i32 = 0;
@@ -77,15 +78,15 @@ pub fn base64_encode(data: &[u8]) -> String {
             *chunk.get(2).unwrap_or(&0),
         ];
         let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
-        out.push(ALPHA[(n >> 18) as usize & 63] as char);
-        out.push(ALPHA[(n >> 12) as usize & 63] as char);
+        out.push(ALPHA[wrap_usize_u32(n >> 18) & 63] as char);
+        out.push(ALPHA[wrap_usize_u32(n >> 12) & 63] as char);
         out.push(if chunk.len() > 1 {
-            ALPHA[(n >> 6) as usize & 63] as char
+            ALPHA[wrap_usize_u32(n >> 6) & 63] as char
         } else {
             '='
         });
         out.push(if chunk.len() > 2 {
-            ALPHA[n as usize & 63] as char
+            ALPHA[wrap_usize_u32(n) & 63] as char
         } else {
             '='
         });

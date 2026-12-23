@@ -94,5 +94,5 @@ pub(super) const DPD2BIN: [u16; 1024] = [
 /// (DenselyPackedDecimal.java:234-237).
 #[must_use]
 pub(super) fn dpd2_bin(value: u16) -> u16 {
-    DPD2BIN[(value & 0x3FF) as usize]
+    DPD2BIN[usize::from(value & 0x3FF)]
 }

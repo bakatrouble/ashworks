@@ -35,6 +35,7 @@ use crate::ir::final_passes::remove_unread_set_temporaries;
 use crate::ir::final_process_as2::run_boundary;
 use crate::ir::resolve_pops::promote_unpopped_pushes;
 use crate::ir::stack_finish::finish_boundary_ref;
+use crate::numconv::wrap_usize_u32;
 pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_children, opaque};
 pub mod expr;
 pub mod expr2;
@@ -367,7 +368,7 @@ pub const MEMO_CAP: usize = 4096;
 pub fn convert_memoized(ctx: &mut ConvertCtx<'_>, item: ItemId) -> ExprRef {
     // Id keys carry the top bit so they cannot collide with
     // the pointer keys used by Rc-sourced memo entries.
-    let key = (item.0 as usize) | (1usize << 63);
+    let key = (wrap_usize_u32(item.0)) | (1usize << 63);
     if let Some(memo) = ctx.memo.as_deref()
         && let Some((_, weak_ir)) = memo.get(&key)
         && let Some(hit) = weak_ir.upgrade()

@@ -181,6 +181,58 @@ pub const fn wrap_usize_i64(value: i64) -> usize {
     value as usize
 }
 
+/// Wrapping reinterpretation of an `i32` bit pattern
+/// as `usize`.
+#[must_use]
+#[expect(
+    clippy::cast_sign_loss,
+    reason = "bit pattern is reinterpreted as a count/index value; negatives wrap"
+)]
+pub const fn wrap_usize_i32(value: i32) -> usize {
+    value as usize
+}
+
+/// Wrapping narrowing of a `u64` bit pattern to
+/// `usize`.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low bits of the count/index value"
+)]
+pub const fn wrap_usize_u64(value: u64) -> usize {
+    value as usize
+}
+
+/// Wrapping reinterpretation of an `isize` bit pattern
+/// as `usize`.
+#[must_use]
+#[expect(
+    clippy::cast_sign_loss,
+    reason = "bit pattern is reinterpreted as a count/index value; negatives wrap"
+)]
+pub const fn wrap_usize_isize(value: isize) -> usize {
+    value as usize
+}
+
+/// Widening `u32` to `usize` (exact on 64-bit
+/// targets; narrowing on 32-bit ones).
+#[must_use]
+pub const fn wrap_usize_u32(value: u32) -> usize {
+    value as usize
+}
+
+/// Saturating float-to-`usize` cast with truncation
+/// toward zero (Rust `as` semantics).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "float-to-unsigned cast saturates (Rust `as` semantics)"
+)]
+pub const fn sat_usize(value: f64) -> usize {
+    value as usize
+}
+
 /// `Ordering` widened to its `i32` discriminant
 /// (-1/0/1).
 #[must_use]

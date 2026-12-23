@@ -16,7 +16,7 @@
 )]
 
 use super::polynomial_quartic::quartic_roots;
-use crate::numconv::{count_f64, wrap_i32_usize};
+use crate::numconv::{count_f64, wrap_i32_usize, wrap_usize_i32};
 
 /// Polynomial with ascending coefficients
 /// (Java `coefs[0]` is the constant term; the
@@ -296,11 +296,7 @@ impl Polynomial {
             if degree < 0 {
                 break;
             }
-            #[expect(
-                clippy::cast_sign_loss,
-                reason = "degree is non-negative in this branch"
-            )]
-            let idx = degree as usize;
+            let idx = wrap_usize_i32(degree);
             if self.coefs[idx].abs() <= threshold {
                 self.coefs.truncate(self.coefs.len() - 1);
             } else {

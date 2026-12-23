@@ -22,8 +22,7 @@ use super::pools::is_literal_script_value;
 use super::{is_fake_name, push_value_to_string};
 use crate::flash::action::execute::literal_to_ecma;
 use crate::flash::action::swf4::ActionSetVariable;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// Push value at an item resolved through its
 /// known pool (Java `getSinglePushValue`).

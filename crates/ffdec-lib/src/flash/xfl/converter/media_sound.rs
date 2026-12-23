@@ -80,7 +80,7 @@ pub(crate) fn first_mp3_frame_bitrate(data: &[u8]) -> Option<i32> {
                 } else {
                     &[0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
                 };
-                return table.get(bitrate_index as usize).copied();
+                return table.get(usize::from(bitrate_index)).copied();
             }
         }
         i += 1;

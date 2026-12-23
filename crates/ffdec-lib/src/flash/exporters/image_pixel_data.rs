@@ -167,7 +167,7 @@ pub fn decode_lossless(
         for x in 0..w {
             let px: [u8; 4] = match format {
                 3 => {
-                    let idx = cur.take(1)?[0] as usize;
+                    let idx = usize::from(cur.take(1)?[0]);
                     palette.get(idx).copied().unwrap_or([0, 0, 0, 255])
                 }
                 4 => {

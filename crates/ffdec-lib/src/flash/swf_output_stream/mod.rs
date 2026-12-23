@@ -34,8 +34,7 @@ use std::fmt;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::value_too_large_exception::ValueTooLargeException;
-use crate::numconv::sat_i64;
-use crate::numconv::{sat_i32, wrap_i32};
+use crate::numconv::{sat_i32, sat_i64, wrap_i32};
 
 /// Write failure (Java `IOException` from write
 /// methods, plus `ValueTooLargeException`).

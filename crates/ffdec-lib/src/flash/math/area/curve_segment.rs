@@ -10,14 +10,11 @@ use super::curve::{Curve, DECREASING, INCREASING};
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
+use crate::numconv::wrap_usize_i32;
 
 impl Curve {
     /// Grows `rect` to include this curve (Java
     /// `enlarge`; `Rectangle2D.add` semantics).
-    #[expect(
-        clippy::cast_sign_loss,
-        reason = "root index is non-negative by construction"
-    )]
     pub fn enlarge(&self, rect: &mut Rect2d) {
         match self {
             Self::Order0(c) => rect_add(rect, c.x, c.y),
@@ -57,7 +54,7 @@ impl Curve {
                     super::quadratic_equation::QuadraticEquation::solve(&mut eqn, &mut res);
                 if numroots > 0 {
                     for i in 0..numroots {
-                        let t = res[i as usize];
+                        let t = res[wrap_usize_i32(i)];
                         if t > 0.0 && t < 1.0 {
                             let (px, py) = (c.x_for_t(t), c.y_for_t(t));
                             rect_add(rect, px, py);

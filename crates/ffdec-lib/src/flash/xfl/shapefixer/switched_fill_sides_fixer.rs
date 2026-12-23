@@ -20,8 +20,7 @@ use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::flash::xfl::shapefixer::path_area::{Orientation, orientation_single_closed};
-use crate::numconv::count_f64;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f64, sat_i32};
 
 /// Shoelace area of an edge loop (Java static
 /// `polygonArea`).

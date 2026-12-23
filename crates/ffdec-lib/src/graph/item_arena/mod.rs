@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
+use crate::numconv::wrap_usize_u32;
 
 pub use crate::graph::unit_arena::{
     UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, must_current_arena, open_unit,
@@ -122,7 +123,7 @@ impl ItemArena {
     /// Shared view.
     #[must_use]
     pub fn get(&self, id: ItemId) -> &dyn GraphTargetItem {
-        &***self.items[id.raw() as usize]
+        &***self.items[wrap_usize_u32(id.raw())]
             .as_ref()
             .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
@@ -130,14 +131,14 @@ impl ItemArena {
     /// Shared slot handle (cheap `Rc` bump).
     #[must_use]
     pub fn get_rc(&self, id: ItemId) -> ItemRc {
-        self.items[id.raw() as usize]
+        self.items[wrap_usize_u32(id.raw())]
             .clone()
             .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
     /// Exclusive view (COW: shared slots uniquify first).
     pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
-        let index = id.raw() as usize;
+        let index = wrap_usize_u32(id.raw());
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
             let copied_id = self.shallow_copy(id);
             let copied = self.take_box(copied_id);
@@ -149,16 +150,16 @@ impl ItemArena {
 
     /// Replaces the item at `id` in place (same handle).
     pub fn replace_in_place(&mut self, id: ItemId, item: Box<dyn GraphTargetItem>) {
-        self.replace_slot(id.raw() as usize, item);
+        self.replace_slot(wrap_usize_u32(id.raw()), item);
     }
 
     /// Shares `src`'s slot handle into `dst` (no copy;
     /// Java reference assignment into the slot).
     pub fn share_into(&mut self, dst: ItemId, src: ItemId) {
-        let rc = self.items[src.raw() as usize]
+        let rc = self.items[wrap_usize_u32(src.raw())]
             .clone()
             .unwrap_or_else(|| panic!("{}", "arena slot taken"));
-        let old = self.items[dst.raw() as usize]
+        let old = self.items[wrap_usize_u32(dst.raw())]
             .replace(rc)
             .unwrap_or_else(|| panic!("{}", "arena slot present"));
         if Rc::strong_count(&old) == 1 {
@@ -241,7 +242,7 @@ impl ItemArena {
     /// Takes the item out of its slot; the id must not be reused.
     #[must_use]
     pub fn take_box(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
-        let index = id.raw() as usize;
+        let index = wrap_usize_u32(id.raw());
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
             // Shared slot: shallow-copy, then move the
             // fresh unique slot out (this id stays).

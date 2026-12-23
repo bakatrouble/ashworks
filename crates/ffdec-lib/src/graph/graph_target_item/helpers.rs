@@ -19,6 +19,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::source_generator::SourceGenerator;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_rc;
+use crate::numconv::wrap_usize_u32;
 
 /// Java `GraphTargetItem.objectsValueEquals` for two items
 /// (null handling at call sites via `Option`).
@@ -152,7 +153,7 @@ struct RecursiveRec<'a> {
 
 impl GraphTargetVisitorInterface for RecursiveRec<'_> {
     fn visit(&mut self, item: ItemId) -> bool {
-        let key = item.0 as usize;
+        let key = wrap_usize_u32(item.0);
         if self.visited.insert(key) && self.visitor.visit(item) {
             must_rc(item).visit_children(self);
         }
@@ -185,7 +186,7 @@ struct NoBlockRec<'a> {
 
 impl GraphTargetVisitorInterface for NoBlockRec<'_> {
     fn visit(&mut self, item: ItemId) -> bool {
-        let key = item.0 as usize;
+        let key = wrap_usize_u32(item.0);
         if self.visited.insert(key) {
             if self.uses_parent_stack {
                 self.visitor.visit(item, &self.stack);

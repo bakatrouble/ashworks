@@ -15,6 +15,7 @@ use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
+use crate::numconv::wrap_usize_isize;
 
 /// Maximum morph ratio (Java `MAX_RATIO`,
 /// MorphShapeTag.java:63).
@@ -156,10 +157,6 @@ fn straight_step(
 /// one side only re-reads that side next iteration
 /// (upstream index decrement).
 #[must_use]
-#[expect(
-    clippy::cast_sign_loss,
-    reason = "the loop condition guards both indices to >= 0 before indexing"
-)]
 pub fn get_shape_at_ratio(
     morph_fill_styles: &MorphFillStyleArray,
     morph_line_styles: &MorphLineStyleArray,
@@ -178,11 +175,11 @@ pub fn get_shape_at_ratio(
     let (mut start_index, mut end_index) = (0isize, 0isize);
     while start_index >= 0
         && end_index >= 0
-        && (start_index as usize) < start_edges.shape_records.len()
-        && (end_index as usize) < end_edges.shape_records.len()
+        && (wrap_usize_isize(start_index)) < start_edges.shape_records.len()
+        && (wrap_usize_isize(end_index)) < end_edges.shape_records.len()
     {
-        let edge1 = &start_edges.shape_records[start_index as usize];
-        let edge2 = &end_edges.shape_records[end_index as usize];
+        let edge1 = &start_edges.shape_records[wrap_usize_isize(start_index)];
+        let edge2 = &end_edges.shape_records[wrap_usize_isize(end_index)];
         if matches!(edge1, ShapeRecord::StyleChange(_))
             || matches!(edge2, ShapeRecord::StyleChange(_))
         {

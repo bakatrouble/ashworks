@@ -15,7 +15,7 @@
 use num_bigint::BigUint;
 
 use super::decimal128_dpd_table::dpd2_bin;
-use crate::numconv::wrap_i32_u32;
+use crate::numconv::{wrap_i32_u32, wrap_usize_i32};
 
 /// Java `DEC_NAN` (Decimal128.java:27).
 pub(super) const DEC_NAN: u8 = 0x01;
@@ -128,7 +128,6 @@ impl IeeeRep {
     /// Java `getUnit()` (:362-387): top digit first, then
     /// 10-bit DPD units most-significant-first.
     #[expect(
-        clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
         reason = "datum/bit state is non-negative after the first getUnit (int state replicated); result is a masked 10-bit unit"
     )]
@@ -141,7 +140,7 @@ impl IeeeRep {
         // The 12-unit read in initFromIEEE never exceeds
         // datum 3 (Java throws IllegalArgumentException
         // past that; the port's fixed 12 reads are in range).
-        let datum = self.current_datum as usize;
+        let datum = wrap_usize_i32(self.current_datum);
         let mut result: u32;
         if self.current_bit >= 10 {
             result = (self.data[datum] >> (self.current_bit - 10)) & 0x3FF;
@@ -150,10 +149,10 @@ impl IeeeRep {
             let overlap = 10 - self.current_bit;
             result = 0;
             if self.current_bit != 0 {
-                result = (self.data[datum] & MASK[self.current_bit as usize]) << overlap;
+                result = (self.data[datum] & MASK[wrap_usize_i32(self.current_bit)]) << overlap;
             }
             self.current_datum += 1;
-            let next = self.current_datum as usize;
+            let next = wrap_usize_i32(self.current_datum);
             result |= self.data[next] >> (32 - overlap);
             self.current_bit = 32 - overlap;
         }
@@ -318,10 +317,6 @@ impl std::fmt::Display for Decimal128 {
 
 /// Java `BigDecimal.toPlainString()` for
 /// `unscaled * 10^-scale` (unscaled >= 0).
-#[expect(
-    clippy::cast_sign_loss,
-    reason = "scale is positive in that branch (int scale replicated)"
-)]
 fn big_decimal_plain_string(unscaled: &BigUint, scale: i32, negative: bool) -> String {
     let digits = unscaled.to_string();
     let mut out = String::new();
@@ -334,7 +329,7 @@ fn big_decimal_plain_string(unscaled: &BigUint, scale: i32, negative: bool) -> S
             out.push('0');
         }
     } else {
-        let scale_u = scale as usize;
+        let scale_u = wrap_usize_i32(scale);
         if scale_u < digits.len() {
             let split = digits.len() - scale_u;
             out.push_str(&digits[..split]);

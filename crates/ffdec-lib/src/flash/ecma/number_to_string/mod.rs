@@ -23,7 +23,7 @@ pub mod big_path;
 )]
 pub mod construction;
 
-use crate::numconv::{wrap_i32_u32, wrap_i32_usize};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_usize_i32};
 use std::fmt;
 
 /// IEEE-754 constants (EcmaNumberToString.java:56-63).
@@ -156,17 +156,18 @@ impl EcmaNumberToString {
         } else if self.decimal_exponent > 0 && self.decimal_exponent <= 21 {
             let char_length = std::cmp::min(wrap_i32_usize(self.n_digits), self.decimal_exponent);
             sb.push_str(
-                std::str::from_utf8(&self.digits[..char_length as usize]).unwrap_or_default(),
+                std::str::from_utf8(&self.digits[..wrap_usize_i32(char_length)])
+                    .unwrap_or_default(),
             );
             if char_length < self.decimal_exponent {
-                let pad = (self.decimal_exponent - char_length) as usize;
+                let pad = wrap_usize_i32(self.decimal_exponent - char_length);
                 sb.push_str(
                     std::str::from_utf8(&ZEROES[..pad.min(ZEROES.len())]).unwrap_or_default(),
                 );
-            } else if (char_length as usize) < self.n_digits {
+            } else if (wrap_usize_i32(char_length)) < self.n_digits {
                 sb.push('.');
                 sb.push_str(
-                    std::str::from_utf8(&self.digits[char_length as usize..self.n_digits])
+                    std::str::from_utf8(&self.digits[wrap_usize_i32(char_length)..self.n_digits])
                         .unwrap_or_default(),
                 );
             }
@@ -174,7 +175,7 @@ impl EcmaNumberToString {
             sb.push('0');
             sb.push('.');
             if self.decimal_exponent != 0 {
-                let pad = (-self.decimal_exponent) as usize;
+                let pad = wrap_usize_i32(-self.decimal_exponent);
                 sb.push_str(
                     std::str::from_utf8(&ZEROES[..pad.min(ZEROES.len())]).unwrap_or_default(),
                 );

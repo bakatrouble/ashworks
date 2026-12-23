@@ -45,8 +45,7 @@ use crate::flash::abc::types::float4::Float4;
 use crate::flash::ecma::EcmaType;
 use crate::flash::ecma::array_type::ArrayType;
 use crate::flash::ecma::object_type::ObjectType;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i64;
+use crate::numconv::{count_f64_i64, sat_i64};
 
 /// Static evaluation (Java `getResult`).
 pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {

@@ -6,10 +6,7 @@
 //! formats of `DDSReader` are not ported — only the two
 //! block decoders the profile tag calls.
 
-#![expect(
-    clippy::cast_sign_loss,
-    reason = "DDSReader keeps variable names (c0/c1/a/t) and u32 mask indexing"
-)]
+use crate::numconv::{wrap_usize_i32, wrap_usize_u32};
 
 /// 5-bit expansion table (Java `BIT5`, `DDSReader.java:557`).
 const BIT5: [u32; 32] = [
@@ -31,32 +28,38 @@ fn u16le(data: &[u8], at: usize) -> u32 {
 
 // Java getDXTColor1 (DDSReader.java:496-501), ARGB order.
 fn color1(gamma: u32, alpha: u32) -> u32 {
-    let radius_val = BIT5[((gamma & 0xFC00) >> 11) as usize];
-    let gain = BIT6[((gamma & 0x07E0) >> 5) as usize];
-    let beta = BIT5[(gamma & 0x001F) as usize];
+    let radius_val = BIT5[wrap_usize_u32((gamma & 0xFC00) >> 11)];
+    let gain = BIT6[wrap_usize_u32((gamma & 0x07E0) >> 5)];
+    let beta = BIT5[wrap_usize_u32(gamma & 0x001F)];
     (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
 // Java getDXTColor2_1 (DDSReader.java:480-486): 2*c0/3 + c1/3.
 fn color2_1(c0: u32, c1: u32, alpha: u32) -> u32 {
-    let radius_val =
-        (2 * BIT5[((c0 & 0xFC00) >> 11) as usize] + BIT5[((c1 & 0xFC00) >> 11) as usize]) / 3;
-    let gain = (2 * BIT6[((c0 & 0x07E0) >> 5) as usize] + BIT6[((c1 & 0x07E0) >> 5) as usize]) / 3;
-    let beta = (2 * BIT5[(c0 & 0x001F) as usize] + BIT5[(c1 & 0x001F) as usize]) / 3;
+    let radius_val = (2 * BIT5[wrap_usize_u32((c0 & 0xFC00) >> 11)]
+        + BIT5[wrap_usize_u32((c1 & 0xFC00) >> 11)])
+        / 3;
+    let gain = (2 * BIT6[wrap_usize_u32((c0 & 0x07E0) >> 5)]
+        + BIT6[wrap_usize_u32((c1 & 0x07E0) >> 5)])
+        / 3;
+    let beta = (2 * BIT5[wrap_usize_u32(c0 & 0x001F)] + BIT5[wrap_usize_u32(c1 & 0x001F)]) / 3;
     (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
 // Java getDXTColor1_1 (DDSReader.java:488-494): (c0+c1)/2.
 fn color1_1(c0: u32, c1: u32, alpha: u32) -> u32 {
     let radius_val = u32::midpoint(
-        BIT5[((c0 & 0xFC00) >> 11) as usize],
-        BIT5[((c1 & 0xFC00) >> 11) as usize],
+        BIT5[wrap_usize_u32((c0 & 0xFC00) >> 11)],
+        BIT5[wrap_usize_u32((c1 & 0xFC00) >> 11)],
     );
     let gain = u32::midpoint(
-        BIT6[((c0 & 0x07E0) >> 5) as usize],
-        BIT6[((c1 & 0x07E0) >> 5) as usize],
+        BIT6[wrap_usize_u32((c0 & 0x07E0) >> 5)],
+        BIT6[wrap_usize_u32((c1 & 0x07E0) >> 5)],
     );
-    let beta = u32::midpoint(BIT5[(c0 & 0x001F) as usize], BIT5[(c1 & 0x001F) as usize]);
+    let beta = u32::midpoint(
+        BIT5[wrap_usize_u32(c0 & 0x001F)],
+        BIT5[wrap_usize_u32(c1 & 0x001F)],
+    );
     (alpha << 24) | (radius_val << 16) | (gain << 8) | beta
 }
 
@@ -117,7 +120,7 @@ pub fn decode_dxt1(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
     if width <= 0 || height <= 0 {
         return None;
     }
-    let (weight_val, height) = (width as usize, height as usize);
+    let (weight_val, height) = (wrap_usize_i32(width), wrap_usize_i32(height));
     let mut pixels = vec![0u32; weight_val * height];
     let mut index = 0usize;
     let blocks_w = weight_val.div_ceil(4);
@@ -166,7 +169,7 @@ pub fn decode_dxt5(width: i32, height: i32, data: &[u8]) -> Option<Vec<u32>> {
     if width <= 0 || height <= 0 {
         return None;
     }
-    let (weight_val, height) = (width as usize, height as usize);
+    let (weight_val, height) = (wrap_usize_i32(width), wrap_usize_i32(height));
     let mut pixels = vec![0u32; weight_val * height];
     let mut index = 0usize;
     let blocks_w = weight_val.div_ceil(4);

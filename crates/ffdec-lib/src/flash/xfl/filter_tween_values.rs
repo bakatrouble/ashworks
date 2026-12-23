@@ -4,8 +4,7 @@
 //! numeric/color/gradient parsing,
 //! `FilterTweenDetector.java:165-236` subset).
 
-use crate::numconv::round_to_i32;
-use crate::numconv::sat_i64;
+use crate::numconv::{round_to_i32, sat_i64};
 use ash_xfl::GradientEntryData;
 
 fn parse_hex_color(hex: &str) -> Option<u32> {

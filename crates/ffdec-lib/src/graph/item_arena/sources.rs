@@ -12,6 +12,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
+use crate::numconv::wrap_usize_u32;
 
 /// Handle into a [`SourceArena`].
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -141,13 +142,13 @@ impl SourceArena {
     /// Shared view.
     #[must_use]
     pub fn get(&self, id: SourceId) -> &dyn GraphSourceItem {
-        &*self.items[id.raw() as usize]
+        &*self.items[wrap_usize_u32(id.raw())]
     }
 
     /// Shared slot handle.
     #[must_use]
     pub fn get_rc(&self, id: SourceId) -> SourceRc {
-        self.items[id.raw() as usize].clone()
+        self.items[wrap_usize_u32(id.raw())].clone()
     }
 
     /// Number of items in the store.

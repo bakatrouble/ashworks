@@ -42,8 +42,7 @@ use crate::flash::action::swf5::ActionCallFunction;
 use crate::flash::action::swf5::ActionInitArray;
 use crate::flash::action::swf5::ActionInitObject;
 use crate::flash::action::swf5::ActionPushDuplicate;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f64_i64, sat_i32};
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).

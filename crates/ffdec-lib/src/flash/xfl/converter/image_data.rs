@@ -11,6 +11,7 @@ use std::io::Read as _;
 use flate2::read::ZlibDecoder;
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::numconv::wrap_usize_u32;
 
 /// Converted image payload.
 #[derive(Debug, Clone)]
@@ -115,8 +116,8 @@ fn png_chunk(out: &mut Vec<u8>, kind: [u8; 4], data: &[u8]) {
 #[must_use]
 pub fn encode_png_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     use std::io::Write as _;
-    let mut raw = Vec::with_capacity((rgba.len()) + height as usize);
-    let row_len = width as usize * 4;
+    let mut raw = Vec::with_capacity((rgba.len()) + wrap_usize_u32(height));
+    let row_len = wrap_usize_u32(width) * 4;
     for row in rgba.chunks(row_len) {
         raw.push(0);
         raw.extend_from_slice(row);
@@ -318,7 +319,7 @@ fn convert_jpeg3(image_data: &[u8], alpha_data: &[u8]) -> Option<ConvertedImage>
     let mut rgba = img.to_rgba8();
     let (width, height) = (rgba.width(), rgba.height());
     let alpha = zlib_decompress(alpha_data)?;
-    if alpha.len() == (width * height) as usize {
+    if alpha.len() == wrap_usize_u32(width * height) {
         for (pixel, a) in rgba.pixels_mut().zip(alpha.iter()) {
             pixel[3] = *a;
         }

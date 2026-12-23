@@ -3,8 +3,7 @@
 //! `MovieBinDataGenerator.java:35-217`).
 
 use crate::flash::xfl::bin_data_output_stream::BinDataOutputStream;
-use crate::numconv::count_f64_i64;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f64_i64, sat_i32, wrap_usize_u32};
 
 struct FlvTag {
     kind: u8,
@@ -16,7 +15,7 @@ fn parse_flv_tags(data: &[u8]) -> Vec<FlvTag> {
     if data.len() < 9 {
         return tags;
     }
-    let header_len = u32::from_be_bytes([data[5], data[6], data[7], data[8]]) as usize;
+    let header_len = wrap_usize_u32(u32::from_be_bytes([data[5], data[6], data[7], data[8]]));
     let mut pos = 9usize.saturating_add(header_len.saturating_sub(9));
     // PreviousTagSize0 at header_len..+4 when
     // header_len is the standard 9.
