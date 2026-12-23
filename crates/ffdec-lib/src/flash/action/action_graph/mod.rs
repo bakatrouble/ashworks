@@ -33,7 +33,7 @@ pub mod tell_target;
 pub mod translate;
 pub mod wait_body;
 
-use crate::flash::action::action_graph_source::ActionGraphSourceArgs;
+use crate::flash::action::action_graph_source::ActionGraphSourceInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -132,17 +132,19 @@ impl ActionGraph {
             charset,
             start_ip,
         } = args;
-        let source = Rc::new(ActionGraphSource::new(ActionGraphSourceArgs {
-            path,
-            inside_do_init_action,
-            actions: code,
-            version,
-            register_names,
-            variables,
-            functions,
-            charset,
+        let source = Rc::new(ActionGraphSource::new(
             start_ip,
-        }));
+            &ActionGraphSourceInputs {
+                path,
+                inside_do_init_action,
+                actions: code,
+                version,
+                register_names,
+                variables,
+                functions,
+                charset,
+            },
+        ));
         let state = Rc::new(Self {
             source: source.clone(),
             needs_uninitialized_class_fields_detection,

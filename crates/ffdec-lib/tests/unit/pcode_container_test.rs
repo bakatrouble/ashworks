@@ -7,7 +7,7 @@ use ffdec_lib::flash::action::swf5::ActionWith;
 use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
 use ffdec_lib::flash::action::swf7::field::{ActionDefineFunction2, DefineFunction2Flags};
 use ffdec_lib::flash::action::swf7::try_action::ActionTry;
-use ffdec_lib::flash::action::swf7::try_action::ActionTryArgs;
+use ffdec_lib::flash::action::swf7::try_action::ActionTryInputs;
 use ffdec_lib::graph::graph_source_item_container::GraphSourceItemContainer;
 
 #[test]
@@ -59,18 +59,20 @@ fn container_define_function2_reg_names() {
 fn container_try_catch_division() {
     // Header: content 8 (no catch name/register payload
     // beyond the flag byte accounting) + 3 header bytes.
-    let mut try_action = ActionTry::new(ActionTryArgs {
-        catch_in_register_flag: false,
-        finally_block_flag: false,
-        catch_block_flag: false,
-        catch_name: None,
-        catch_register: 0,
-        try_size: 0,
-        catch_size: 0,
-        finally_size: 0,
-        version: 8,
-        charset: "UTF-8",
-    });
+    let mut try_action = ActionTry::new(
+        8,
+        "UTF-8",
+        &ActionTryInputs {
+            catch_in_register_flag: false,
+            finally_block_flag: false,
+            catch_block_flag: false,
+            catch_name: None,
+            catch_register: 0,
+            try_size: 0,
+            catch_size: 0,
+            finally_size: 0,
+        },
+    );
     let header = try_action.get_header_size();
     assert_eq!(header, 11);
     let mut lexer = FlasmLexer::with_input("Catch {\n");
@@ -94,18 +96,20 @@ fn container_try_catch_division() {
 
 #[test]
 fn container_try_finally_only_and_set_size() {
-    let mut try_action = ActionTry::new(ActionTryArgs {
-        catch_in_register_flag: false,
-        finally_block_flag: false,
-        catch_block_flag: false,
-        catch_name: None,
-        catch_register: 0,
-        try_size: 0,
-        catch_size: 0,
-        finally_size: 0,
-        version: 8,
-        charset: "UTF-8",
-    });
+    let mut try_action = ActionTry::new(
+        8,
+        "UTF-8",
+        &ActionTryInputs {
+            catch_in_register_flag: false,
+            finally_block_flag: false,
+            catch_block_flag: false,
+            catch_name: None,
+            catch_register: 0,
+            try_size: 0,
+            catch_size: 0,
+            finally_size: 0,
+        },
+    );
     let header = try_action.get_header_size();
     let mut lexer = FlasmLexer::with_input("Finally {\n");
     assert!(try_action.parse_division(50, &mut lexer));
@@ -124,18 +128,20 @@ fn container_try_finally_only_and_set_size() {
 
 #[test]
 fn container_try_catch_then_finally_asm_between() {
-    let mut both = ActionTry::new(ActionTryArgs {
-        catch_in_register_flag: false,
-        finally_block_flag: true,
-        catch_block_flag: true,
-        catch_name: Some("e".to_string()),
-        catch_register: 0,
-        try_size: 10,
-        catch_size: 20,
-        finally_size: 30,
-        version: 8,
-        charset: "UTF-8",
-    });
+    let mut both = ActionTry::new(
+        8,
+        "UTF-8",
+        &ActionTryInputs {
+            catch_in_register_flag: false,
+            finally_block_flag: true,
+            catch_block_flag: true,
+            catch_name: Some("e".to_string()),
+            catch_register: 0,
+            try_size: 10,
+            catch_size: 20,
+            finally_size: 30,
+        },
+    );
     assert_eq!(both.get_asm_source_between(0), "Catch {\r\n");
     assert_eq!(both.get_asm_source_between(1), "Finally {\r\n");
     assert_eq!(both.get_asm_source_between(2), "");

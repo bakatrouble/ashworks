@@ -50,8 +50,8 @@ fn init_trait_index(init_traits: Option<&[Trait]>, key: &TraitKey) -> i32 {
         .map_or(-1, |pos| i32::try_from(pos).unwrap_or(-1))
 }
 
-/// Arguments for [`finish_trait_list_ir`].
-pub struct FinishTraitListIrArgs<'a> {
+/// Read-only inputs of [`finish_trait_list_ir`].
+pub struct FinishTraitListIrInputs<'a> {
     pub list: Vec<Stmt>,
     pub initializer_type: i32,
     pub is_static: bool,
@@ -60,26 +60,25 @@ pub struct FinishTraitListIrArgs<'a> {
     pub method_index: i32,
     pub abc: &'a Rc<Abc>,
     pub assigned_snapshot: &'a [(TraitKey, AssignedValueIr)],
-    pub init_traits: Option<&'a [Trait]>,
-    pub script_local_initializers: &'a [Stmt],
 }
 
 /// Java script/class-initializer tail (conversion,
 /// grouping, rebuild) over IR statements.
 #[must_use]
-pub fn finish_trait_list_ir(args: FinishTraitListIrArgs) -> Vec<Stmt> {
-    let FinishTraitListIrArgs {
-        mut list,
-        initializer_type,
-        is_static,
-        script_index,
-        class_index,
-        method_index,
-        abc,
-        assigned_snapshot,
-        init_traits,
-        script_local_initializers,
-    } = args;
+pub fn finish_trait_list_ir(
+    init_traits: Option<&[Trait]>,
+    script_local_initializers: &[Stmt],
+    inputs: &FinishTraitListIrInputs<'_>,
+) -> Vec<Stmt> {
+    let mut list = inputs.list.clone();
+    let initializer_type = inputs.initializer_type;
+    let is_static = inputs.is_static;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let method_index = inputs.method_index;
+    let abc = inputs.abc;
+    let assigned_snapshot = inputs.assigned_snapshot;
+
     if initializer_type != TRAIT_CLASS_INITIALIZER && initializer_type != TRAIT_SCRIPT_INITIALIZER {
         return list;
     }

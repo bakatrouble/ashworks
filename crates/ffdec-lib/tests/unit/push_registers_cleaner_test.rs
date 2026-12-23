@@ -19,7 +19,7 @@ use ffdec_lib::flash::action::swf5::ActionStackSwap;
 use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
 use ffdec_lib::flash::action::swf5::register::{ActionReturn, ActionStoreRegister};
 use ffdec_lib::flash::action::swf7::try_action::ActionTry;
-use ffdec_lib::flash::action::swf7::try_action::ActionTryArgs;
+use ffdec_lib::flash::action::swf7::try_action::ActionTryInputs;
 
 fn push(values: Vec<PushValue>) -> Box<dyn Action> {
     let content: i32 = values.iter().map(PushValue::content_bytes_length).sum();
@@ -186,18 +186,20 @@ fn try_finally_shape_cleaned() {
     // Push reg1; Try { Push "x"; Trace } finally
     // { SR1; Pop } (5 finally bytes: 4-byte
     // StoreRegister + 1-byte Pop).
-    let mut try_action = ActionTry::new(ActionTryArgs {
-        catch_in_register_flag: false,
-        finally_block_flag: true,
-        catch_block_flag: false,
-        catch_name: None,
-        catch_register: 0,
-        try_size: 7,
-        catch_size: 0,
-        finally_size: 5,
-        version: 7,
-        charset: "UTF-8",
-    });
+    let mut try_action = ActionTry::new(
+        7,
+        "UTF-8",
+        &ActionTryInputs {
+            catch_in_register_flag: false,
+            finally_block_flag: true,
+            catch_block_flag: false,
+            catch_name: None,
+            catch_register: 0,
+            try_size: 7,
+            catch_size: 0,
+            finally_size: 5,
+        },
+    );
     try_action.base.action_length = 8;
     let body = vec![
         reg_push(&[1]),

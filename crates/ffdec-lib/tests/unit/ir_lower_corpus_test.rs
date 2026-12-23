@@ -8,7 +8,7 @@
 //! absent.
 
 use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
-use ffdec_lib::graph::model::local_data::CreateArgs;
+use ffdec_lib::graph::model::local_data::CreateInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -241,17 +241,19 @@ fn lower_corpus_matches_token_printer() {
                     init_trait_classes: Vec::new(),
                     seen_methods: &mut seen_methods,
                 });
-                let ld = LocalDataParts::create(CreateArgs {
-                    call_stack: vec![Rc::new(body_ref.clone())],
-                    abc: &abc_ref,
-                    local_reg_names,
-                    fully_qualified_names: Vec::new(),
-                    seen_methods,
-                    swf_version: 0,
-                    used_deobfuscations: HashSet::new(),
-                    class_index: 0,
-                    script_index: -1,
-                });
+                let ld = LocalDataParts::create(
+                    -1,
+                    &CreateInputs {
+                        call_stack: vec![Rc::new(body_ref.clone())],
+                        abc: &abc_ref,
+                        local_reg_names,
+                        fully_qualified_names: Vec::new(),
+                        seen_methods,
+                        swf_version: 0,
+                        used_deobfuscations: HashSet::new(),
+                        class_index: 0,
+                    },
+                );
                 let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
                 let old_text = body_source(&print_ctx, &body_ir);
                 let new_text = body_source(&print_ctx, &body_ir);

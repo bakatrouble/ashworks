@@ -2,7 +2,7 @@
 //! Collect/linear/finish phases of `check_impl`
 //! (split for the layout limit).
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesInputs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch::{SwitchInputs, handle_switch};
@@ -83,21 +83,23 @@ impl Avm2Graph {
         let index_switch_part = self.get_index_lookup_switch_target(&case_body_parts[0]);
         let index_bodies_linear = index_switch_part.is_some();
 
-        let collected = self.collect_case_bodies(CollectCaseBodiesArgs {
+        let collected = self.collect_case_bodies(
             graph,
             cx,
-            code,
             stack,
-            part: &part,
-            branch_num,
-            case_body_parts: std::mem::take(&mut case_body_parts),
-            index_switch_part: index_switch_part.as_ref(),
-            index_bodies_linear,
-            case_values_left: std::mem::take(&mut case_values_left),
-            case_values_right: std::mem::take(&mut case_values_right),
-            outs: std::mem::take(&mut outs),
+            std::mem::take(&mut outs),
             cnt,
-        });
+            &CollectCaseBodiesInputs {
+                code,
+                part: &part,
+                branch_num,
+                case_body_parts: std::mem::take(&mut case_body_parts),
+                index_switch_part: index_switch_part.as_ref(),
+                index_bodies_linear,
+                case_values_left: std::mem::take(&mut case_values_left),
+                case_values_right: std::mem::take(&mut case_values_right),
+            },
+        );
         Some(CheckCollected {
             first_set,
             case_values_left: collected.case_values_left,

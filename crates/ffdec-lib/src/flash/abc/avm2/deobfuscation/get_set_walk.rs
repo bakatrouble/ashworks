@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::item_arena::{ItemId, alloc_current};
-use crate::graph::model::local_data::{CreateArgs, LocalDataParts};
+use crate::graph::model::local_data::{CreateInputs, LocalDataParts};
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -81,17 +81,19 @@ impl<'a> GetSetWalk<'a> {
             code_rc,
         } = args;
         let end_idx = code.code.len().saturating_sub(1);
-        let local_data = LocalDataParts::create(CreateArgs {
-            call_stack: vec![Rc::new(body.clone())],
-            abc,
-            local_reg_names: HashMap::new(),
-            fully_qualified_names: Vec::new(),
-            seen_methods: HashSet::new(),
-            swf_version: -1,
-            used_deobfuscations: HashSet::new(),
-            class_index,
+        let local_data = LocalDataParts::create(
             script_index,
-        });
+            &CreateInputs {
+                call_stack: vec![Rc::new(body.clone())],
+                abc,
+                local_reg_names: HashMap::new(),
+                fully_qualified_names: Vec::new(),
+                seen_methods: HashSet::new(),
+                swf_version: -1,
+                used_deobfuscations: HashSet::new(),
+                class_index,
+            },
+        );
         let reserved = local_reserved_count(abc, body);
         let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
         let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();

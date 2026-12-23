@@ -6,14 +6,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
+use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrInputs;
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::{
     PromoteTraitInitializersIrInputs, PromoteTraitInitializersIrOutputs,
 };
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::model::local_data::{CreateArgs, LocalDataParts, RenderState, SharedContext};
+use crate::graph::model::local_data::{CreateInputs, LocalDataParts, RenderState, SharedContext};
 use crate::ir::final_passes;
 use crate::ir::{Dialect, ExprRef, Stmt};
 
@@ -65,17 +65,19 @@ pub(super) fn post_translate_boundary(
             fqn2.retain(|existing| *existing != chain);
         }
     }
-    let mut local_data = LocalDataParts::create(CreateArgs {
-        call_stack: args.call_stack.clone(),
-        abc: &args.abc,
-        local_reg_names: args.local_reg_names.clone(),
-        fully_qualified_names: fqn2,
-        seen_methods: args.seen_methods.clone(),
-        swf_version: args.swf_version,
-        used_deobfuscations: args.used_deobfuscations.clone(),
-        class_index: args.class_index,
-        script_index: args.script_index,
-    });
+    let mut local_data = LocalDataParts::create(
+        args.script_index,
+        &CreateInputs {
+            call_stack: args.call_stack.clone(),
+            abc: &args.abc,
+            local_reg_names: args.local_reg_names.clone(),
+            fully_qualified_names: fqn2,
+            seen_methods: args.seen_methods.clone(),
+            swf_version: args.swf_version,
+            used_deobfuscations: args.used_deobfuscations.clone(),
+            class_index: args.class_index,
+        },
+    );
     local_data.shared.heuristic_local_names = args.convert_data.heuristic_local_names;
     local_data.shared.deobfuscation_mode = args.convert_data.deobfuscation_mode;
     let mut ctx =
@@ -192,17 +194,19 @@ pub fn promote_and_finish_traits(
 
     apply_trailing_trims_ir(&mut stmts, args.initializer_type);
 
-    stmts = finish_trait_list_ir(FinishTraitListIrArgs {
-        list: stmts,
-        initializer_type: args.initializer_type,
-        is_static: args.is_static,
-        script_index: args.script_index,
-        class_index: args.class_index,
-        method_index: args.method_index,
-        abc: &args.abc,
-        assigned_snapshot: &args.convert_data.assigned_values,
-        init_traits: args.init_traits.as_deref(),
-        script_local_initializers: &script_local_initializers,
-    });
+    stmts = finish_trait_list_ir(
+        args.init_traits.as_deref(),
+        &script_local_initializers,
+        &FinishTraitListIrInputs {
+            list: stmts,
+            initializer_type: args.initializer_type,
+            is_static: args.is_static,
+            script_index: args.script_index,
+            class_index: args.class_index,
+            method_index: args.method_index,
+            abc: &args.abc,
+            assigned_snapshot: &args.convert_data.assigned_values,
+        },
+    );
     stmts
 }

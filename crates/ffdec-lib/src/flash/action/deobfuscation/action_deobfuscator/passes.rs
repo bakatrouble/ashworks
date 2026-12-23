@@ -11,7 +11,9 @@
 //! degenerate lists break the pass instead of
 //! throwing (reader catch-all equivalent).
 
-use crate::flash::action::deobfuscation::action_deobfuscator::execute::ExecuteActionsArgs;
+use crate::flash::action::deobfuscation::action_deobfuscator::execute::{
+    ExecuteActionsInputs, ExecuteActionsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -195,17 +197,21 @@ pub fn remove_obfuscation_at_entry<S: std::hash::BuildHasher>(
     };
     let pool = get_constant_pool(fast);
     let loop_headers = get_loop_headers(fast);
-    execute_actions(ExecuteActionsArgs {
-        fast,
-        start_item: entry,
-        local_data: &mut local_data,
-        constant_pool: pool.as_ref(),
-        result: &mut result,
-        fake_functions: Some(fake_functions),
-        use_variables: true,
-        starts_at_entry: true,
-        loop_headers: &loop_headers,
-    });
+    execute_actions(
+        &ExecuteActionsInputs {
+            fast,
+            start_item: entry,
+            constant_pool: pool.as_ref(),
+            fake_functions: Some(fake_functions),
+            use_variables: true,
+            starts_at_entry: true,
+            loop_headers: &loop_headers,
+        },
+        &mut ExecuteActionsOutputs {
+            local_data: &mut local_data,
+            result: &mut result,
+        },
+    );
     if result.item.is_some() && result.result_value.is_none() {
         let _ = replace_execution_result(fast, entry, &result, false, &charset);
     }
@@ -239,17 +245,21 @@ pub fn remove_obfuscation_in_flow_order<S: std::hash::BuildHasher>(
         local_data.check_stack_size = true;
         result.clear();
         let pool = pools.get(&item).cloned().unwrap_or_default();
-        let stopped_at = execute_actions(ExecuteActionsArgs {
-            fast,
-            start_item: item,
-            local_data: &mut local_data,
-            constant_pool: pool.as_ref(),
-            result: &mut result,
-            fake_functions: Some(fake_functions),
-            use_variables: false,
-            starts_at_entry: false,
-            loop_headers: &loop_headers,
-        });
+        let stopped_at = execute_actions(
+            &ExecuteActionsInputs {
+                fast,
+                start_item: item,
+                constant_pool: pool.as_ref(),
+                fake_functions: Some(fake_functions),
+                use_variables: false,
+                starts_at_entry: false,
+                loop_headers: &loop_headers,
+            },
+            &mut ExecuteActionsOutputs {
+                local_data: &mut local_data,
+                result: &mut result,
+            },
+        );
         if result.item.is_some()
             && result.result_value.is_none()
             && replace_execution_result(fast, item, &result, true, &charset).is_some()
@@ -327,17 +337,21 @@ pub fn remove_obfuscation_ifs<S: std::hash::BuildHasher>(
         // comment with the obfuscated Not/If shape).
         local_data.check_stack_size = !first;
         let pool = pools.get(&action_item).cloned().unwrap_or_default();
-        execute_actions(ExecuteActionsArgs {
-            fast,
-            start_item: action_item,
-            local_data: &mut local_data,
-            constant_pool: pool.as_ref(),
-            result: &mut result,
-            fake_functions: Some(fake_functions),
-            use_variables,
-            starts_at_entry: first,
-            loop_headers: &loop_headers,
-        });
+        execute_actions(
+            &ExecuteActionsInputs {
+                fast,
+                start_item: action_item,
+                constant_pool: pool.as_ref(),
+                fake_functions: Some(fake_functions),
+                use_variables,
+                starts_at_entry: first,
+                loop_headers: &loop_headers,
+            },
+            &mut ExecuteActionsOutputs {
+                local_data: &mut local_data,
+                result: &mut result,
+            },
+        );
         if result.item.is_some()
             && result.result_value.is_none()
             && let Some(cursor) =

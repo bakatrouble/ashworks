@@ -4,7 +4,7 @@
 //! batch removal, fixJumps, dead-code removal,
 //! reachability helpers).
 
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceArgs;
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceInputs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -356,18 +356,20 @@ fn reachable_helpers_walk_refs_and_branches() {
         ins(0, avm2_instructions::Nop, Vec::new()),
         ins(0, avm2_instructions::ReturnVoid, Vec::new()),
     ]);
-    let source = Avm2GraphSource::new(Avm2GraphSourceArgs {
-        code: Rc::new(RefCell::new(std::mem::take(&mut code))),
-        is_static: false,
-        script_index: 0,
-        class_index: -1,
-        local_regs: Rc::new(RefCell::new(fast_hash_map())),
-        abc: Rc::new(make_abc()),
-        body: None,
-        local_reg_names: HashMap::new(),
-        fully_qualified_names: Vec::new(),
-        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-    });
+    let source = Avm2GraphSource::new(
+        Vec::new(),
+        Rc::new(RefCell::new(fast_hash_map())),
+        &Avm2GraphSourceInputs {
+            code: Rc::new(RefCell::new(std::mem::take(&mut code))),
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            local_regs: Rc::new(RefCell::new(fast_hash_map())),
+            abc: Rc::new(make_abc()),
+            body: None,
+            local_reg_names: HashMap::new(),
+        },
+    );
     let mut reached: Vec<i32> = Vec::new();
     Avm2Code::get_reachable_ips(&source, 0, &mut reached);
     assert_eq!(reached, vec![0, 1, 2, 3]);

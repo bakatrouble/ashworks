@@ -79,30 +79,28 @@ impl std::fmt::Debug for ActionGraphSource {
     }
 }
 
-/// Arguments for [`from_actions`].
-pub struct FromActionsArgs<'a1, 'a2> {
-    pub path: &'a1 str,
+/// Read-only inputs of [`from_actions`].
+pub struct FromActionsInputs<'a> {
+    pub path: &'a str,
     pub inside_do_init_action: bool,
     pub actions: Vec<Box<dyn Action>>,
     pub version: i32,
     pub register_names: SharedRegNames,
     pub variables: SharedActionItems,
     pub functions: SharedActionItems,
-    pub charset: &'a2 str,
-    pub start_ip: i32,
+    pub charset: &'a str,
 }
 
-/// Arguments for [`new`].
-pub struct ActionGraphSourceArgs<'a1, 'a2> {
-    pub path: &'a1 str,
+/// Read-only inputs of [`new`].
+pub struct ActionGraphSourceInputs<'a> {
+    pub path: &'a str,
     pub inside_do_init_action: bool,
     pub actions: SharedActions,
     pub version: i32,
     pub register_names: SharedRegNames,
     pub variables: SharedActionItems,
     pub functions: SharedActionItems,
-    pub charset: &'a2 str,
-    pub start_ip: i32,
+    pub charset: &'a str,
 }
 
 impl ActionGraphSource {
@@ -110,18 +108,16 @@ impl ActionGraphSource {
     /// complete-actions list starts aliased to
     /// `actions`).
     #[must_use]
-    pub fn new(args: ActionGraphSourceArgs<'_, '_>) -> Self {
-        let ActionGraphSourceArgs {
-            path,
-            inside_do_init_action,
-            actions,
-            version,
-            register_names,
-            variables,
-            functions,
-            charset,
-            start_ip,
-        } = args;
+    pub fn new(start_ip: i32, inputs: &ActionGraphSourceInputs<'_>) -> Self {
+        let path = inputs.path;
+        let inside_do_init_action = inputs.inside_do_init_action;
+        let actions = inputs.actions.clone();
+        let version = inputs.version;
+        let register_names = inputs.register_names.clone();
+        let variables = inputs.variables.clone();
+        let functions = inputs.functions.clone();
+        let charset = inputs.charset;
+
         Self {
             complete_actions: RefCell::new(actions.clone()),
             actions,
@@ -140,29 +136,29 @@ impl ActionGraphSource {
     /// Constructs from an owned action vector (the
     /// reader's `ActionList` form).
     #[must_use]
-    pub fn from_actions(args: FromActionsArgs<'_, '_>) -> Self {
-        let FromActionsArgs {
-            path,
-            inside_do_init_action,
-            actions,
-            version,
-            register_names,
-            variables,
-            functions,
-            charset,
+    pub fn from_actions(start_ip: i32, inputs: FromActionsInputs<'_>) -> Self {
+        let path = inputs.path;
+        let inside_do_init_action = inputs.inside_do_init_action;
+        let actions = inputs.actions;
+        let version = inputs.version;
+        let register_names = inputs.register_names.clone();
+        let variables = inputs.variables.clone();
+        let functions = inputs.functions.clone();
+        let charset = inputs.charset;
+
+        Self::new(
             start_ip,
-        } = args;
-        Self::new(ActionGraphSourceArgs {
-            path,
-            inside_do_init_action,
-            actions: Rc::new(RefCell::new(actions)),
-            version,
-            register_names,
-            variables,
-            functions,
-            charset,
-            start_ip,
-        })
+            &ActionGraphSourceInputs {
+                path,
+                inside_do_init_action,
+                actions: Rc::new(RefCell::new(actions)),
+                version,
+                register_names,
+                variables,
+                functions,
+                charset,
+            },
+        )
     }
 
     /// Constructs from a reader [`ActionList`]
@@ -179,17 +175,19 @@ impl ActionGraphSource {
     ) -> Self {
         let version = list.version;
         let charset = list.charset.clone();
-        Self::from_actions(FromActionsArgs {
-            path,
-            inside_do_init_action,
-            actions: list.actions,
-            version,
-            register_names,
-            variables,
-            functions,
-            charset: &charset,
+        Self::from_actions(
             start_ip,
-        })
+            FromActionsInputs {
+                path,
+                inside_do_init_action,
+                actions: list.actions,
+                version,
+                register_names,
+                variables,
+                functions,
+                charset: &charset,
+            },
+        )
     }
 
     /// The action list handle (Java `getActions`

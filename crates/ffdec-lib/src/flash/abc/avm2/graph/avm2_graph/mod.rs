@@ -41,7 +41,7 @@ pub mod switch_tail;
 pub mod throw_state_helpers;
 pub mod throw_states;
 
-use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceArgs;
+use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSourceInputs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -166,18 +166,20 @@ impl Avm2Graph {
             fully_qualified_names,
             local_reg_assignment_ips,
         } = args;
-        let source = Avm2GraphSource::new(Avm2GraphSourceArgs {
-            code: code.clone(),
-            is_static,
-            script_index,
-            class_index,
-            local_regs,
-            abc: abc.clone(),
-            body: body.clone(),
-            local_reg_names,
+        let source = Avm2GraphSource::new(
             fully_qualified_names,
             local_reg_assignment_ips,
-        });
+            &Avm2GraphSourceInputs {
+                code: code.clone(),
+                is_static,
+                script_index,
+                class_index,
+                local_regs,
+                abc: abc.clone(),
+                body: body.clone(),
+                local_reg_names,
+            },
+        );
         let exceptions = match &body {
             Some(body) => Self::get_exception_entries(&code.borrow(), body),
             None => Vec::new(),

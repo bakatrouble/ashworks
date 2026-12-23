@@ -10,7 +10,7 @@ use ffdec_lib::flash::tags::place_object3_tag::PlaceObject3Tag;
 use ffdec_lib::flash::types::button_record::ButtonRecord;
 use ffdec_lib::flash::types::color_transform::ColorTransform;
 use ffdec_lib::flash::types::cxform_with_alpha::CxformWithAlpha;
-use ffdec_lib::flash::types::filters::filtering::{ColorEffectArgs, color_effect};
+use ffdec_lib::flash::types::filters::filtering::{ColorEffectInputs, color_effect};
 use ffdec_lib::flash::types::grad_record::GradRecord;
 use ffdec_lib::flash::types::rgb::Rgb;
 use ffdec_lib::flash::types::rgba::Rgba;
@@ -28,47 +28,53 @@ fn half_red_cx() -> CxformWithAlpha {
 fn color_effect_int_formula() {
     // Identity.
     assert_eq!(
-        color_effect(&ColorEffectArgs {
-            rgb: 0x1122_3344,
-            red_add: 0,
-            green_add: 0,
-            blue_add: 0,
-            alpha_add: 0,
-            red_mult: 256,
-            green_mult: 256,
-            blue_mult: 256,
-            alpha_mult: 256,
-        }),
+        color_effect(
+            256,
+            &ColorEffectInputs {
+                rgb: 0x1122_3344,
+                red_add: 0,
+                green_add: 0,
+                blue_add: 0,
+                alpha_add: 0,
+                red_mult: 256,
+                green_mult: 256,
+                blue_mult: 256,
+            },
+        ),
         0x1122_3344
     );
     // Halved red (100 * 128 / 256 = 50) + add 5.
     assert_eq!(
-        color_effect(&ColorEffectArgs {
-            rgb: 0x0064_0000,
-            red_add: 5,
-            green_add: 0,
-            blue_add: 0,
-            alpha_add: 0,
-            red_mult: 128,
-            green_mult: 256,
-            blue_mult: 256,
-            alpha_mult: 256,
-        }),
+        color_effect(
+            256,
+            &ColorEffectInputs {
+                rgb: 0x0064_0000,
+                red_add: 5,
+                green_add: 0,
+                blue_add: 0,
+                alpha_add: 0,
+                red_mult: 128,
+                green_mult: 256,
+                blue_mult: 256,
+            },
+        ),
         0x0037_0000
     );
     // Saturation clamps at 255; negative clamps at 0.
     assert_eq!(
-        color_effect(&ColorEffectArgs {
-            rgb: 0x00FA_0000,
-            red_add: 10,
-            green_add: 0,
-            blue_add: 0,
-            alpha_add: -300,
-            red_mult: 256,
-            green_mult: 256,
-            blue_mult: 256,
-            alpha_mult: 256,
-        }),
+        color_effect(
+            256,
+            &ColorEffectInputs {
+                rgb: 0x00FA_0000,
+                red_add: 10,
+                green_add: 0,
+                blue_add: 0,
+                alpha_add: -300,
+                red_mult: 256,
+                green_mult: 256,
+                blue_mult: 256,
+            },
+        ),
         0x00FF_0000
     );
 }

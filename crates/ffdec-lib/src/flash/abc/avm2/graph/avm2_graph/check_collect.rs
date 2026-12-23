@@ -39,12 +39,9 @@ pub(super) struct CollectState {
     pub(super) outs: Vec<Vec<Stmt>>,
 }
 
-/// Arguments for [`collect_case_bodies`].
-pub(super) struct CollectCaseBodiesArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`collect_case_bodies`].
+pub(super) struct CollectCaseBodiesInputs<'a> {
     pub code: &'a std::rc::Rc<dyn GraphSource>,
-    pub stack: &'a mut TranslateStack,
     pub part: &'a GraphPartRef,
     pub branch_num: usize,
     pub case_body_parts: Vec<GraphPartRef>,
@@ -52,29 +49,29 @@ pub(super) struct CollectCaseBodiesArgs<'a, 'b> {
     pub index_bodies_linear: bool,
     pub case_values_left: Vec<ExprRef>,
     pub case_values_right: Vec<ExprRef>,
-    pub outs: Vec<Vec<Stmt>>,
-    pub cnt: i32,
 }
 
 impl Avm2Graph {
     /// Java `check` collect loop.
     #[must_use]
-    pub(super) fn collect_case_bodies(&self, args: CollectCaseBodiesArgs) -> CollectState {
-        let CollectCaseBodiesArgs {
-            graph,
-            cx,
-            code,
-            stack,
-            part,
-            mut branch_num,
-            mut case_body_parts,
-            index_switch_part,
-            mut index_bodies_linear,
-            mut case_values_left,
-            mut case_values_right,
-            mut outs,
-            mut cnt,
-        } = args;
+    pub(super) fn collect_case_bodies(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        mut outs: Vec<Vec<Stmt>>,
+        mut cnt: i32,
+        inputs: &CollectCaseBodiesInputs<'_>,
+    ) -> CollectState {
+        let code = inputs.code;
+        let part = inputs.part;
+        let mut branch_num = inputs.branch_num;
+        let mut case_body_parts = inputs.case_body_parts.clone();
+        let index_switch_part = inputs.index_switch_part;
+        let mut index_bodies_linear = inputs.index_bodies_linear;
+        let mut case_values_left = inputs.case_values_left.clone();
+        let mut case_values_right = inputs.case_values_right.clone();
+
         let mut part = part.clone();
         let mut branch_count: usize = 2;
         let mut ignored_parts: Vec<GraphPartRef> = Vec::new();

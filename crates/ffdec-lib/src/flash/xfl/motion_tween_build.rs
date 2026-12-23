@@ -133,35 +133,40 @@ pub(crate) fn verify_channels(args: VerifyChannelsArgs) -> Result<bool, BudgetEx
     Ok(true)
 }
 
-/// Arguments for [`build_motion_object`].
-pub(crate) struct BuildMotionObjectArgs<'a> {
+/// Read-only inputs of [`build_motion_object`].
+pub(crate) struct BuildMotionObjectInputs<'a> {
     pub samples: &'a [Sample],
     pub start: usize,
     pub end: usize,
     pub frame_rate: f64,
     pub registration_point: (f64, f64),
-    pub curves: &'a mut [[f64; 4]],
     pub maps: &'a [Option<NativeTimeMap>],
-    pub pieces: &'a mut [Option<Vec<Segment>>],
     pub sampled_colors: [bool; 4],
     pub sampled_position: bool,
-    pub sampled_transform_flag: bool,
 }
 
-pub(crate) fn build_motion_object(args: BuildMotionObjectArgs) -> MotionObject {
-    let BuildMotionObjectArgs {
-        samples,
-        start,
-        end,
-        frame_rate,
-        registration_point,
-        curves,
-        maps,
-        pieces,
-        sampled_colors,
-        sampled_position,
-        sampled_transform_flag,
-    } = args;
+/// Mutable outputs of [`build_motion_object`].
+pub(crate) struct BuildMotionObjectOutputs<'a> {
+    pub curves: &'a mut [[f64; 4]],
+    pub pieces: &'a mut [Option<Vec<Segment>>],
+}
+
+pub(crate) fn build_motion_object(
+    sampled_transform_flag: bool,
+    inputs: &BuildMotionObjectInputs<'_>,
+    outputs: &mut BuildMotionObjectOutputs<'_>,
+) -> MotionObject {
+    let samples = inputs.samples;
+    let start = inputs.start;
+    let end = inputs.end;
+    let frame_rate = inputs.frame_rate;
+    let registration_point = inputs.registration_point;
+    let maps = inputs.maps;
+    let sampled_colors = inputs.sampled_colors;
+    let sampled_position = inputs.sampled_position;
+    let curves = &mut *outputs.curves;
+    let pieces = &mut *outputs.pieces;
+
     let first = samples[start].values.clone();
     let width = curves.len();
     normalize_curves(curves, pieces, &first);

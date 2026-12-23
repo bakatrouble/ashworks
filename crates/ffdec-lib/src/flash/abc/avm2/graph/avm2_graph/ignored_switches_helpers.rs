@@ -77,20 +77,20 @@ impl Avm2Graph {
                 .map(Avm2Instruction::dup)
                 .collect();
             super::finally_apply::apply_finally_switch(
-                super::finally_apply::ApplyFinallySwitchArgs {
-                    graph,
-                    local_data,
+                graph,
+                &super::finally_apply::ApplyFinallySwitchInputs {
                     code: &code_snapshot,
                     e,
-                    finally_kind,
                     switched_reg,
-                    handler_part: &handler_part,
-                    handler_start: &handler_start,
                     finally_part: finally_part.as_ref(),
                     switch_part: switch_part.as_ref(),
                     default_push_byte,
                     finally_throw_push_byte,
                 },
+                &mut super::finally_apply::ApplyFinallySwitchOutputs { local_data },
+                finally_kind,
+                &handler_part,
+                &handler_start,
             );
         }
     }

@@ -6,7 +6,7 @@
 //! `ActionRegisterUsage`, and the second-pass
 //! context.
 
-use ffdec_lib::flash::action::action_graph_source::FromActionsArgs;
+use ffdec_lib::flash::action::action_graph_source::FromActionsInputs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -207,17 +207,19 @@ fn register_usage_finds_push_reads() {
         0x00,
     ];
     let list = read_action_list_from_bytes(&bytes, 5);
-    let source = ActionGraphSource::from_actions(FromActionsArgs {
-        path: "test",
-        inside_do_init_action: false,
-        actions: list.actions,
-        version: 5,
-        register_names: Rc::new(RefCell::new(HashMap::new())),
-        variables: Rc::new(RefCell::new(HashMap::new())),
-        functions: Rc::new(RefCell::new(HashMap::new())),
-        charset: "UTF-8",
-        start_ip: 0,
-    });
+    let source = ActionGraphSource::from_actions(
+        0,
+        FromActionsInputs {
+            path: "test",
+            inside_do_init_action: false,
+            actions: list.actions,
+            version: 5,
+            register_names: Rc::new(RefCell::new(HashMap::new())),
+            variables: Rc::new(RefCell::new(HashMap::new())),
+            functions: Rc::new(RefCell::new(HashMap::new())),
+            charset: "UTF-8",
+        },
+    );
     let usage = ActionRegisterUsage::new(&source, 0);
     let store = source.get(0);
     let reads = usage.get_reads(store);

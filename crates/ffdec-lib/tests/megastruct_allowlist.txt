@@ -8,7 +8,6 @@ mech-name|flash/abc/avm2/avm2_code/inject_handlers_ir_args.rs|1|pending dissolut
 mech-name|flash/abc/avm2/avm2_code/inject_ir_snap.rs|1|pending dissolution in flash/abc/avm2/avm2_code/inject_ir_snap.rs
 mech-name|flash/abc/avm2/avm2_code/mod.rs|5|pending dissolution in flash/abc/avm2/avm2_code/mod.rs
 mech-name|flash/abc/avm2/avm2_code/remove_traps.rs|1|pending dissolution in flash/abc/avm2/avm2_code/remove_traps.rs
-mech-name|flash/abc/avm2/avm2_code/to_graph_ir_finish.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_finish.rs
 mech-name|flash/abc/avm2/avm2_code/to_graph_ir_promote_loop_helpers.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_promote_loop_helpers.rs
 mech-name|flash/abc/avm2/avm2_code/to_graph_ir_promote_scan.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_promote_scan.rs
 mech-name|flash/abc/avm2/avm2_code/to_graph_ir_tail.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_ir_tail.rs
@@ -28,7 +27,7 @@ mech-name|flash/abc/avm2/deobfuscation/simple_old/mod.rs|1|pending dissolution i
 mech-name|flash/abc/avm2/graph/avm2_graph/before_loops.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/before_loops.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/branch_hooks.rs|5|pending dissolution in flash/abc/avm2/graph/avm2_graph/branch_hooks.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/catch_walks.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/catch_walks.rs
-mech-name|flash/abc/avm2/graph/avm2_graph/check_collect.rs|3|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_collect.rs
+mech-name|flash/abc/avm2/graph/avm2_graph/check_collect.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_collect.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/check_hook.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_hook.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/check_hook_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_hook_helpers.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/check_try.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try.rs
@@ -38,7 +37,6 @@ mech-name|flash/abc/avm2/graph/avm2_graph/check_try_catch_helpers.rs|1|pending d
 mech-name|flash/abc/avm2/graph/avm2_graph/check_try_finally_args.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_finally_args.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_finally_helpers.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/final_hooks.rs|5|pending dissolution in flash/abc/avm2/graph/avm2_graph/final_hooks.rs
-mech-name|flash/abc/avm2/graph/avm2_graph/finally_apply.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/finally_apply.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/finally_switch_helpers.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/finally_switch_helpers.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/ignored_switches.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/ignored_switches.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/ignored_switches_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/ignored_switches_helpers.rs
@@ -52,7 +50,7 @@ mech-name|flash/abc/avm2/graph/avm2_graph/stack_switch_scan.rs|1|pending dissolu
 mech-name|flash/abc/avm2/graph/avm2_graph/switch_tail.rs|3|pending dissolution in flash/abc/avm2/graph/avm2_graph/switch_tail.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/throw_state_helpers.rs|4|pending dissolution in flash/abc/avm2/graph/avm2_graph/throw_state_helpers.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/throw_states.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph/throw_states.rs
-mech-name|flash/abc/avm2/graph/avm2_graph_source.rs|2|pending dissolution in flash/abc/avm2/graph/avm2_graph_source.rs
+mech-name|flash/abc/avm2/graph/avm2_graph_source.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph_source.rs
 mech-name|flash/abc/avm2/instructions/construction/bodies_a.rs|1|pending dissolution in flash/abc/avm2/instructions/construction/bodies_a.rs
 mech-name|flash/abc/avm2/instructions/ins_behavior/dispatch_late.rs|1|pending dissolution in flash/abc/avm2/instructions/ins_behavior/dispatch_late.rs
 mech-name|flash/abc/avm2/instructions/ins_behavior/dispatch_more.rs|1|pending dissolution in flash/abc/avm2/instructions/ins_behavior/dispatch_more.rs
@@ -135,12 +133,11 @@ mech-name|flash/action/action_graph/short_circuit.rs|2|pending dissolution in fl
 mech-name|flash/action/action_graph/tell_target.rs|1|pending dissolution in flash/action/action_graph/tell_target.rs
 mech-name|flash/action/action_graph/wait_body.rs|2|pending dissolution in flash/action/action_graph/wait_body.rs
 mech-name|flash/action/action_graph_source/graph_source_impl.rs|2|pending dissolution in flash/action/action_graph_source/graph_source_impl.rs
-mech-name|flash/action/action_graph_source/mod.rs|3|pending dissolution in flash/action/action_graph_source/mod.rs
+mech-name|flash/action/action_graph_source/mod.rs|1|pending dissolution in flash/action/action_graph_source/mod.rs
 mech-name|flash/action/action_local_data.rs|1|pending dissolution in flash/action/action_local_data.rs
 mech-name|flash/action/action_register_usage/flow_args.rs|2|pending dissolution in flash/action/action_register_usage/flow_args.rs
 mech-name|flash/action/action_register_usage/mod.rs|1|pending dissolution in flash/action/action_register_usage/mod.rs
 mech-name|flash/action/cleaners/push_registers_cleaner/helpers.rs|1|pending dissolution in flash/action/cleaners/push_registers_cleaner/helpers.rs
-mech-name|flash/action/deobfuscation/action_deobfuscator/execute.rs|1|pending dissolution in flash/action/deobfuscation/action_deobfuscator/execute.rs
 mech-name|flash/action/model/clauses/class_helpers.rs|1|pending dissolution in flash/action/model/clauses/class_helpers.rs
 mech-name|flash/action/model/clauses/mod.rs|1|pending dissolution in flash/action/model/clauses/mod.rs
 mech-name|flash/action/model/constant_pool.rs|1|pending dissolution in flash/action/model/constant_pool.rs
@@ -184,7 +181,6 @@ mech-name|flash/action/swf4/translate/url2.rs|1|pending dissolution in flash/act
 mech-name|flash/action/swf5/translate/calls.rs|2|pending dissolution in flash/action/swf5/translate/calls.rs
 mech-name|flash/action/swf5/translate/mod.rs|1|pending dissolution in flash/action/swf5/translate/mod.rs
 mech-name|flash/action/swf5/translate/vars_inner.rs|3|pending dissolution in flash/action/swf5/translate/vars_inner.rs
-mech-name|flash/action/swf7/try_action.rs|1|pending dissolution in flash/action/swf7/try_action.rs
 mech-name|flash/action/swf7/try_catch_parse.rs|3|pending dissolution in flash/action/swf7/try_catch_parse.rs
 mech-name|flash/amf/amf3/amf3_input_stream/value_reads.rs|2|pending dissolution in flash/amf/amf3/amf3_input_stream/value_reads.rs
 mech-name|flash/amf/amf3/amf3_output_stream/mod.rs|1|pending dissolution in flash/amf/amf3/amf3_output_stream/mod.rs
@@ -219,7 +215,7 @@ mech-name|flash/math/area/curve_rect_crossings.rs|2|pending dissolution in flash
 mech-name|flash/math/area/curve_rect_crossings_cubic.rs|2|pending dissolution in flash/math/area/curve_rect_crossings_cubic.rs
 mech-name|flash/math/area/order2.rs|2|pending dissolution in flash/math/area/order2.rs
 mech-name|flash/math/area/order3.rs|1|pending dissolution in flash/math/area/order3.rs
-mech-name|flash/math/area/order3_insert.rs|2|pending dissolution in flash/math/area/order3_insert.rs
+mech-name|flash/math/area/order3_insert.rs|1|pending dissolution in flash/math/area/order3_insert.rs
 mech-name|flash/math/bezier_edge_eval.rs|1|pending dissolution in flash/math/bezier_edge_eval.rs
 mech-name|flash/math/bezier_edge_intersect.rs|2|pending dissolution in flash/math/bezier_edge_intersect.rs
 mech-name|flash/swf_output_stream/records.rs|1|pending dissolution in flash/swf_output_stream/records.rs
@@ -237,7 +233,6 @@ mech-name|flash/tags/write/fonts.rs|1|pending dissolution in flash/tags/write/fo
 mech-name|flash/tags/write/mod.rs|1|pending dissolution in flash/tags/write/mod.rs
 mech-name|flash/tags/write/place.rs|1|pending dissolution in flash/tags/write/place.rs
 mech-name|flash/types/color_transform.rs|2|pending dissolution in flash/types/color_transform.rs
-mech-name|flash/types/filters/filtering.rs|1|pending dissolution in flash/types/filters/filtering.rs
 mech-name|flash/types/shape_layers.rs|1|pending dissolution in flash/types/shape_layers.rs
 mech-name|flash/xfl/as2_component_converter.rs|1|pending dissolution in flash/xfl/as2_component_converter.rs
 mech-name|flash/xfl/converter/context_usages.rs|1|pending dissolution in flash/xfl/converter/context_usages.rs
@@ -248,7 +243,7 @@ mech-name|flash/xfl/converter/timeline/morph.rs|1|pending dissolution in flash/x
 mech-name|flash/xfl/initializer_analysis/read_initializer.rs|1|pending dissolution in flash/xfl/initializer_analysis/read_initializer.rs
 mech-name|flash/xfl/mod.rs|1|pending dissolution in flash/xfl/mod.rs
 mech-name|flash/xfl/morph_shape_endings/paints.rs|1|pending dissolution in flash/xfl/morph_shape_endings/paints.rs
-mech-name|flash/xfl/motion_tween_build.rs|2|pending dissolution in flash/xfl/motion_tween_build.rs
+mech-name|flash/xfl/motion_tween_build.rs|1|pending dissolution in flash/xfl/motion_tween_build.rs
 mech-name|flash/xfl/motion_tween_detector.rs|1|pending dissolution in flash/xfl/motion_tween_detector.rs
 mech-name|flash/xfl/motion_tween_detector_args.rs|2|pending dissolution in flash/xfl/motion_tween_detector_args.rs
 mech-name|flash/xfl/motion_tween_write.rs|1|pending dissolution in flash/xfl/motion_tween_write.rs
@@ -347,7 +342,6 @@ mech-name|graph/model/compoundable_binary_op.rs|2|pending dissolution in graph/m
 mech-name|graph/model/dowhile_item.rs|1|pending dissolution in graph/model/dowhile_item.rs
 mech-name|graph/model/for_item.rs|2|pending dissolution in graph/model/for_item.rs
 mech-name|graph/model/has_temp_index.rs|1|pending dissolution in graph/model/has_temp_index.rs
-mech-name|graph/model/local_data.rs|1|pending dissolution in graph/model/local_data.rs
 mech-name|graph/model/loop_item.rs|2|pending dissolution in graph/model/loop_item.rs
 mech-name|graph/model/shared_item/mod.rs|1|pending dissolution in graph/model/shared_item/mod.rs
 mech-name|graph/model/shared_item/target_impl.rs|2|pending dissolution in graph/model/shared_item/target_impl.rs
@@ -422,7 +416,6 @@ mega:BuiltGlyphs|flash/exporters/font_exporter/glyphs.rs|1|pending dissolution i
 mega:ButtonRecord|flash/types/button_record.rs|1|pending dissolution in flash/types/button_record.rs
 mega:ClipEventFlags|flash/types/clip_event_flags.rs|1|pending dissolution in flash/types/clip_event_flags.rs
 mega:CodeFormatting|flash/helpers/code_formatting.rs|1|pending dissolution in flash/helpers/code_formatting.rs
-mega:CollectCaseBodiesArgs|flash/abc/avm2/graph/avm2_graph/check_collect.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_collect.rs
 mega:ComponentDefinition|flash/xfl/component_definition/mod.rs|1|pending dissolution in flash/xfl/component_definition/mod.rs
 mega:ConvertData|flash/abc/types/convert_data.rs|1|pending dissolution in flash/abc/types/convert_data.rs
 mega:Converter|flash/xfl/converter/context.rs|1|pending dissolution in flash/xfl/converter/context.rs

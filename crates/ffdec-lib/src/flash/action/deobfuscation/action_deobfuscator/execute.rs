@@ -35,17 +35,21 @@ use super::execute_walk::{
 use super::results::ExecutionResult;
 use crate::flash::action::swf4::ActionNot;
 
-/// Arguments for [`execute_actions`].
-pub(super) struct ExecuteActionsArgs<'a, S1, S2> {
+/// Read-only inputs of [`execute_actions`].
+pub(super) struct ExecuteActionsInputs<'a, S1, S2> {
     pub fast: &'a FastActionList,
     pub start_item: usize,
-    pub local_data: &'a mut LocalDataArea,
     pub constant_pool: Option<&'a ActionConstantPool>,
-    pub result: &'a mut ExecutionResult,
     pub fake_functions: Option<&'a HashMap<String, ScriptValue, S1>>,
     pub use_variables: bool,
     pub starts_at_entry: bool,
     pub loop_headers: &'a HashSet<usize, S2>,
+}
+
+/// Mutable outputs of [`execute_actions`].
+pub(super) struct ExecuteActionsOutputs<'a> {
+    pub local_data: &'a mut LocalDataArea,
+    pub result: &'a mut ExecutionResult,
 }
 
 /// Executes actions from `item` (Java
@@ -55,19 +59,19 @@ pub(super) struct ExecuteActionsArgs<'a, S1, S2> {
 /// `local_data.stack` must be a
 /// `FixItemCounterStack` (port concrete type).
 pub(super) fn execute_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    args: ExecuteActionsArgs<S1, S2>,
+    inputs: &ExecuteActionsInputs<'_, S1, S2>,
+    outputs: &mut ExecuteActionsOutputs<'_>,
 ) -> usize {
-    let ExecuteActionsArgs {
-        fast,
-        start_item,
-        local_data,
-        constant_pool,
-        result,
-        fake_functions,
-        use_variables,
-        starts_at_entry,
-        loop_headers,
-    } = args;
+    let fast = inputs.fast;
+    let start_item = inputs.start_item;
+    let constant_pool = inputs.constant_pool;
+    let fake_functions = inputs.fake_functions;
+    let use_variables = inputs.use_variables;
+    let starts_at_entry = inputs.starts_at_entry;
+    let loop_headers = inputs.loop_headers;
+    let local_data = &mut *outputs.local_data;
+    let result = &mut *outputs.result;
+
     let mut item = start_item;
     if fast.item(item).action.action_is_exit() {
         return item;

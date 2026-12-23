@@ -16,11 +16,11 @@ use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_alpha::fit_alpha;
-use crate::flash::xfl::motion_tween_build::BuildMotionObjectArgs;
 use crate::flash::xfl::motion_tween_build::VerifyChannelsArgs;
 use crate::flash::xfl::motion_tween_build::build_motion_object;
 use crate::flash::xfl::motion_tween_build::native_strengths;
 use crate::flash::xfl::motion_tween_build::verify_channels;
+use crate::flash::xfl::motion_tween_build::{BuildMotionObjectInputs, BuildMotionObjectOutputs};
 use crate::flash::xfl::motion_tween_build::{is_constant, is_linear};
 use crate::flash::xfl::motion_tween_detector_args::FitInnerArgs;
 use crate::flash::xfl::motion_tween_detector_component::{
@@ -372,17 +372,21 @@ fn fit_inner(args: FitInnerArgs) -> Result<Option<MotionObject>, BudgetExhausted
     })? {
         return Ok(None);
     }
-    Ok(Some(build_motion_object(BuildMotionObjectArgs {
-        samples,
-        start,
-        end,
-        frame_rate,
-        registration_point,
-        curves: &mut curves,
-        maps: &maps,
-        pieces: &mut pieces,
-        sampled_colors,
-        sampled_position,
+    Ok(Some(build_motion_object(
         sampled_transform_flag,
-    })))
+        &BuildMotionObjectInputs {
+            samples,
+            start,
+            end,
+            frame_rate,
+            registration_point,
+            maps: &maps,
+            sampled_colors,
+            sampled_position,
+        },
+        &mut BuildMotionObjectOutputs {
+            curves: &mut curves,
+            pieces: &mut pieces,
+        },
+    )))
 }

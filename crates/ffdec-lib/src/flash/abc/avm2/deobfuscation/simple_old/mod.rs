@@ -27,7 +27,7 @@ pub use driver::remove_obfuscation_ifs;
 
 use crate::flash::abc::avm2::deobfuscation::simple_old::driver::RemoveObfuscationIfsArgs;
 use crate::graph::item_enum::GraphItem;
-use crate::graph::model::local_data::CreateArgs;
+use crate::graph::model::local_data::CreateInputs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -252,17 +252,19 @@ pub fn new_local_data(
     script_index: i32,
     class_index: i32,
 ) -> LocalDataParts {
-    LocalDataParts::create(CreateArgs {
-        call_stack: vec![Rc::new(body.clone())],
-        abc,
-        local_reg_names: HashMap::new(),
-        fully_qualified_names: Vec::new(),
-        seen_methods: HashSet::new(),
-        swf_version: -1,
-        used_deobfuscations: HashSet::new(),
-        class_index,
+    LocalDataParts::create(
         script_index,
-    })
+        &CreateInputs {
+            call_stack: vec![Rc::new(body.clone())],
+            abc,
+            local_reg_names: HashMap::new(),
+            fully_qualified_names: Vec::new(),
+            seen_methods: HashSet::new(),
+            swf_version: -1,
+            used_deobfuscations: HashSet::new(),
+            class_index,
+        },
+    )
 }
 
 /// Local reserved count (Java

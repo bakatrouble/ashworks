@@ -20,8 +20,8 @@ pub fn cut(value: f64) -> i32 {
     rounded.clamp(0, 255)
 }
 
-/// Arguments for [`color_effect`].
-pub struct ColorEffectArgs {
+/// Read-only inputs of [`color_effect`].
+pub struct ColorEffectInputs {
     pub rgb: i32,
     pub red_add: i32,
     pub green_add: i32,
@@ -30,7 +30,6 @@ pub struct ColorEffectArgs {
     pub red_mult: i32,
     pub green_mult: i32,
     pub blue_mult: i32,
-    pub alpha_mult: i32,
 }
 
 /// Port of `Filtering.colorEffect(int, ...)`
@@ -38,18 +37,16 @@ pub struct ColorEffectArgs {
 /// `cut(((channel * mult) / 256) + add)` with
 /// Java truncating int division, repacked ARGB.
 #[must_use]
-pub fn color_effect(args: &ColorEffectArgs) -> i32 {
-    let ColorEffectArgs {
-        rgb,
-        red_add,
-        green_add,
-        blue_add,
-        alpha_add,
-        red_mult,
-        green_mult,
-        blue_mult,
-        alpha_mult,
-    } = *args;
+pub fn color_effect(alpha_mult: i32, inputs: &ColorEffectInputs) -> i32 {
+    let rgb = inputs.rgb;
+    let red_add = inputs.red_add;
+    let green_add = inputs.green_add;
+    let blue_add = inputs.blue_add;
+    let alpha_add = inputs.alpha_add;
+    let red_mult = inputs.red_mult;
+    let green_mult = inputs.green_mult;
+    let blue_mult = inputs.blue_mult;
+
     let alpha = (rgb >> 24) & 0xff;
     let red = (rgb >> 16) & 0xff;
     let green = (rgb >> 8) & 0xff;

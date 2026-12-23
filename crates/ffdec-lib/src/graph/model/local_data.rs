@@ -94,16 +94,16 @@ pub struct LocalDataParts {
 }
 
 /// Arguments for [`LocalDataParts::create`].
-pub struct CreateArgs<'a1> {
+/// Read-only inputs of [`create`].
+pub struct CreateInputs<'a> {
     pub call_stack: Vec<Rc<MethodBody>>,
-    pub abc: &'a1 Rc<Abc>,
+    pub abc: &'a Rc<Abc>,
     pub local_reg_names: HashMap<i32, String>,
     pub fully_qualified_names: Vec<DottedChain>,
     pub seen_methods: HashSet<i32>,
     pub swf_version: i32,
     pub used_deobfuscations: HashSet<String>,
     pub class_index: i32,
-    pub script_index: i32,
 }
 
 impl SharedContext {
@@ -190,18 +190,16 @@ impl LocalDataParts {
     /// there are no `exportMode` or `swf` fields; the ABC
     /// constant pool is wrapped in `constants_avm2`.
     #[must_use]
-    pub fn create(args: CreateArgs<'_>) -> Self {
-        let CreateArgs {
-            call_stack,
-            abc,
-            local_reg_names,
-            fully_qualified_names,
-            seen_methods,
-            swf_version,
-            used_deobfuscations,
-            class_index,
-            script_index,
-        } = args;
+    pub fn create(script_index: i32, inputs: &CreateInputs<'_>) -> Self {
+        let call_stack = inputs.call_stack.clone();
+        let abc = inputs.abc;
+        let local_reg_names = inputs.local_reg_names.clone();
+        let fully_qualified_names = inputs.fully_qualified_names.clone();
+        let seen_methods = inputs.seen_methods.clone();
+        let swf_version = inputs.swf_version;
+        let used_deobfuscations = inputs.used_deobfuscations.clone();
+        let class_index = inputs.class_index;
+
         Self {
             shared: SharedContext {
                 swf_version,

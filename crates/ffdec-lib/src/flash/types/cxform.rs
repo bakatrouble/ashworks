@@ -7,7 +7,7 @@
 
 use crate::flash::types::color_transform::ColorTransformHashArgs;
 use crate::flash::types::color_transform::FormatColorTransformArgs;
-use crate::flash::types::filters::filtering::ColorEffectArgs;
+use crate::flash::types::filters::filtering::ColorEffectInputs;
 use std::fmt;
 
 use super::color_transform::{ColorTransform, color_transform_hash, format_color_transform};
@@ -142,17 +142,19 @@ impl Cxform {
     /// `Filtering.colorEffect`).
     #[must_use]
     pub fn apply_int(&self, color: i32) -> i32 {
-        super::filters::filtering::color_effect(&ColorEffectArgs {
-            rgb: color,
-            red_add: self.get_red_add(),
-            green_add: self.get_green_add(),
-            blue_add: self.get_blue_add(),
-            alpha_add: self.get_alpha_add(),
-            red_mult: self.get_red_multi(),
-            green_mult: self.get_green_multi(),
-            blue_mult: self.get_blue_multi(),
-            alpha_mult: self.get_alpha_multi(),
-        })
+        super::filters::filtering::color_effect(
+            self.get_alpha_multi(),
+            &ColorEffectInputs {
+                rgb: color,
+                red_add: self.get_red_add(),
+                green_add: self.get_green_add(),
+                blue_add: self.get_blue_add(),
+                alpha_add: self.get_alpha_add(),
+                red_mult: self.get_red_multi(),
+                green_mult: self.get_green_multi(),
+                blue_mult: self.get_blue_multi(),
+            },
+        )
     }
 
     /// Java `hashCode` over the eight getters.

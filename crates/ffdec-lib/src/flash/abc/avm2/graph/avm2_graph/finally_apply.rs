@@ -16,55 +16,63 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
 
 /// Arguments for [`apply_finally_switch`].
-pub(super) struct ApplyFinallySwitchArgs<'a> {
-    pub graph: &'a mut GraphContext,
-    pub local_data: &'a mut Avm2LocalData,
+/// Read-only inputs of [`apply_finally_switch_parts`].
+pub(super) struct ApplyFinallySwitchInputs<'a> {
     pub code: &'a [Avm2Instruction],
     pub e: i32,
-    pub finally_kind: i32,
     pub switched_reg: i32,
-    pub handler_part: &'a GraphPartRef,
-    pub handler_start: &'a GraphPartRef,
     pub finally_part: Option<&'a GraphPartRef>,
     pub switch_part: Option<&'a GraphPartRef>,
     pub default_push_byte: Option<i32>,
     pub finally_throw_push_byte: Option<i32>,
 }
 
+/// Mutable outputs of [`apply_finally_switch_parts`].
+pub(super) struct ApplyFinallySwitchOutputs<'a> {
+    pub local_data: &'a mut Avm2LocalData,
+}
+
 /// Applies a detected finally switch (Java tail of
 /// the `getIgnoredSwitches` loop body).
-pub(super) fn apply_finally_switch(args: ApplyFinallySwitchArgs) {
-    args.local_data.finally_kinds.insert(
-        args.e,
-        if args.switch_part.is_none() && !part_eq(args.handler_part, args.handler_start) {
+pub(super) fn apply_finally_switch(
+    graph: &mut GraphContext,
+    inputs: &ApplyFinallySwitchInputs<'_>,
+    outputs: &mut ApplyFinallySwitchOutputs<'_>,
+    finally_kind: i32,
+    handler_part: &GraphPartRef,
+    handler_start: &GraphPartRef,
+) {
+    outputs.local_data.finally_kinds.insert(
+        inputs.e,
+        if inputs.switch_part.is_none() && !part_eq(handler_part, handler_start) {
             FINALLY_KIND_UNKNOWN
         } else {
-            args.finally_kind
+            finally_kind
         },
     );
-    args.local_data
+    outputs
+        .local_data
         .switched_regs
-        .insert(args.e, args.switched_reg);
-    apply_finally_switch_parts(args);
+        .insert(inputs.e, inputs.switched_reg);
+    apply_finally_switch_parts(graph, inputs, outputs);
 }
 
 /// Switch/finally recording of
 /// [`apply_finally_switch`].
-fn apply_finally_switch_parts(args: ApplyFinallySwitchArgs) {
-    let ApplyFinallySwitchArgs {
-        graph,
-        local_data,
-        code,
-        e,
-        finally_kind: _finally_kind,
-        switched_reg,
-        handler_part: _handler_part,
-        handler_start: _handler_start,
-        finally_part,
-        switch_part,
-        default_push_byte,
-        finally_throw_push_byte,
-    } = args;
+fn apply_finally_switch_parts(
+    graph: &mut GraphContext,
+    inputs: &ApplyFinallySwitchInputs<'_>,
+    outputs: &mut ApplyFinallySwitchOutputs<'_>,
+) {
+    let code = inputs.code;
+    let e = inputs.e;
+    let switched_reg = inputs.switched_reg;
+    let finally_part = inputs.finally_part;
+    let switch_part = inputs.switch_part;
+    let default_push_byte = inputs.default_push_byte;
+    let finally_throw_push_byte = inputs.finally_throw_push_byte;
+    let local_data = &mut *outputs.local_data;
+
     if let (Some(switch_part_ref), Some(finally_part_ref)) = (switch_part, finally_part) {
         local_data
             .finally_body_parts

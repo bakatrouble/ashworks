@@ -11,9 +11,9 @@ use super::order3::Order3Curve;
 use super::quadratic_equation::QuadraticEquation;
 use crate::numconv::wrap_usize_i32;
 
-/// Arguments for [`add_instance`].
-pub struct AddInstanceArgs<'a1> {
-    pub curves: &'a1 mut Vec<Rc<Curve>>,
+/// Read-only inputs of [`add_instance`].
+pub struct AddInstanceInputs<'a> {
+    pub curves: &'a mut Vec<Rc<Curve>>,
     pub x0: f64,
     pub y0: f64,
     pub cx0: f64,
@@ -21,8 +21,6 @@ pub struct AddInstanceArgs<'a1> {
     pub cx1: f64,
     pub cy1: f64,
     pub x1: f64,
-    pub y1: f64,
-    pub direction: i32,
 }
 
 /// Arguments for [`insert`].
@@ -58,18 +56,20 @@ impl Order3Curve {
         let mut tmp = [0.0_f64; 24];
         let mut numparams = Self::get_horizontal_params(y0, cy0, cy1, y1, &mut tmp);
         if numparams == 0 {
-            Self::add_instance(AddInstanceArgs {
-                curves,
-                x0,
-                y0,
-                cx0,
-                cy0,
-                cx1,
-                cy1,
-                x1,
+            Self::add_instance(
                 y1,
                 direction,
-            });
+                &mut AddInstanceInputs {
+                    curves,
+                    x0,
+                    y0,
+                    cx0,
+                    cy0,
+                    cx1,
+                    cy1,
+                    x1,
+                },
+            );
             return;
         }
         tmp[3] = x0;
@@ -97,18 +97,20 @@ impl Order3Curve {
         }
         while numparams >= 0 {
             let idx = wrap_usize_i32(index);
-            Self::add_instance(AddInstanceArgs {
-                curves,
-                x0: tmp[idx],
-                y0: tmp[idx + 1],
-                cx0: tmp[idx + 2],
-                cy0: tmp[idx + 3],
-                cx1: tmp[idx + 4],
-                cy1: tmp[idx + 5],
-                x1: tmp[idx + 6],
-                y1: tmp[idx + 7],
+            Self::add_instance(
+                tmp[idx + 7],
                 direction,
-            });
+                &mut AddInstanceInputs {
+                    curves,
+                    x0: tmp[idx],
+                    y0: tmp[idx + 1],
+                    cx0: tmp[idx + 2],
+                    cy0: tmp[idx + 3],
+                    cx1: tmp[idx + 4],
+                    cy1: tmp[idx + 5],
+                    x1: tmp[idx + 6],
+                },
+            );
             numparams -= 1;
             if direction == super::curve::INCREASING {
                 index += 6;
@@ -120,19 +122,16 @@ impl Order3Curve {
 
     /// Adds one monotonic instance (Java
     /// `addInstance`).
-    pub fn add_instance(args: AddInstanceArgs<'_>) {
-        let AddInstanceArgs {
-            curves,
-            x0,
-            y0,
-            cx0,
-            cy0,
-            cx1,
-            cy1,
-            x1,
-            y1,
-            direction,
-        } = args;
+    pub fn add_instance(y1: f64, direction: i32, inputs: &mut AddInstanceInputs<'_>) {
+        let curves = &mut *inputs.curves;
+        let x0 = inputs.x0;
+        let y0 = inputs.y0;
+        let cx0 = inputs.cx0;
+        let cy0 = inputs.cy0;
+        let cx1 = inputs.cx1;
+        let cy1 = inputs.cy1;
+        let x1 = inputs.x1;
+
         if y0 > y1 {
             curves.push(Rc::new(Curve::Order3(Order3Curve::new(&Order3CurveArgs {
                 x0: x1,

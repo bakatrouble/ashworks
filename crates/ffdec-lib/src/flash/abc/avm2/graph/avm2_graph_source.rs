@@ -68,8 +68,8 @@ pub struct Avm2GraphSource {
     code_snapshot: Rc<Avm2Code>,
 }
 
-/// Arguments for [`new`].
-pub struct Avm2GraphSourceArgs {
+/// Read-only inputs of [`new`].
+pub struct Avm2GraphSourceInputs {
     pub code: Rc<RefCell<Avm2Code>>,
     pub is_static: bool,
     pub script_index: i32,
@@ -78,27 +78,26 @@ pub struct Avm2GraphSourceArgs {
     pub abc: Rc<Abc>,
     pub body: Option<Rc<MethodBody>>,
     pub local_reg_names: HashMap<i32, String>,
-    pub fully_qualified_names: Vec<DottedChain>,
-    pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
 }
 
 impl Avm2GraphSource {
     /// Constructs the source (Java constructor; runs
     /// `calculateDebugFileLine` on the code).
     #[must_use]
-    pub fn new(args: Avm2GraphSourceArgs) -> Self {
-        let Avm2GraphSourceArgs {
-            code,
-            is_static,
-            script_index,
-            class_index,
-            local_regs,
-            abc,
-            body,
-            local_reg_names,
-            fully_qualified_names,
-            local_reg_assignment_ips,
-        } = args;
+    pub fn new(
+        fully_qualified_names: Vec<DottedChain>,
+        local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
+        inputs: &Avm2GraphSourceInputs,
+    ) -> Self {
+        let code = inputs.code.clone();
+        let is_static = inputs.is_static;
+        let script_index = inputs.script_index;
+        let class_index = inputs.class_index;
+        let local_regs = inputs.local_regs.clone();
+        let abc = inputs.abc.clone();
+        let body = inputs.body.clone();
+        let local_reg_names = inputs.local_reg_names.clone();
+
         code.borrow_mut().calculate_debug_file_line(&abc);
         let code_snapshot = Rc::new(code.borrow().dup());
         Self {
