@@ -20,6 +20,7 @@ use crate::graph::ir::{ExprKind, Stmt};
 
 use super::assigned_value::AssignedValueIr;
 use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
+use super::trait_convert_hooks::TraitConvertHooks;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 /// Structural identity of a trait for
@@ -136,7 +137,7 @@ pub struct ConvertData {
     /// Dialect-side trait-conversion hooks (installed by
     /// the flash driver at conversion entry; `None` off
     /// that path).
-    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
+    pub trait_convert_hooks: Option<Rc<dyn TraitConvertHooks>>,
 }
 
 impl Default for ConvertData {
@@ -176,10 +177,11 @@ impl ConvertData {
     /// Installed trait-conversion hooks (the flash driver
     /// installs them at conversion entry).
     #[must_use]
-    pub fn hooks(&self) -> Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks> {
-        self.trait_convert_hooks
-            .clone()
-            .expect("trait convert hooks installed by the flash driver")
+    pub fn hooks(&self) -> Rc<dyn TraitConvertHooks> {
+        match &self.trait_convert_hooks {
+            Some(hooks) => hooks.clone(),
+            None => panic!("trait convert hooks installed by the flash driver"),
+        }
     }
 
     /// Cached converted method body, if already converted.

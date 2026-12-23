@@ -10,6 +10,7 @@
 
 use std::collections::HashSet;
 
+use super::action_local_data::ActionLocalData;
 use crate::graph::action::Action;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::ir::Stmt;
@@ -81,10 +82,7 @@ pub trait BaseLocalData {
         static_operation: i32,
         path: &str,
     ) -> Vec<Stmt> {
-        match self
-            .as_any()
-            .downcast_ref::<crate::graph::action_local_data::ActionLocalData>()
-        {
+        match self.as_any().downcast_ref::<ActionLocalData>() {
             Some(data) => data.translate_wait_actions_via_hooks(
                 data,
                 skipped,

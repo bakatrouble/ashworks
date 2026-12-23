@@ -19,6 +19,7 @@ use crate::dotted_chain::DottedChain;
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::trait_convert_hooks::TraitConvertHooks;
 
 /// Print dialect (replaces the `has_avm2_constants` flag:
 /// Java `constantsAvm2 != null`).
@@ -66,7 +67,7 @@ pub struct SharedContext {
     /// Dialect-side trait-conversion hooks (installed by
     /// the flash driver; copied into nested
     /// `ConvertData`s at render boundaries).
-    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
+    pub trait_convert_hooks: Option<Rc<dyn TraitConvertHooks>>,
 }
 
 /// Mutable per-render print state (Java `LocalData` fields

@@ -179,7 +179,9 @@ impl NewFunctionAvm2Item {
         let mut inner_convert_data = ConvertData::new();
         inner_convert_data.heuristic_local_names = shared.heuristic_local_names;
         inner_convert_data.deobfuscation_mode = shared.deobfuscation_mode;
-        inner_convert_data.trait_convert_hooks = shared.trait_convert_hooks.clone();
+        inner_convert_data
+            .trait_convert_hooks
+            .clone_from(&shared.trait_convert_hooks);
         let mut seen_sorted: Vec<i32> = seen.iter().copied().collect();
         seen_sorted.sort_unstable();
         let mut deobf_sorted: Vec<String> = state.used_deobfuscations.iter().cloned().collect();

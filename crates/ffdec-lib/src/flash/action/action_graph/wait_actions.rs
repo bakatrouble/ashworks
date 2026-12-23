@@ -14,6 +14,8 @@ use crate::flash::action::action::Action;
 use crate::flash::action::action_graph_source::SharedActionItems;
 use crate::flash::action::action_local_data::ActionLocalData;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::action_local_data::WaitTranslateHooks;
+use crate::graph::ir::Stmt;
 use crate::graph::item_arena::ItemId;
 
 fn snapshot(cell: &SharedActionItems) -> HashMap<String, ItemId> {
@@ -41,7 +43,7 @@ pub(crate) fn translate_wait_actions(
     charset: &str,
     static_operation: i32,
     path: &str,
-) -> Vec<crate::ir::Stmt> {
+) -> Vec<Stmt> {
     let (reg_names, variables, functions, uninitialized, used_deobfuscations, inside_do_init) =
         match local_data.as_any().downcast_ref::<ActionLocalData>() {
             Some(data) => (
@@ -103,7 +105,7 @@ pub(crate) fn translate_wait_actions(
 #[derive(Debug)]
 pub struct FlashWaitHooks;
 
-impl crate::graph::action_local_data::WaitTranslateHooks for FlashWaitHooks {
+impl WaitTranslateHooks for FlashWaitHooks {
     fn translate_wait_actions(
         &self,
         local_data: &dyn BaseLocalData,
@@ -112,7 +114,7 @@ impl crate::graph::action_local_data::WaitTranslateHooks for FlashWaitHooks {
         charset: &str,
         static_operation: i32,
         path: &str,
-    ) -> Vec<crate::graph::ir::Stmt> {
+    ) -> Vec<Stmt> {
         translate_wait_actions(
             local_data,
             skipped,

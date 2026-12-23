@@ -15,8 +15,10 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use crate::graph::action::Action;
 use crate::graph::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::Stmt;
 use crate::graph::second_pass_data::SecondPassData;
 
 use crate::graph::action_second_pass::ActionSecondPassData;
@@ -71,12 +73,12 @@ pub trait WaitTranslateHooks: std::fmt::Debug {
     fn translate_wait_actions(
         &self,
         local_data: &dyn BaseLocalData,
-        skipped: &[Box<dyn crate::graph::action::Action>],
+        skipped: &[Box<dyn Action>],
         version: i32,
         charset: &str,
         static_operation: i32,
         path: &str,
-    ) -> Vec<crate::graph::ir::Stmt>;
+    ) -> Vec<Stmt>;
 }
 
 impl std::fmt::Debug for ActionLocalData {
@@ -213,12 +215,12 @@ impl ActionLocalData {
     pub fn translate_wait_actions_via_hooks(
         &self,
         local_data: &dyn BaseLocalData,
-        skipped: &[Box<dyn crate::graph::action::Action>],
+        skipped: &[Box<dyn Action>],
         version: i32,
         charset: &str,
         static_operation: i32,
         path: &str,
-    ) -> Vec<crate::graph::ir::Stmt> {
+    ) -> Vec<Stmt> {
         match &self.wait_hooks {
             Some(hooks) => hooks.translate_wait_actions(
                 local_data,

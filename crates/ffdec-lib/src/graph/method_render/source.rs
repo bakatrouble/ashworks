@@ -19,6 +19,7 @@ use crate::graph::ir::lower::body_source;
 use crate::graph::ir::names::PrintCtx;
 use crate::graph::method_render::heuristic_names::heuristic_local_names as heuristic_local_names_impl;
 use crate::graph::model::local_data::LocalDataParts;
+use crate::graph::trait_convert_hooks::TraitConvertHooks;
 
 /// Read-only inputs of [`method_print_ctx`].
 pub(super) struct MethodPrintCtxInputs<'a, S> {
@@ -32,7 +33,7 @@ pub(super) struct MethodPrintCtxInputs<'a, S> {
     pub seen_methods: &'a HashSet<i32, S>,
     /// Trait-conversion hooks installed by the flash
     /// driver (copied into the shared print context).
-    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
+    pub trait_convert_hooks: Option<Rc<dyn TraitConvertHooks>>,
 }
 
 /// Naming context for printing one converted body
@@ -81,7 +82,10 @@ pub(super) fn method_print_ctx<S1: BuildHasher, S2: BuildHasher, S3: BuildHasher
             class_index,
         },
     );
-    local_data.shared.trait_convert_hooks = inputs.trait_convert_hooks.clone();
+    local_data
+        .shared
+        .trait_convert_hooks
+        .clone_from(&inputs.trait_convert_hooks);
     PrintCtx::from_local_data(&local_data.shared, &local_data.state, Dialect::As3)
 }
 
@@ -97,7 +101,7 @@ pub struct MethodBodySourceFullInputs<'a> {
     pub fully_qualified_names: &'a [DottedChain],
     /// Trait-conversion hooks installed by the flash
     /// driver (copied into the shared print context).
-    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
+    pub trait_convert_hooks: Option<Rc<dyn TraitConvertHooks>>,
 }
 
 /// The method body printed by lowering to the asc AST
@@ -155,7 +159,7 @@ pub struct MethodBodySourceFullWithNamesInputs<'a> {
     pub fully_qualified_names: &'a [DottedChain],
     /// Trait-conversion hooks installed by the flash
     /// driver (copied into the shared print context).
-    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
+    pub trait_convert_hooks: Option<Rc<dyn TraitConvertHooks>>,
 }
 
 /// [`method_body_source_full`] with caller-computed local names.
