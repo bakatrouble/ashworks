@@ -323,6 +323,26 @@ impl BaseLocalData for Avm2LocalData {
         self.base.add_switch_break(break_part);
     }
 
+    fn is_avm2_local_data(&self) -> bool {
+        true
+    }
+
+    fn avm2_in_get_loops(&self) -> bool {
+        self.in_get_loops
+    }
+
+    fn avm2_finally_throw_parts(&self) -> Vec<GraphPartRef> {
+        self.finally_throw_parts.values().cloned().collect()
+    }
+
+    fn avm2_ignored_switches(&self) -> Vec<GraphPartRef> {
+        self.ignored_switches.values().cloned().collect()
+    }
+
+    fn avm2_finally_jumps(&self) -> Vec<(GraphPartRef, GraphPartRef)> {
+        self.finally_jumps.clone()
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

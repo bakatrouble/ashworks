@@ -66,6 +66,34 @@ pub trait BaseLocalData {
 
     /// Concrete type as mutable `Any`.
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
+
+    /// Whether this is AVM2 local data (Java
+    /// `localData instanceof AVM2LocalData`); the AVM2
+    /// dialect overrides. Graph walks read the AVM2
+    /// finally/switch registries through the hooks below
+    /// instead of downcasting.
+    fn is_avm2_local_data(&self) -> bool {
+        false
+    }
+    /// In-get-loops flag (Java `AVM2LocalData.inGetLoops`).
+    fn avm2_in_get_loops(&self) -> bool {
+        false
+    }
+    /// Finally-throw part values (Java
+    /// `AVM2LocalData.finallyThrowParts` values).
+    fn avm2_finally_throw_parts(&self) -> Vec<GraphPartRef> {
+        Vec::new()
+    }
+    /// Ignored-switch part values (Java
+    /// `AVM2LocalData.ignoredSwitches` values).
+    fn avm2_ignored_switches(&self) -> Vec<GraphPartRef> {
+        Vec::new()
+    }
+    /// Finally jump part pairs (Java
+    /// `AVM2LocalData.finallyJumps`).
+    fn avm2_finally_jumps(&self) -> Vec<(GraphPartRef, GraphPartRef)> {
+        Vec::new()
+    }
 }
 
 /// Concrete base local data holding exactly the Java base fields.

@@ -27,7 +27,6 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::GraphContext;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
@@ -105,18 +104,20 @@ fn normalize(
     throw_states: &[ThrowState],
 ) -> GraphReachSnapshot {
     let (avm2_local, in_get_loops, finally_throw, ignored_switches, finally_jumps) =
-        match local_data.as_any().downcast_ref::<Avm2LocalData>() {
-            Some(data) => (
+        if local_data.is_avm2_local_data() {
+            (
                 true,
-                data.in_get_loops,
-                sorted_ptrs(data.finally_throw_parts.values()),
-                sorted_ptrs(data.ignored_switches.values()),
-                data.finally_jumps
+                local_data.avm2_in_get_loops(),
+                sorted_ptrs(local_data.avm2_finally_throw_parts().iter()),
+                sorted_ptrs(local_data.avm2_ignored_switches().iter()),
+                local_data
+                    .avm2_finally_jumps()
                     .iter()
                     .map(|(source, target)| (graph_part_ptr(source), graph_part_ptr(target)))
                     .collect(),
-            ),
-            None => (false, false, Vec::new(), Vec::new(), Vec::new()),
+            )
+        } else {
+            (false, false, Vec::new(), Vec::new(), Vec::new())
         };
     // Dedup via hash mirrors: linear contains
     // made normalize quadratic in loop/throw counts, and

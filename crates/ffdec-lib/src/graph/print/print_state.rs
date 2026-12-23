@@ -7,7 +7,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::ir::print_arena::{StmtList, empty_stmt_list};
@@ -80,11 +79,7 @@ impl PrintInputs<'_> {
 /// data → AS3, otherwise AS2).
 #[must_use]
 pub fn dialect_of(local_data: &dyn BaseLocalData) -> Dialect {
-    if local_data
-        .as_any()
-        .downcast_ref::<Avm2LocalData>()
-        .is_some()
-    {
+    if local_data.is_avm2_local_data() {
         Dialect::As3
     } else {
         Dialect::As2

@@ -4,7 +4,6 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_part::part_key;
 use crate::graph::loop_::LoopRef;
@@ -49,19 +48,17 @@ impl EffectiveContext {
         loops: &[LoopRef],
         throw_states: &[ThrowState],
     ) -> Self {
-        let (avm2_local, finally_throw) = match local_data.as_any().downcast_ref::<Avm2LocalData>()
-        {
-            Some(data) => {
-                let mut ptrs: Vec<usize> = data
-                    .finally_throw_parts
-                    .values()
-                    .map(|part| Rc::as_ptr(part).cast::<u8>() as usize)
-                    .collect();
-                ptrs.sort_unstable();
-                ptrs.dedup();
-                (true, ptrs)
-            }
-            None => (false, Vec::new()),
+        let (avm2_local, finally_throw) = if local_data.is_avm2_local_data() {
+            let mut ptrs: Vec<usize> = local_data
+                .avm2_finally_throw_parts()
+                .iter()
+                .map(|part| Rc::as_ptr(part).cast::<u8>() as usize)
+                .collect();
+            ptrs.sort_unstable();
+            ptrs.dedup();
+            (true, ptrs)
+        } else {
+            (false, Vec::new())
         };
         let mut blocked: Vec<usize> = Vec::new();
         for loop_ref in loops {
