@@ -14,7 +14,7 @@ use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_arena::{ItemArena, ItemId, ItemRc, alloc_current};
 use crate::graph::item_tokens::ItemTokens;
-use crate::graph::method_body::source::MethodBodySourceFullInputs;
+use crate::graph::method_render::source::MethodBodySourceFullInputs;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 

@@ -58,6 +58,57 @@ use census::{lib_src, scan};
 /// Total violations permitted by the current step.
 const EXPECTED_MAX: usize = 47;
 
+/// `graph/` subtrees/files that moved in from locations
+/// outside the former scan scope (`flash/action/swf*`,
+/// `flash/abc/avm2/{avm2_code,instructions}`,
+/// `flash/abc/types/{method_body,traits}`,
+/// `flash/identifiers_deobfuscation`, `flash/action`
+/// core/wire/execute, parser script/pcode): they keep
+/// their former out-of-scope status so scope follows the
+/// scanned content, not the new directory.
+const OUT_OF_SCOPE_PREFIXES: &[&str] = &[
+    "graph/action.rs",
+    "graph/action_base.rs",
+    "graph/action_execute/",
+    "graph/action_graph_source.rs",
+    "graph/action_list.rs",
+    "graph/action_local_data.rs",
+    "graph/action_parse_exception.rs",
+    "graph/action_script_array.rs",
+    "graph/action_script_function.rs",
+    "graph/action_script_object.rs",
+    "graph/action_script_with.rs",
+    "graph/action_second_pass.rs",
+    "graph/action_special.rs",
+    "graph/action_wire/",
+    "graph/abc_indexing/",
+    "graph/abc_namespaces.rs",
+    "graph/as2_method.rs",
+    "graph/as2_trait.rs",
+    "graph/as2_variable.rs",
+    "graph/asm_parsed_symbol.rs",
+    "graph/assigned_value.rs",
+    "graph/avm2_code/",
+    "graph/avm2_constant_pool/",
+    "graph/avm2_instructions/",
+    "graph/avm2_model/avm2_graph_target_dialect.rs",
+    "graph/convert_data.rs",
+    "graph/convert_exception.rs",
+    "graph/decl_tokens/",
+    "graph/deobfuscation_level.rs",
+    "graph/display_object.rs",
+    "graph/flasm_lexer/",
+    "graph/identifiers/",
+    "graph/local_data_area.rs",
+    "graph/method_cache.rs",
+    "graph/method_render/",
+    "graph/namespace_item.rs",
+    "graph/namespaces.rs",
+    "graph/script_model/",
+    "graph/script_value.rs",
+    "graph/value_kind.rs",
+];
+
 fn allowlist_path() -> PathBuf {
     lib_src()
         .parent()

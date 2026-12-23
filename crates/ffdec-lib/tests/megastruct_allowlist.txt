@@ -71,11 +71,11 @@ mech-name|graph/structure/translate_part.rs|2|GraphSource::translate_part trait 
 mech-name|graph/switches/handle_switch.rs|1|Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): base_get_independent_switch_case_tail
 mech-name|graph/switches/handle_switch_parts.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: handle_switch_break_part
 mech-name|graph/throw_state.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: add_catch_part, add_throwing_part
-mega:AbcIndexingState|flash/abc/avm2/parser/script/abc_indexing/index.rs|1|pending dissolution in flash/abc/avm2/parser/script/abc_indexing/index.rs
-mega:AbcIndexing|flash/abc/avm2/parser/script/abc_indexing/index.rs|1|index service over an immutable ABC snapshot; methods are lookups over the one inner record
+mega:AbcIndexingState|graph/abc_indexing/index.rs|1|pending dissolution in graph/abc_indexing/index.rs
+mega:AbcIndexing|graph/abc_indexing/index.rs|1|index service over an immutable ABC snapshot; methods are lookups over the one inner record
 mega:ActionGraph|flash/action/action_graph/mod.rs|1|graph source state owner interfacing graph hooks
-mega:Avm2Code|flash/abc/avm2/avm2_code/mod.rs|1|instruction array plus address index; methods mutate both in lockstep
-mega:Avm2ConstantPool|flash/abc/avm2/avm2_constant_pool/mod.rs|1|constant-pool lookup service; name caches must stay coherent with the pool
+mega:Avm2Code|graph/avm2_code/mod.rs|1|instruction array plus address index; methods mutate both in lockstep
+mega:Avm2ConstantPool|graph/avm2_constant_pool/mod.rs|1|constant-pool lookup service; name caches must stay coherent with the pool
 mega:Avm2Graph|flash/abc/avm2/graph/mod.rs|1|graph engine owning code/abc/body plus hook state; ~69 methods operate on the whole record, splitting fields breaks graph-construction invariants
 mega:Avm2LocalData|flash/abc/avm2_local_data/mod.rs|1|per-body local-data state bag threaded through print phases (Java LocalData port)
 mega:BevelFilter|flash/types/filters/bevel_filter.rs|1|SWF bevel filter wire record
@@ -86,7 +86,7 @@ mega:ButtonRecord|flash/types/button_record.rs|1|button record layout state
 mega:ClipEventFlags|flash/types/clip_event_flags.rs|1|flag word mirroring the Java ClipEventFlags type
 mega:CodeFormatting|flash/helpers/code_formatting.rs|1|shared code-formatting settings record
 mega:ComponentDefinition|flash/xfl/component_definition/mod.rs|1|XFL component definition record
-mega:ConvertData|flash/abc/types/convert_data.rs|1|conversion context state (Java ConvertData port)
+mega:ConvertData|graph/convert_data.rs|1|conversion context state (Java ConvertData port)
 mega:Converter|flash/xfl/converter/context.rs|1|XFL converter context: shared caches and options for the whole conversion
 mega:Curve|flash/xfl/morph_shape_tween.rs|1|morph-tween cubic record; coefficients form one geometric unit
 mega:DefineEditTextTag|flash/tags/define_edit_text_tag.rs|1|SWF DefineEditText wire record mirroring tag layout
@@ -111,7 +111,7 @@ mega:HighlightData|graph/hilight/highlight_data.rs|1|highlight record payload
 mega:IggyExternalImage|flash/tags/profiles/iggy_external_image.rs|1|Iggy profile image tag wire record
 mega:InsTranslateCtx|flash/abc/avm2/instructions/ins_behavior/mod.rs|1|InsBehavior trait context: the trait contract passes one context to every instruction handler; splitting it changes the trait surface
 mega:LineStyle2|flash/types/line_style2.rs|1|SWF line-style wire record
-mega:LocalDataArea|flash/action/local_data_area.rs|1|AS2 local-data area state record
+mega:LocalDataArea|graph/local_data_area.rs|1|AS2 local-data area state record
 mega:LoopDetector|graph/loop_detector/mod.rs|1|detector engine (1 field); method-concentrated
 mega:LoopLocalData|graph/loops/loop_local_data.rs|1|saved loop print state record
 mega:Loop|graph/loop_.rs|1|loop record (loop-head/continue/break parts)
@@ -137,13 +137,13 @@ mega:ShapePlaneWalk|flash/xfl/converter/shape_walk.rs|1|shape-plane conversion w
 mega:SourceGeneratorLocalData|graph/source_generator_local_data.rs|1|per-body source-generator state record (Java port)
 mega:SplitWalk|flash/types/shape_layers_split.rs|1|shape-layer split walk-state context driven by split methods
 mega:StyleChangeRecord|flash/types/shaperecords/style_change_record.rs|1|shape style-change record wire type
-mega:SwfInputStream|flash/swf_input_stream/mod.rs|1|cursor stream: buffer/position/snapshot state mutated by 100+ read methods as one invariant unit
+mega:SwfInputStream|swf_input_stream/mod.rs|1|cursor stream: buffer/position/snapshot state mutated by 100+ read methods as one invariant unit
 mega:SwfOutputStream|flash/swf_output_stream/mod.rs|1|cursor stream: buffer/position state mutated by 100+ write methods as one invariant unit
-mega:Swf|flash/swf/container.rs|1|SWF container record mirroring file layout
+mega:Swf|swf/container.rs|1|SWF container record mirroring file layout
 mega:SynthesizedPlace|flash/timeline/depth_state_synth.rs|1|synthesized placement record derived from depth state
 mega:Tag|flash/tags/tag.rs|1|tag header record (id/name/length)
 mega:TargetBase|graph/graph_target_item/target_base.rs|1|shared base fields of graph target items (Java TargetBase port)
-mega:ToGraphTargetItemsInputs|flash/abc/avm2/avm2_code/to_graph_target_items_inputs.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_target_items_inputs.rs
+mega:ToGraphTargetItemsInputs|graph/avm2_code/to_graph_target_items_inputs.rs|1|pending dissolution in graph/avm2_code/to_graph_target_items_inputs.rs
 mega:ToSourceParams|flash/abc/avm2/avm2_code/to_source_output.rs|1|source-generation parameter record threaded through emitters as one context
 mega:TranslateStack|graph/translate_stack/mod.rs|1|operand/scope stack state; ~63 methods maintain stack invariants across fields
 mega:TranslateViaGraphInputs|flash/abc/avm2/graph/mod.rs|1|all-owned parameter record mirroring the Java translateViaGraph constructor shape

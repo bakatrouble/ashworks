@@ -6,7 +6,7 @@ use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
     BuildImportsInputs, BuildImportsOutputs,
 };
 use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
-use crate::graph::method_body::to_source::{
+use crate::graph::method_render::to_source::{
     ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
 };
 use std::collections::HashSet;

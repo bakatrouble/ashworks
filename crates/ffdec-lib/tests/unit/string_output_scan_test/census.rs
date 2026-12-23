@@ -155,7 +155,16 @@ struct Collector {
     violations: Vec<(String, String, usize)>,
 }
 
+use super::OUT_OF_SCOPE_PREFIXES;
+
+fn out_of_scope(file: &str) -> bool {
+    OUT_OF_SCOPE_PREFIXES.iter().any(|p| file.starts_with(p))
+}
+
 fn in_format_scope(file: &str) -> bool {
+    if out_of_scope(file) {
+        return false;
+    }
     // `graph/ir/` (formerly top-level `ir/`) keeps its former
     // scope: only `tokens/` is format-scanned there.
     if let Some(rest) = file.strip_prefix("graph/ir/") {
@@ -165,6 +174,9 @@ fn in_format_scope(file: &str) -> bool {
 }
 
 fn in_op_scope(file: &str) -> bool {
+    if out_of_scope(file) {
+        return false;
+    }
     // `graph/ir/` (formerly top-level `ir/`) keeps its former
     // scope: only `tokens/` and `convert/` are op-scanned there.
     if let Some(rest) = file.strip_prefix("graph/ir/") {

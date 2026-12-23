@@ -37,10 +37,10 @@ pub mod deobfuscate;
 pub mod heuristic_names;
 pub mod reachable;
 /// Rendering entry points (defined in
-/// `graph::method_body`); re-exported here for the
+/// `graph::method_render`); re-exported here for the
 /// existing `method_body::` paths.
-pub use crate::graph::method_body::source;
-pub use crate::graph::method_body::to_source;
+pub use crate::graph::method_render::source;
+pub use crate::graph::method_render::to_source;
 pub mod write;
 
 use crate::flash::abc::avm2::avm2_code::remove_traps::RemoveTrapsInputs;

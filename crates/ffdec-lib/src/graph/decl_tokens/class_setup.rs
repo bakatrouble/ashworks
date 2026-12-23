@@ -3,7 +3,7 @@
 //! conversion (split from `decl_tokens::class` for the
 //! layout limit).
 
-use crate::graph::method_body::to_source::{
+use crate::graph::method_render::to_source::{
     ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
 };
 use std::collections::HashSet;

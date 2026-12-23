@@ -2,7 +2,7 @@
 //! Method/function trait declaration conversion to IR
 //! (Java `TraitMethodGetterSetter` / `TraitFunction`).
 
-use crate::graph::method_body::to_source::{
+use crate::graph::method_render::to_source::{
     ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
 };
 use std::collections::HashSet;
