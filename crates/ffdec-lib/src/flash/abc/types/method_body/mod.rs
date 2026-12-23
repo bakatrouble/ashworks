@@ -62,6 +62,10 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::flash::abc::avm2::avm2_code::adr2pos_of;
 use crate::flash::abc::avm2::avm2_code::end_offset_of;
 pub use crate::graph::method_render::source::get_local_reg_names;
+/// Conversion inputs bundle (defined in
+/// `graph::trait_convert_hooks`); re-exported here for
+/// the existing `method_body::` path.
+pub use crate::graph::trait_convert_hooks::ConvertMethodBodyInputs;
 pub use batch::{
     BatchBodyError, BatchBodyOutcome, BatchDecompileError, all_body_indices,
     decompile_abc_bodies_parallel, decompile_abc_bodies_sequential, decompile_bodies_parallel,
@@ -209,18 +213,6 @@ pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsInputs) -> i32 {
         is_static,
         path,
     })
-}
-
-/// Arguments for [`convert_method_body`].
-pub struct ConvertMethodBodyInputs<'a> {
-    pub abc: &'a Rc<Abc>,
-    pub body: &'a MethodBody,
-    pub path: &'a str,
-    pub level: Option<DeobfuscationLevel>,
-    pub script_index: i32,
-    pub class_index: i32,
-    pub is_static: bool,
-    pub trait_: Option<&'a Trait>,
 }
 
 /// Conversion-copy preparation (Java

@@ -6,21 +6,11 @@
 //! lived here were retired: production declarations go
 //! through `decl_tokens` IR statements + `ir::lower`.
 
-/// Trait category filter (Java `Class[]`
-/// traitTypes varargs).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TraitKindFilter {
-    /// Slot/const traits.
-    SlotConst,
-    /// Method/getter/setter traits.
-    MethodGetterSetter,
-    /// Function traits.
-    Function,
-    /// Class traits.
-    Class,
-}
-
 pub mod embed;
 pub mod prefetch;
+
+/// Trait category filter (defined in
+/// `graph::decl_tokens`); re-exported here.
+pub use crate::graph::decl_tokens::TraitKindFilter;
 
 pub use embed::{embed_lines_by_class, swf_metadata_line_by_class};

@@ -107,6 +107,7 @@ pub mod switches;
 pub mod throw_prev_next_walker;
 pub mod throw_state;
 pub mod token_render;
+pub mod trait_convert_hooks;
 pub mod translate_exception;
 pub mod translate_stack;
 pub mod type_function_item;

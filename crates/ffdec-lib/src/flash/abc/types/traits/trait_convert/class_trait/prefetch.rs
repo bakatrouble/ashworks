@@ -7,25 +7,9 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
-
-/// Read-only inputs of [`prefetch_class_methods`].
-pub(crate) struct PrefetchClassMethodsInputs<'a> {
-    pub abc: &'a Rc<Abc>,
-    pub class: &'a ash_abc_core::structured::Class,
-    pub instance: &'a ash_abc_core::structured::Instance,
-    pub is_interface: bool,
-    pub script_index: i32,
-    pub class_index: i32,
-    pub swf_version: i32,
-    pub fully_qualified_names: &'a [DottedChain],
-}
-
-/// Mutable outputs of [`prefetch_class_methods`].
-pub(crate) struct PrefetchClassMethodsOutputs<'a> {
-    pub convert_data: &'a mut ConvertData,
-}
+use crate::graph::convert_data::ConvertData;
+use crate::graph::trait_convert_hooks::{PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs};
 
 /// Collects the class's method trait bodies and pre-renders them
 /// on the batch pool during the pre-pass.

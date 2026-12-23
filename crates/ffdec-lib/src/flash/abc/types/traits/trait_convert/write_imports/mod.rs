@@ -25,6 +25,11 @@ pub mod args;
 pub mod filter_phases;
 pub mod helpers;
 
+/// Import block record (defined in
+/// `graph::trait_convert_hooks`); re-exported here for
+/// the existing `write_imports::ImportBlock` path.
+pub use crate::graph::trait_convert_hooks::ImportBlock;
+
 use super::dependencies::{trait_get_dependencies, trait_package};
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use filter_phases::{
@@ -69,21 +74,6 @@ pub const BUILTIN_CLASSES: [&str; 28] = [
     "VerifyError",
     "XML",
 ];
-
-/// Import/use directive block selected by `write_imports`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ImportBlock {
-    /// Sorted qualified import names (`ns.*` or `ns.Name`).
-    pub import_names: Vec<String>,
-    /// `use namespace` aliases.
-    pub use_names: Vec<String>,
-    /// `use` pragma body (after `use `), if any.
-    pub pragma: Option<String>,
-    /// Whether any import line exists.
-    pub has_import: bool,
-    /// Whether any use line exists.
-    pub has_use: bool,
-}
 
 /// Writes import/use blocks for traits (Java `Trait.writeImports`): block only.
 struct NameSets {

@@ -201,3 +201,35 @@ pub fn owned_parameters(
         })
         .collect()
 }
+
+/// Metadata table (Java `getMetaDataTable`
+/// without the SkinPart synthesis).
+#[must_use]
+pub fn get_metadata_table(
+    abc: &Abc,
+    pool: &Avm2ConstantPool,
+    trait_: &Trait,
+) -> Vec<(String, Vec<(String, String)>)> {
+    let mut result: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    let Some(metadata) = &trait_.metadata else {
+        return result;
+    };
+    for index in metadata {
+        let Some(entry) = abc
+            .metadata
+            .get(usize::try_from(*index).unwrap_or(usize::MAX))
+        else {
+            continue;
+        };
+        let name = pool.get_string(i32::try_from(entry.name).unwrap_or(0));
+        let mut data: Vec<(String, String)> = Vec::new();
+        for (key_index, value_index) in entry.keys.iter().zip(entry.values.iter()) {
+            data.push((
+                pool.get_string(i32::try_from(*key_index).unwrap_or(0)),
+                pool.get_string(i32::try_from(*value_index).unwrap_or(0)),
+            ));
+        }
+        result.push((name, data));
+    }
+    result
+}
