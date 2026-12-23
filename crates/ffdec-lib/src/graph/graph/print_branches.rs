@@ -106,37 +106,39 @@ pub fn handle_part_branches(args: HandlePartBranchesArgs) {
     }
 }
 
-/// Arguments for [`detect_always_break_loops`].
-pub struct DetectAlwaysBreakLoopsArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
+/// Read-only inputs of [`detect_always_break_loops`].
+pub struct AlwaysBreakInputs<'a> {
     pub part: &'a GraphPartRef,
     pub nps: &'a [GraphPartRef],
-    pub next: &'a mut Option<GraphPartRef>,
     pub shared_exit: &'a Option<GraphPartRef>,
-    pub current_ret: &'a mut StmtList,
-    pub ret_local: &'a mut StmtList,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
     pub recursion_level: i32,
 }
 
-pub fn detect_always_break_loops(args: DetectAlwaysBreakLoopsArgs) {
-    let DetectAlwaysBreakLoopsArgs {
-        graph,
-        cx,
-        state,
-        part,
-        nps,
-        next,
-        shared_exit,
-        current_ret,
-        ret_local,
-        stop_part,
-        stop_part_kind,
-        recursion_level,
-    } = args;
+/// Mutable outputs of [`detect_always_break_loops`].
+pub struct AlwaysBreakOutputs<'a> {
+    pub next: &'a mut Option<GraphPartRef>,
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+}
+
+pub fn detect_always_break_loops(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    inputs: &AlwaysBreakInputs<'_>,
+    outputs: &mut AlwaysBreakOutputs<'_>,
+) {
+    let part = inputs.part;
+    let nps = inputs.nps;
+    let shared_exit = inputs.shared_exit;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let recursion_level = inputs.recursion_level;
+    let next = &mut *outputs.next;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
     let Some(code) = graph.code.clone() else {
         return;
     };

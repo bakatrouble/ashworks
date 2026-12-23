@@ -48,7 +48,7 @@ borrowed-bundle|graph/graph/handle_switch.rs|1|pending dissolution in graph/grap
 borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 borrowed-bundle|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
-borrowed-bundle|graph/graph/print_branches.rs|2|pending dissolution in graph/graph/print_branches.rs
+borrowed-bundle|graph/graph/print_branches.rs|1|pending dissolution in graph/graph/print_branches.rs
 borrowed-bundle|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/graph/print_branches_detect.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/print_if_branch.rs
@@ -364,7 +364,7 @@ mech-name|graph/graph/make_graph.rs|1|pending dissolution in graph/graph/make_gr
 mech-name|graph/graph/mod.rs|14|pending dissolution in graph/graph/mod.rs
 mech-name|graph/graph/part_bitset.rs|2|pending dissolution in graph/graph/part_bitset.rs
 mech-name|graph/graph/populate.rs|1|pending dissolution in graph/graph/populate.rs
-mech-name|graph/graph/print_branches.rs|2|pending dissolution in graph/graph/print_branches.rs
+mech-name|graph/graph/print_branches.rs|1|pending dissolution in graph/graph/print_branches.rs
 mech-name|graph/graph/print_branches_detect.rs|2|pending dissolution in graph/graph/print_branches_detect.rs
 mech-name|graph/graph/print_graph.rs|1|pending dissolution in graph/graph/print_graph.rs
 mech-name|graph/graph/print_graph_args.rs|2|pending dissolution in graph/graph/print_graph_args.rs

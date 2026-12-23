@@ -91,7 +91,7 @@ bigstruct|graph/graph/handle_switch_cases.rs|1|pending lifetime merge in graph/g
 bigstruct|graph/graph/handle_switch_parts.rs|1|pending lifetime merge in graph/graph/handle_switch_parts.rs
 bigstruct|graph/graph/hooks_dispatch.rs|2|pending lifetime merge in graph/graph/hooks_dispatch.rs
 bigstruct|graph/graph/loop_local_data.rs|1|pending lifetime merge in graph/graph/loop_local_data.rs
-bigstruct|graph/graph/print_branches.rs|2|pending lifetime merge in graph/graph/print_branches.rs
+bigstruct|graph/graph/print_branches.rs|1|pending lifetime merge in graph/graph/print_branches.rs
 bigstruct|graph/graph/print_branches_detect.rs|1|pending lifetime merge in graph/graph/print_branches_detect.rs
 bigstruct|graph/graph/print_graph_args.rs|1|pending lifetime merge in graph/graph/print_graph_args.rs
 bigstruct|graph/graph/print_helpers.rs|2|pending lifetime merge in graph/graph/print_helpers.rs

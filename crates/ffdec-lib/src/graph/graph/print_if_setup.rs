@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_branches::DetectAlwaysBreakLoopsArgs;
+use crate::graph::graph::print_branches::{AlwaysBreakInputs, AlwaysBreakOutputs};
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
@@ -187,20 +187,24 @@ pub(super) fn handle_if_branch_flags(
     // Always-break loop recovery (Java inline phase).
     let has_second_pass = cx.inputs.local_data.borrow().second_pass_data().is_some();
     if has_second_pass && next.is_some() {
-        detect_always_break_loops(DetectAlwaysBreakLoopsArgs {
+        detect_always_break_loops(
             graph,
             cx,
             state,
-            part,
-            nps,
-            next,
-            shared_exit,
-            current_ret,
-            ret_local,
-            stop_part,
-            stop_part_kind,
-            recursion_level,
-        });
+            &AlwaysBreakInputs {
+                part,
+                nps,
+                shared_exit,
+                stop_part,
+                stop_part_kind,
+                recursion_level,
+            },
+            &mut AlwaysBreakOutputs {
+                next: &mut *next,
+                current_ret: &mut *current_ret,
+                ret_local: &mut *ret_local,
+            },
+        );
     }
     let mut true_stack = stack.clone();
     let mut false_stack = stack.clone();
