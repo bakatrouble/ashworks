@@ -23,14 +23,14 @@ use crate::flash::abc::types::traits::trait_convert::decl_tokens::common::{
 use crate::flash::abc::types::traits::trait_convert::value_kind::{
     is_namespace_value_kind, value_kind_as_string,
 };
-use crate::graph::ir::Stmt;
 use crate::graph::ir::names::PrintCtx;
+use crate::graph::ir::{Dialect, ExprRef, Stmt};
 
 /// Arguments for [`slot_const_stmt`].
 struct SlotConstStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub trait_: &'a Trait,
-    pub value: Option<&'a crate::graph::ir::ExprRef>,
+    pub value: Option<&'a ExprRef>,
     pub is_static: bool,
     pub script_index: i32,
     pub class_index: i32,
@@ -165,7 +165,7 @@ impl Lower<'_> {
         abc: &Rc<Abc>,
         pool: &Avm2ConstantPool,
         trait_: &Trait,
-        value: Option<&crate::graph::ir::ExprRef>,
+        value: Option<&ExprRef>,
         has_value: bool,
         fqn: &[DottedChain],
     ) -> Option<ast::Expr> {
@@ -173,7 +173,7 @@ impl Lower<'_> {
             let ictx = PrintCtx {
                 reg_names: HashMap::new(),
                 has_abc: true,
-                dialect: crate::graph::ir::Dialect::As3,
+                dialect: Dialect::As3,
                 temp_declarations: HashSet::new(),
                 abc: Some(abc.clone()),
                 abc_index: self.ctx().abc_index.clone(),

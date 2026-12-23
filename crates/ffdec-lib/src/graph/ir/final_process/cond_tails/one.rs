@@ -8,9 +8,9 @@
 use crate::graph::ir::final_process::cond_tails::check::{
     can_move_conditional_suffix, stmt_addr, unconditional_transfer,
 };
-use crate::graph::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
+use crate::graph::ir::{Dialect, Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
-fn true_cond() -> Vec<crate::graph::ir::ExprRef> {
+fn true_cond() -> Vec<ExprRef> {
     vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))]
 }
 
@@ -191,7 +191,7 @@ fn one_loop_tail_suffix_and_gate(
             if jump_on_true {
                 let expr = gate_cond.clone();
                 *gate_cond = Expr::new(ExprKind::Unary {
-                    op: crate::graph::ir::UnOp::Not,
+                    op: UnOp::Not,
                     operand: expr,
                     ty: None,
                 });

@@ -30,6 +30,7 @@ use crate::graph::hooks::loop_hooks::before_get_loops;
 use crate::graph::hooks::loop_hooks::clear_loops;
 use crate::graph::hooks::loop_hooks::get_final_data;
 use crate::graph::hooks::loop_hooks::get_throw_states;
+use crate::graph::ir::Stmt;
 use crate::graph::ir::print_arena::{StmtList, empty_stmt_list, sl_take_items};
 use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::LoopDetector;
@@ -51,7 +52,7 @@ fn first_pass_print(
     heads: &[GraphPartRef],
     loops: &mut Vec<LoopRef>,
     inputs: PrintInputs<'_>,
-) -> (Vec<crate::graph::ir::Stmt>, Vec<Option<String>>) {
+) -> (Vec<Stmt>, Vec<Option<String>>) {
     let mut gotos: Vec<Option<String>> = Vec::new();
     let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
     let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
@@ -94,7 +95,7 @@ pub fn translate(
     local_data: &Rc<RefCell<dyn BaseLocalData>>,
     static_operation: i32,
     path: Option<&str>,
-) -> Result<Vec<crate::graph::ir::Stmt>, SecondPassException> {
+) -> Result<Vec<Stmt>, SecondPassException> {
     graph.goto_target_ips.clear();
     let Some(heads) = graph.heads.clone() else {
         return Ok(Vec::new());
@@ -224,7 +225,7 @@ pub fn base_prepare_second_pass(
     local_data: &dyn BaseLocalData,
     _loops: &[LoopRef],
     _throw_states: &[ThrowState],
-    _list: &[crate::graph::ir::Stmt],
+    _list: &[Stmt],
 ) -> Option<SecondPassData> {
     let mut data = SecondPassData::new();
     data.switch_cases = local_data.switch_cases().to_vec();

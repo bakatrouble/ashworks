@@ -8,6 +8,7 @@ use crate::graph::hooks::graph_hooks_base::BaseCheckPartWithOutputInputs;
 
 use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::Stmt;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::throw_state::ThrowState;
@@ -40,7 +41,7 @@ pub trait GraphHooksCheck {
         cx: &mut PrintCx<'_>,
         stack: &mut TranslateStack,
         inputs: &BaseCheckInputs<'_>,
-    ) -> Option<Vec<crate::graph::ir::Stmt>> {
+    ) -> Option<Vec<Stmt>> {
         base_check(graph, cx, stack, inputs)
     }
 
@@ -59,12 +60,12 @@ pub trait GraphHooksCheck {
     fn check_loop(
         &self,
         graph: &GraphContext,
-        output: &[crate::graph::ir::Stmt],
+        output: &[Stmt],
         part: &GraphPartRef,
         stop_part: &[GraphPartRef],
         loops: &[LoopRef],
         throw_states: &[ThrowState],
-    ) -> Option<crate::graph::ir::Stmt> {
+    ) -> Option<Stmt> {
         base_check_loop(graph, output, part, stop_part, loops, throw_states)
     }
 }

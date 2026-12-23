@@ -19,7 +19,7 @@ use crate::graph::ir::final_process::as2::forin_set::{
     comparison_sides, enumerate_object_at, is_null_expr, is_register_name, set_null_value_stmt,
     set_object_of_stmt, set_value_of_stmt, stmt_as_expr,
 };
-use crate::graph::ir::{ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 pub(super) fn structure_copied_enumeration_key(
     list: &mut Vec<Stmt>,
@@ -43,8 +43,8 @@ pub(super) fn structure_copied_enumeration_key(
     if !copied_key_reads_match(ctx, &shape, &values) {
         return false;
     }
-    let object = enumerate_object_at(list, index)
-        .unwrap_or_else(|| crate::graph::ir::Expr::new(ExprKind::Pop(None, -1)));
+    let object =
+        enumerate_object_at(list, index).unwrap_or_else(|| Expr::new(ExprKind::Pop(None, -1)));
     let commands: Vec<Stmt> = body[4..].to_vec();
     let mut assignment_box = body[3].clone();
     set_null_value_stmt(&mut assignment_box);
@@ -104,11 +104,8 @@ fn copied_key_shape(list: &[Stmt], index: usize) -> Option<CopiedKeyShape> {
     let Some(Stmt::While { .. }) = list.get(index + 1) else {
         return None;
     };
-    let loop_expression_true = loop_cond.len() == 1
-        && matches!(
-            loop_cond[0].kind,
-            ExprKind::Lit(crate::graph::ir::Lit::Bool(true))
-        );
+    let loop_expression_true =
+        loop_cond.len() == 1 && matches!(loop_cond[0].kind, ExprKind::Lit(Lit::Bool(true)));
     if !loop_expression_true || body.len() < 4 {
         return None;
     }
@@ -212,13 +209,7 @@ fn copied_key_semantics(
 /// value against null.
 fn drain_enumerates(drain_cond: &[ExprRef]) -> bool {
     let drain_expression_neq = drain_cond.len() == 1
-        && matches!(
-            drain_cond[0].kind,
-            ExprKind::Binary {
-                op: crate::graph::ir::BinOp::Neq,
-                ..
-            }
-        );
+        && matches!(drain_cond[0].kind, ExprKind::Binary { op: BinOp::Neq, .. });
     if !drain_expression_neq {
         return false;
     }
@@ -231,13 +222,7 @@ fn drain_enumerates(drain_cond: &[ExprRef]) -> bool {
 
 /// Non-null side of an equality condition against null.
 fn enumeration_key(end_cond: &ExprRef) -> Option<ExprRef> {
-    if !matches!(
-        end_cond.kind,
-        ExprKind::Binary {
-            op: crate::graph::ir::BinOp::Eq,
-            ..
-        }
-    ) {
+    if !matches!(end_cond.kind, ExprKind::Binary { op: BinOp::Eq, .. }) {
         return None;
     }
     let (eq_left, eq_right) = comparison_sides(end_cond)?;

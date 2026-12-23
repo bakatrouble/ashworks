@@ -16,7 +16,7 @@ use super::Lower;
 use super::assign::declare_stmt;
 use super::stmt::loop_name;
 use crate::graph::ir::shape::{self, Prec};
-use crate::graph::ir::{As2ClassMemberKind, ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{As2ClassMember, As2ClassMemberKind, ExprKind, ExprRef, Stmt};
 
 impl Lower<'_> {
     /// AS2-only expression in expression position.
@@ -190,7 +190,7 @@ impl Lower<'_> {
         name: &ExprRef,
         extends: Option<&ExprRef>,
         implements: &[ExprRef],
-        members: &[crate::graph::ir::As2ClassMember],
+        members: &[As2ClassMember],
         uninitialized: &[std::rc::Rc<str>],
     ) -> ast::Statement {
         let mut lowered_members: Vec<(Spanned<ClassMember>, HashMap<ClassMemberAttribute, Span>)> =

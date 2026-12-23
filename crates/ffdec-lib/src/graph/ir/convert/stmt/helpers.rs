@@ -12,6 +12,7 @@ use crate::flash::action::special::ActionStore;
 use crate::flash::action::swf3::ActionWaitForFrame;
 use crate::flash::action::swf4::wait::ActionWaitForFrame2;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::ir::Expr;
 use crate::graph::ir::convert::expr_as2_clauses::no_quotes_name as expr_as2_clauses_no_quotes_text;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
@@ -46,7 +47,7 @@ pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Ex
     if let Some(d) = item.as_item::<DirectValueActionItem>()
         && d.is_string()
     {
-        return crate::graph::ir::Expr::at(
+        return Expr::at(
             ExprKind::NameExpr {
                 text: Rc::from(d.get_as_string().unwrap_or_default().as_str()),
                 name: None,

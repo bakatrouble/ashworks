@@ -7,7 +7,7 @@
 //! mutated exactly as upstream, then regrouped.
 
 use crate::graph::ir::final_process::breaks::fix_switch_end;
-use crate::graph::ir::{ExprKind, Lit, Stmt};
+use crate::graph::ir::{Expr, ExprKind, Lit, Stmt, SwitchCase};
 
 /// Integer value of a case/push expression (Java
 /// `intValue()` over integer items; IR literals).
@@ -65,7 +65,7 @@ impl FlatSwitch {
         else {
             return;
         };
-        let mut grouped: Vec<crate::graph::ir::SwitchCase> = Vec::new();
+        let mut grouped: Vec<SwitchCase> = Vec::new();
         for (ci, body) in self.bodies.iter().enumerate() {
             let ci = i32::try_from(ci).unwrap_or(-1);
             let values: Vec<super::ExprRef> = self
@@ -75,7 +75,7 @@ impl FlatSwitch {
                 .filter(|(_, m)| **m == ci)
                 .map(|(v, _)| v.clone())
                 .collect();
-            grouped.push(crate::graph::ir::SwitchCase {
+            grouped.push(SwitchCase {
                 values,
                 body: body.clone(),
             });
@@ -278,8 +278,7 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
         this.mapping.remove(default_pos);
         let add_pos = usize::try_from(this.additional_position)
             .unwrap_or_else(|e| panic!("{}: {e:?}", "additional default position"));
-        this.values
-            .insert(add_pos, crate::graph::ir::Expr::new(ExprKind::Default));
+        this.values.insert(add_pos, Expr::new(ExprKind::Default));
         this.mapping.insert(add_pos, default_body_index);
         for value in this.additional_values.iter().rev() {
             this.values.insert(add_pos, value.clone());

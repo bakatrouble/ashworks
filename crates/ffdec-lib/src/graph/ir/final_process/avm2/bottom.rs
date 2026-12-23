@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use crate::graph::ir::final_process::avm2::equal::expr_value_equals;
 use crate::graph::ir::final_process::avm2::{Avm2FinalCtx, stmt_assign_value, strip_not_coerced};
 use crate::graph::ir::final_process::is_loop_stmt;
-use crate::graph::ir::{ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 // ---- Bottom-setlocals hoisting ----
 
@@ -56,7 +56,7 @@ fn walk_nb_stmt_children(
     for e in stmt.no_block_exprs() {
         walk_nb_expr(&e, stack, visit);
     }
-    if stmt.descends_no_block(crate::graph::ir::Dialect::As3) {
+    if stmt.descends_no_block(Dialect::As3) {
         for sub in stmt.subs() {
             for s in sub {
                 visit(NbNode::Stmt, stack);
@@ -153,7 +153,7 @@ fn ignored_bottom_addrs(item: &Stmt, bottom: &[usize], ctx: &Avm2FinalCtx<'_>) -
         };
         let right = match &e.kind {
             ExprKind::Binary {
-                op: crate::graph::ir::BinOp::And | crate::graph::ir::BinOp::Or,
+                op: BinOp::And | BinOp::Or,
                 right,
                 ..
             } => right.clone(),
@@ -334,7 +334,7 @@ impl HoistedStmt {
                 ty,
                 hide_value,
                 ..
-            } => crate::graph::ir::Expr::new(ExprKind::AssignLocal {
+            } => Expr::new(ExprKind::AssignLocal {
                 reg,
                 value,
                 compound_op,
@@ -343,7 +343,7 @@ impl HoistedStmt {
                 hide_value,
                 declared_ty: None,
             }),
-            _ => crate::graph::ir::Expr::new(ExprKind::Empty),
+            _ => Expr::new(ExprKind::Empty),
         }
     }
 }
@@ -363,7 +363,7 @@ fn ignored_bottom_addrs_expr(
         };
         let right = match &e.kind {
             ExprKind::Binary {
-                op: crate::graph::ir::BinOp::And | crate::graph::ir::BinOp::Or,
+                op: BinOp::And | BinOp::Or,
                 right,
                 ..
             } => right.clone(),

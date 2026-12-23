@@ -8,6 +8,7 @@
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
@@ -98,12 +99,10 @@ impl GraphTargetItem for DecimalValueAvm2Item {
         )))
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java DecimalValueAVM2Item.getResult returns the
         // Decimal128 object.
-        Some(crate::graph::eval_value::EcmaValue::Decimal(
-            self.value.clone(),
-        ))
+        Some(EcmaValue::Decimal(self.value.clone()))
     }
 
     fn is_compile_time(&self) -> bool {

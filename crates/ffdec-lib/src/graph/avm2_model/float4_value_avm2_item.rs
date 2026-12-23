@@ -8,6 +8,7 @@
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
@@ -113,12 +114,10 @@ impl GraphTargetItem for Float4ValueAvm2Item {
         }))
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java Float4ValueAVM2Item.getResult returns the
         // Float4 object.
-        Some(crate::graph::eval_value::EcmaValue::Float4(Float4 {
-            values: self.value,
-        }))
+        Some(EcmaValue::Float4(Float4 { values: self.value }))
     }
 
     fn is_compile_time(&self) -> bool {

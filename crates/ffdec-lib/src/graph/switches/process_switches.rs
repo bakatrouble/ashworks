@@ -10,6 +10,7 @@
 //! matches Java's in-place list edits.
 
 use crate::graph::GraphContext;
+use crate::graph::ir::Stmt;
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -74,12 +75,7 @@ fn process_switches_with_loop_ids(
     }
 }
 
-pub fn base_process_other(
-    _graph: &mut GraphContext,
-    _list: &mut Vec<crate::graph::ir::Stmt>,
-    _last_loop_id: i64,
-) {
-}
+pub fn base_process_other(_graph: &mut GraphContext, _list: &mut Vec<Stmt>, _last_loop_id: i64) {}
 
 #[must_use]
 pub fn base_supports_labeled_breaks_and_continues(_graph: &GraphContext) -> bool {

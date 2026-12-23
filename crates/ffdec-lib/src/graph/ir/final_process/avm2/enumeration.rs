@@ -11,7 +11,7 @@ use crate::graph::ir::final_process::avm2::enumeration_direct::{
 };
 use crate::graph::ir::final_process::avm2::find::find_and_mark_next_stmt;
 use crate::graph::ir::final_process::avm2::{Avm2FinalCtx, strip_not_coerced};
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 
 /// Enumeration re-check segment (Java `finalProcess`
 /// head): while-hasnext loops whose object chain became
@@ -137,7 +137,7 @@ fn check_enumeration_loop_ir(
     match found {
         Some(is_value) => {
             let in_expr = Expr::new(ExprKind::Binary {
-                op: crate::graph::ir::BinOp::In,
+                op: BinOp::In,
                 left: hn_index.clone(),
                 right: hn_obj.clone(),
                 coerce_left: None,

@@ -5,6 +5,8 @@
 
 use std::fmt;
 
+use crate::numconv::java_double::java_double;
+
 /// 2D point with double coordinates (Java `Point`).
 #[derive(Debug, Clone, Copy)]
 pub struct Point {
@@ -51,11 +53,6 @@ impl fmt::Display for Point {
     /// Java `toString` (`[x,y]`, Point.java:59-61);
     /// doubles via the SVG helpers' Java formatting.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "[{},{}]",
-            crate::numconv::java_double::java_double(self.x),
-            crate::numconv::java_double::java_double(self.y)
-        )
+        write!(f, "[{},{}]", java_double(self.x), java_double(self.y))
     }
 }

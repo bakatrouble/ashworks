@@ -12,7 +12,7 @@ use crate::graph::hooks::hooks_dispatch::prepare_short_circuit_condition;
 use crate::graph::ir::print_arena::{
     StmtList, sl_extend_plain, sl_is_empty, sl_len, sl_push, sl_snapshot, sl_take_items,
 };
-use crate::graph::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt, UnOp};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 use crate::graph::item_arena::alloc_current;
 use crate::graph::loops::handle_loop::invert_cond;
 use crate::graph::model::pop_item::PopItem;
@@ -171,7 +171,7 @@ fn push_short_circuit_binary(
         stack.push_ir_only(prev_expr);
     } else {
         let line = prev_expr.line;
-        stack.push_ir_only(crate::graph::ir::Expr::at(
+        stack.push_ir_only(Expr::at(
             ExprKind::Binary {
                 op,
                 left: prev_expr,

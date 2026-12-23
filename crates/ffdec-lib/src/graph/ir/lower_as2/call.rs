@@ -10,7 +10,7 @@ use crate::graph::item_tokens::ItemTokens;
 use super::Lower;
 use super::names;
 use crate::graph::ir::shape::{self, Prec, WrapSide};
-use crate::graph::ir::{ExprKind, ExprRef};
+use crate::graph::ir::{ExprKind, ExprRef, Lit};
 
 impl Lower<'_> {
     /// Lowered call target: parenthesized when not primary
@@ -159,7 +159,7 @@ impl Lower<'_> {
                     let params = params
                         .iter()
                         .map(|p| {
-                            if matches!(p.kind, ExprKind::Lit(crate::graph::ir::Lit::Null)) {
+                            if matches!(p.kind, ExprKind::Lit(Lit::Null)) {
                                 ast::Expr::ident("*")
                             } else {
                                 self.expr(p)

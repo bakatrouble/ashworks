@@ -8,6 +8,7 @@ use crate::graph::avm2_model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 
+use crate::graph::ir::ExprRef;
 use crate::graph::ir::node::Node;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::exit_item::is_exit_item;
@@ -27,9 +28,7 @@ use crate::graph::unit_arena::must_rc;
 
 impl TranslateStack {
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
-    pub(crate) fn pop_entry_and_ir(
-        &mut self,
-    ) -> Option<(ItemId, Option<crate::graph::ir::ExprRef>)> {
+    pub(crate) fn pop_entry_and_ir(&mut self) -> Option<(ItemId, Option<ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);

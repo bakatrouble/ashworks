@@ -17,7 +17,7 @@ use crate::graph::ecma::{to_boolean, to_number_as2};
 use crate::graph::eval_value::EcmaValue;
 
 use crate::graph::ir::final_process::as2::As2FinalCtx;
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
+use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 fn lit_ecma(lit: &Lit) -> Option<EcmaValue> {
     match lit {
@@ -245,17 +245,11 @@ fn matches_frame_loaded_triple(version: i32, list: &[Stmt], i: usize) -> bool {
     // Unwrap double negations (Java Not-of-Not).
     let mut condition: &ExprRef = cond;
     while let ExprKind::Unary {
-        op: crate::graph::ir::UnOp::Not,
+        op: UnOp::Not,
         operand,
         ..
     } = &condition.kind
-        && matches!(
-            operand.kind,
-            ExprKind::Unary {
-                op: crate::graph::ir::UnOp::Not,
-                ..
-            }
-        )
+        && matches!(operand.kind, ExprKind::Unary { op: UnOp::Not, .. })
     {
         condition = operand;
     }

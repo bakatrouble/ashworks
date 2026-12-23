@@ -19,7 +19,7 @@ use super::{ConvertCtx, convert_expr, convert_ty, convert_ty_opt};
 use crate::graph::avm2_model::coerce_avm2_item::downcast::is_downcast;
 use crate::graph::ir::expr::ExprKind;
 use crate::graph::ir::ops::UnOp;
-use crate::graph::ir::{Expr, ExprRef};
+use crate::graph::ir::{Expr, ExprRef, TypeExpr};
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_rc;
 
@@ -253,7 +253,7 @@ fn convert_inc_dec_coerce_items(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Co
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
-        let ty = convert_ty(v.type_item).unwrap_or_else(crate::graph::ir::TypeExpr::unbounded);
+        let ty = convert_ty(v.type_item).unwrap_or_else(TypeExpr::unbounded);
         return Some((
             "ConvertAvm2Item",
             Expr::at(ExprKind::Convert { value, ty }, line),
@@ -263,7 +263,7 @@ fn convert_inc_dec_coerce_items(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Co
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
-        let ty = convert_ty(v.type_obj).unwrap_or_else(crate::graph::ir::TypeExpr::unbounded);
+        let ty = convert_ty(v.type_obj).unwrap_or_else(TypeExpr::unbounded);
         let display_downcast = v.get_value().is_some_and(|vid| {
             let ret = must_rc(vid).return_type(vid);
             is_downcast(

@@ -28,6 +28,7 @@ use crate::graph::hooks::graph_hooks_base::base_check_part_with_output;
 use crate::graph::hooks::graph_hooks_base::base_get_short_circuit_right_side;
 use crate::graph::hooks::graph_hooks_base::base_has_shared_operand_stack;
 use crate::graph::hooks::graph_hooks_base::base_prepare_short_circuit_condition;
+use crate::graph::ir::{ExprRef, Stmt};
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_state::PrintCx;
 use crate::graph::second_pass_data::SecondPassData;
@@ -39,10 +40,10 @@ use crate::graph::translate_stack::TranslateStack;
 
 pub fn prepare_short_circuit_condition(
     graph: &GraphContext,
-    condition: crate::graph::ir::ExprRef,
-    output: &mut Vec<crate::graph::ir::Stmt>,
+    condition: ExprRef,
+    output: &mut Vec<Stmt>,
     stack: &mut TranslateStack,
-) -> crate::graph::ir::ExprRef {
+) -> ExprRef {
     match &graph.hooks {
         Some(hooks) => hooks.prepare_short_circuit_condition(graph, condition, output, stack),
         None => base_prepare_short_circuit_condition(graph, condition, output, stack),
@@ -78,7 +79,7 @@ pub fn prepare_second_pass(
     local_data: &dyn BaseLocalData,
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-    list: &[crate::graph::ir::Stmt],
+    list: &[Stmt],
 ) -> Option<SecondPassData> {
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.prepare_second_pass(graph, local_data, loops, throw_states, list);
@@ -89,7 +90,7 @@ pub fn prepare_second_pass(
 pub fn final_process_stack(
     graph: &mut GraphContext,
     stack: &mut TranslateStack,
-    output: &mut Vec<crate::graph::ir::Stmt>,
+    output: &mut Vec<Stmt>,
     path: Option<&str>,
 ) {
     if let Some(hooks) = graph.hooks.clone() {
@@ -171,10 +172,7 @@ pub fn restore_walked_local_data(
 }
 
 #[must_use]
-pub fn get_short_circuit_right_side(
-    graph: &GraphContext,
-    commands: &[crate::graph::ir::Stmt],
-) -> Option<crate::graph::ir::ExprRef> {
+pub fn get_short_circuit_right_side(graph: &GraphContext, commands: &[Stmt]) -> Option<ExprRef> {
     match &graph.hooks {
         Some(hooks) => hooks.get_short_circuit_right_side(graph, commands),
         None => base_get_short_circuit_right_side(graph, commands),
@@ -187,7 +185,7 @@ pub fn check(
     cx: &mut PrintCx<'_>,
     stack: &mut TranslateStack,
     inputs: &BaseCheckInputs<'_>,
-) -> Option<Vec<crate::graph::ir::Stmt>> {
+) -> Option<Vec<Stmt>> {
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.check(graph, cx, stack, inputs);
     }
@@ -223,12 +221,12 @@ pub fn check_part_with_output(
 
 pub fn check_loop(
     graph: &GraphContext,
-    output: &[crate::graph::ir::Stmt],
+    output: &[Stmt],
     part: &GraphPartRef,
     stop_part: &[GraphPartRef],
     loops: &[LoopRef],
     throw_states: &[ThrowState],
-) -> Option<crate::graph::ir::Stmt> {
+) -> Option<Stmt> {
     match &graph.hooks {
         Some(hooks) => hooks.check_loop(graph, output, part, stop_part, loops, throw_states),
         None => base_check_loop(graph, output, part, stop_part, loops, throw_states),

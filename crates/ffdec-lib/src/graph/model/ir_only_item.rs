@@ -11,6 +11,7 @@
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::ir::Stmt;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -27,7 +28,7 @@ pub struct IrOnlyItem {
     /// Recorded statements for statement-level items
     /// (step-7 flip bridge for AS2 container emission;
     /// honored by `ir::convert::stmt::convert_stmt`).
-    pub recorded_stmts: Option<Vec<crate::graph::ir::Stmt>>,
+    pub recorded_stmts: Option<Vec<Stmt>>,
 }
 
 impl IrOnlyItem {
@@ -69,9 +70,9 @@ impl IrOnlyItem {
     /// Constructs a statement carrier (AS2 container
     /// emission bridge).
     #[must_use]
-    pub fn new_stmts(stmts: Vec<crate::graph::ir::Stmt>) -> Self {
+    pub fn new_stmts(stmts: Vec<Stmt>) -> Self {
         let mut item = Self::new();
-        if let Some(crate::graph::ir::Stmt::Expr(expr)) = stmts.first() {
+        if let Some(Stmt::Expr(expr)) = stmts.first() {
             item.base.recorded_ir = Some(expr.clone());
         }
         item.recorded_stmts = Some(stmts);

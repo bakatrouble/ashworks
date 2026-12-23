@@ -12,6 +12,7 @@ use std::rc::Rc;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
@@ -176,11 +177,10 @@ impl GraphTargetItem for CallAvm2Item {
         }))
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java CallAVM2Item.getResult (:175-195): gated on
         // isCompileTime; a null argument result returns
         // Boolean.FALSE (upstream quirk, preserved).
-        use crate::graph::eval_value::EcmaValue;
         if !self.is_compile_time() {
             return None;
         }
@@ -268,13 +268,9 @@ impl GraphTargetItem for CallAvm2Item {
 /// `args.get(0)` again instead of `args.get(1)` when a
 /// second argument is present (:70-72) — preserved
 /// verbatim.
-fn bundled_call(
-    name: &str,
-    args: &[crate::graph::eval_value::EcmaValue],
-) -> Option<crate::graph::eval_value::EcmaValue> {
+fn bundled_call(name: &str, args: &[EcmaValue]) -> Option<EcmaValue> {
     use crate::graph::ecma::ecma_script as es;
     use crate::graph::ecma::ecma_script_uri as uri;
-    use crate::graph::eval_value::EcmaValue;
     let result = match name {
         "parseInt" => {
             let zero = EcmaValue::Number(0.0);

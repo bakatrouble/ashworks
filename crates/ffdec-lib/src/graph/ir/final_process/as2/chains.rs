@@ -15,7 +15,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::graph::ir::final_process::as2::is_enumerated_expr;
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 
 fn is_enumerate_expr(expr: &ExprRef) -> bool {
     matches!(&expr.kind,
@@ -98,7 +98,7 @@ fn leaves_preserved_stack_alone(commands: &[Stmt], preserved_temp: i32) -> bool 
 fn comparison_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     match &expr.kind {
         ExprKind::Binary {
-            op: crate::graph::ir::BinOp::Eq | crate::graph::ir::BinOp::Neq,
+            op: BinOp::Eq | BinOp::Neq,
             left,
             right,
             ..

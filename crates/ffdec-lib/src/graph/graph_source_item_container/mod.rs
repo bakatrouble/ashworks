@@ -38,6 +38,7 @@ use crate::flash::action::swf5::ActionWith;
 use crate::flash::action::swf5::field::ActionDefineFunction;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
+use crate::graph::ir::Stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
@@ -52,7 +53,7 @@ pub(super) mod try_container;
 /// `Action::action_translate_container` (identical
 /// working sets; the container trait delegates).
 pub struct TranslateContainerInputs<'a> {
-    pub contents: Vec<Vec<crate::graph::ir::Stmt>>,
+    pub contents: Vec<Vec<Stmt>>,
     pub line_start_item: Option<SourceId>,
     pub stack: &'a mut TranslateStack,
     pub output: &'a mut Vec<ItemId>,

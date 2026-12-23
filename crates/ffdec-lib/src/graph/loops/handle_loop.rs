@@ -21,6 +21,7 @@ use crate::graph::ir::process_ifs::check_continue_at_the_end;
 use crate::graph::ir::process_ifs::process_ifs;
 use crate::graph::ir::process_switches::process_switches_with_loop;
 use crate::graph::ir::query::invert;
+use crate::graph::ir::{BinOp, UnOp};
 use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 use crate::graph::loop_::LoopRef;
 use crate::graph::loops::handle_loop_transform::handle_loop_dowhile_transform;
@@ -74,12 +75,9 @@ pub(crate) fn invert_cond(expr: &ExprRef) -> ExprRef {
 pub(crate) fn is_logical_op_expr(expr: &ExprRef) -> bool {
     match &expr.kind {
         ExprKind::Lit(Lit::Bool(_)) => true,
-        ExprKind::Unary { op, .. } => *op == crate::graph::ir::UnOp::Not,
+        ExprKind::Unary { op, .. } => *op == UnOp::Not,
         ExprKind::Binary { op, .. } => {
-            matches!(
-                op,
-                crate::graph::ir::BinOp::And | crate::graph::ir::BinOp::Or
-            )
+            matches!(op, BinOp::And | BinOp::Or)
         }
         _ => false,
     }

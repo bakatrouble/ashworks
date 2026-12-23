@@ -16,7 +16,7 @@ use crate::graph::ir::final_process::as2::forin_set::{
     set_object_of_stmt, set_value_of_expr, set_value_of_stmt, store_register_name,
 };
 use crate::graph::ir::final_process::as2::{As2FinalCtx, is_enumerated_expr};
-use crate::graph::ir::{ExprKind, ExprRef, Lit, Stmt};
+use crate::graph::ir::{BinOp, ExprKind, ExprRef, Lit, Stmt};
 
 /// Java `structureForInLoops`.
 pub(super) fn structure_for_in_loops(list: &mut Vec<Stmt>, ctx: &mut As2FinalCtx<'_>) {
@@ -100,13 +100,7 @@ fn detect_for_in(list: &[Stmt], index: usize) -> Option<Detection> {
         && !inner_true.is_empty()
         && matches!(inner_true.last(), Some(Stmt::Break { .. }))
         && let Some((left, right)) = comparison_sides(inner_cond)
-        && matches!(
-            inner_cond.kind,
-            ExprKind::Binary {
-                op: crate::graph::ir::BinOp::Eq,
-                ..
-            }
-        )
+        && matches!(inner_cond.kind, ExprKind::Binary { op: BinOp::Eq, .. })
         && is_null_expr(&right)
         && enumerate_object_at(list, index).is_some()
         && store_register_name(&left).is_some()
@@ -117,10 +111,7 @@ fn detect_for_in(list: &[Stmt], index: usize) -> Option<Detection> {
     if comparison.is_none()
         && matches!(
             checked_condition.kind,
-            ExprKind::Binary {
-                op: crate::graph::ir::BinOp::Neq,
-                ..
-            }
+            ExprKind::Binary { op: BinOp::Neq, .. }
         )
         && let Some((left, right)) = comparison_sides(&checked_condition)
         && is_null_expr(&right)

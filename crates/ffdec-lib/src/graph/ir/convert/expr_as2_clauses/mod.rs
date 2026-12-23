@@ -25,7 +25,7 @@ use super::expr_as2::name_expr;
 use super::stmt::convert_trimmed;
 use super::{ConvertCtx, convert_expr};
 use crate::graph::ir::expr::{As2ClassMember, As2ClassMemberKind, ExprKind};
-use crate::graph::ir::{Expr, ExprRef};
+use crate::graph::ir::{Expr, ExprRef, TypeExpr};
 
 mod class;
 
@@ -264,11 +264,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         // opaque text capture) so typed-catch parsing
         // can read cast operands after the print flip.
         let value = convert_expr(ctx, v.object);
-        let mut ty =
-            super::convert_ty(v.constructor).unwrap_or_else(crate::graph::ir::TypeExpr::unbounded);
+        let mut ty = super::convert_ty(v.constructor).unwrap_or_else(TypeExpr::unbounded);
         let stripped = ty.name.trim_matches('"').to_string();
         if stripped != ty.name.as_ref() {
-            ty = crate::graph::ir::TypeExpr::new(&stripped);
+            ty = TypeExpr::new(&stripped);
         }
         return Some((
             "CastOpActionItem",

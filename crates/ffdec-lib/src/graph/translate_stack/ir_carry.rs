@@ -4,7 +4,7 @@
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::ir::convert::{ConvertCtx, convert_expr};
-use crate::graph::ir::{Dialect, ExprRef};
+use crate::graph::ir::{Dialect, ExprRef, Stmt};
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::TranslateStack;
@@ -105,17 +105,17 @@ impl TranslateStack {
     /// Java `moveToStack(List)` over IR statements
     /// (step-7 counterpart of `move_nodes_to_stack`):
     /// trailing push segment values move to the stack.
-    pub fn move_push_stmts_to_stack(&mut self, output: &mut Vec<crate::graph::ir::Stmt>) {
+    pub fn move_push_stmts_to_stack(&mut self, output: &mut Vec<Stmt>) {
         if !self.items.is_empty() {
             return;
         }
         let mut start = output.len();
-        while start > 0 && matches!(&output[start - 1], crate::graph::ir::Stmt::Push { .. }) {
+        while start > 0 && matches!(&output[start - 1], Stmt::Push { .. }) {
             start -= 1;
         }
         while start < output.len() {
             let stmt = output.remove(start);
-            if let crate::graph::ir::Stmt::Push {
+            if let Stmt::Push {
                 value: Some(value), ..
             } = stmt
             {

@@ -33,7 +33,7 @@ use crate::graph::final_process_local_data::FinalProcessLocalData;
 use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::ir::final_process::base_final_process;
 use crate::graph::ir::final_process::cond_tails::check::is_block_stmt;
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt, TypeExpr, UnOp};
 
 /// Context threaded through the AVM2 final-process
 /// segments (captured data + boundary services).
@@ -124,7 +124,7 @@ pub fn any_expr() -> ExprRef {
 fn set_local_object(stmt: &Stmt, reg: i32) -> ExprRef {
     let ty = stmt_assign_value(stmt).and_then(|value| {
         let name = super::super::query::return_type_name(&value)?;
-        Some(crate::graph::ir::TypeExpr {
+        Some(TypeExpr {
             name: Rc::from(name.as_str()),
             is_type_item: super::super::query::return_type_is_type_item(&value),
             key: super::super::query::return_type_key(&value),
@@ -306,7 +306,7 @@ fn has_next_ifs(list: &mut Vec<Stmt>) {
         let (hn_obj, negated) = if let ExprKind::HasNext { obj, .. } = &cond.kind {
             (obj.clone(), false)
         } else if let ExprKind::Unary {
-            op: crate::graph::ir::UnOp::Not,
+            op: UnOp::Not,
             operand,
             ..
         } = &cond.kind
@@ -360,7 +360,7 @@ fn has_next_ifs(list: &mut Vec<Stmt>) {
         };
         let sti = body.remove(0);
         let in_expr = Expr::new(ExprKind::Binary {
-            op: crate::graph::ir::BinOp::In,
+            op: BinOp::In,
             left: stmt_assign_object_full(&sti),
             right: hn_obj.unwrap_or_else(|| Expr::new(ExprKind::Empty)),
             coerce_left: None,

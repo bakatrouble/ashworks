@@ -4,6 +4,7 @@
 //! gate; re-exported as `crate::graph::ir::query::*`).
 
 use crate::graph::eval_value::EcmaValue;
+use crate::graph::ir::Lit;
 
 use super::{ExprKind, ExprRef};
 
@@ -30,7 +31,7 @@ pub fn call_parts(expr: &ExprRef) -> Option<(&ExprRef, Option<String>, &[ExprRef
                 let resolved = match eval_name {
                     Some(n) => Some(n.to_string()),
                     None => name.as_ref().and_then(|n| match &n.kind {
-                        ExprKind::Lit(crate::graph::ir::Lit::Str(s)) => Some(s.to_string()),
+                        ExprKind::Lit(Lit::Str(s)) => Some(s.to_string()),
                         _ => None,
                     }),
                 };
@@ -48,18 +49,16 @@ pub fn call_parts(expr: &ExprRef) -> Option<(&ExprRef, Option<String>, &[ExprRef
 pub fn const_ecma_value(expr: &ExprRef) -> Option<EcmaValue> {
     match &expr.kind {
         ExprKind::Lit(lit) => Some(match lit {
-            crate::graph::ir::Lit::Null => EcmaValue::Null,
-            crate::graph::ir::Lit::Undefined => EcmaValue::Undefined,
-            crate::graph::ir::Lit::Bool(b) => EcmaValue::Bool(*b),
-            crate::graph::ir::Lit::Int(i, _, _) => EcmaValue::Number(f64::from(*i)),
-            crate::graph::ir::Lit::Number(n) => EcmaValue::Number(*n),
-            crate::graph::ir::Lit::Float(f) => EcmaValue::Number(f64::from(*f)),
-            crate::graph::ir::Lit::Decimal(text) => EcmaValue::Number(text.parse().ok()?),
-            crate::graph::ir::Lit::Str(s) => EcmaValue::Str(s.to_string()),
-            crate::graph::ir::Lit::NaN | crate::graph::ir::Lit::DecimalNaN => {
-                EcmaValue::Number(f64::NAN)
-            }
-            crate::graph::ir::Lit::Float4(_) => return None,
+            Lit::Null => EcmaValue::Null,
+            Lit::Undefined => EcmaValue::Undefined,
+            Lit::Bool(b) => EcmaValue::Bool(*b),
+            Lit::Int(i, _, _) => EcmaValue::Number(f64::from(*i)),
+            Lit::Number(n) => EcmaValue::Number(*n),
+            Lit::Float(f) => EcmaValue::Number(f64::from(*f)),
+            Lit::Decimal(text) => EcmaValue::Number(text.parse().ok()?),
+            Lit::Str(s) => EcmaValue::Str(s.to_string()),
+            Lit::NaN | Lit::DecimalNaN => EcmaValue::Number(f64::NAN),
+            Lit::Float4(_) => return None,
         }),
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => const_ecma_value(value),
         _ => None,

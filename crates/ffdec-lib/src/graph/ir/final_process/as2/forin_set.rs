@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use crate::graph::ir::final_process::stmt_line;
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 #[must_use]
 pub(super) fn is_null_expr(expr: &ExprRef) -> bool {
@@ -28,7 +28,7 @@ pub(super) fn null_expr(line: i32) -> ExprRef {
 pub(super) fn comparison_sides(expr: &ExprRef) -> Option<(ExprRef, ExprRef)> {
     match &expr.kind {
         ExprKind::Binary {
-            op: crate::graph::ir::BinOp::Eq | crate::graph::ir::BinOp::Neq,
+            op: BinOp::Eq | BinOp::Neq,
             left,
             right,
             ..

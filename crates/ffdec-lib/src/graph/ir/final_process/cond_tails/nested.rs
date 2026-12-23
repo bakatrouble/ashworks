@@ -8,9 +8,9 @@
 use crate::graph::ir::final_process::cond_tails::check::{
     can_structure_nested_suffix, collect_jump_addrs, replace_tail_jumps, unconditional_transfer,
 };
-use crate::graph::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
+use crate::graph::ir::{Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
-fn true_cond() -> Vec<crate::graph::ir::ExprRef> {
+fn true_cond() -> Vec<ExprRef> {
     vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))]
 }
 

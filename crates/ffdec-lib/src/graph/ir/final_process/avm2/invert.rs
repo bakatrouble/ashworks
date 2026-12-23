@@ -10,7 +10,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt, TypeExpr, UnOp};
 
 fn is_int_ty(ty: Option<&TypeExpr>) -> bool {
     matches!(ty.map(|t| t.name.as_ref()), Some("int" | "uint"))
@@ -52,7 +52,7 @@ fn provably_int(expr: &Expr) -> bool {
                 && provably_int(right)
         }
         ExprKind::Unary {
-            op: crate::graph::ir::UnOp::Neg | crate::graph::ir::UnOp::BitNot,
+            op: UnOp::Neg | UnOp::BitNot,
             operand,
             ..
         } => provably_int(operand),
@@ -77,11 +77,7 @@ fn flipped(op: BinOp) -> Option<BinOp> {
 
 fn is_boolean_produced(expr: &Expr) -> bool {
     match &expr.kind {
-        ExprKind::Lit(Lit::Bool(_))
-        | ExprKind::Unary {
-            op: crate::graph::ir::UnOp::Not,
-            ..
-        } => true,
+        ExprKind::Lit(Lit::Bool(_)) | ExprKind::Unary { op: UnOp::Not, .. } => true,
         ExprKind::Binary { op, .. } => matches!(
             op,
             BinOp::Eq
@@ -106,7 +102,7 @@ fn is_boolean_produced(expr: &Expr) -> bool {
 fn simplify(expr: &ExprRef) -> ExprRef {
     match &expr.kind {
         ExprKind::Unary {
-            op: crate::graph::ir::UnOp::Not,
+            op: UnOp::Not,
             operand,
             ..
         } => {
@@ -137,7 +133,7 @@ fn simplify(expr: &ExprRef) -> ExprRef {
                     }
                 }
                 ExprKind::Unary {
-                    op: crate::graph::ir::UnOp::Not,
+                    op: UnOp::Not,
                     operand: innermost,
                     ..
                 } if is_boolean_produced(innermost) => {
@@ -150,7 +146,7 @@ fn simplify(expr: &ExprRef) -> ExprRef {
             } else {
                 Expr::at(
                     ExprKind::Unary {
-                        op: crate::graph::ir::UnOp::Not,
+                        op: UnOp::Not,
                         operand: inner,
                         ty: None,
                     },

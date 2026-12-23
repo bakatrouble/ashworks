@@ -9,7 +9,7 @@ use crate::graph::ir::final_process::avm2::equal::expr_value_equals;
 use crate::graph::ir::final_process::avm2::{
     Avm2FinalCtx, stmt_assign_object_full, stmt_assign_value, strip_not_coerced,
 };
-use crate::graph::ir::{Expr, ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 
 /// Direct-next parts of an enumeration loop body.
 pub(super) struct DirectParts {
@@ -178,7 +178,7 @@ pub(super) fn rewrite_direct_for_in(
         });
     }
     let in_expr = Expr::new(ExprKind::Binary {
-        op: crate::graph::ir::BinOp::In,
+        op: BinOp::In,
         left: var_name,
         right: collection.unwrap_or_else(|| Expr::new(ExprKind::Empty)),
         coerce_left: None,

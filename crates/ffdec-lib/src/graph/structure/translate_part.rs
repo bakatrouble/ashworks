@@ -20,6 +20,7 @@ use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::TranslatePartArgs;
 use crate::graph::ir::node::Node;
+use crate::graph::ir::{ExprRef, Stmt};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
@@ -102,13 +103,7 @@ pub fn translate_part_get_stack_with_output_ir(
     part: &GraphPartRef,
     stack: &TranslateStack,
     static_operation: i32,
-) -> Result<
-    (
-        Option<crate::graph::ir::ExprRef>,
-        Vec<crate::graph::ir::Stmt>,
-    ),
-    GraphPartChangeException,
-> {
+) -> Result<(Option<ExprRef>, Vec<Stmt>), GraphPartChangeException> {
     let mut cloned_stack = stack.clone();
     let mut output: Vec<ItemId> = Vec::new();
     let mut part = part.clone();
@@ -249,12 +244,12 @@ pub fn get_last_part_source_item(graph: &GraphContext, part: &GraphPartRef) -> O
 
 pub fn base_check_loop(
     _graph: &GraphContext,
-    _output: &[crate::graph::ir::Stmt],
+    _output: &[Stmt],
     part: &GraphPartRef,
     stop_part: &[GraphPartRef],
     loops: &[LoopRef],
     _throw_states: &[ThrowState],
-) -> Option<crate::graph::ir::Stmt> {
+) -> Option<Stmt> {
     if contains_part(stop_part, part) {
         return None;
     }
@@ -268,7 +263,7 @@ pub fn base_check_loop(
             .as_ref()
             .is_some_and(|p| Rc::ptr_eq(p, part))
         {
-            return Some(crate::graph::ir::Stmt::Continue {
+            return Some(Stmt::Continue {
                 label: None,
                 loop_id: borrowed.id,
             });
@@ -278,7 +273,7 @@ pub fn base_check_loop(
             .as_ref()
             .is_some_and(|p| Rc::ptr_eq(p, part))
         {
-            return Some(crate::graph::ir::Stmt::Break {
+            return Some(Stmt::Break {
                 label: None,
                 script_end_return: false,
                 loop_id: borrowed.id,

@@ -49,7 +49,7 @@ use crate::graph::model::while_item::WhileItem;
 
 use super::{ConvertCtx, convert_expr, has_children};
 use crate::graph::ir::expr::ExprKind;
-use crate::graph::ir::{Catch, Dialect, ExprRef, Stmt};
+use crate::graph::ir::{Catch, Dialect, Expr, ExprRef, Stmt};
 
 mod clauses;
 mod helpers;
@@ -199,10 +199,9 @@ fn convert_stmt_control_flow(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<S
         return vec![Stmt::Return(None)];
     }
     if let Some(v) = any.as_item::<ThrowAvm2Item>() {
-        let value = v.get_value().map_or_else(
-            || crate::graph::ir::Expr::new(ExprKind::Empty),
-            |x| convert_expr(ctx, x),
-        );
+        let value = v
+            .get_value()
+            .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
         return vec![Stmt::Throw(value)];
     }
     if let Some(v) = any.as_item::<PushItem>() {

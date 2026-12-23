@@ -10,7 +10,7 @@
 use std::rc::Rc;
 
 use crate::graph::ir::final_process::as2::As2FinalCtx;
-use crate::graph::ir::{ExprKind, ExprRef, Stmt};
+use crate::graph::ir::{As2ClassMemberKind, ExprKind, ExprRef, Stmt};
 
 /// Walks function/class bodies nested in a
 /// statement's direct expressions.
@@ -78,9 +78,7 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
                         walk_expr_bodies(implementation, level, ctx);
                     }
                     for member in members {
-                        if let crate::graph::ir::As2ClassMemberKind::Function(function) =
-                            &mut member.kind
-                        {
+                        if let As2ClassMemberKind::Function(function) = &mut member.kind {
                             walk_expr_bodies(function, level, ctx);
                         }
                     }

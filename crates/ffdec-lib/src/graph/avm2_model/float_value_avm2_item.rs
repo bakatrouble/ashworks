@@ -6,6 +6,7 @@
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
@@ -100,13 +101,11 @@ impl GraphTargetItem for FloatValueAvm2Item {
         true
     }
 
-    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java returns the Float object; the port's
         // EcmaValue has no float variant, so the widened
         // Number is the result.
-        Some(crate::graph::eval_value::EcmaValue::Number(f64::from(
-            self.value,
-        )))
+        Some(EcmaValue::Number(f64::from(self.value)))
     }
 
     fn has_return_value(&self) -> bool {

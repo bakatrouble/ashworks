@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::fast_hasher::fast_hash_map;
+use crate::graph::ir::ExprRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::translate_stack::StackSnapshot;
 
@@ -66,7 +67,7 @@ pub struct FinalProcessLocalData {
     /// Conversion harvest at capture (step-7 flip:
     /// dup reads served during print-time conversions;
     /// boundary unread-temp sweep accounting).
-    pub conversion_dup_reads: Vec<(i32, crate::graph::ir::ExprRef)>,
+    pub conversion_dup_reads: Vec<(i32, ExprRef)>,
     /// Source addresses by converted-expr `Rc` pointer
     /// harvested during print (final-process
     /// register-usage keys).

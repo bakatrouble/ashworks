@@ -6,12 +6,13 @@
 //! conversion boundaries.
 
 use crate::graph::GraphContext;
+use crate::graph::ir::Stmt;
 use crate::graph::translate_stack::TranslateStack;
 
 pub fn base_final_process_stack(
     _graph: &mut GraphContext,
     _stack: &mut TranslateStack,
-    _output: &mut Vec<crate::graph::ir::Stmt>,
+    _output: &mut Vec<Stmt>,
     _path: Option<&str>,
 ) {
 }

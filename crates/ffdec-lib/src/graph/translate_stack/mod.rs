@@ -47,7 +47,7 @@ use crate::graph::ir::counters::add_cloned;
 use crate::graph::ir::eval::EvalCtx;
 use crate::graph::ir::print_arena::StmtList;
 use crate::graph::ir::simplify::simplify;
-use crate::graph::ir::{ExprRef, node::Node};
+use crate::graph::ir::{ExprRef, Stmt, node::Node};
 use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
 };
@@ -85,7 +85,7 @@ pub struct TranslateStack {
     /// (port-only; see module doc).
     pub connected_origin: Option<CmdList>,
     /// IR connected output + its origin cell (step 7).
-    pub connected_stmt_output: Option<Vec<crate::graph::ir::Stmt>>,
+    pub connected_stmt_output: Option<Vec<Stmt>>,
     pub connected_stmt_origin: Option<StmtList>,
     /// Preceding output for `popFromOutput` recursion (Java
     /// `precedingOutput` + `precedingOutputStart`).

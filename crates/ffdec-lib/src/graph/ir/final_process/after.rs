@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use crate::graph::ir::final_process::breaks::{
     change_continue_to_break, eliminate_redundant_labeled_breaks, remove_trailing_continues,
 };
-use crate::graph::ir::{ExprKind, Lit, Stmt};
+use crate::graph::ir::{Expr, ExprKind, Lit, Stmt};
 
 /// Whether the statement is an exit item for the
 /// after-process checks (legacy port `is_exit_item`:
@@ -93,9 +93,7 @@ fn process_sub_blk(block_item: &mut Stmt, replacement: &Stmt) -> bool {
 fn exit_with_value(replacement: &Stmt, value: Option<super::ExprRef>) -> Stmt {
     match replacement {
         Stmt::Return(_) => Stmt::Return(value),
-        Stmt::Throw(_) => {
-            Stmt::Throw(value.unwrap_or_else(|| crate::graph::ir::Expr::new(ExprKind::Empty)))
-        }
+        Stmt::Throw(_) => Stmt::Throw(value.unwrap_or_else(|| Expr::new(ExprKind::Empty))),
         other => other.clone(),
     }
 }

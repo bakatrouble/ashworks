@@ -20,6 +20,7 @@ use crate::graph::hooks::graph_hooks_base::base_can_use_precontinue;
 use crate::graph::hooks::graph_hooks_base::base_get_if_expression;
 use crate::graph::hooks::graph_hooks_base::base_is_part_return_only;
 use crate::graph::ir::print_arena::StmtList;
+use crate::graph::ir::{ExprRef, Stmt};
 use crate::graph::item_arena::ItemId;
 use crate::graph::loop_::LoopRef;
 use crate::graph::print::print_branches::base_make_all_branch_commands_cmd;
@@ -146,11 +147,7 @@ pub fn can_handle_loop(
     }
 }
 
-pub fn process_other(
-    graph: &mut GraphContext,
-    list: &mut Vec<crate::graph::ir::Stmt>,
-    last_loop_id: i64,
-) {
+pub fn process_other(graph: &mut GraphContext, list: &mut Vec<Stmt>, last_loop_id: i64) {
     if let Some(hooks) = graph.hooks.clone() {
         hooks.process_other(graph, list, last_loop_id);
     } else {
@@ -198,8 +195,8 @@ pub fn get_if_expression(
     graph: &GraphContext,
     local_data: &dyn BaseLocalData,
     stack: &mut TranslateStack,
-    output: &mut Vec<crate::graph::ir::Stmt>,
-) -> Option<crate::graph::ir::ExprRef> {
+    output: &mut Vec<Stmt>,
+) -> Option<ExprRef> {
     match &graph.hooks {
         Some(hooks) => hooks.get_if_expression(graph, local_data, stack, output),
         None => base_get_if_expression(graph, local_data, stack, output),
@@ -209,10 +206,10 @@ pub fn get_if_expression(
 #[must_use]
 pub fn handle_ternar(
     graph: &GraphContext,
-    condition: crate::graph::ir::ExprRef,
-    on_true: crate::graph::ir::ExprRef,
-    on_false: crate::graph::ir::ExprRef,
-) -> crate::graph::ir::ExprRef {
+    condition: ExprRef,
+    on_true: ExprRef,
+    on_false: ExprRef,
+) -> ExprRef {
     match &graph.hooks {
         Some(hooks) => hooks.handle_ternar(graph, condition, on_true, on_false),
         None => base_handle_ternar(graph, &condition, on_true, on_false),
@@ -233,7 +230,7 @@ pub fn make_all_commands(
 pub fn make_all_commands_stmt(
     graph: &GraphContext,
     cx: &mut PrintCx<'_>,
-    commands: &mut Vec<crate::graph::ir::Stmt>,
+    commands: &mut Vec<Stmt>,
     stack: &mut TranslateStack,
 ) {
     match &graph.hooks {
