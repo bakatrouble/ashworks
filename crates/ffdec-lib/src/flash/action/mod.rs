@@ -17,10 +17,6 @@
 //! `ActionLocalData`/dialect, `execute` interpreter,
 //! ASM export and serialization.
 
-#[expect(
-    clippy::module_inception,
-    reason = "nested module name mirrors the file-map path"
-)]
 pub use crate::graph::action;
 pub use crate::graph::action_base;
 pub mod action_graph;

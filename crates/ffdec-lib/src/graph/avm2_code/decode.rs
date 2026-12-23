@@ -12,8 +12,8 @@ use std::rc::Rc;
 use ash_abc_core::structured::MethodBody;
 
 use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
-use crate::graph::avm2_instructions::avm2_instructions;
 use crate::graph::avm2_instructions::instruction_set_at;
+use crate::graph::avm2_instructions::opcodes as avm2_instructions;
 
 use super::Avm2Code;
 use super::byte_code_reader::{

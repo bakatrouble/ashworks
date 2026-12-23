@@ -27,10 +27,10 @@ use crate::graph::type_item::TypeItem;
 
 use super::if_condition::IfCondition;
 use super::strict_eq_avm2_item::StrictEqAvm2Item;
-use crate::graph::avm2_instructions::avm2_instructions::IfStrictEq;
-use crate::graph::avm2_instructions::avm2_instructions::IfStrictNe;
-use crate::graph::avm2_instructions::avm2_instructions::Not;
-use crate::graph::avm2_instructions::avm2_instructions::StrictEquals;
+use crate::graph::avm2_instructions::opcodes::IfStrictEq;
+use crate::graph::avm2_instructions::opcodes::IfStrictNe;
+use crate::graph::avm2_instructions::opcodes::Not;
+use crate::graph::avm2_instructions::opcodes::StrictEquals;
 use crate::graph::avm2_model::avm2_item::ins;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::item_arena::ItemArena;

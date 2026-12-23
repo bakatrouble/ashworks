@@ -10,7 +10,7 @@ use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::graph::avm2_instructions::Avm2Instruction;
-use crate::graph::avm2_instructions::avm2_instructions::LShift;
+use crate::graph::avm2_instructions::opcodes::LShift;
 use crate::graph::avm2_model::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::avm2_model::avm2_item::ins;
 use crate::graph::eval_value::EcmaValue;

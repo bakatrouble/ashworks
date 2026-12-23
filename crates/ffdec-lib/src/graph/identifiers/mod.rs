@@ -225,12 +225,14 @@ pub const DEFAULT_FOO_SIZE: i32 = 10;
 
 /// Shipped default of `Configuration.autoDeobfuscateIdentifiers`
 /// (false, Configuration.java:1181-1183).
+#[must_use]
 pub const fn auto_deobfuscate_identifiers() -> bool {
     false
 }
 
 /// Shipped default of `Configuration.limitSameChars`
 /// (20, Configuration.java:747).
+#[must_use]
 pub const fn limit_same_chars() -> i32 {
     20
 }

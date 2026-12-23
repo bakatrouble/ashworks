@@ -32,7 +32,7 @@ use crate::graph::action_wire::swf5::register::ActionReturn;
 use crate::graph::eval_value::EcmaValue;
 
 use crate::graph::local_data_area::{LocalDataArea, ScriptValue};
-use crate::graph::script_value::{value_to_number_as2, value_to_string};
+use crate::graph::script_value::{value_to_boolean, value_to_number_as2, value_to_string};
 
 /// Re-exported `Action.MAX_UNKNOWN_ARGUMENTS`
 /// (Java `Action.java:117`).
@@ -114,7 +114,7 @@ fn execute_if(if_action: &ActionIf, lda: &mut LocalDataArea) -> bool {
         return false;
     }
     let condition = lda.pop();
-    if crate::graph::script_value::value_to_boolean(&condition) {
+    if value_to_boolean(&condition) {
         lda.jump = Some(if_action.get_target_address());
     }
     true

@@ -11,7 +11,7 @@ use ash_abc_core::structured::Abc;
 use super::super::avm2_constant_pool::Avm2ConstantPool;
 use super::{adr2pos_of, pos2adr_of};
 use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
-use crate::graph::avm2_instructions::avm2_instructions;
+use crate::graph::avm2_instructions::opcodes as avm2_instructions;
 
 /// Debug file/line walk window (Java
 /// `DebugFileLineWindow`).

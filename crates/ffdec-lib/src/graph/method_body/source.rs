@@ -12,8 +12,11 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
+use crate::flash::abc::types::method_body::get_local_reg_names;
+use crate::flash::abc::types::method_body::heuristic_local_names as heuristic_local_names_impl;
 use crate::graph::avm2_code::Avm2Code;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::ir::Dialect;
 use crate::graph::ir::lower::body_source;
 use crate::graph::ir::names::PrintCtx;
 use crate::graph::model::local_data::LocalDataParts;
@@ -76,11 +79,7 @@ pub(super) fn method_print_ctx<S1: BuildHasher, S2: BuildHasher, S3: BuildHasher
             class_index,
         },
     );
-    PrintCtx::from_local_data(
-        &local_data.shared,
-        &local_data.state,
-        crate::graph::ir::Dialect::As3,
-    )
+    PrintCtx::from_local_data(&local_data.shared, &local_data.state, Dialect::As3)
 }
 
 /// Read-only inputs of [`method_body_source_full`].
@@ -114,15 +113,9 @@ pub fn method_body_source_full<S1: BuildHasher, S2: BuildHasher>(
     let call_stack = inputs.call_stack.clone();
     let fully_qualified_names = inputs.fully_qualified_names;
     let code = Avm2Code::from_code_bytes(&body.code, Some(body));
-    let mut local_reg_names =
-        crate::flash::abc::types::method_body::get_local_reg_names(abc, body, &code);
+    let mut local_reg_names = get_local_reg_names(abc, body, &code);
     if heuristic_local_names {
-        let extra = crate::flash::abc::types::method_body::heuristic_local_names(
-            abc,
-            body,
-            &code,
-            &local_reg_names,
-        );
+        let extra = heuristic_local_names_impl(abc, body, &code, &local_reg_names);
         local_reg_names.extend(extra);
     }
     let _ = deobfuscation_mode;

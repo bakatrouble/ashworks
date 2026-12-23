@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use super::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBase;
 use crate::graph::avm2_instructions::Avm2Instruction;
-use crate::graph::avm2_instructions::avm2_instructions::BitAnd;
+use crate::graph::avm2_instructions::opcodes::BitAnd;
 use crate::graph::avm2_model::avm2_item::ins;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;

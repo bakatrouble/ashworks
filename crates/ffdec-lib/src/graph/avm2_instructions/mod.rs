@@ -9,11 +9,11 @@
 pub mod asm_render;
 pub mod avm2_instruction;
 pub mod avm2_instruction_flag;
-pub mod avm2_instructions;
 pub mod generated;
 pub mod instruction_definition;
 pub mod multiname_render;
 pub mod number_context;
+pub mod opcodes;
 pub mod set_type_ins;
 
 pub use avm2_instruction::Avm2Instruction;

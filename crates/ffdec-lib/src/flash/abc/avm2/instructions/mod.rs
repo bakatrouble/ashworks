@@ -15,7 +15,7 @@ pub mod arithmetic;
 pub use crate::graph::avm2_instructions::asm_render;
 pub use crate::graph::avm2_instructions::avm2_instruction;
 pub use crate::graph::avm2_instructions::avm2_instruction_flag;
-pub use crate::graph::avm2_instructions::avm2_instructions;
+pub use crate::graph::avm2_instructions::opcodes as avm2_instructions;
 pub mod bitwise;
 pub mod comparison;
 pub mod construction;

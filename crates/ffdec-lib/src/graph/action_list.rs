@@ -16,6 +16,8 @@ use std::rc::Rc;
 
 use crate::graph::graph_source_item::GraphSourceItem;
 
+use crate::flash::action::reader::mutate;
+
 use super::action::Action;
 
 /// Shared action list cell (Java `List<Action>`).
@@ -115,14 +117,7 @@ impl ActionList {
     /// action, false, false)`).
     pub fn add_action(&mut self, index: usize, action: Box<dyn Action>) -> bool {
         let charset = self.charset.clone();
-        crate::flash::action::reader::mutate::add_action(
-            &mut self.actions,
-            &charset,
-            index,
-            action,
-            false,
-            false,
-        )
+        mutate::add_action(&mut self.actions, &charset, index, action, false, false)
     }
 
     /// Removes the action at an index, renumbering
@@ -131,12 +126,7 @@ impl ActionList {
     /// true)`).
     pub fn remove_action(&mut self, index: usize) -> bool {
         let charset = self.charset.clone();
-        crate::flash::action::reader::mutate::remove_action(
-            &mut self.actions,
-            &charset,
-            index,
-            true,
-        )
+        mutate::remove_action(&mut self.actions, &charset, index, true)
     }
 
     /// Removes `count` actions starting at `index`

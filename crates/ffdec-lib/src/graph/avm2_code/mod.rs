@@ -44,7 +44,7 @@ use crate::graph::print::print_state::format_address;
 
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
-use crate::graph::avm2_instructions::avm2_instructions;
+use crate::graph::avm2_instructions::opcodes as avm2_instructions;
 use crate::graph::convert_exception::ConvertException;
 use std::sync::atomic::AtomicI32;
 
