@@ -71,7 +71,6 @@ const BATCH_PATH: &str = "batch-decompile";
 /// committed on use) keeps every bounded
 /// depth runnable on both paths below.
 pub(crate) const DECOMPILE_WORKER_STACK_SIZE: usize = 256 * 1024 * 1024;
-
 /// Builds a decompile pool of exactly `threads`
 /// workers (`0` = rayon default sizing) with
 /// [`DECOMPILE_WORKER_STACK_SIZE`]. Build failure
@@ -79,6 +78,7 @@ pub(crate) const DECOMPILE_WORKER_STACK_SIZE: usize = 256 * 1024 * 1024;
 /// no inline execution (user direction
 /// 2026-12-18: seq/par environment-identical by
 /// construction, pool-of-1 minimum).
+#[must_use]
 pub fn build_decompile_pool(threads: usize) -> rayon::ThreadPool {
     match rayon::ThreadPoolBuilder::new()
         .num_threads(threads)
@@ -89,7 +89,6 @@ pub fn build_decompile_pool(threads: usize) -> rayon::ThreadPool {
         Err(err) => panic!("decompile pool build failed ({err})"),
     }
 }
-
 /// One body failure (typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants

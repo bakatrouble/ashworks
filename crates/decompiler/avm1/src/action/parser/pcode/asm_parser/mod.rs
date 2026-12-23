@@ -1,0 +1,367 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `flash/action/parser/pcode/ASMParser.java`:
+//! the ActionScript 1-2 pcode parser driver (`parseAction`
+//! dispatch in `dispatch`, per-action FlasmLexer
+//! constructors in `field_ctors`/`complex_ctors`).
+//!
+//! Documented deviations:
+//! - Container/size validation via `Action.getBytes`
+//!   (`ValueTooLargeException` -> "Action is too large" /
+//!   "Action container is too large",
+//!   `ASMParser.java:395-398,410,478,503`) is deferred
+//!   with the byte-serialization slice (sibling action
+//!   model); `updateLength` via `content_bytes_length`
+//!   stands in, as in the reader.
+//! - Java `lineMap` is keyed by action identity; the port
+//!   keys by list index (only ASMParser's own jump-error
+//!   line reporting consumes it).
+//! - The SEVERE log lines for unresolved/out-of-range
+//!   jumps when `throwOnError` is false are dropped (no
+//!   logger port), as in other slices; the control flow
+//!   (offset still set / not found) matches Java.
+//! - `ActionDeobfuscateJump` (a Java `ActionJump`
+//!   subclass) resolves through its wrapped jump here.
+
+use std::collections::HashMap;
+
+use crate::action::action::Action;
+use crate::action::action_list::ActionList;
+use crate::action::container_impls::{is_container_action, parse_division_for_action};
+use crate::action::special::{ActionEnd, ActionNop};
+use crate::action::swf4::jump_if::ActionIf;
+use crate::action::swf5::field::ActionConstantPool;
+use ffdec_graph::print::print_state::format_address;
+
+use super::action_parse_exception::ActionParseException;
+use super::asm_parsed_symbol::ASMParsedSymbol;
+use super::flasm_lexer::FlasmLexer;
+use super::label::Label;
+
+pub mod complex_ctors;
+pub mod dispatch;
+pub mod field_ctors;
+pub mod swf_profile;
+
+use dispatch::{JumpKind, parse_jump_kind, set_parsed_jump_offset};
+use ffdec_swf::numconv::wrap_i32;
+
+pub use swf_profile::SwfProfile;
+
+/// ActionScript 1-2 pcode parser (Java `ASMParser`, all
+/// entry points static).
+pub struct ASMParser;
+
+/// Read-only inputs of [`parse_with_labels`].
+pub struct ParseWithLabelsInputs<'a> {
+    pub ignore_nops: bool,
+    pub address: i64,
+    pub constant_pool: &'a [String],
+    pub version: i32,
+    pub charset: &'a str,
+    pub profile: Option<&'a dyn SwfProfile>,
+}
+
+/// Mutable outputs of [`parse_with_labels`].
+pub struct ParseWithLabelsOutputs<'a> {
+    pub labels: &'a mut Vec<Label>,
+    pub line_map: &'a mut HashMap<usize, i32>,
+    pub lexer: &'a mut FlasmLexer,
+}
+
+impl ASMParser {
+    /// First pass over the source (Java
+    /// `parseAllActions`, `ASMParser.java:382-420`):
+    /// parses with an empty constant pool to collect any
+    /// `ConstantPool` actions; labels/comments/EOLs are
+    /// ignored by falling through the loop.
+    fn parse_all_actions(
+        lexer: &mut FlasmLexer,
+        version: i32,
+        charset: &str,
+        profile: Option<&dyn SwfProfile>,
+    ) -> Result<Vec<Box<dyn Action>>, ActionParseException> {
+        let mut list: Vec<Box<dyn Action>> = Vec::new();
+        let mut containers: Vec<usize> = Vec::new();
+        let empty_pool: Vec<String> = Vec::new();
+        loop {
+            let symb = lexer.lex()?;
+            if symb.typ == ASMParsedSymbol::TYPE_BLOCK_END {
+                let Some(&top) = containers.last() else {
+                    return Err(ActionParseException::new(
+                        "Block end without start",
+                        lexer.yyline(),
+                    ));
+                };
+                if !parse_division_for_action(&mut *list[top], 0, lexer) {
+                    containers.pop();
+                }
+            } else if symb.typ == ASMParsedSymbol::TYPE_INSTRUCTION_NAME {
+                let instruction_name = symb.as_str().unwrap_or_default().to_string();
+                let action = dispatch::parse_action(
+                    &instruction_name,
+                    lexer,
+                    &empty_pool,
+                    version,
+                    charset,
+                    profile,
+                )?;
+                if is_container_action(&*action) {
+                    containers.push(list.len());
+                }
+                list.push(action);
+            } else if symb.typ == ASMParsedSymbol::TYPE_EOF {
+                return Ok(list);
+            }
+            // Java's second BLOCK_END/EOF branch is
+            // unreachable for BLOCK_END (handled above);
+            // LABEL/COMMENT/EOL tokens fall through.
+        }
+    }
+
+    /// Comment-token phase of [`Self::parse_with_labels`]:
+    /// compile-time jump/ignore markers on the trailing
+    /// if-action.
+    fn apply_trailing_comment(actions: &mut [Box<dyn Action>], comment: &str) {
+        if actions.is_empty() {
+            return;
+        }
+        let tail_index = actions.len() - 1;
+        if let Some(if_action) = actions[tail_index].as_any_mut().downcast_mut::<ActionIf>() {
+            if comment == "compileTimeJump" {
+                if_action.ignore_used = false;
+            } else if comment == "compileTimeIgnore" {
+                if_action.jump_used = false;
+            }
+        }
+    }
+
+    /// Full parse with out-params (Java
+    /// `parse(ignoreNops, labels, lineMap, address, lexer,
+    /// constantPool, version, charset, profile)`,
+    /// `ASMParser.java:437-518`).
+    pub fn parse_with_labels(
+        inputs: &ParseWithLabelsInputs<'_>,
+        outputs: &mut ParseWithLabelsOutputs<'_>,
+    ) -> Result<ActionList, ActionParseException> {
+        let ignore_nops = inputs.ignore_nops;
+        let address = inputs.address;
+        let constant_pool = inputs.constant_pool;
+        let version = inputs.version;
+        let charset = inputs.charset;
+        let profile = inputs.profile;
+        let labels = &mut *outputs.labels;
+        let line_map = &mut *outputs.line_map;
+        let lexer = &mut *outputs.lexer;
+
+        let mut list = ActionList::new(charset, version);
+        let mut containers: Vec<usize> = Vec::new();
+        let mut address = address;
+
+        if !constant_pool.is_empty() {
+            let mut cpool = ActionConstantPool::new(constant_pool.to_vec(), charset);
+            cpool.set_address(address);
+            address += i64::from(cpool.get_total_action_length());
+            list.actions.push(Box::new(cpool));
+        }
+
+        loop {
+            let symb = lexer.lex()?;
+            match symb.typ {
+                ASMParsedSymbol::TYPE_LABEL => {
+                    labels.push(Label::new(symb.as_str().unwrap_or_default(), address));
+                }
+                ASMParsedSymbol::TYPE_COMMENT => {
+                    let comment = symb.as_str().unwrap_or_default().to_string();
+                    Self::apply_trailing_comment(&mut list.actions, &comment);
+                }
+                ASMParsedSymbol::TYPE_BLOCK_END => {
+                    let Some(&top) = containers.last() else {
+                        return Err(ActionParseException::new(
+                            "Block end without start",
+                            lexer.yyline(),
+                        ));
+                    };
+                    let container_address = list.actions[top].get_address();
+                    if !parse_division_for_action(
+                        &mut *list.actions[top],
+                        address - container_address,
+                        lexer,
+                    ) {
+                        containers.pop();
+                    }
+                }
+                ASMParsedSymbol::TYPE_INSTRUCTION_NAME => {
+                    let instruction_name = symb.as_str().unwrap_or_default().to_string();
+                    let mut action = dispatch::parse_action(
+                        &instruction_name,
+                        lexer,
+                        constant_pool,
+                        version,
+                        charset,
+                        profile,
+                    )?;
+                    let is_nop = action.as_any().downcast_ref::<ActionNop>().is_some();
+                    if ignore_nops && is_nop {
+                        continue;
+                    }
+                    if action
+                        .as_any()
+                        .downcast_ref::<ActionConstantPool>()
+                        .is_some()
+                    {
+                        continue;
+                    }
+                    if is_nop {
+                        action.set_address(address);
+                        address += 1;
+                    } else {
+                        action.set_address(address);
+                        address += i64::from(action.get_total_action_length());
+                    }
+                    let is_container = is_container_action(&*action);
+                    let index = list.actions.len();
+                    list.actions.push(action);
+                    if is_container {
+                        containers.push(index);
+                    }
+                    let line = i32::try_from(lexer.yyline()).unwrap_or(i32::MAX);
+                    line_map.insert(index, line);
+                }
+                ASMParsedSymbol::TYPE_EOL => {}
+                ASMParsedSymbol::TYPE_EOF => return Ok(list),
+                other => {
+                    return Err(ActionParseException::new(
+                        format!(
+                            "Label or Instruction name expected, found:{} {}",
+                            other,
+                            symb.value.java_to_string()
+                        ),
+                        lexer.yyline(),
+                    ));
+                }
+            }
+        }
+    }
+
+    /// Parses ActionScript 1-2 pcode source (Java
+    /// `parse(address, ignoreNops, source, version,
+    /// throwOnError, charset, profile)`,
+    /// `ASMParser.java:533-631`): two passes (collect the
+    /// constant pool, then parse with it), Jump/If label
+    /// resolution, trailing `End` appended when missing.
+    pub fn parse(
+        address: i64,
+        ignore_nops: bool,
+        source: &str,
+        version: i32,
+        throw_on_error: bool,
+        charset: &str,
+        profile: Option<&dyn SwfProfile>,
+    ) -> Result<ActionList, ActionParseException> {
+        let mut lexer = FlasmLexer::with_input(source);
+        let first_pass = Self::parse_all_actions(&mut lexer, version, charset, profile)?;
+
+        let mut constant_pool: Vec<String> = Vec::new();
+        for action in &first_pass {
+            if let Some(cpool) = action.as_any().downcast_ref::<ActionConstantPool>() {
+                constant_pool.extend(cpool.constant_pool.iter().cloned());
+            }
+        }
+
+        let mut lexer = FlasmLexer::with_input(source);
+        let mut labels: Vec<Label> = Vec::new();
+        let mut line_map: HashMap<usize, i32> = HashMap::new();
+        let ret = Self::parse_with_labels(
+            &ParseWithLabelsInputs {
+                ignore_nops,
+                address,
+                constant_pool: &constant_pool,
+                version,
+                charset,
+                profile,
+            },
+            &mut ParseWithLabelsOutputs {
+                labels: &mut labels,
+                line_map: &mut line_map,
+                lexer: &mut lexer,
+            },
+        )?;
+
+        Self::resolve_and_finish(ret, &labels, &line_map, throw_on_error)
+    }
+
+    /// Label resolution plus trailing-`End` phase of
+    /// [`Self::parse`].
+    fn resolve_and_finish(
+        mut ret: ActionList,
+        labels: &[Label],
+        line_map: &HashMap<usize, i32>,
+        throw_on_error: bool,
+    ) -> Result<ActionList, ActionParseException> {
+        for index in 0..ret.actions.len() {
+            // Java instanceof ActionJump (incl. the
+            // DeobfuscateJump subclass) / ActionIf scan.
+            let Some((kind, identifier, link_address, total_length)) =
+                parse_jump_kind(&*ret.actions[index])
+            else {
+                continue;
+            };
+
+            let line_of = |line_map: &HashMap<usize, i32>| -> i64 {
+                i64::from(line_map.get(&index).copied().unwrap_or(-1))
+            };
+            let mut found = false;
+            if let Some(identifier_name) = &identifier {
+                for label in labels {
+                    if identifier_name != &label.name {
+                        continue;
+                    }
+                    let offset = wrap_i32(label.address - (link_address + i64::from(total_length)));
+                    if !(-0x8000..=0x7FFF).contains(&offset) {
+                        let kind_name = if kind == JumpKind::Jump {
+                            "ActionJump"
+                        } else {
+                            "ActionIf"
+                        };
+                        let message = format!(
+                            "{kind_name} offset is too large. offset: {offset}, jump action addr: ofs{}, target label: {}",
+                            format_address(link_address),
+                            label.name
+                        );
+                        if throw_on_error {
+                            return Err(ActionParseException::new(message, line_of(line_map)));
+                        }
+                        // Java logs SEVERE here when not
+                        // throwing (dropped, see module doc).
+                    }
+                    // setJumpOffset (also when out of range
+                    // and not throwing, as upstream).
+                    set_parsed_jump_offset(&mut *ret.actions[index], offset);
+                    found = true;
+                    break;
+                }
+            }
+            if !found {
+                let message = format!(
+                    "TARGET NOT FOUND - identifier:{} addr: ofs{}",
+                    identifier.as_deref().unwrap_or("null"),
+                    format_address(link_address)
+                );
+                if throw_on_error {
+                    return Err(ActionParseException::new(message, line_of(line_map)));
+                }
+            }
+        }
+
+        let needs_end = ret.actions.is_empty()
+            || ret
+                .actions
+                .last()
+                .is_none_or(|last| last.as_any().downcast_ref::<ActionEnd>().is_none());
+        if needs_end {
+            ret.actions.push(Box::new(ActionEnd::new()));
+        }
+
+        Ok(ret)
+    }
+}

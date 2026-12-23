@@ -4,10 +4,6 @@
 //! landing slice by slice (header + byte reader foundation in
 //! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
-/// AVM2 dialect (defined in `ffdec-avm2`); re-exported
-/// here for the existing path.
-pub use ffdec_avm2::abc;
-pub mod action;
 /// App-resources bundle subset (defined at crate root
 /// `app_resources`, the shared leaf); re-exported here for
 /// the existing path.
@@ -20,6 +16,12 @@ pub use crate::graph::base_local_data;
 /// beside their graph-engine consumer); re-exported here for
 /// the existing `flash::configuration` path.
 pub use crate::graph::configuration;
+/// AS1/AS2 dialect (defined in `ffdec-avm1`);
+/// re-exported here for the existing path.
+pub use ffdec_avm1::action;
+/// AVM2 dialect (defined in `ffdec-avm2`); re-exported
+/// here for the existing path.
+pub use ffdec_avm2::abc;
 /// AMF data (defined in `ffdec-swf`); re-exported
 /// here for the existing path.
 pub use ffdec_swf::amf;

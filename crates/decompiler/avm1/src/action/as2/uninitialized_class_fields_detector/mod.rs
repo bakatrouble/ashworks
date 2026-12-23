@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `flash/action/as2/UninitializedClassFieldsDetector.java`:
+//! calculates traits that AS2 classes use but never
+//! declare (`this.x = ...` in constructors and
+//! `ClassName.x = ...` assignments elsewhere), seeded
+//! from the built-in class index.
+//!
+//! Split: `scan` (package registration + assignment
+//! scans), `entry` (script enumeration, translation and
+//! the merge).
+//!
+//! Documented deviations:
+//! - Parallel streams / cancellation worker port as a
+//!   plain sequential walk (results are order-equivalent
+//!   up to the HashMap boundaries noted below).
+//! - The SWF entry enumerates top-level `DoInitAction` /
+//!   `DoAction` scripts (Java `getASMs` also yields
+//!   button/sprite/morph scripts; those enumerations are
+//!   container-side and deferred). Progress listeners are
+//!   not modeled (no port progress plumbing yet).
+//! - Per-class result maps are accumulated sorted by the
+//!   natural-order comparator (Java `TreeMap`), then
+//!   collected into the port's `HashMap` alias (order is
+//!   lost at that boundary, as with every port registry).
+//! - `Variable` traits with Java `null` type store an
+//!   empty type string.
+//! - `SWF.uncache` of package scripts after the scan is
+//!   not modeled (no port script cache).
+
+pub mod entry;
+pub mod scan;
+
+/// Natural-order comparison (defined in
+/// `graph::identifiers::natural_compare`); re-exported
+/// here for `entry`.
+pub(crate) use ffdec_swf::identifiers::natural_compare::natural_compare;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use crate::action::action_local_data::UninitializedClassTraits;
+use crate::action::as2::trait_::Trait;
+use crate::action::model::call_method_action_item::CallMethodActionItem;
+use crate::action::model::delete_action_item::DeleteActionItem;
+use crate::action::model::direct_value_action_item::DirectValueActionItem;
+use crate::action::model::get_member_action_item::GetMemberActionItem;
+use crate::action::model::get_variable_action_item::GetVariableActionItem;
+use crate::action::model::new_method_action_item::NewMethodActionItem;
+use crate::action::model::set_member_action_item::SetMemberActionItem;
+use crate::action::model::set_variable_action_item::SetVariableActionItem;
+use crate::action::swf4::push::PushValue;
+use ffdec_graph::item_arena::ItemId;
+use ffdec_graph::item_arena::with_item;
+use ffdec_swf::swf::Swf;
+
+/// Detector entry point (Java
+/// `UninitializedClassFieldsDetector`).
+pub struct UninitializedClassFieldsDetector;
+
+/// Class name to trait name to trait (Java
+/// `Map<String, Map<String, Trait>>`).
+pub(super) type ClassTraitsMap = HashMap<String, HashMap<String, Rc<dyn Trait>>>;
+/// Class name to parent class names (Java
+/// `Map<String, List<String>>`).
+pub(super) type ClassInheritanceMap = HashMap<String, Vec<String>>;
+/// Accumulating uninitialized traits per class (Java
+/// result maps before the natural-order sort).
+pub(super) type TraitAccumulator = HashMap<String, Vec<(String, Rc<dyn Trait>)>>;
+
+impl UninitializedClassFieldsDetector {
+    /// Calculates uninitialized class traits for an SWF
+    /// (Java `calculateAs2UninitializedClassTraits`).
+    #[must_use]
+    pub fn calculate_as2_uninitialized_class_traits(swf: &Swf) -> UninitializedClassTraits {
+        entry::calculate(swf)
+    }
+}
+
+fn direct_string(item: ItemId) -> Option<String> {
+    with_item(item, |item| {
+        let dv = item.as_item::<DirectValueActionItem>()?;
+        if dv.is_string() {
+            dv.get_as_string()
+        } else {
+            None
+        }
+    })
+    .flatten()
+}
+
+/// Members path including the `this` register root
+/// (Java `getMembersPath` of this class).
+#[must_use]
+pub fn get_members_path(item: ItemId) -> Option<Vec<String>> {
+    let mut ret: Vec<String> = Vec::new();
+    let mut current = item;
+    while let Some((member_name_id, object_id)) = with_item(current, |item| {
+        item.as_item::<GetMemberActionItem>()
+            .map(|mem| (mem.member_name, mem.object))
+    })
+    .flatten()
+    {
+        let member_name = direct_string(member_name_id)?;
+        ret.insert(0, member_name);
+        current = object_id;
+    }
+    let is_this = with_item(current, |item| {
+        item.as_item::<DirectValueActionItem>().is_some_and(
+            |dv| matches!(&dv.value, PushValue::Register(rn) if rn.name.as_deref() == Some("this")),
+        )
+    })
+    .unwrap_or_default();
+    if is_this {
+        ret.insert(0, "this".to_string());
+        return Some(ret);
+    }
+    let var_name_id = with_item(current, |item| {
+        item.as_item::<GetVariableActionItem>().map(|var| var.name)
+    })
+    .flatten()?;
+    let var_name = direct_string(var_name_id)?;
+    ret.insert(0, var_name);
+    Some(ret)
+}
+
+/// Full assignment path of an item (Java `getFullPath`).
+#[must_use]
+pub fn get_full_path(item: ItemId) -> Option<Vec<String>> {
+    enum Kind {
+        MembersPath,
+        Name(ItemId),
+        Member(ItemId, Option<ItemId>),
+        Other,
+    }
+    let kind = with_item(item, |item| {
+        if item.as_item::<GetMemberActionItem>().is_some() {
+            Kind::MembersPath
+        } else if let Some(sv) = item.as_item::<SetVariableActionItem>() {
+            Kind::Name(sv.name)
+        } else if let Some(sm) = item.as_item::<SetMemberActionItem>() {
+            Kind::Member(sm.object_name, Some(sm.object))
+        } else if let Some(cm) = item.as_item::<CallMethodActionItem>() {
+            Kind::Member(cm.method_name, Some(cm.script_object))
+        } else if let Some(nm) = item.as_item::<NewMethodActionItem>() {
+            Kind::Member(nm.method_name, Some(nm.script_object))
+        } else if let Some(d) = item.as_item::<DeleteActionItem>() {
+            Kind::Member(d.property_name, d.object)
+        } else {
+            Kind::Other
+        }
+    });
+    match kind? {
+        Kind::MembersPath => get_members_path(item),
+        Kind::Name(name_id) => Some(vec![direct_string(name_id)?]),
+        Kind::Member(name_id, object) => {
+            let current_member_name = direct_string(name_id)?;
+            let mut path = get_members_path(object?)?;
+            path.push(current_member_name);
+            Some(path)
+        }
+        Kind::Other => None,
+    }
+}
+
+/// Whether the class (or one parent level) declares the
+/// trait (Java `containsTrait`; absent inheritance
+/// entries answer false here where Java would NPE —
+/// callers guard, see the module doc).
+pub(super) fn contains_trait(
+    class_traits: &ClassTraitsMap,
+    class_inheritance: &ClassInheritanceMap,
+    class_name: &str,
+    name: &str,
+) -> bool {
+    let Some(traits) = class_traits.get(class_name) else {
+        return false;
+    };
+    if traits.contains_key(name) {
+        return true;
+    }
+    if let Some(parents) = class_inheritance.get(class_name) {
+        for parent in parents {
+            if class_traits
+                .get(parent)
+                .is_some_and(|parent_traits| parent_traits.contains_key(name))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}

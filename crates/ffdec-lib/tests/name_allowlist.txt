@@ -40,8 +40,6 @@ mech-name|crates/compiler/src/mxmlc/cli/arg_defs/mxmlc_arg_defs.rs|1|clap derive
 mech-name|crates/config-derive/src/model.rs|1|mirrors the num_args flex attribute key in the flex string vocabulary: NumArgs
 mech-name|crates/css/src/matching.rs|2|servo selectors::Element trait method name dictated by the upstream trait: imported_part, is_part
 mech-name|crates/fdb/src/ws_types.rs|1|generated AsyncAPI schema name is observable wire output; renaming the type changes the checked-in spec document: ErrorBody
-mech-name|crates/ffdec-lib/src/flash/action/action_graph/check_hook.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: find_part, resolve_default_part
-mech-name|crates/ffdec-lib/src/flash/action/action_graph_source/action_source_trait.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
 mech-name|crates/inspect/src/cli/args.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: SwcArgs
 mech-name|crates/lint/src/lint_semis.rs|1|name mirrors the empty-function-body lint rule id it reports: note_empty_function_body
 mech-name|crates/mxml/src/gen/names.rs|1|2006 is the MXML namespace year token (2006 mx: documents), not a sibling ordinal: is_mxml_2006
