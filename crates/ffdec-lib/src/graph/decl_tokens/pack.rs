@@ -25,7 +25,6 @@ use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::ConvertData;
 use crate::ir::Stmt;
 
-use super::super::namespaces::GeneratedNamespaces;
 use super::class::trait_decl_stmt;
 use super::class_setup::cached_initializer_method;
 use super::pack_phases::{
@@ -38,6 +37,7 @@ use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
 use crate::graph::method_cache::CachedMethod;
 use crate::graph::method_cache::MethodCacheKey;
 use crate::graph::method_cache::cached_or_convert;
+use crate::graph::namespaces::GeneratedNamespaces;
 use crate::ir::names::PrintCtx;
 
 pub(super) fn packaged_trait_stmt(

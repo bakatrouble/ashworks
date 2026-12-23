@@ -14,12 +14,12 @@ use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::ir::Stmt;
 
-use super::super::namespaces::GeneratedNamespaces;
 use super::class_decl::{ClassTraitStmtInputs, class_trait_stmt};
 use super::method::{
     FunctionTraitStmtInputs, FunctionTraitStmtOutputs, MethodTraitStmtInputs,
     MethodTraitStmtOutputs, function_trait_stmt, method_trait_stmt,
 };
+use crate::graph::namespaces::GeneratedNamespaces;
 
 fn kind_matches(filter: &[TraitKindFilter], trait_: &Trait) -> bool {
     if filter.is_empty() {

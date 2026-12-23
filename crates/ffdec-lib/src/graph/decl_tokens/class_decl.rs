@@ -20,7 +20,6 @@ use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::ir::Stmt;
 
-use super::super::namespaces::GeneratedNamespaces;
 use super::class::{plain_name, traits_stmts};
 use super::class_setup::{
     InitializerCaches, cached_initializer_method, cached_initializers, class_header_parts,
@@ -28,6 +27,7 @@ use super::class_setup::{
 };
 use super::common::metadata_entries;
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
+use crate::graph::namespaces::GeneratedNamespaces;
 
 /// Arguments for [`class_trait_stmt`].
 pub struct ClassTraitStmtInputs<'a> {

@@ -31,7 +31,10 @@ pub mod class_trait;
 pub use crate::graph::decl_tokens;
 pub mod dependencies;
 pub mod method_infos;
-pub mod namespaces;
+/// Generated-namespace registry (defined in
+/// `graph::namespaces` with the decl-token data);
+/// re-exported here for the existing path.
+pub use crate::graph::namespaces;
 pub mod script_pack;
 pub mod traps;
 /// Value-kind routing (defined in `graph::value_kind` with

@@ -20,9 +20,9 @@ use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
 use crate::ir::Stmt;
 
-use super::super::namespaces::GeneratedNamespaces;
 use super::class::trait_decl_stmt;
 use super::pack::{directive_stmts, packaged_trait_stmt};
+use crate::graph::namespaces::GeneratedNamespaces;
 
 /// Shared borrowed state of the `script_pack_stmts`
 /// phases.

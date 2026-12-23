@@ -80,6 +80,7 @@ pub mod mark_item;
 pub mod method_cache;
 pub mod model;
 pub mod namespace_item;
+pub mod namespaces;
 pub mod not_compile_time_item;
 pub mod not_equals_type_item;
 pub mod precontinues;
