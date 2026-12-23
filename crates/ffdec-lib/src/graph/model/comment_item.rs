@@ -74,7 +74,7 @@ impl SimpleValue for CommentItem {
 }
 
 impl CommentItem {
-    fn tokens_text(&self, _local_data: &LocalData) -> String {
+    fn comment_payload(&self) -> String {
         let lines: Vec<&String> = self
             .comment_lines
             .iter()
@@ -115,8 +115,12 @@ impl GraphTargetItem for CommentItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        // Deferred structured conversion: Comment stmt
+        // fragments render a trailing `;` at fragment
+        // level, breaking the legacy text contract.
+        // Converts with the final Text-variant deletion.
         ItemTokens::shared(
-            self.tokens_text(local_data),
+            self.comment_payload(),
             shared_is_as3(self.base().dialect.as_deref(), local_data),
         )
     }

@@ -4,6 +4,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Expr as As2Expr;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -105,30 +109,58 @@ impl SimpleValue for DuplicateSourceItem {
 }
 
 impl DuplicateSourceItem {
-    fn tokens_text(&self, local_data: &LocalData) -> String {
+    fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
+        let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
         if self.temp_index == 0 {
-            let value_toks: String = self.value().map_or_default(|__value_id| {
-                with_item(__value_id, |value| {
-                    value
-                        .tokens_try_with(__value_id, local_data, "", false)
-                        .into_as3()
+            // Java: `§§dupsrc(<value>)` pseudo-call.
+            if as3 {
+                let args = self.value().map_or_else(Vec::new, |value_id| {
+                    with_item(value_id, |value| {
+                        vec![
+                            value
+                                .tokens_try_with(value_id, local_data, "", false)
+                                .expr_as3(),
+                        ]
+                    })
+                    .unwrap_or_default()
+                });
+                return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+                    name: "§§dupsrc".to_string(),
+                    args,
+                }));
+            }
+            let args = self.value().map_or_else(Vec::new, |value_id| {
+                with_item(value_id, |value| {
+                    vec![
+                        value
+                            .tokens_try_with(value_id, local_data, "", false)
+                            .expr_as2(),
+                    ]
                 })
                 .unwrap_or_default()
             });
-            return format!("§§dupsrc({value_toks})");
+            return ItemTokens::as2_expr(As2Expr::pseudo_call("§§dupsrc", args));
         }
         if let Some(value) = self.value() {
             let val = unwrap_temp_chain(value, self.temp_index);
             if self.declaration {
                 if let Some(dialect) = &self.base.dialect {
-                    return dialect
-                        .temporary_declaration_tokens(local_data, "", self.temp_index, val)
-                        .into_as3();
+                    return dialect.temporary_declaration_tokens(
+                        local_data,
+                        "",
+                        self.temp_index,
+                        val,
+                    );
                 }
-                return String::new();
+                return ItemTokens::empty(as3);
             }
         }
-        format!("_temp_{}", self.temp_index)
+        let name = format!("_temp_{}", self.temp_index);
+        if as3 {
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name))))
+        } else {
+            ItemTokens::as2_expr(As2Expr::ident(name))
+        }
     }
 }
 
@@ -154,10 +186,7 @@ impl GraphTargetItem for DuplicateSourceItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(
-            self.tokens_text(local_data),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        self.tokens_fragment(local_data)
     }
 
     fn is_compile_time(&self) -> bool {
