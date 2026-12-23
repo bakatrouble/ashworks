@@ -1,0 +1,11 @@
+id: chained-downcast-to-variant-accessor
+language: rust
+severity: hint
+message: >-
+  `$A.as_any().downcast_ref::<$T>()` -> `$A.as_$T()`. Re-run
+  `ast-grep scan -r <this file> --update-all <path>` until a pass
+  applies 0 changes: nested chains resolve one nesting level per
+  pass. Comments inside the matched chain span are dropped.
+rule:
+  pattern: $A.as_any().downcast_ref::<$T>()
+fix: $A.as_$T()

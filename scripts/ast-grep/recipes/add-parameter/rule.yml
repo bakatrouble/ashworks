@@ -1,0 +1,28 @@
+id: render-def-add-ctx-param
+language: rust
+severity: hint
+message: >-
+  Add `ctx: &Ctx` as first parameter of `render`. The pattern
+  spells `pub` and the `-> $RET` return type because both must
+  match the source exactly; the `not pattern` guard keeps the
+  rule from inserting twice on re-runs.
+rule:
+  all:
+    - pattern: 'pub fn render($$$PARAMS) -> $RET { $$$BODY }'
+    - not:
+        pattern: 'pub fn render(ctx: &Ctx, $$$PARAMS2) -> $RET2 { $$$BODY2 }'
+fix: 'pub fn render(ctx: &Ctx, $$$PARAMS) -> $RET { $$$BODY }'
+---
+id: render-call-add-ctx-arg
+language: rust
+severity: hint
+message: >-
+  Pass `ctx` as first argument at `render` call sites. Without
+  the `not pattern` guard the fix re-matches its own output and
+  prepends `ctx` on every pass.
+rule:
+  all:
+    - pattern: 'render($$$ARGS)'
+    - not:
+        pattern: 'render(ctx, $$$ARGS2)'
+fix: 'render(ctx, $$$ARGS)'

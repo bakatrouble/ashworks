@@ -1,0 +1,12 @@
+id: method-rename-plain-contexts-only
+language: rust
+severity: hint
+message: >-
+  `$X.measure($$$ARGS)` -> `$X.sized($$$ARGS)`. Matches only in
+  ordinary expression contexts: the same call inside a macro
+  invocation token tree or a `macro_rules!` body is invisible
+  to this rule (see the fixture). Fix those sites with the
+  edit tool.
+rule:
+  pattern: $X.measure($$$ARGS)
+fix: $X.sized($$$ARGS)

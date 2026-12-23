@@ -1,0 +1,11 @@
+id: trait-method-to-free-fn-dispatch
+language: rust
+severity: hint
+message: >-
+  `$X.draw($$$ARGS)` -> `dispatch::draw(&$X, $$$ARGS)`. Purely
+  syntactic: it fires on every receiver type that has a `draw`
+  method. Scope with a path or confirm receiver types (see the
+  migration README) before applying tree-wide.
+rule:
+  pattern: $X.draw($$$ARGS)
+fix: dispatch::draw(&$X, $$$ARGS)

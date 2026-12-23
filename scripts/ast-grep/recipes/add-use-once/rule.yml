@@ -1,0 +1,23 @@
+id: add-dispatch-use-once
+language: rust
+severity: hint
+message: >-
+  Insert `use crate::dispatch;` after the anchor
+  `use std::rc::Rc;`, once per file: the `not inside source_file
+  has` guard makes re-runs no-ops. Needs that exact anchor line;
+  files without it get the import from the edit tool, driven by
+  compiler errors.
+rule:
+  all:
+    - kind: use_declaration
+      regex: '^use std::rc::Rc;$'
+    - not:
+        inside:
+          stopBy: end
+          kind: source_file
+          has:
+            kind: use_declaration
+            regex: 'crate::dispatch'
+fix: |-
+  use std::rc::Rc;
+  use crate::dispatch;

@@ -1,0 +1,34 @@
+id: config-def-field-rename
+language: rust
+severity: hint
+message: >-
+  Struct definition field `name` -> `title` on `Config` only.
+  Pattern rules do not touch field accesses (`cfg.name`),
+  shorthand literals or patterns; those need their own rules,
+  SSR, or compiler-error follow-up.
+rule:
+  pattern: 'pub struct Config { pub name: $T, $$$REST }'
+fix: 'pub struct Config { pub title: $T, $$$REST }'
+---
+id: config-literal-field-rename
+language: rust
+severity: hint
+message: >-
+  Struct literal field `name` -> `title` on `Config` only.
+  Re-emitted `$$$REST` fields collapse onto one line; run
+  `cargo fmt` afterwards.
+rule:
+  pattern: 'Config { name: $V, $$$REST }'
+fix: 'Config { title: $V, $$$REST }'
+---
+id: method-rename-syntactic
+language: rust
+severity: hint
+message: >-
+  `$X.old_title($$$ARGS)` -> `$X.new_title($$$ARGS)` on any
+  receiver type. When receiver types are mixed, use
+  rust-analyzer SSR in UFCS form instead (see recipes README)
+  so only the intended impl's calls rewrite.
+rule:
+  pattern: $X.old_title($$$ARGS)
+fix: $X.new_title($$$ARGS)

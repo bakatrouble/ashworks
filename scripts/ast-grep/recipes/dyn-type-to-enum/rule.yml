@@ -1,0 +1,42 @@
+id: box-dyn-to-rc-enum
+language: rust
+severity: hint
+message: >-
+  `Box<dyn Draw>` type node -> `Rc<DrawKind>`. Pattern-object
+  context+selector because a bare type does not parse as a
+  pattern. Also fires on the inner node of
+  `Vec<Box<dyn Draw>>`.
+rule:
+  pattern:
+    context: 'fn f(x: Box<dyn Draw>) {}'
+    selector: generic_type
+fix: Rc<DrawKind>
+---
+id: ref-dyn-to-enum
+language: rust
+severity: hint
+message: >-
+  `&dyn Draw` -> `&DrawKind`. The fix must stay quoted: an
+  unquoted `&DrawKind` is a YAML anchor and the rule silently
+  applies no fix.
+rule:
+  pattern:
+    context: 'fn f(x: &dyn Draw) {}'
+    selector: reference_type
+fix: '&DrawKind'
+---
+id: use-draw-to-drawkind
+language: rust
+severity: hint
+message: >-
+  `Draw` renamed inside `use` paths only. `stopBy: end` is
+  load-bearing: the default ancestor walk stops before the
+  `use_declaration` above the nested `use_tree` nodes.
+rule:
+  all:
+    - kind: identifier
+      regex: '^Draw$'
+    - inside:
+        stopBy: end
+        kind: use_declaration
+fix: DrawKind
