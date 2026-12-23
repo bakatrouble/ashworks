@@ -39,10 +39,9 @@ pub mod pop_ins {
             // discard checks and output below).
             let (top, _top_ir) = ctx.pop_entry_required();
             let top_rc = must_rc(top);
-            let any = top_rc.as_any();
-            if any.downcast_ref::<AnyItem>().is_some()
-                || any.downcast_ref::<MarkItem>().is_some()
-                || any.downcast_ref::<FindPropertyAvm2Item>().is_some()
+            if top_rc.as_item::<AnyItem>().is_some()
+                || top_rc.as_item::<MarkItem>().is_some()
+                || top_rc.as_item::<FindPropertyAvm2Item>().is_some()
             {
                 return;
             }
@@ -113,8 +112,7 @@ pub mod pop_scope_ins {
             let Some(scope) = ctx.local_scope_stack.pop() else {
                 return;
             };
-            if let Some(with_object) = must_rc(scope).as_any().downcast_ref::<WithObjectAvm2Item>()
-            {
+            if let Some(with_object) = must_rc(scope).as_item::<WithObjectAvm2Item>() {
                 let inner_scope = clone_id(with_object.scope);
                 ctx.stack
                     .add_to_output(alloc_current(Box::new(WithEndAvm2Item::new(

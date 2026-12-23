@@ -61,7 +61,7 @@ impl StoreTypeAction for ActionSetVariable {
         // Java: stack.get(size - 2).toStringNoQuotes(...)
         // (second-from-top = the name operand).
         let item = stack.peek_from_top_ref_rc(2)?;
-        Some(to_string_no_quotes(&**item, &local_data))
+        Some(to_string_no_quotes(&item, &local_data))
     }
 }
 

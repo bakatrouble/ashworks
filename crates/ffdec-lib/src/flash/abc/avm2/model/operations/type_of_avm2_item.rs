@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.TypeOfAVM2Item.java`
-use std::any::Any;
 
 use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
@@ -9,13 +8,14 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unary_op::UnaryOp;
@@ -86,95 +86,78 @@ impl TypeOfAvm2Item {
     }
 }
 
-impl GraphTargetItem for TypeOfAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TypeOfAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.unary.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.unary.base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        self.unary.visit_children(visitor);
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.unary.tokens_unary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         // Java dependency-set guard has no port trait
         // equivalent; delegates to the value as Java's
         // fallback does.
         self.unary.get_value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
+            with_item(__value_id, GraphItem::is_compile_time).unwrap_or(false)
         })
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> EcmaValue {
         // Java: EcmaScript.type(result) switch; a null
         // result types as NULL ("object"), mirrored here.
-        let text = match self.unary.get_value().and_then(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::get_result(item)).unwrap_or_default()
-        }) {
-            Some(EcmaValue::Undefined) => "undefined",
-            Some(EcmaValue::Bool(_)) => "Boolean",
-            Some(EcmaValue::Number(_)) => "number",
-            Some(EcmaValue::Str(_)) => "string",
-            _ => "object",
-        };
-        Some(EcmaValue::Str(text.to_string()))
+        let text =
+            match self.unary.get_value().and_then(|__value_id| {
+                with_item(__value_id, GraphItem::get_result).unwrap_or_default()
+            }) {
+                Some(EcmaValue::Undefined) => "undefined",
+                Some(EcmaValue::Bool(_)) => "Boolean",
+                Some(EcmaValue::Number(_)) => "number",
+                Some(EcmaValue::Str(_)) => "string",
+                _ => "object",
+            };
+        EcmaValue::Str(text.to_string())
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.unary.has_side_effect()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::string()))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<TypeOfAvm2Item>()
+            .as_item::<TypeOfAvm2Item>()
             .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<TypeOfAvm2Item>()
+            .as_item::<TypeOfAvm2Item>()
             .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -2,15 +2,16 @@
 //! Arena storage for graph items (FLEX-396).
 //!
 //! Items are allocated once and referenced by `ItemId`
-//! handles; slots are `Rc<Box<dyn GraphTargetItem>>` shared
-//! COW-style across cloned arenas. Duplication is explicit:
+//! handles; slots are `Rc<GraphItem>` shared COW-style
+//! across cloned arenas. Duplication is explicit:
 //! `copy_subtree` (counted) or `share` (same id).
 
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
+
+pub use crate::graph::item_enum::GraphItem;
 use crate::numconv::{wrap_u32_usize, wrap_usize_u32};
 
 pub use crate::graph::unit_arena::{
@@ -33,14 +34,11 @@ impl ItemId {
     }
 }
 
-pub type ItemRc = Rc<Box<dyn GraphTargetItem>>;
+pub type ItemRc = Rc<GraphItem>;
 
-/// Owned boxed item (copy-on-write buffers held outside
+/// Owned item (copy-on-write buffers held outside
 /// slots, e.g. `SharedItem` spare).
-pub type ItemBox = Box<dyn GraphTargetItem>;
-
-/// Borrowed trait-object view of an item.
-pub type DynItem<'a> = dyn GraphTargetItem + 'a;
+pub type ItemBox = GraphItem;
 
 /// Arena-copy budget (successor of `PRINT_CLONE_BUDGET`).
 pub const ARENA_COPY_BUDGET: u64 = 2_000_000;
@@ -107,13 +105,13 @@ impl ItemArena {
     }
 
     /// Allocates an item, returning its handle.
-    pub fn alloc(&mut self, item: Box<dyn GraphTargetItem>) -> ItemId {
+    pub fn alloc(&mut self, item: impl Into<GraphItem>) -> ItemId {
         assert!(
             u32::try_from(self.items.len()).is_ok(),
             "arena item count exceeds u32::MAX"
         );
         let id = ItemId(wrap_u32_usize(self.items.len()));
-        self.items.push(Some(Rc::new(item)));
+        self.items.push(Some(Rc::new(item.into())));
         self.nodes_created += 1;
         add_live(1);
         id
@@ -121,8 +119,8 @@ impl ItemArena {
 
     /// Shared view.
     #[must_use]
-    pub fn get(&self, id: ItemId) -> &dyn GraphTargetItem {
-        &***self.items[wrap_usize_u32(id.raw())]
+    pub fn get(&self, id: ItemId) -> &GraphItem {
+        self.items[wrap_usize_u32(id.raw())]
             .as_ref()
             .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
@@ -136,20 +134,20 @@ impl ItemArena {
     }
 
     /// Exclusive view (COW: shared slots uniquify first).
-    pub fn get_mut(&mut self, id: ItemId) -> &mut dyn GraphTargetItem {
+    pub fn get_mut(&mut self, id: ItemId) -> &mut GraphItem {
         let index = wrap_usize_u32(id.raw());
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
             let copied_id = self.shallow_copy(id);
             let copied = self.take_box(copied_id);
             self.replace_slot(index, copied);
         }
-        &mut **Rc::get_mut(self.slot_mut(index))
+        Rc::get_mut(self.slot_mut(index))
             .unwrap_or_else(|| panic!("{}", "arena slot uniquified above"))
     }
 
     /// Replaces the item at `id` in place (same handle).
-    pub fn replace_in_place(&mut self, id: ItemId, item: Box<dyn GraphTargetItem>) {
-        self.replace_slot(wrap_usize_u32(id.raw()), item);
+    pub fn replace_in_place(&mut self, id: ItemId, item: impl Into<GraphItem>) {
+        self.replace_slot(wrap_usize_u32(id.raw()), item.into());
     }
 
     /// Shares `src`'s slot handle into `dst` (no copy;
@@ -180,7 +178,7 @@ impl ItemArena {
             .unwrap_or_else(|| panic!("{}", "arena slot taken"))
     }
 
-    fn replace_slot(&mut self, index: usize, item: Box<dyn GraphTargetItem>) {
+    fn replace_slot(&mut self, index: usize, item: GraphItem) {
         let old = self.items[index]
             .replace(Rc::new(item))
             .unwrap_or_else(|| panic!("{}", "arena slot present"));
@@ -240,7 +238,7 @@ impl ItemArena {
 
     /// Takes the item out of its slot; the id must not be reused.
     #[must_use]
-    pub fn take_box(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
+    pub fn take_box(&mut self, id: ItemId) -> GraphItem {
         let index = wrap_usize_u32(id.raw());
         if Rc::strong_count(self.slot(index)) != 1 || Rc::weak_count(self.slot(index)) != 0 {
             // Shared slot: shallow-copy, then move the
@@ -252,17 +250,17 @@ impl ItemArena {
             .take()
             .unwrap_or_else(|| panic!("{}", "arena slot taken"));
         match Rc::try_unwrap(slot) {
-            Ok(boxed) => {
+            Ok(item) => {
                 sub_live(1);
-                boxed
+                item
             }
             Err(_) => unreachable!("slot uniquified above"),
         }
     }
 
-    /// Owned deep copy for legacy `Box` output lists (counted).
+    /// Owned deep copy for legacy output lists (counted).
     #[must_use]
-    pub fn take_or_clone(&mut self, id: ItemId) -> Box<dyn GraphTargetItem> {
+    pub fn take_or_clone(&mut self, id: ItemId) -> GraphItem {
         let copied_id = self.shallow_copy(id);
         self.take_box(copied_id)
     }
@@ -294,9 +292,9 @@ impl Drop for ItemArena {
     }
 }
 
-/// Allocates boxes into the current unit arena, returning ids.
+/// Allocates items into the current unit arena, returning ids.
 #[must_use]
-pub fn ids_from_boxes(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
+pub fn ids_from_boxes(boxes: Vec<GraphItem>) -> Vec<ItemId> {
     match current_arena() {
         Some(arena) => {
             let mut arena = arena.borrow_mut();
@@ -306,15 +304,15 @@ pub fn ids_from_boxes(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
     }
 }
 
-/// Allocates one box into the current unit arena.
+/// Allocates one item into the current unit arena.
 #[must_use]
-pub fn id_from_box(boxed: Box<dyn GraphTargetItem>) -> Option<ItemId> {
+pub fn id_from_box(boxed: impl Into<GraphItem>) -> Option<ItemId> {
     current_arena().map(|arena| arena.borrow_mut().alloc(boxed))
 }
 
-/// Materializes owned boxes for arena ids (current unit arena).
+/// Materializes owned items for arena ids (current unit arena).
 #[must_use]
-pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
+pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<GraphItem> {
     match current_arena() {
         Some(arena) => {
             let mut arena = arena.borrow_mut();
@@ -328,13 +326,13 @@ pub fn ids_to_boxes(ids: &[ItemId]) -> Vec<Box<dyn GraphTargetItem>> {
 /// unit arena (`None` without one). The slot resolves to
 /// a shared handle first and the borrow drops before `f`
 /// runs, so `f` may allocate into the arena.
-pub fn with_item<R>(id: ItemId, f: impl FnOnce(&dyn GraphTargetItem) -> R) -> Option<R> {
+pub fn with_item<R>(id: ItemId, f: impl FnOnce(&GraphItem) -> R) -> Option<R> {
     let rc = item_rc(id)?;
-    Some(f(&**rc))
+    Some(f(&rc))
 }
 
 /// Mutable variant of [`with_item`] (COW on shared slots).
-pub fn with_item_mut<R>(id: ItemId, f: impl FnOnce(&mut dyn GraphTargetItem) -> R) -> Option<R> {
+pub fn with_item_mut<R>(id: ItemId, f: impl FnOnce(&mut GraphItem) -> R) -> Option<R> {
     current_arena().map(|arena| f(arena.borrow_mut().get_mut(id)))
 }
 
@@ -343,7 +341,7 @@ pub fn with_item_mut<R>(id: ItemId, f: impl FnOnce(&mut dyn GraphTargetItem) -> 
 /// entry points (`open_unit`/`ensure_unit`) before any
 /// item allocated in it is read, and `id` was allocated
 /// in that arena, so resolution cannot fail there.
-pub fn must_with_item<R>(id: ItemId, f: impl FnOnce(&dyn GraphTargetItem) -> R) -> R {
+pub fn must_with_item<R>(id: ItemId, f: impl FnOnce(&GraphItem) -> R) -> R {
     with_item(id, f).unwrap_or_else(|| panic!("{}", "unit arena installed"))
 }
 
@@ -358,7 +356,7 @@ pub fn item_rc(id: ItemId) -> Option<ItemRc> {
 /// construction outside a decompile unit, e.g. tests;
 /// production paths always run inside a unit).
 #[must_use]
-pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
+pub fn alloc_current(item: impl Into<GraphItem>) -> ItemId {
     let (arena, guard) = ensure_unit();
     if let Some(guard) = guard {
         std::mem::forget(guard);
@@ -369,7 +367,7 @@ pub fn alloc_current(item: Box<dyn GraphTargetItem>) -> ItemId {
 /// Shallow top-node copy of the item at `id` as a legacy
 /// box (panics when no unit arena is installed).
 #[must_use]
-pub fn clone_id(id: ItemId) -> Box<dyn GraphTargetItem> {
+pub fn clone_id(id: ItemId) -> GraphItem {
     let arena = must_current_arena();
     let mut arena = arena.borrow_mut();
     let copied = arena.shallow_copy(id);

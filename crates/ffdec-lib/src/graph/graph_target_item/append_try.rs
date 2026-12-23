@@ -3,12 +3,12 @@
 //! (Java `getResultAsBoolean`/`getResultAsString`,
 //! GraphTargetItem.java:751-762).
 
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
 
 /// Java `getResultAsBoolean` default
 /// (GraphTargetItem.java:760-762).
 #[must_use]
-pub fn result_as_boolean<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
+pub fn result_as_boolean(item: &GraphItem) -> bool {
     item.get_result().is_some_and(|value| value.to_boolean())
 }
 
@@ -16,7 +16,7 @@ pub fn result_as_boolean<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
 /// (GraphTargetItem.java:751-753): `EcmaScript.toString`
 /// of the result (`null` result -> `"null"`).
 #[must_use]
-pub fn result_as_string<T: GraphTargetItem + ?Sized>(item: &T) -> String {
+pub fn result_as_string(item: &GraphItem) -> String {
     item.get_result()
         .map_or_else(|| "null".to_string(), |value| value.to_string_value())
 }

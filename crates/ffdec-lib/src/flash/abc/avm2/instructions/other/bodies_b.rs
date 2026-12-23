@@ -325,7 +325,7 @@ pub mod get_outer_scope_ins {
                 return;
             };
             let is_global_this = with_item(item, |i| {
-                i.as_any().downcast_ref::<ThisAvm2Item>().is_some_and(|t| {
+                i.as_item::<ThisAvm2Item>().is_some_and(|t| {
                     t.class_name.as_ref() == Some(&DottedChain::from_parts(&["global"]))
                 })
             })

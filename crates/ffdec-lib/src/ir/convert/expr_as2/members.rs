@@ -18,7 +18,7 @@ pub(super) fn convert_member(
 ) -> ExprRef {
     if As2ClassMemberScope::can_shorten(v.object, v.member_name, ctx.ld()) {
         let member_rc = must_rc(v.member_name);
-        let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
+        let direct = member_rc.as_item::<DirectValueActionItem>();
         let text = direct
             .and_then(DirectValueActionItem::get_as_string)
             .unwrap_or_default();
@@ -26,7 +26,7 @@ pub(super) fn convert_member(
     }
     let base = convert_expr(ctx, v.object);
     let member_rc = must_rc(v.member_name);
-    let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
+    let direct = member_rc.as_item::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_member_name
     {
@@ -84,15 +84,14 @@ pub(super) fn convert_set_member(
 ) -> ExprRef {
     let target = if As2ClassMemberScope::can_shorten(v.object, v.object_name, ctx.ld()) {
         let text = must_rc(v.object_name)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .and_then(DirectValueActionItem::get_as_string)
             .unwrap_or_default();
         name_expr(&text, line)
     } else {
         let base = convert_expr(ctx, v.object);
         let object_rc = must_rc(v.object_name);
-        let direct = object_rc.as_any().downcast_ref::<DirectValueActionItem>();
+        let direct = object_rc.as_item::<DirectValueActionItem>();
         let bracket = match direct {
             None => true,
             Some(d) => !d.is_string() || !is_valid_name(&direct_display(d, ctx), &[]),
@@ -146,10 +145,7 @@ pub(super) fn convert_call_function(
     v: &CallFunctionActionItem,
     line: i32,
 ) -> ExprRef {
-    let callee = if let Some(d) = must_rc(v.function_name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-    {
+    let callee = if let Some(d) = must_rc(v.function_name).as_item::<DirectValueActionItem>() {
         let text = direct_display(d, ctx);
         if is_valid_name(&text, &[]) {
             name_expr(&text, line)
@@ -177,10 +173,7 @@ pub(super) fn convert_call_method(
 ) -> ExprRef {
     let receiver = convert_expr(ctx, v.script_object);
     let args: Vec<ExprRef> = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
-    if let Some(d) = must_rc(v.method_name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-    {
+    if let Some(d) = must_rc(v.method_name).as_item::<DirectValueActionItem>() {
         let blank = matches!(d.value, PushValue::Undefined)
             || matches!(&d.value, PushValue::Str(text) if text.is_empty());
         if blank {

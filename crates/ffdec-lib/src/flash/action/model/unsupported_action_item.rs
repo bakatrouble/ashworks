@@ -7,9 +7,7 @@
 //! "Unsupported by decompiler" in the default locale)
 //! is inlined; locale selection is not ported.
 
-use std::any::Any;
-
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -74,63 +72,50 @@ impl UnsupportedActionItem {
     }
 }
 
-impl GraphTargetItem for UnsupportedActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl UnsupportedActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let value = &self.value;
         ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
             "// Unsupported by decompiler:{value}"
         )))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<UnsupportedActionItem>()
+            .as_item::<UnsupportedActionItem>()
             .is_some_and(|other_item| self.value == other_item.value)
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         self.item_equals(other)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

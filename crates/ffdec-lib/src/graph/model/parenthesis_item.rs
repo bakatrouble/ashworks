@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.ParenthesisItem`.
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
@@ -81,28 +80,16 @@ impl SimpleValue for ParenthesisItem {
 
 impl ParenthesisItem {}
 
-impl GraphTargetItem for ParenthesisItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ParenthesisItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn to_source(
+    pub(crate) fn to_source(
         &self,
         local_data: &mut SourceGeneratorLocalData,
         generator: &mut dyn SourceGenerator,
@@ -114,13 +101,17 @@ impl GraphTargetItem for ParenthesisItem {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
-            with_item(__value_id, |value| value.has_return_value()).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::has_return_value,
+            )
+            .unwrap_or(false)
         })
     }
 
-    fn return_type(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, self_id: ItemId) -> ItemId {
         // Java: return value.returnType().
         match self.base.value {
             Some(value_id) => {
@@ -132,12 +123,12 @@ impl GraphTargetItem for ParenthesisItem {
 
     // Java equals/hashCode are not overridden (identity).
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -22,7 +22,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph_target_item::helpers::check_dup2;
 use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
@@ -30,6 +30,7 @@ use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
@@ -40,26 +41,16 @@ use crate::graph::unit_arena::must_rc;
 /// Whether `item` is the unbounded type (Java
 /// `TypeItem.UNBOUNDED` equals).
 fn is_unbounded(item: ItemId) -> bool {
-    with_item(item, |item| {
-        item.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
-    })
-    .unwrap_or_default()
+    with_item(item, |item| item.as_item::<UnboundedTypeItem>().is_some()).unwrap_or_default()
 }
 
 /// Whether two type items are equal (Java
 /// `GraphTargetItem.equals` on type items).
-fn type_equals_inner<A: GraphTargetItem + ?Sized, B: GraphTargetItem + ?Sized>(
-    a: &A,
-    b: &B,
-) -> bool {
-    match (
-        a.as_any().downcast_ref::<TypeItem>(),
-        b.as_any().downcast_ref::<TypeItem>(),
-    ) {
+fn type_equals_inner(a: &GraphItem, b: &GraphItem) -> bool {
+    match (a.as_item::<TypeItem>(), b.as_item::<TypeItem>()) {
         (Some(left), Some(right)) => left.type_eq(right),
         _ => {
-            a.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
-                && b.as_any().downcast_ref::<UnboundedTypeItem>().is_some()
+            a.as_item::<UnboundedTypeItem>().is_some() && b.as_item::<UnboundedTypeItem>().is_some()
         }
     }
 }
@@ -79,9 +70,8 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     };
     let value_rc = must_rc(value);
     let type_rc = must_rc(type_item);
-    let any = value_rc.as_any();
-    let is_convert_or_coerce = any.downcast_ref::<ConvertAvm2Item>().is_some()
-        || any.downcast_ref::<CoerceAvm2Item>().is_some();
+    let is_convert_or_coerce = value_rc.as_item::<ConvertAvm2Item>().is_some()
+        || value_rc.as_item::<CoerceAvm2Item>().is_some();
     if !is_convert_or_coerce {
         return value;
     }
@@ -96,9 +86,14 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     {
         return inner;
     }
-    let is_int_or_uint = type_equals_inner(&**type_rc, &TypeItem::int())
-        || type_equals_inner(&**type_rc, &TypeItem::uint());
-    if is_int_or_uint && type_equals_inner(&**must_rc(inside_convert_type), &TypeItem::number()) {
+    let is_int_or_uint = type_equals_inner(&type_rc, &GraphItem::from(TypeItem::int()))
+        || type_equals_inner(&type_rc, &GraphItem::from(TypeItem::uint()));
+    if is_int_or_uint
+        && type_equals_inner(
+            &must_rc(inside_convert_type),
+            &GraphItem::from(TypeItem::number()),
+        )
+    {
         return inner;
     }
     value
@@ -108,11 +103,10 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
 #[must_use]
 pub fn get_number_type(item: ItemId) -> ItemId {
     let rc = must_rc(item);
-    let any = rc.as_any();
-    if let Some(convert) = any.downcast_ref::<ConvertAvm2Item>() {
+    if let Some(convert) = rc.as_item::<ConvertAvm2Item>() {
         return convert.type_item;
     }
-    if let Some(coerce) = any.downcast_ref::<CoerceAvm2Item>() {
+    if let Some(coerce) = rc.as_item::<CoerceAvm2Item>() {
         return coerce.type_obj;
     }
     alloc_current(Box::new(TypeItem::number()))
@@ -187,11 +181,8 @@ pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<S>) {
 /// Not-coerced value and coerce/convert flag of a result value.
 fn not_coerced_of(value: ItemId) -> (ItemId, bool) {
     let value_rc = must_rc(value);
-    let is_coerce_or_convert = value_rc.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-        || value_rc
-            .as_any()
-            .downcast_ref::<ConvertAvm2Item>()
-            .is_some();
+    let is_coerce_or_convert = value_rc.as_item::<CoerceAvm2Item>().is_some()
+        || value_rc.as_item::<ConvertAvm2Item>().is_some();
     // Java shares the operand reference.
     let not_coerced_value: ItemId = if is_coerce_or_convert {
         value_rc.base().value.unwrap_or(value)
@@ -234,7 +225,7 @@ impl<S: std::hash::BuildHasher> ResultWalk<'_, S> {
 
             let result_rc = must_rc(self.result);
             if must_stay_intact2(new_value)
-                && let Some(set_local) = result_rc.as_any().downcast_ref::<SetLocalAvm2Item>()
+                && let Some(set_local) = result_rc.as_item::<SetLocalAvm2Item>()
             {
                 self.stack.pop();
                 self.stack.move_to_stack(self.output);
@@ -262,7 +253,7 @@ impl<S: std::hash::BuildHasher> ResultWalk<'_, S> {
     /// Duplicate-match phase; `true` when handled.
     fn dup_match(&mut self) -> bool {
         let not_coerced_rc = must_rc(self.not_coerced_value);
-        if let Some(dup) = not_coerced_rc.as_any().downcast_ref::<DuplicateItem>() {
+        if let Some(dup) = not_coerced_rc.as_item::<DuplicateItem>() {
             let inside_dup: ItemId = dup.base().value.unwrap_or(self.not_coerced_value);
             let inside_dup_rc = must_rc(inside_dup);
             let intact = must_stay_intact1(not_coerced_no_dup_id(inside_dup));
@@ -280,19 +271,14 @@ impl<S: std::hash::BuildHasher> ResultWalk<'_, S> {
                 .unwrap_or_default();
             if !intact
                 && peek_same
-                && inside_dup_rc
-                    .as_any()
-                    .downcast_ref::<DuplicateItem>()
-                    .is_some()
+                && inside_dup_rc.as_item::<DuplicateItem>().is_some()
                 && self.reg_id > -1
             {
                 self.stack.pop();
                 let mut num_dups = 1;
                 let mut current = inside_dup;
-                while with_item(current, |item| {
-                    item.as_any().downcast_ref::<DuplicateItem>().is_some()
-                })
-                .unwrap_or_default()
+                while with_item(current, |item| item.as_item::<DuplicateItem>().is_some())
+                    .unwrap_or_default()
                     && !self.stack.is_empty()
                     && self
                         .stack
@@ -325,8 +311,7 @@ impl<S: std::hash::BuildHasher> ResultWalk<'_, S> {
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
+                            .as_item::<SetTemporaryItem>()
                             .is_some()
                     })
                 }) {

@@ -173,7 +173,7 @@ fn hierarchy_fixture_abc() -> Rc<Abc> {
 #[test]
 fn coerce_downcast_display_with_index() {
     use ffdec_lib::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+    use ffdec_lib::graph::item_enum::GraphItem;
     use ffdec_lib::graph::model::local_data::LocalData;
     use ffdec_lib::graph::type_item::TypeItem;
 
@@ -194,11 +194,12 @@ fn coerce_downcast_display_with_index() {
         if with_index {
             local_data.abc_index = Some(Rc::new(index.clone()));
         }
-        let writer = item.tokens(&local_data).render_as3();
+        let writer = GraphItem::from(item.arena_copy())
+            .tokens(&local_data)
+            .render_as3();
         writer.as_str().to_string()
     };
-    let value =
-        || Box::new(TypeItem::from_name(Some("com.example.Sub"))) as Box<dyn GraphTargetItem>;
+    let value = || GraphItem::from(TypeItem::from_name(Some("com.example.Sub")));
     let to_other = CoerceAvm2Item::new(
         None,
         None,

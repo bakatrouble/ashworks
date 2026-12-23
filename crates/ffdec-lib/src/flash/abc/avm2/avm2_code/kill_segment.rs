@@ -21,7 +21,8 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::push_item::PushItem;
 
 use super::Avm2Code;
@@ -68,8 +69,7 @@ pub(super) fn kill_action(
             arena
                 .borrow()
                 .get(params.output[output_len - 1])
-                .as_any()
-                .downcast_ref::<SetSlotAvm2Item>()
+                .as_item::<SetSlotAvm2Item>()
                 .map(SetSlotAvm2Item::arena_copy)
         })
         && let Some(set_loc) = &saved_set_local
@@ -92,8 +92,7 @@ pub(super) fn kill_action(
         let value_is_killed_reg = set_slot.base().value.is_some_and(|__value_id| {
             with_item(__value_id, |value| {
                 value
-                    .as_any()
-                    .downcast_ref::<LocalRegAvm2Item>()
+                    .as_item::<LocalRegAvm2Item>()
                     .is_some_and(|local| local.reg_index == killed_reg)
             })
             .unwrap_or(false)
@@ -107,12 +106,10 @@ pub(super) fn kill_action(
         {
             let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
             let increment = must_rc(not_coerced)
-                .as_any()
-                .downcast_ref::<IncrementAvm2Item>()
+                .as_item::<IncrementAvm2Item>()
                 .is_some();
             let decrement = must_rc(not_coerced)
-                .as_any()
-                .downcast_ref::<DecrementAvm2Item>()
+                .as_item::<DecrementAvm2Item>()
                 .is_some();
             let inside = if increment || decrement {
                 with_item(not_coerced, |item| item.base().value)
@@ -124,9 +121,9 @@ pub(super) fn kill_action(
                 None
             };
             if let Some(inside) = inside
-                && let Some(get_slot) = must_rc(inside).as_any().downcast_ref::<GetSlotAvm2Item>()
+                && let Some(get_slot) = must_rc(inside).as_item::<GetSlotAvm2Item>()
                 && get_slot.slot_index == set_slot.slot_index
-                && !with_item(set_slot.scope, |item| item.has_side_effect()).unwrap_or_default()
+                && !with_item(set_slot.scope, GraphItem::has_side_effect).unwrap_or_default()
                 && objects_value_equals(
                     with_item(get_slot.scope, |item| {
                         item.get_through_register(get_slot.scope)
@@ -172,8 +169,7 @@ fn kill_set_property_rewrite(
             arena
                 .borrow()
                 .get(params.output[output_len - 1])
-                .as_any()
-                .downcast_ref::<SetPropertyAvm2Item>()
+                .as_item::<SetPropertyAvm2Item>()
                 .is_some()
         });
     let tail2_is_set_local_killed = output_len >= 2
@@ -181,8 +177,7 @@ fn kill_set_property_rewrite(
             arena
                 .borrow()
                 .get(params.output[output_len - 2])
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
+                .as_item::<SetLocalAvm2Item>()
                 .is_some_and(|set_local| set_local.reg_index == killed_reg)
         });
     if output_len >= 2
@@ -191,7 +186,7 @@ fn kill_set_property_rewrite(
             .stack
             .peek_rc()
             .as_ref()
-            .and_then(|peek| peek.as_any().downcast_ref::<LocalRegAvm2Item>())
+            .and_then(|peek| peek.as_item::<LocalRegAvm2Item>())
             .is_some_and(|local| local.reg_index == killed_reg)
         && tail_is_set_prop
         && tail2_is_set_local_killed
@@ -203,8 +198,7 @@ fn kill_set_property_rewrite(
             let arena = arena.borrow();
             arena
                 .get(params.output[output_len - 2])
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
+                .as_item::<SetLocalAvm2Item>()
                 .map(SetLocalAvm2Item::arena_copy)
         };
         let Some(set_loc) = set_loc_opt else {
@@ -215,14 +209,12 @@ fn kill_set_property_rewrite(
             let mut arena = arena.borrow_mut();
             arena
                 .get_mut(params.output[output_len - 1])
-                .as_any_mut()
                 .downcast_mut::<SetPropertyAvm2Item>()
                 .is_some_and(|set_prop| {
                     set_prop.base().value.is_some_and(|__value_id| {
                         with_item(__value_id, |value| {
                             value
-                                .as_any()
-                                .downcast_ref::<LocalRegAvm2Item>()
+                                .as_item::<LocalRegAvm2Item>()
                                 .is_some_and(|local| local.reg_index == killed_reg)
                         })
                         .unwrap_or(false)
@@ -235,7 +227,6 @@ fn kill_set_property_rewrite(
             let mut arena = arena.borrow_mut();
             if let Some(set_prop) = arena
                 .get_mut(params.output[output_len - 1])
-                .as_any_mut()
                 .downcast_mut::<SetPropertyAvm2Item>()
             {
                 set_prop.base_mut().value.clone_from(&set_loc.base().value);
@@ -268,23 +259,21 @@ fn kill_saved_set_local(
     };
     let saved_set_local_value = saved.as_ref().and_then(|saved| {
         saved
-            .as_any()
-            .downcast_ref::<PushItem>()
+            .as_item::<PushItem>()
             .and_then(|push| push.base().value.map(clone_id))
             .and_then(|value| {
                 value
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
+                    .as_item::<SetLocalAvm2Item>()
                     .map(SetLocalAvm2Item::arena_copy)
             })
     });
     let result_on_stack = saved_set_local_value.is_some();
     let saved_is_set_local = saved
         .as_ref()
-        .is_some_and(|s| s.as_any().downcast_ref::<SetLocalAvm2Item>().is_some());
+        .is_some_and(|s| s.as_item::<SetLocalAvm2Item>().is_some());
     let saved_set_local = saved
         .as_ref()
-        .and_then(|saved| saved.as_any().downcast_ref::<SetLocalAvm2Item>())
+        .and_then(|saved| saved.as_item::<SetLocalAvm2Item>())
         .map(SetLocalAvm2Item::arena_copy)
         .or_else(|| {
             saved_set_local_value

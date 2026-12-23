@@ -19,7 +19,7 @@ use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2I
 use ffdec_lib::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
@@ -29,12 +29,12 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
-fn str_item(value: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(StringAvm2Item::new(None, None, value.to_string()))
+fn str_item(value: &str) -> GraphItem {
+    GraphItem::from(StringAvm2Item::new(None, None, value.to_string()))
 }
 
 #[test]
@@ -48,8 +48,7 @@ fn construct_and_construct_super_translate() {
     let popped = fx.stack.pop().expect("construct pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<ConstructAvm2Item>()
+        .as_item::<ConstructAvm2Item>()
         .expect("construct item");
     assert_eq!(item.args.len(), 2);
 
@@ -59,11 +58,10 @@ fn construct_and_construct_super_translate() {
     fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::ConstructSuper, vec![1]);
     assert!(
-        fx.stack.output_queue.iter().any(|item| item
-            .slot_rc()
-            .as_any()
-            .downcast_ref::<ConstructSuperAvm2Item>()
-            .is_some()),
+        fx.stack
+            .output_queue
+            .iter()
+            .any(|item| item.slot_rc().as_item::<ConstructSuperAvm2Item>().is_some()),
         "constructsuper queues its item"
     );
     assert!(fx.stack.is_empty());
@@ -79,8 +77,7 @@ fn new_array_object_activation_function_translate() {
     let popped = fx.stack.pop().expect("newarray pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<NewArrayAvm2Item>()
+        .as_item::<NewArrayAvm2Item>()
         .expect("new array item");
     assert_eq!(item.values.len(), 2);
 
@@ -90,13 +87,7 @@ fn new_array_object_activation_function_translate() {
         .push(alloc_current(Box::new(PopItem::new(None, None, None))));
     fx.translate(avm2_instructions::NewArray, vec![1]);
     let popped = fx.stack.pop().expect("guard pushes null");
-    assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<NullAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
-    );
+    assert!(with_item(popped, |item| item.as_item::<NullAvm2Item>().is_some()).unwrap_or_default());
 
     // NewObject with one name/value pair.
     let mut fx = Fixture::new();
@@ -106,8 +97,7 @@ fn new_array_object_activation_function_translate() {
     let popped = fx.stack.pop().expect("newobject pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<NewObjectAvm2Item>()
+        .as_item::<NewObjectAvm2Item>()
         .expect("new object item");
     assert_eq!(item.pairs.len(), 1);
 
@@ -117,8 +107,7 @@ fn new_array_object_activation_function_translate() {
     let popped = fx.stack.pop().expect("newactivation pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<NewActivationAvm2Item>()
+            .as_item::<NewActivationAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );
@@ -129,8 +118,7 @@ fn new_array_object_activation_function_translate() {
     let popped = fx.stack.pop().expect("newfunction pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<NewFunctionAvm2Item>()
+        .as_item::<NewFunctionAvm2Item>()
         .expect("new function item");
     assert_eq!(item.method_index, 4);
 }
@@ -187,11 +175,7 @@ fn newcatch_translate_uses_method_body_exceptions() {
     behavior.translate(&mut ctx);
     let popped = fx.stack.pop().expect("newcatch pushes exception item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<ExceptionAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<ExceptionAvm2Item>().is_some()).unwrap_or_default()
     );
 }
 

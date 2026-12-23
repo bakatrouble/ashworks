@@ -7,14 +7,15 @@
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::loop_::LoopRef;
 
 /// Loop item interface (Java abstract `LoopItem` methods).
-pub trait LoopItem: GraphTargetItem {
+pub trait LoopItem {
     /// The loop (Java `loop` field via [`LoopItemBase`]).
     fn loop_ref(&self) -> &LoopRef;
     /// Whether the loop has a base body (Java `hasBaseBody()`).
@@ -66,45 +67,27 @@ impl LoopItemBase {
 
 /// Views an item as a loop item (Java `instanceof LoopItem`),
 /// dispatching over the concrete loop item types.
-fn as_loop_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<&dyn LoopItem> {
-    use std::any::TypeId;
-
+fn as_loop_item_inner(item: &GraphItem) -> Option<&dyn LoopItem> {
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::switch_item::SwitchItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
 
-    let type_id = item.as_any().type_id();
-    if type_id == TypeId::of::<WhileItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<WhileItem>()
-            .map(|v| v as &dyn LoopItem);
+    if let Some(v) = item.as_item::<WhileItem>() {
+        return Some(v);
     }
-    if type_id == TypeId::of::<DoWhileItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<DoWhileItem>()
-            .map(|v| v as &dyn LoopItem);
+    if let Some(v) = item.as_item::<DoWhileItem>() {
+        return Some(v);
     }
-    if type_id == TypeId::of::<ForItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<ForItem>()
-            .map(|v| v as &dyn LoopItem);
+    if let Some(v) = item.as_item::<ForItem>() {
+        return Some(v);
     }
-    if type_id == TypeId::of::<SwitchItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<SwitchItem>()
-            .map(|v| v as &dyn LoopItem);
+    if let Some(v) = item.as_item::<SwitchItem>() {
+        return Some(v);
     }
-    if type_id == TypeId::of::<UniversalLoopItem>() {
-        return item
-            .as_any()
-            .downcast_ref::<UniversalLoopItem>()
-            .map(|v| v as &dyn LoopItem);
+    if let Some(v) = item.as_item::<UniversalLoopItem>() {
+        return Some(v);
     }
     None
 }

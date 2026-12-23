@@ -2,7 +2,7 @@
 //! Port of `com.jpexs.decompiler.graph.NotCompileTimeItem`: wraps
 //! an item that cannot be statically computed.
 
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
@@ -85,24 +85,16 @@ impl SimpleValue for NotCompileTimeItem {
     }
 }
 
-impl GraphTargetItem for NotCompileTimeItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NotCompileTimeItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java: object.toString(localData) (NPEs on null).
         self.object.map_or_else(
             || ItemTokens::empty(shared_is_as3(self.base().dialect.as_deref(), local_data)),
@@ -113,33 +105,30 @@ impl GraphTargetItem for NotCompileTimeItem {
         )
     }
 
-    fn is_compile_time(&self) -> bool {
-        false
-    }
-
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value(&self) -> bool {
         // Java: object.hasReturnValue() (NPEs on null object).
-        self.object
-            .is_some_and(|oid| with_item(oid, |o| o.has_return_value()).unwrap_or_default())
+        self.object.is_some_and(|oid| {
+            with_item(oid, super::item_enum::GraphItem::has_return_value).unwrap_or_default()
+        })
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn get_through_not_compilable<'a>(&self, _self_id: ItemId) -> Option<ItemId> {
+    pub(crate) fn get_through_not_compilable(&self, _self_id: ItemId) -> Option<ItemId> {
         // Java: null object -> null; else object's through-item.
         self.object.and_then(|oid| {
             with_item(oid, |object| object.get_through_not_compilable(oid)).flatten()
         })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -337,22 +337,18 @@ fn to_source_output_straight_line() {
     let in_output = {
         let arena = current_arena().expect("unit arena");
         let arena = arena.borrow();
-        params.output.iter().any(|id| {
-            arena
-                .get(*id)
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
-                .is_some()
-        })
+        params
+            .output
+            .iter()
+            .any(|id| arena.get(*id).as_item::<SetLocalAvm2Item>().is_some())
     };
     assert!(
         in_output
-            || params.stack.output_queue.iter().any(|item| {
-                item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
-                    .is_some()
-            }),
+            || params
+                .stack
+                .output_queue
+                .iter()
+                .any(|item| { item.slot_rc().as_item::<SetLocalAvm2Item>().is_some() }),
         "setlocal item produced"
     );
 }

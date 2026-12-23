@@ -8,17 +8,14 @@
 //! constraints (Java `Double.compare` on a null result
 //! would NPE).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::ecma::to_number_as2;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
@@ -159,28 +156,16 @@ impl StartDragActionItem {
     }
 }
 
-impl GraphTargetItem for StartDragActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl StartDragActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.target);
         visitor.visit(self.lock_center);
         visitor.visit(self.constrain);
@@ -199,7 +184,7 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -211,9 +196,9 @@ impl GraphTargetItem for StartDragActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         for child in [
-            &**must_rc(self.target),
-            &**must_rc(self.lock_center),
-            &**must_rc(self.constrain),
+            &*must_rc(self.target),
+            &*must_rc(self.lock_center),
+            &*must_rc(self.constrain),
         ] {
             ret.extend(child.get_needed_sources());
         }
@@ -226,24 +211,17 @@ impl GraphTargetItem for StartDragActionItem {
         .into_iter()
         .flatten()
         {
-            ret.extend(with_item(*item, |item| item.get_needed_sources()).unwrap_or_default());
+            ret.extend(with_item(*item, GraphItem::get_needed_sources).unwrap_or_default());
         }
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let literal_constrain = must_rc(self.constrain)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some()
-            || must_rc(self.constrain)
-                .as_any()
-                .downcast_ref::<TrueItem>()
-                .is_some()
-            || must_rc(self.constrain)
-                .as_any()
-                .downcast_ref::<FalseItem>()
-                .is_some();
+            || must_rc(self.constrain).as_item::<TrueItem>().is_some()
+            || must_rc(self.constrain).as_item::<FalseItem>().is_some();
         // Java Double.compare(result, 0) == 0 (so
         // -0.0 does not count as zero).
         let constrain_zero = literal_constrain
@@ -283,20 +261,20 @@ impl GraphTargetItem for StartDragActionItem {
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<StartDragActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<StartDragActionItem>() {
             Some(other_item) => {
                 with_item(self.target, |item| {
                     item.item_equals(&must_rc(other_item.target))
@@ -319,8 +297,8 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<StartDragActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<StartDragActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.target, other_item.target)
                     && objects_value_equals(self.lock_center, other_item.lock_center)
@@ -334,12 +312,12 @@ impl GraphTargetItem for StartDragActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

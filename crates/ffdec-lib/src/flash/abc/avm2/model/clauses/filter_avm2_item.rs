@@ -6,11 +6,10 @@
 //! FilterAVM2Item.java:65-70 (Boolean coerce
 //! insertion itself landed in 6e-106).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
 
@@ -81,33 +80,21 @@ impl FilterAvm2Item {
     }
 }
 
-impl GraphTargetItem for FilterAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl FilterAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.expression);
         visitor.visit(self.collection);
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let base = with_item(self.collection, |item| {
             item.tokens_try_with(self.collection, local_data, "", false)
         })
@@ -129,30 +116,27 @@ impl GraphTargetItem for FilterAvm2Item {
         }))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<FilterAvm2Item>()
-            .is_some_and(|other_item| {
-                objects_value_equals(self.expression, other_item.expression)
-                    && objects_value_equals(self.collection, other_item.collection)
-            })
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<FilterAvm2Item>().is_some_and(|other_item| {
+            objects_value_equals(self.expression, other_item.expression)
+                && objects_value_equals(self.collection, other_item.collection)
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

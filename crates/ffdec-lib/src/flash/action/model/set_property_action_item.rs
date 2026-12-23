@@ -8,18 +8,15 @@
 //! out-of-range property index renders empty where
 //! Java would throw.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action::PROPERTY_NAMES;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -117,40 +114,28 @@ impl SetPropertyActionItem {
     }
 }
 
-impl GraphTargetItem for SetPropertyActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SetPropertyActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.target);
         if let Some(value) = self.action_item.base.value {
             visitor.visit(value);
         }
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         // Java: value.getFirstPart().
         self.value().get_first_part()
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -161,14 +146,14 @@ impl GraphTargetItem for SetPropertyActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(with_item(self.target, |item| item.get_needed_sources()).unwrap_or_default());
+        ret.extend(with_item(self.target, GraphItem::get_needed_sources).unwrap_or_default());
         ret.extend(self.value().get_needed_sources());
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
-        if is_empty_string(&**must_rc(self.target)) {
+        if is_empty_string(&must_rc(self.target)) {
             let value_expr = self.value().tokens(local_data).expr_as2();
             return ItemTokens::as2_expr(As2Spanned::new(
                 As2Span::default(),
@@ -191,20 +176,20 @@ impl GraphTargetItem for SetPropertyActionItem {
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<SetPropertyActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<SetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
                     && with_item(self.target, |item| {
@@ -217,8 +202,8 @@ impl GraphTargetItem for SetPropertyActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<SetPropertyActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<SetPropertyActionItem>() {
             Some(other_item) => {
                 self.property_index == other_item.property_index
                     && objects_value_equals(self.target, other_item.target)
@@ -228,12 +213,12 @@ impl GraphTargetItem for SetPropertyActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

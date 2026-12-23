@@ -29,9 +29,7 @@ pub(super) fn convert_if(ctx: &mut ConvertCtx<'_>, v: &IfItem) -> Stmt {
     };
     let original: Option<ItemId> = if unwrap_not {
         with_item(v.expression, |item| {
-            item.as_any()
-                .downcast_ref::<NotItem>()
-                .and_then(NotItem::get_original)
+            item.as_item::<NotItem>().and_then(NotItem::get_original)
         })
         .flatten()
     } else {

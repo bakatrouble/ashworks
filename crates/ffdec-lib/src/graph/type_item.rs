@@ -21,7 +21,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::dotted_chain::{DottedChain, java_string_hash};
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -212,28 +212,16 @@ impl TypeItem {
     }
 }
 
-impl GraphTargetItem for TypeItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TypeItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = self.printable_name(local_data);
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
             ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
@@ -242,28 +230,28 @@ impl GraphTargetItem for TypeItem {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         // Java equals: same class, namespace + full name.
-        match other.as_any().downcast_ref::<TypeItem>() {
+        match other.as_item::<TypeItem>() {
             Some(other_type) => self.type_eq(other_type),
             None => false,
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -10,13 +10,11 @@
 //! in 6e-103 (spans dropped port-wide), so catch names/types print
 //! plain.)
 
-use std::any::Any;
-
 use ash_ast::as3::ast::{Catch, Param, Stmt as As3Stmt, StmtKind as As3StmtKind};
 use ash_ids::Symbol;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
@@ -209,28 +207,16 @@ impl Block for TryAvm2Item {
     }
 }
 
-impl GraphTargetItem for TryAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TryAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
             for declaration in &self.catch_exceptions2 {
@@ -271,7 +257,7 @@ impl GraphTargetItem for TryAvm2Item {
         }
     }
 
-    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
             for declaration in &self.catch_exceptions2 {
@@ -280,7 +266,7 @@ impl GraphTargetItem for TryAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let try_commands: &[ItemId] = self.try_commands.as_deref().unwrap_or(&[]);
         let body = block_tokens_ids(local_data, try_commands, None).stmt_as3();
         let catches: Vec<Catch> = self
@@ -317,47 +303,44 @@ impl GraphTargetItem for TryAvm2Item {
         }))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         // Java has no equals override (identity); the
         // port compares the command lists structurally.
-        other
-            .as_any()
-            .downcast_ref::<TryAvm2Item>()
-            .is_some_and(|other_item| {
-                let mine = self.get_subs();
-                let theirs = other_item.get_subs();
-                let Some(arena) = current_arena() else {
-                    return false;
-                };
-                let _arena = arena.borrow();
-                mine.len() == theirs.len()
-                    && mine.iter().zip(theirs.iter()).all(|(a, b)| {
-                        a.len() == b.len()
-                            && a.iter()
-                                .zip(b.iter())
-                                .all(|(x, y)| objects_value_equals(*x, *y))
-                    })
-            })
+        other.as_item::<TryAvm2Item>().is_some_and(|other_item| {
+            let mine = self.get_subs();
+            let theirs = other_item.get_subs();
+            let Some(arena) = current_arena() else {
+                return false;
+            };
+            let _arena = arena.borrow();
+            mine.len() == theirs.len()
+                && mine.iter().zip(theirs.iter()).all(|(a, b)| {
+                    a.len() == b.len()
+                        && a.iter()
+                            .zip(b.iter())
+                            .all(|(x, y)| objects_value_equals(*x, *y))
+                })
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

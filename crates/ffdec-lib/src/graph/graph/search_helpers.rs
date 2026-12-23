@@ -49,8 +49,7 @@ pub fn contains_pop_items_nodes(list: &[Node]) -> bool {
 fn contains_pop_id(items: impl Iterator<Item = ItemId>) -> bool {
     fn is_unresolved_pop(item: ItemId) -> bool {
         with_item(item, |item| {
-            item.as_any()
-                .downcast_ref::<PopItem>()
+            item.as_item::<PopItem>()
                 .is_some_and(|pop| pop.resolved_value.is_none())
         })
         .unwrap_or_default()
@@ -62,7 +61,7 @@ fn contains_pop_id(items: impl Iterator<Item = ItemId>) -> bool {
         let mut found = false;
         let item_rc = must_rc(item);
         visit_recursively(
-            &**item_rc,
+            &item_rc,
             &mut SearchFlag {
                 found: &mut found,
                 pred: is_unresolved_pop,
@@ -79,11 +78,9 @@ fn contains_pop_id(items: impl Iterator<Item = ItemId>) -> bool {
 pub fn contains_stack_operations(expression: ItemId) -> bool {
     fn is_stack_op(item: ItemId) -> bool {
         with_item(item, |item| {
-            item.as_any().downcast_ref::<PushItem>().is_some()
+            item.as_item::<PushItem>().is_some()
                     // BranchStackResistant: no ported implementors yet.
-                    || item
-                        .as_any()
-                        .downcast_ref::<PopItem>()
+                    || item.as_item::<PopItem>()
                         .is_some_and(|pop| pop.resolved_value.is_none())
         })
         .unwrap_or_default()
@@ -94,7 +91,7 @@ pub fn contains_stack_operations(expression: ItemId) -> bool {
     let mut found = false;
     let expression_rc = must_rc(expression);
     visit_recursively(
-        &**expression_rc,
+        &expression_rc,
         &mut SearchFlag {
             found: &mut found,
             pred: is_stack_op,
@@ -106,10 +103,7 @@ pub fn contains_stack_operations(expression: ItemId) -> bool {
 #[must_use]
 pub fn item_tree_contains_push(item: ItemId) -> bool {
     fn is_push(candidate: ItemId) -> bool {
-        with_item(candidate, |item| {
-            item.as_any().downcast_ref::<PushItem>().is_some()
-        })
-        .unwrap_or_default()
+        with_item(candidate, |item| item.as_item::<PushItem>().is_some()).unwrap_or_default()
     }
     if is_push(item) {
         return true;
@@ -117,7 +111,7 @@ pub fn item_tree_contains_push(item: ItemId) -> bool {
     let mut found = false;
     let item_rc = must_rc(item);
     visit_recursively(
-        &**item_rc,
+        &item_rc,
         &mut SearchFlag {
             found: &mut found,
             pred: is_push,
@@ -135,7 +129,7 @@ pub fn count_continues_commands(commands: &[ItemId], loop_id: i64) -> usize {
     for id in commands {
         let arena_ref = arena.borrow();
         let item = arena_ref.get(*id);
-        if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>()
+        if let Some(cont) = item.as_item::<ContinueItem>()
             && cont.loop_id == loop_id
         {
             count += 1;
@@ -166,8 +160,7 @@ pub fn insert_into_first_continue_list(
         let is_continue = arena
             .borrow()
             .get(id)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .is_some_and(|cont| cont.loop_id == loop_id);
         if is_continue {
             let at = commands.len() - 1;

@@ -17,13 +17,13 @@ use ffdec_lib::flash::action::model::get_variable_action_item::GetVariableAction
 use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem;
 use ffdec_lib::flash::action::parser::script::variable_action_item::VariableActionItem;
 use ffdec_lib::flash::action::swf4::push::PushValue;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::{ItemId, current_arena, id_from_box, open_unit};
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
+fn id(boxed: GraphItem) -> ItemId {
     let arena = current_arena().unwrap_or_else(|| {
         let (arena, guard) = open_unit();
         std::mem::forget(guard);
@@ -33,13 +33,13 @@ fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
     id_from_box(boxed).expect("unit arena installed")
 }
 
-fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+fn dv_str(s: &str) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Str(
         s.to_string(),
     )))
 }
 
-fn func_with(name: &str, actions: Vec<Box<dyn GraphTargetItem>>) -> FunctionActionItem {
+fn func_with(name: &str, actions: Vec<GraphItem>) -> FunctionActionItem {
     // Install (once per test thread) the unit arena the
     // action ids reference; scope walks resolve via it.
     let arena = current_arena().unwrap_or_else(|| {
@@ -76,12 +76,12 @@ fn variable_action_item_basics() {
     item.set_position(7);
     assert_eq!(item.get_position(), 7);
     assert!(!item.is_definition());
-    assert!(item.has_return_value());
-    assert!(!item.needs_semicolon());
+    assert!(GraphItem::from(item.arena_copy()).has_return_value());
+    assert!(!GraphItem::from(item.arena_copy()).needs_semicolon());
     item.set_definition(true);
     assert!(item.is_definition());
-    assert!(!item.has_return_value());
-    assert!(item.needs_semicolon());
+    assert!(!GraphItem::from(item.arena_copy()).has_return_value());
+    assert!(GraphItem::from(item.arena_copy()).needs_semicolon());
 }
 
 #[test]
@@ -106,14 +106,12 @@ fn variable_action_item_boxing() {
     assert!(item.box_resolved_member());
     let boxed = item.get_boxed_value().expect("boxed present");
     let boxed_rc = must_rc(boxed);
-    assert!(
-        boxed_rc
-            .as_any()
-            .downcast_ref::<GetMemberActionItem>()
-            .is_some()
-    );
+    assert!(boxed_rc.as_item::<GetMemberActionItem>().is_some());
     // Precedence synced from the boxed item.
-    assert_eq!(item.base().precedence, boxed_rc.base().precedence);
+    assert_eq!(
+        GraphItem::from(item.arena_copy()).base().precedence,
+        boxed_rc.base().precedence
+    );
 
     // Resolved with a store value: boxes a set-member.
     let mut item = VariableActionItem::new("x", Some(alloc_current(dv_str("stored"))), false);
@@ -131,14 +129,12 @@ fn variable_action_item_boxing() {
     let boxed = item.get_boxed_value().expect("boxed present");
     let boxed_rc = must_rc(boxed);
     let set_member = boxed_rc
-        .as_any()
-        .downcast_ref::<SetMemberActionItem>()
+        .as_item::<SetMemberActionItem>()
         .expect("boxed set-member");
     assert_eq!(
         set_member
             .value()
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .and_then(DirectValueActionItem::get_as_string),
         Some("stored".to_string())
     );
@@ -147,7 +143,8 @@ fn variable_action_item_boxing() {
 
 #[test]
 fn scope_path_variable_root() {
-    let var_item: Box<dyn GraphTargetItem> = Box::new(VariableActionItem::new("com", None, false));
+    let var_item: GraphItem =
+        GraphItem::from(Box::new(VariableActionItem::new("com", None, false)));
     let chained = GetMemberActionItem::new(
         None,
         None,
@@ -158,8 +155,8 @@ fn scope_path_variable_root() {
         path(alloc_current(Box::new(chained))),
         Some(vec!["com".to_string(), "My".to_string()])
     );
-    let global_var: Box<dyn GraphTargetItem> =
-        Box::new(VariableActionItem::new("_global", None, false));
+    let global_var: GraphItem =
+        GraphItem::from(Box::new(VariableActionItem::new("_global", None, false)));
     assert_eq!(path(alloc_current(global_var)), Some(Vec::new()));
 }
 
@@ -188,13 +185,13 @@ fn scope_for_function_shadows_params_and_locals() {
     let mut function = func_with(
         "method",
         vec![
-            Box::new(DefineLocalActionItem::new(
+            GraphItem::from(DefineLocalActionItem::new(
                 None,
                 None,
                 alloc_current(dv_str("bar")),
                 Some(alloc_current(dv_str("1"))),
             )),
-            Box::new(func_with("innerFn", Vec::new())),
+            GraphItem::from(func_with("innerFn", Vec::new())),
         ],
     );
     function.param_names = vec!["foo".to_string()];
@@ -235,15 +232,15 @@ fn scope_for_function_shadows_params_and_locals() {
 #[test]
 fn class_uninitialized_vars_detects_this_members() {
     let this_var =
-        || -> Box<dyn GraphTargetItem> { Box::new(VariableActionItem::new("this", None, false)) };
-    let ctor_body: Vec<Box<dyn GraphTargetItem>> = vec![
-        Box::new(GetMemberActionItem::new(
+        || -> GraphItem { GraphItem::from(VariableActionItem::new("this", None, false)) };
+    let ctor_body: Vec<GraphItem> = vec![
+        GraphItem::from(GetMemberActionItem::new(
             None,
             None,
             alloc_current(this_var()),
             alloc_current(dv_str("fieldX")),
         )),
-        Box::new(GetMemberActionItem::new(
+        GraphItem::from(GetMemberActionItem::new(
             None,
             None,
             alloc_current(this_var()),
@@ -251,7 +248,7 @@ fn class_uninitialized_vars_detects_this_members() {
         )),
     ];
     let class_item = ClassActionItem::new(
-        id(Box::new(GetVariableActionItem::new(
+        id(GraphItem::from(GetVariableActionItem::new(
             None,
             None,
             alloc_current(dv_str("Cls")),
@@ -262,7 +259,7 @@ fn class_uninitialized_vars_detects_this_members() {
             (id(dv_str("fieldY")), None),
             (
                 id(dv_str("Cls")),
-                Some(id(Box::new(func_with("Cls", ctor_body)))),
+                Some(id(GraphItem::from(func_with("Cls", ctor_body)))),
             ),
         ],
         vec![false, false],

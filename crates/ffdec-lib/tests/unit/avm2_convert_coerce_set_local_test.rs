@@ -11,7 +11,8 @@ use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use ffdec_lib::graph::graph_target_item::PRECEDENCE_PRIMARY;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
@@ -19,16 +20,16 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
-fn string_item(value: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(StringAvm2Item::new(None, None, value.to_string()))
+fn string_item(value: &str) -> GraphItem {
+    GraphItem::from(StringAvm2Item::new(None, None, value.to_string()))
 }
 
-fn type_box(type_item: TypeItem) -> Box<dyn GraphTargetItem> {
-    Box::new(type_item)
+fn type_box(type_item: TypeItem) -> GraphItem {
+    GraphItem::from(type_item)
 }
 
 #[test]
@@ -43,8 +44,14 @@ fn convert_display_suppression_and_results() {
         alloc_current(int_item(5)),
         alloc_current(type_box(TypeItem::int())),
     );
-    assert_eq!(render(&same, &local_data), "5");
-    assert_eq!(same.get_result(), Some(EcmaValue::Number(5.0)));
+    assert_eq!(
+        render(&GraphItem::from(same.arena_copy()), &local_data),
+        "5"
+    );
+    assert_eq!(
+        GraphItem::from(same.arena_copy()).get_result(),
+        Some(EcmaValue::Number(5.0))
+    );
 
     // String -> int: displayed.
     let conv = ConvertAvm2Item::new(
@@ -53,8 +60,14 @@ fn convert_display_suppression_and_results() {
         alloc_current(string_item("7")),
         alloc_current(type_box(TypeItem::int())),
     );
-    assert_eq!(render(&conv, &local_data), "int(\"7\")");
-    assert_eq!(conv.get_result(), Some(EcmaValue::Number(7.0)));
+    assert_eq!(
+        render(&GraphItem::from(conv.arena_copy()), &local_data),
+        "int(\"7\")"
+    );
+    assert_eq!(
+        GraphItem::from(conv.arena_copy()).get_result(),
+        Some(EcmaValue::Number(7.0))
+    );
 
     // Number conversion result.
     let num = ConvertAvm2Item::new(
@@ -63,7 +76,10 @@ fn convert_display_suppression_and_results() {
         alloc_current(string_item("2.5")),
         alloc_current(type_box(TypeItem::number())),
     );
-    assert_eq!(num.get_result(), Some(EcmaValue::Number(2.5)));
+    assert_eq!(
+        GraphItem::from(num.arena_copy()).get_result(),
+        Some(EcmaValue::Number(2.5))
+    );
 
     // uint of negative int literal: displayed, result wraps.
     let uint_conv = ConvertAvm2Item::new(
@@ -72,9 +88,12 @@ fn convert_display_suppression_and_results() {
         alloc_current(int_item(-1)),
         alloc_current(type_box(TypeItem::uint())),
     );
-    assert_eq!(render(&uint_conv, &local_data), "uint(-1)");
     assert_eq!(
-        uint_conv.get_result(),
+        render(&GraphItem::from(uint_conv.arena_copy()), &local_data),
+        "uint(-1)"
+    );
+    assert_eq!(
+        GraphItem::from(uint_conv.arena_copy()).get_result(),
         Some(EcmaValue::Number(4_294_967_295.0))
     );
 
@@ -85,10 +104,13 @@ fn convert_display_suppression_and_results() {
         alloc_current(int_item(3)),
         alloc_current(type_box(TypeItem::uint())),
     );
-    assert_eq!(render(&uint_pos, &local_data), "3");
+    assert_eq!(
+        render(&GraphItem::from(uint_pos.arena_copy()), &local_data),
+        "3"
+    );
 
-    assert!(conv.has_return_value());
-    assert!(conv.needs_semicolon());
+    assert!(GraphItem::from(conv.arena_copy()).has_return_value());
+    assert!(GraphItem::from(conv.arena_copy()).needs_semicolon());
 }
 
 #[test]
@@ -103,7 +125,10 @@ fn coerce_display_suppression_results_and_return_type() {
         alloc_current(int_item(5)),
         alloc_current(type_box(TypeItem::from_name(Some("*")))),
     );
-    assert_eq!(render(&star, &local_data), "5");
+    assert_eq!(
+        render(&GraphItem::from(star.arena_copy()), &local_data),
+        "5"
+    );
 
     // String type: never displayed (Java behavior).
     let string_coerce = CoerceAvm2Item::new(
@@ -112,9 +137,12 @@ fn coerce_display_suppression_results_and_return_type() {
         alloc_current(int_item(5)),
         alloc_current(type_box(TypeItem::string())),
     );
-    assert_eq!(render(&string_coerce, &local_data), "5");
     assert_eq!(
-        string_coerce.get_result(),
+        render(&GraphItem::from(string_coerce.arena_copy()), &local_data),
+        "5"
+    );
+    assert_eq!(
+        GraphItem::from(string_coerce.arena_copy()).get_result(),
         Some(EcmaValue::Str("5".to_string()))
     );
 
@@ -125,7 +153,10 @@ fn coerce_display_suppression_results_and_return_type() {
         alloc_current(int_item(5)),
         alloc_current(type_box(TypeItem::int())),
     );
-    assert_eq!(render(&int_coerce, &local_data), "5");
+    assert_eq!(
+        render(&GraphItem::from(int_coerce.arena_copy()), &local_data),
+        "5"
+    );
 
     let shown = CoerceAvm2Item::new(
         None,
@@ -133,7 +164,10 @@ fn coerce_display_suppression_results_and_return_type() {
         alloc_current(string_item("x")),
         alloc_current(type_box(TypeItem::int())),
     );
-    assert_eq!(render(&shown, &local_data), "int(\"x\")");
+    assert_eq!(
+        render(&GraphItem::from(shown.arena_copy()), &local_data),
+        "int(\"x\")"
+    );
 
     // return_type: TypeItem passes through; other items become TypeItem by name.
     let by_name = CoerceAvm2Item::new(
@@ -142,8 +176,9 @@ fn coerce_display_suppression_results_and_return_type() {
         alloc_current(int_item(1)),
         alloc_current(type_box(TypeItem::from_name(Some("Foo")))),
     );
-    let return_type = by_name.return_type(alloc_current(Box::new(by_name.arena_copy())));
-    let name = render(&**must_rc(return_type), &local_data);
+    let return_type = GraphItem::from(by_name.arena_copy())
+        .return_type(alloc_current(Box::new(by_name.arena_copy())));
+    let name = render(&must_rc(return_type), &local_data);
     assert_eq!(name, "Foo");
 }
 
@@ -153,24 +188,36 @@ fn set_local_printing_hide_value_and_compound() {
     let local_data = make_local_data(&abc_rc);
 
     let plain = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
-    assert_eq!(render(&plain, &local_data), "_loc2_ = 5");
-    assert!(plain.has_side_effect());
-    assert!(!plain.has_return_value());
+    assert_eq!(
+        render(&GraphItem::from(plain.arena_copy()), &local_data),
+        "_loc2_ = 5"
+    );
+    assert!(GraphItem::from(plain.arena_copy()).has_side_effect());
+    assert!(!GraphItem::from(plain.arena_copy()).has_return_value());
 
     let mut hidden = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
     hidden.hide_value = true;
-    assert_eq!(render(&hidden, &local_data), "_loc2_");
-    assert_eq!(hidden.get_precedence(), PRECEDENCE_PRIMARY);
+    assert_eq!(
+        render(&GraphItem::from(hidden.arena_copy()), &local_data),
+        "_loc2_"
+    );
+    assert_eq!(
+        GraphItem::from(hidden.arena_copy()).get_precedence(),
+        PRECEDENCE_PRIMARY
+    );
 
     let mut compound = SetLocalAvm2Item::new(None, None, 2, None, None);
     compound.set_compound_operator(Some(BinaryOperator::Add));
     compound.set_compound_value(Some(alloc_current(int_item(7))));
-    assert_eq!(render(&compound, &local_data), "_loc2_ += 7");
+    assert_eq!(
+        render(&GraphItem::from(compound.arena_copy()), &local_data),
+        "_loc2_ += 7"
+    );
     assert_eq!(compound.get_compound_operator(), Some(BinaryOperator::Add));
 
     // get_object mints the matching local-reg item.
     let object = plain.get_object();
-    assert_eq!(render(&**must_rc(object), &local_data), "_loc2_");
+    assert_eq!(render(&must_rc(object), &local_data), "_loc2_");
 }
 
 #[test]
@@ -189,11 +236,7 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
     let convert_id = alloc_current(Box::new(convert));
     let copied = dialect.copy_coerce(convert_id, alloc_current(int_item(9)));
     assert!(
-        with_item(copied, |item| item
-            .as_any()
-            .downcast_ref::<ConvertAvm2Item>()
-            .is_some())
-        .unwrap_or_default(),
+        with_item(copied, |item| item.as_item::<ConvertAvm2Item>().is_some()).unwrap_or_default(),
         "convert copy must stay Convert"
     );
     // Coerce arm: new value re-wrapped as Coerce.
@@ -206,11 +249,7 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
     let coerce_id = alloc_current(Box::new(coerce));
     let copied = dialect.copy_coerce(coerce_id, alloc_current(int_item(9)));
     assert!(
-        with_item(copied, |item| item
-            .as_any()
-            .downcast_ref::<CoerceAvm2Item>()
-            .is_some())
-        .unwrap_or_default(),
+        with_item(copied, |item| item.as_item::<CoerceAvm2Item>().is_some()).unwrap_or_default(),
         "coerce copy must stay Coerce"
     );
     // Other items: identity (new value returned as-is).
@@ -218,8 +257,7 @@ fn dialect_copy_coerce_rewraps_convert_and_coerce() {
     let copied = dialect.copy_coerce(plain_id, alloc_current(int_item(9)));
     assert!(
         with_item(copied, |item| item
-            .as_any()
-            .downcast_ref::<IntegerValueAvm2Item>()
+            .as_item::<IntegerValueAvm2Item>()
             .is_some())
         .unwrap_or_default(),
         "plain copy stays plain"

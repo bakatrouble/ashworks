@@ -86,7 +86,7 @@ pub mod inc_local_i_ins {
                     .stack
                     .peek_rc()
                     .as_ref()
-                    .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
+                    .and_then(|item| item.as_item::<LocalRegAvm2Item>())
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {
@@ -195,7 +195,7 @@ pub mod inc_local_ins {
                     .stack
                     .peek_rc()
                     .as_ref()
-                    .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
+                    .and_then(|item| item.as_item::<LocalRegAvm2Item>())
                     .map(|item| item.reg_index)
                 && top_reg == reg_id
             {

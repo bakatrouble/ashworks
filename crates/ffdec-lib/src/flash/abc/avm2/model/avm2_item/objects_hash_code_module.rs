@@ -30,7 +30,8 @@ use super::super::string_avm2_item::StringAvm2Item;
 use super::super::undefined_avm2_item::UndefinedAvm2Item;
 use crate::flash::abc::avm2::model::null_avm2_item::java_hash_code;
 use crate::flash::abc::avm2::model::undefined_avm2_item::java_hash_code as undefined_avm2_item_java_hash_code;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 
@@ -49,84 +50,84 @@ pub(crate) fn objects_hash_code(item: Option<ItemId>) -> i32 {
     with_item(item_id, |item| objects_hash_code_inner(Some(item))).unwrap_or_default()
 }
 
-fn objects_hash_code_inner<T: GraphTargetItem + ?Sized>(item: Option<&T>) -> i32 {
+fn objects_hash_code_inner(item: Option<&GraphItem>) -> i32 {
     let Some(item) = item else {
         return 0;
     };
-    let any = item.as_any();
-    if let Some(value) = any.downcast_ref::<BooleanAvm2Item>() {
+
+    if let Some(value) = item.as_item::<BooleanAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<StringAvm2Item>() {
+    if let Some(value) = item.as_item::<StringAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<IntegerValueAvm2Item>() {
+    if let Some(value) = item.as_item::<IntegerValueAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<DoubleValueAvm2Item>() {
+    if let Some(value) = item.as_item::<DoubleValueAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<LocalRegAvm2Item>() {
+    if let Some(value) = item.as_item::<LocalRegAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<FullMultinameAvm2Item>() {
+    if let Some(value) = item.as_item::<FullMultinameAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<FindPropertyAvm2Item>() {
+    if let Some(value) = item.as_item::<FindPropertyAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<ApplyTypeAvm2Item>() {
+    if let Some(value) = item.as_item::<ApplyTypeAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<NextNameAvm2Item>() {
+    if let Some(value) = item.as_item::<NextNameAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<NextValueAvm2Item>() {
+    if let Some(value) = item.as_item::<NextValueAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<CallAvm2Item>() {
+    if let Some(value) = item.as_item::<CallAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<ConstructAvm2Item>() {
+    if let Some(value) = item.as_item::<ConstructAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<ConstructPropAvm2Item>() {
+    if let Some(value) = item.as_item::<ConstructPropAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<ConstructSuperAvm2Item>() {
+    if let Some(value) = item.as_item::<ConstructSuperAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<NewArrayAvm2Item>() {
+    if let Some(value) = item.as_item::<NewArrayAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<NewFunctionAvm2Item>() {
+    if let Some(value) = item.as_item::<NewFunctionAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<NewObjectAvm2Item>() {
+    if let Some(value) = item.as_item::<NewObjectAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<PostIncrementAvm2Item>() {
+    if let Some(value) = item.as_item::<PostIncrementAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<PostDecrementAvm2Item>() {
+    if let Some(value) = item.as_item::<PostDecrementAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<IncLocalAvm2Item>() {
+    if let Some(value) = item.as_item::<IncLocalAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<DecLocalAvm2Item>() {
+    if let Some(value) = item.as_item::<DecLocalAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<IncrementAvm2Item>() {
+    if let Some(value) = item.as_item::<IncrementAvm2Item>() {
         return value.java_hash_code();
     }
-    if let Some(value) = any.downcast_ref::<DecrementAvm2Item>() {
+    if let Some(value) = item.as_item::<DecrementAvm2Item>() {
         return value.java_hash_code();
     }
-    if any.downcast_ref::<NullAvm2Item>().is_some() {
+    if item.as_item::<NullAvm2Item>().is_some() {
         return java_hash_code();
     }
-    if any.downcast_ref::<UndefinedAvm2Item>().is_some() {
+    if item.as_item::<UndefinedAvm2Item>().is_some() {
         return undefined_avm2_item_java_hash_code();
     }
     item.get_precedence()

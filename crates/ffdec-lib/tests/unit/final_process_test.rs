@@ -11,12 +11,12 @@ use ffdec_lib::graph::graph::eliminate_breaks::remove_trailing_continues;
 use ffdec_lib::graph::graph::new_graph_context;
 use ffdec_lib::graph::graph::restructure_while::restructure_while_true_continue_outer;
 use ffdec_lib::graph::graph::script_end::process_script_end;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::id_from_box;
 use ffdec_lib::graph::item_arena::ids_from_boxes;
 use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
@@ -34,12 +34,12 @@ fn graph() -> GraphContext {
     new_graph_context(None, None, Vec::new(), 0)
 }
 
-fn true_box() -> Box<dyn GraphTargetItem> {
-    Box::new(TrueItem::new(None, None, None))
+fn true_box() -> GraphItem {
+    GraphItem::from(TrueItem::new(None, None, None))
 }
 
-fn false_box() -> Box<dyn GraphTargetItem> {
-    Box::new(FalseItem::new(None, None, None))
+fn false_box() -> GraphItem {
+    GraphItem::from(FalseItem::new(None, None, None))
 }
 
 #[test]
@@ -217,12 +217,12 @@ fn ensure_unit() {
     }
 }
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
+fn id(boxed: GraphItem) -> ItemId {
     ensure_unit();
     id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
+fn ids(boxes: Vec<GraphItem>) -> Vec<ItemId> {
     ensure_unit();
     ids_from_boxes(boxes)
 }
@@ -236,7 +236,9 @@ fn restructure_while_true_outer_continue() {
         None,
         None,
         id(true_box()),
-        ids(vec![Box::new(ContinueItem::new(None, None, None, 2))]),
+        ids(vec![GraphItem::from(ContinueItem::new(
+            None, None, None, 2,
+        ))]),
         Vec::new(),
     );
     let whi = WhileItem::new(
@@ -245,26 +247,18 @@ fn restructure_while_true_outer_continue() {
         None,
         loop_ref,
         Some(ids(vec![true_box()])),
-        Some(ids(vec![Box::new(ifi)])),
+        Some(ids(vec![GraphItem::from(ifi)])),
     );
-    let mut list = ids(vec![Box::new(whi), false_box()]);
+    let mut list = ids(vec![GraphItem::from(whi), false_box()]);
     restructure_while_true_continue_outer(&mut graph, &mut list);
     assert_eq!(list.len(), 1, "trailing statements dropped (no breaks)");
     let list0_rc = must_rc(list[0]);
-    let whi = list0_rc
-        .as_any()
-        .downcast_ref::<WhileItem>()
-        .expect("while kept");
+    let whi = list0_rc.as_item::<WhileItem>().expect("while kept");
     let expr = whi.expression.as_ref().expect("expression");
     assert_eq!(expr.len(), 1);
     let arena = current_arena().expect("unit arena");
     assert!(
-        arena
-            .borrow()
-            .get(expr[0])
-            .as_any()
-            .downcast_ref::<FalseItem>()
-            .is_some(),
+        arena.borrow().get(expr[0]).as_item::<FalseItem>().is_some(),
         "condition inverted: TrueItem.invert() is FalseItem (Java)"
     );
     assert!(
@@ -284,16 +278,13 @@ fn remove_trailing_continues_strips_body_end() {
         Some(ids(vec![true_box()])),
         Some(ids(vec![
             true_box(),
-            Box::new(ContinueItem::new(None, None, None, 3)),
+            GraphItem::from(ContinueItem::new(None, None, None, 3)),
         ])),
     );
-    let mut list = ids(vec![Box::new(whi)]);
+    let mut list = ids(vec![GraphItem::from(whi)]);
     remove_trailing_continues(&mut list);
     let list0_rc = must_rc(list[0]);
-    let whi = list0_rc
-        .as_any()
-        .downcast_ref::<WhileItem>()
-        .expect("while kept");
+    let whi = list0_rc.as_item::<WhileItem>().expect("while kept");
     let commands = whi.commands.as_ref().expect("commands");
     assert_eq!(commands.len(), 1);
     let arena = current_arena().expect("unit arena");
@@ -301,8 +292,7 @@ fn remove_trailing_continues_strips_body_end() {
         arena
             .borrow()
             .get(commands[0])
-            .as_any()
-            .downcast_ref::<TrueItem>()
+            .as_item::<TrueItem>()
             .is_some()
     );
 }

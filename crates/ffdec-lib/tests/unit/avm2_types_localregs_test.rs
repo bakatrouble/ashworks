@@ -13,7 +13,7 @@ use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
@@ -21,8 +21,8 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -145,18 +145,17 @@ fn set_type_coerce_helpers() {
     let _ = &abc_rc;
 
     // ConvertI value coerced to int stays wrapped (inside is String-typed? int item inside is int -> not unbounded, keep).
-    let value: Box<dyn GraphTargetItem> = Box::new(ConvertAvm2Item::new(
+    let value: GraphItem = GraphItem::from(Box::new(ConvertAvm2Item::new(
         None,
         None,
         alloc_current(int_item(5)),
         alloc_current(Box::new(TypeItem::int())),
-    ));
+    )));
     let number_type = get_number_type(alloc_current(value));
     let number_type_rc = must_rc(number_type);
     assert_eq!(
         number_type_rc
-            .as_any()
-            .downcast_ref::<TypeItem>()
+            .as_item::<TypeItem>()
             .map(|t| t.type_eq(&TypeItem::int())),
         Some(true)
     );
@@ -167,14 +166,14 @@ fn set_type_coerce_helpers() {
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
     assert_eq!(
-        with_item(kept, |item| item.get_result()).flatten(),
+        with_item(kept, GraphItem::get_result).flatten(),
         Some(EcmaValue::Number(5.0))
     );
 
     // Null type returns value unchanged.
     let kept = handle_set_coerce(alloc_current(int_item(5)), None);
     assert_eq!(
-        with_item(kept, |item| item.get_result()).flatten(),
+        with_item(kept, GraphItem::get_result).flatten(),
         Some(EcmaValue::Number(5.0))
     );
 }
@@ -199,8 +198,7 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
             .iter()
             .filter_map(|item| {
                 item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
+                    .as_item::<SetLocalAvm2Item>()
                     .map(SetLocalAvm2Item::arena_copy)
             })
             .any(|sl| sl.reg_index == 1),
@@ -211,13 +209,7 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
     let mut fx = Fixture::new();
     fx.translate(avm2_instructions::GetLocal0, Vec::new());
     let popped = fx.stack.pop().expect("getlocal0 pushes this");
-    assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<ThisAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
-    );
+    assert!(with_item(popped, |item| item.as_item::<ThisAvm2Item>().is_some()).unwrap_or_default());
 
     // Plain GetLocal (register operand) pushes a LocalReg
     // item for that register when no splice applies.
@@ -227,8 +219,7 @@ fn setlocal_getlocal_roundtrip_and_reg0_this() {
     let popped = fx.stack.pop().expect("getlocal pushes value");
     let popped_rc = must_rc(popped);
     let view = popped_rc
-        .as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
+        .as_item::<LocalRegAvm2Item>()
         .expect("plain getlocal pushes LocalReg item");
     assert_eq!(view.reg_index, 3);
 }
@@ -253,8 +244,7 @@ fn setlocal_compound_assignment_marking() {
         .iter()
         .filter_map(|item| {
             item.slot_rc()
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
+                .as_item::<SetLocalAvm2Item>()
                 .map(SetLocalAvm2Item::arena_copy)
         })
         .map(|sl| (sl.compound_value.is_some(), sl.compound_operator))
@@ -283,8 +273,7 @@ fn getlocal_inc_local_tail_splices_to_preincrement() {
     let popped = fx.stack.pop().expect("getlocal pushes value");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<PreIncrementAvm2Item>()
+            .as_item::<PreIncrementAvm2Item>()
             .is_some())
         .unwrap_or_default(),
         "IncLocal tail splices getlocal into pre-increment"

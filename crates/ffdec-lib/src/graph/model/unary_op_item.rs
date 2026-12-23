@@ -11,7 +11,6 @@
 //! the simplification slice (see `binary_op_item.rs`
 //! note).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as2::ast::{Affix, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
@@ -19,9 +18,11 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, UnOp};
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::TargetBase;
+use crate::graph::graph_target_item::defaults;
 use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
 use crate::graph::graph_target_item::simplify_something;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -203,60 +204,56 @@ impl SimpleValue for UnaryOpItemBase {
     }
 }
 
-impl GraphTargetItem for UnaryOpItemBase {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
+impl UnaryOpItemBase {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        defaults::visit_children(self.base(), visitor);
     }
 
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
-        &self.base
-    }
-
-    fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.base
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens_unary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         // Java: value.isConvertedCompileTime(dependencies) after
         // adding value; structural recursion here (see binary_op_item).
         self.base.value.is_some_and(|__value_id| {
-            with_item(__value_id, |value| value.is_converted_compile_time()).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::is_converted_compile_time,
+            )
+            .unwrap_or(false)
         })
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
-            with_item(__value_id, |value| value.is_variable_computed()).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::is_variable_computed,
+            )
+            .unwrap_or(false)
         })
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
-            with_item(__value_id, |value| value.has_side_effect()).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::has_side_effect,
+            )
+            .unwrap_or(false)
         })
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
+    pub(crate) fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
         let mut cloned = self.arena_copy();
         if let Some(value_id) = self.base.value
@@ -268,26 +265,26 @@ impl GraphTargetItem for UnaryOpItemBase {
         simplify_something(cloned_id, implicit_coerce)
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<UnaryOpItemBase>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<UnaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<UnaryOpItemBase>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<UnaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

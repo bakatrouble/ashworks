@@ -6,23 +6,23 @@
 //! override (Java `super.getNeededSources()`).
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::graph_target_item::target_base::TargetBase;
+
 use crate::graph::item_arena::item_rc;
 
 /// See module doc.
 #[must_use]
-pub fn default_needed_sources<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<GraphSourceItemPos> {
+pub fn default_needed_sources(item: &TargetBase) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
-    if let Some(src) = &item.base().src {
-        ret.push(GraphSourceItemPos::new(*src, item.get_pos()));
+    if let Some(src) = &item.src {
+        ret.push(GraphSourceItemPos::new(*src, item.pos));
     }
     ret.extend(
-        item.base()
-            .more_src
+        item.more_src
             .iter()
             .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
-    if let Some(value_id) = item.base().value
+    if let Some(value_id) = item.value
         && let Some(rc) = item_rc(value_id)
     {
         ret.extend(rc.get_needed_sources());

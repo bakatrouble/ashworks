@@ -14,15 +14,15 @@ use ffdec_lib::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Ite
 use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -34,10 +34,7 @@ fn call_translate_pushes_call_item() {
     fx.translate(avm2_instructions::Call, vec![1]);
     let popped = fx.stack.pop().expect("call pushes item");
     let popped_rc = must_rc(popped);
-    let item = popped_rc
-        .as_any()
-        .downcast_ref::<CallAvm2Item>()
-        .expect("call item");
+    let item = popped_rc.as_item::<CallAvm2Item>().expect("call item");
     assert_eq!(item.arguments.len(), 1);
 }
 
@@ -50,8 +47,7 @@ fn call_method_and_call_super_translate() {
     let popped = fx.stack.pop().expect("callmethod pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<CallMethodAvm2Item>()
+        .as_item::<CallMethodAvm2Item>()
         .expect("call method item");
     assert_eq!(item.arguments.len(), 1);
 
@@ -60,11 +56,7 @@ fn call_method_and_call_super_translate() {
     fx.translate(avm2_instructions::CallSuper, vec![1, 0]);
     let popped = fx.stack.pop().expect("callsuper pushes item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<CallSuperAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<CallSuperAvm2Item>().is_some()).unwrap_or_default()
     );
 }
 
@@ -78,8 +70,7 @@ fn call_property_and_void_translate() {
     let popped = fx.stack.pop().expect("callproperty pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<CallPropertyAvm2Item>()
+        .as_item::<CallPropertyAvm2Item>()
         .expect("call property item");
     assert!(!item.is_void);
 
@@ -93,8 +84,7 @@ fn call_property_and_void_translate() {
             .iter()
             .filter_map(|item| {
                 item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<CallPropertyAvm2Item>()
+                    .as_item::<CallPropertyAvm2Item>()
                     .map(CallPropertyAvm2Item::arena_copy)
             })
             .any(|item| item.is_void),

@@ -8,11 +8,10 @@
 //! operands print via `append_to` here with the Java parenthesis
 //! rules preserved exactly.
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_CONDITIONAL, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_CONDITIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -90,9 +89,24 @@ impl TernarOpItem {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 5;
-        hash = 61 * hash + with_item(self.expression, |i| i.get_precedence()).unwrap_or(0);
-        hash = 61 * hash + with_item(self.on_true, |i| i.get_precedence()).unwrap_or(0);
-        hash = 61 * hash + with_item(self.on_false, |i| i.get_precedence()).unwrap_or(0);
+        hash = 61 * hash
+            + with_item(
+                self.expression,
+                super::super::item_enum::GraphItem::get_precedence,
+            )
+            .unwrap_or(0);
+        hash = 61 * hash
+            + with_item(
+                self.on_true,
+                super::super::item_enum::GraphItem::get_precedence,
+            )
+            .unwrap_or(0);
+        hash = 61 * hash
+            + with_item(
+                self.on_false,
+                super::super::item_enum::GraphItem::get_precedence,
+            )
+            .unwrap_or(0);
         hash
     }
 }
@@ -103,38 +117,26 @@ impl SimpleValue for TernarOpItem {
     }
 }
 
-impl GraphTargetItem for TernarOpItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TernarOpItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.expression);
         visitor.visit(self.on_true);
         visitor.visit(self.on_false);
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         let on_true_type = with_item(self.on_true, |t| t.return_type(self.on_true))
             .unwrap_or_else(TypeItem::unbounded_boxed);
         let on_false_type = with_item(self.on_false, |t| t.return_type(self.on_false))
@@ -160,8 +162,8 @@ impl GraphTargetItem for TernarOpItem {
         alloc_current(Box::new(TypeItem::unknown()))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<TernarOpItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<TernarOpItem>() {
             Some(other_item) => {
                 let eq = |a: ItemId, b: ItemId| {
                     with_item(a, |ai| with_item(b, |_bi| ai.item_equals(&must_rc(b))))
@@ -176,12 +178,12 @@ impl GraphTargetItem for TernarOpItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -164,7 +164,7 @@ impl PartTreeWalk<'_> {
         (0..self.stack.size()).all(|index| {
             self.stack
                 .get_rc(index)
-                .is_some_and(|item| item.as_any().downcast_ref::<FunctionActionItem>().is_some())
+                .is_some_and(|item| item.as_item::<FunctionActionItem>().is_some())
         })
     }
 

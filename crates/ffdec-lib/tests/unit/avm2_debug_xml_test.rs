@@ -14,14 +14,14 @@ use ffdec_lib::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2
 use ffdec_lib::flash::abc::avm2::model::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -59,8 +59,7 @@ fn xml_package_translate_and_execute() {
     let popped = fx.stack.pop().expect("escxelem pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<EscapeXElemAvm2Item>()
+            .as_item::<EscapeXElemAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );
@@ -71,8 +70,7 @@ fn xml_package_translate_and_execute() {
     let popped = fx.stack.pop().expect("escxattr pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<EscapeXAttrAvm2Item>()
+            .as_item::<EscapeXAttrAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );
@@ -84,8 +82,7 @@ fn xml_package_translate_and_execute() {
     let popped = fx.stack.pop().expect("checkfilter pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<FilteredCheckAvm2Item>()
+            .as_item::<FilteredCheckAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );
@@ -95,11 +92,10 @@ fn xml_package_translate_and_execute() {
     fx.stack.push(alloc_current(int_item(1)));
     fx.translate(avm2_instructions::DXNSLate, Vec::new());
     assert!(
-        fx.stack.output_queue.iter().any(|item| item
-            .slot_rc()
-            .as_any()
-            .downcast_ref::<DefaultXmlNamespace>()
-            .is_some()),
+        fx.stack
+            .output_queue
+            .iter()
+            .any(|item| item.slot_rc().as_item::<DefaultXmlNamespace>().is_some()),
         "dxnslate queues default xml namespace"
     );
 }

@@ -17,7 +17,6 @@ use crate::flash::action::model::get_variable_action_item::GetVariableActionItem
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
 use crate::flash::action::model::strict_pop_items::StrictModeActionItem;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
-use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::expr_as2::name_expr;
 use super::stmt::convert_trimmed;
@@ -41,8 +40,8 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 /// converter's old-item view).
 pub(super) fn no_quotes_name(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+    let item = &*item_rc;
+    if let Some(d) = item.as_item::<DirectValueActionItem>() {
         return d.to_string_no_quotes(ctx.ld());
     }
     ctx.render_item(item_id)
@@ -51,8 +50,8 @@ pub(super) fn no_quotes_name(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Strin
 /// `append_no_quotes` as an expression (direct values print raw).
 fn no_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId, line: i32) -> ExprRef {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+    let item = &*item_rc;
+    if let Some(d) = item.as_item::<DirectValueActionItem>() {
         return name_expr(&d.to_string_no_quotes(ctx.ld()), line);
     }
     convert_expr(ctx, item_id)
@@ -67,8 +66,7 @@ fn convert_store_register(
     let temporary = v.temporary;
     let hide_value = matches!(
         v.value()
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .map(|d| &d.value),
         Some(PushValue::Undefined)
     );
@@ -121,10 +119,7 @@ const DEFINE_NAME_EXCEPTIONS: &[&str] = &[
 ];
 
 fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, line: i32) -> ExprRef {
-    let name = if let Some(d) = must_rc(v.name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-    {
+    let name = if let Some(d) = must_rc(v.name).as_item::<DirectValueActionItem>() {
         let raw = d.to_string_no_quotes(ctx.ld());
         if d.is_string() && !is_valid_name(&raw, DEFINE_NAME_EXCEPTIONS) {
             name_expr(&print_identifier(&raw), line)
@@ -140,8 +135,7 @@ fn convert_define_local(ctx: &mut ConvertCtx<'_>, v: &DefineLocalActionItem, lin
         None => None,
         Some(value_id) => {
             let undefined = with_item(value_id, |item| {
-                item.as_any()
-                    .downcast_ref::<DirectValueActionItem>()
+                item.as_item::<DirectValueActionItem>()
                     .is_some_and(|d| matches!(d.value, PushValue::Undefined))
             })
             .unwrap_or_default();
@@ -230,12 +224,10 @@ fn make_print_obfuscated(root: ItemId) {
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
         let object_id = with_item_mut(id, |current| {
-            if let Some(member) = current.as_any_mut().downcast_mut::<GetMemberActionItem>() {
+            if let Some(member) = current.downcast_mut::<GetMemberActionItem>() {
                 member.print_obfuscated_member_name = true;
                 Some(member.object)
-            } else if let Some(variable) =
-                current.as_any_mut().downcast_mut::<GetVariableActionItem>()
-            {
+            } else if let Some(variable) = current.downcast_mut::<GetVariableActionItem>() {
                 variable.print_obfuscated_name = true;
                 None
             } else {
@@ -251,16 +243,16 @@ fn make_print_obfuscated(root: ItemId) {
 
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
+    if let Some(v) = any.as_item::<StoreRegisterActionItem>() {
         return Some((
             "StoreRegisterActionItem",
             convert_store_register(ctx, v, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CastOpActionItem>() {
+    if let Some(v) = any.as_item::<CastOpActionItem>() {
         // Step-7 flip: structured conversion (was an
         // opaque text capture) so typed-catch parsing
         // can read cast operands after the print flip.
@@ -276,19 +268,19 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             Expr::at(ExprKind::Convert { value, ty }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
+    if let Some(v) = any.as_item::<DefineLocalActionItem>() {
         return Some(("DefineLocalActionItem", convert_define_local(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<FunctionActionItem>() {
+    if let Some(v) = any.as_item::<FunctionActionItem>() {
         return Some(("FunctionActionItem", convert_function(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<ClassActionItem>() {
+    if let Some(v) = any.as_item::<ClassActionItem>() {
         return Some(("ClassActionItem", convert_class(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<InterfaceActionItem>() {
+    if let Some(v) = any.as_item::<InterfaceActionItem>() {
         return Some(("InterfaceActionItem", convert_interface(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<StrictModeActionItem>() {
+    if let Some(v) = any.as_item::<StrictModeActionItem>() {
         return Some((
             "StrictModeActionItem",
             Expr::at(ExprKind::As2StrictMode { mode: v.mode }, line),

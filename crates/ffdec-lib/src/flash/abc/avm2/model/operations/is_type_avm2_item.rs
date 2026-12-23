@@ -4,7 +4,6 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
-use std::any::Any;
 
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
@@ -15,7 +14,7 @@ use crate::flash::abc::avm2::instructions::avm2_instructions::IsTypeLate;
 use crate::flash::abc::avm2::model::avm2_item::ins;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -96,90 +95,70 @@ impl IsTypeAvm2Item {
     }
 }
 
-impl GraphTargetItem for IsTypeAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl IsTypeAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.binary_base().base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.binary_base_mut().base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        (self.binary_base()).visit_children(visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        self.binary_base().needed_sources(self)
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        self.binary_base().needed_sources(self.base())
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.binary_base().tokens_binary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.binary_base().is_compile_time()
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.binary_base().is_variable_computed()
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.binary_base().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<IsTypeAvm2Item>()
+            .as_item::<IsTypeAvm2Item>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<IsTypeAvm2Item>()
-            .is_some_and(|other_item| {
-                self.binary_base()
-                    .base_value_equals(other_item.binary_base())
-            })
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<IsTypeAvm2Item>().is_some_and(|other_item| {
+            self.binary_base()
+                .base_value_equals(other_item.binary_base())
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

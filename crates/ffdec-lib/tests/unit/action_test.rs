@@ -22,8 +22,8 @@ use ffdec_lib::flash::action::swf7::try_action::ActionTry;
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
@@ -214,12 +214,8 @@ fn dynamic_pop_counts_and_store_register() {
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     // Non-empty stack (getAsLong defaults to 0 until
     // direct-value items land): still the base count.
-    stack.push(alloc_current(
-        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>
-    ));
-    stack.push(alloc_current(
-        Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>
-    ));
+    stack.push(alloc_current(GraphItem::from(PopItem::fresh_for_stack())));
+    stack.push(alloc_current(GraphItem::from(PopItem::fresh_for_stack())));
     assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
     let init_object = ActionInitObject::new();
     assert_eq!(init_object.get_stack_pop_count(&local_data, &stack), 1);

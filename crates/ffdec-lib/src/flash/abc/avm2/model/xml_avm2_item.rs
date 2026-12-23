@@ -7,11 +7,10 @@
 //! ported yet, so single-string parts take the valid
 //! path unconditionally.)
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
@@ -136,40 +135,26 @@ fn is_tag_name_part(c: char) -> bool {
         || (0xFDF0..=0xFFFD).contains(&cp)
 }
 
-impl GraphTargetItem for XmlAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl XmlAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for part in &self.parts {
             visitor.visit(*part);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut in_attribute = false;
         let mut in_opening_tag = false;
         if self.parts.len() == 1
-            && let Some(string_item) = must_rc(self.parts[0])
-                .as_any()
-                .downcast_ref::<StringAvm2Item>()
+            && let Some(string_item) = must_rc(self.parts[0]).as_item::<StringAvm2Item>()
         {
             let handled =
                 handle_single_xml(&string_item.value, &mut in_attribute, &mut in_opening_tag);
@@ -184,34 +169,22 @@ impl GraphTargetItem for XmlAvm2Item {
             let part = &self.parts[index];
             let part_before = index.checked_sub(1).map(|i| must_rc(self.parts[i]));
             let part_after = self.parts.get(index + 1).map(|id| must_rc(*id));
-            if let Some(string_item) = must_rc(*part).as_any().downcast_ref::<StringAvm2Item>() {
+            if let Some(string_item) = must_rc(*part).as_item::<StringAvm2Item>() {
                 let mut text = string_item.value.clone();
-                if part_after.is_some_and(|item| {
-                    item.as_any()
-                        .downcast_ref::<EscapeXAttrAvm2Item>()
-                        .is_some()
-                }) && text.ends_with('"')
+                if part_after.is_some_and(|item| item.as_item::<EscapeXAttrAvm2Item>().is_some())
+                    && text.ends_with('"')
                 {
                     text.pop();
                 }
-                if part_before.is_some_and(|item| {
-                    item.as_any()
-                        .downcast_ref::<EscapeXAttrAvm2Item>()
-                        .is_some()
-                }) && text.starts_with('"')
+                if part_before.is_some_and(|item| item.as_item::<EscapeXAttrAvm2Item>().is_some())
+                    && text.starts_with('"')
                 {
                     text.remove(0);
                 }
                 let handled = handle_single_xml(&text, &mut in_attribute, &mut in_opening_tag);
                 parts_toks.push(handled);
-            } else if must_rc(*part)
-                .as_any()
-                .downcast_ref::<EscapeXElemAvm2Item>()
-                .is_some()
-                || must_rc(*part)
-                    .as_any()
-                    .downcast_ref::<EscapeXAttrAvm2Item>()
-                    .is_some()
+            } else if must_rc(*part).as_item::<EscapeXElemAvm2Item>().is_some()
+                || must_rc(*part).as_item::<EscapeXAttrAvm2Item>().is_some()
             {
                 parts_toks.push(
                     with_item(*part, |item| item.tokens(local_data))
@@ -232,34 +205,31 @@ impl GraphTargetItem for XmlAvm2Item {
         )))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_chain(DottedChain::xml())))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<XmlAvm2Item>()
-            .is_some_and(|other_item| {
-                self.parts.len() == other_item.parts.len()
-                    && self
-                        .parts
-                        .iter()
-                        .zip(other_item.parts.iter())
-                        .all(|(a, b)| objects_value_equals(*a, *b))
-            })
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<XmlAvm2Item>().is_some_and(|other_item| {
+            self.parts.len() == other_item.parts.len()
+                && self
+                    .parts
+                    .iter()
+                    .zip(other_item.parts.iter())
+                    .all(|(a, b)| objects_value_equals(*a, *b))
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

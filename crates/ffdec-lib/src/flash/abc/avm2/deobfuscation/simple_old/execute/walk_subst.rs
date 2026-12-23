@@ -107,10 +107,8 @@ impl ExecuteWalk<'_, '_> {
                 .stack
                 .peek_rc()
                 .as_ref()
-                .and_then(|item| item.as_any().downcast_ref::<GetPropertyAvm2Item>())
-                && let Some(array) = must_rc(avi.object)
-                    .as_any()
-                    .downcast_ref::<NewArrayAvm2Item>()
+                .and_then(|item| item.as_item::<GetPropertyAvm2Item>())
+                && let Some(array) = must_rc(avi.object).as_item::<NewArrayAvm2Item>()
                 && array.values.is_empty()
             {
                 self.stack.pop();
@@ -185,7 +183,7 @@ impl ExecuteWalk<'_, '_> {
             .stack
             .peek_rc()
             .as_ref()
-            .and_then(|item| item.as_any().downcast_ref::<NewFunctionAvm2Item>())
+            .and_then(|item| item.as_item::<NewFunctionAvm2Item>())
             .is_some();
         if !is_new_function {
             return false;

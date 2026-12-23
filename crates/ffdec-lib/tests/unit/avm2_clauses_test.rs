@@ -22,8 +22,8 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::graph::block::is_block_item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::type_item::TypeItem;
 
@@ -37,12 +37,12 @@ use ffdec_lib::graph::item_arena::ids_from_boxes;
 use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
-fn local_reg(reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+fn local_reg(reg: i32) -> GraphItem {
+    GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
 #[test]
@@ -55,10 +55,16 @@ fn declaration_printing_branches() {
         alloc_current(local_reg(2)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl, &local_data), "var _loc2_: int;");
+    assert_eq!(
+        render(&GraphItem::from(decl.arena_copy()), &local_data),
+        "var _loc2_: int;"
+    );
 
     let decl_untyped = DeclarationAvm2Item::new_without_type(alloc_current(local_reg(2)));
-    assert_eq!(render(&decl_untyped, &local_data), "var _loc2_;");
+    assert_eq!(
+        render(&GraphItem::from(decl_untyped.arena_copy()), &local_data),
+        "var _loc2_;"
+    );
 
     // SetLocal assignment with value.
     let set_local = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
@@ -66,7 +72,10 @@ fn declaration_printing_branches() {
         alloc_current(Box::new(set_local)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl_set, &local_data), "var _loc2_: int = 5;");
+    assert_eq!(
+        render(&GraphItem::from(decl_set.arena_copy()), &local_data),
+        "var _loc2_: int = 5;"
+    );
 
     let set_local2 = SetLocalAvm2Item::new(None, None, 2, Some(alloc_current(int_item(5))), None);
     let mut decl_hidden = DeclarationAvm2Item::new(
@@ -74,15 +83,21 @@ fn declaration_printing_branches() {
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
     decl_hidden.set_show_value(false);
-    assert_eq!(render(&decl_hidden, &local_data), "var _loc2_: int;");
+    assert_eq!(
+        render(&GraphItem::from(decl_hidden.arena_copy()), &local_data),
+        "var _loc2_: int;"
+    );
 
     // Generic fallback branch.
     let decl_generic = DeclarationAvm2Item::new(
         alloc_current(int_item(5)),
         Some(alloc_current(Box::new(TypeItem::int()))),
     );
-    assert_eq!(render(&decl_generic, &local_data), "var 5: int;");
-    assert!(!decl_generic.has_return_value());
+    assert_eq!(
+        render(&GraphItem::from(decl_generic.arena_copy()), &local_data),
+        "var 5: int;"
+    );
+    assert!(!GraphItem::from(decl_generic.arena_copy()).has_return_value());
 }
 
 #[test]
@@ -114,7 +129,10 @@ fn exception_names_and_intact() {
     assert_eq!(exception_type_name(&default_exception, &local_data), "*");
 
     let item = ExceptionAvm2Item::new(exception.clone());
-    assert_eq!(render(&item, &local_data), "bar");
+    assert_eq!(
+        render(&GraphItem::from(item.arena_copy()), &local_data),
+        "bar"
+    );
     assert!(must_stay_intact1(alloc_current(Box::new(item))));
     let plain = IntegerValueAvm2Item::new(None, None, 1);
     assert!(!must_stay_intact1(alloc_current(Box::new(plain))));
@@ -127,7 +145,7 @@ fn ensure_unit() {
     }
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
+fn ids(boxes: Vec<GraphItem>) -> Vec<ItemId> {
     ensure_unit();
     ids_from_boxes(boxes)
 }
@@ -143,7 +161,10 @@ fn filter_and_for_in_items() {
         alloc_current(int_item(1)),
         alloc_current(int_item(2)),
     );
-    assert_eq!(render(&filter, &local_data), "1.(2)");
+    assert_eq!(
+        render(&GraphItem::from(filter.arena_copy()), &local_data),
+        "1.(2)"
+    );
 
     let expression = || {
         Box::new(InAvm2Item::new(
@@ -161,10 +182,10 @@ fn filter_and_for_in_items() {
         expression(),
         Some(ids(vec![int_item(3)])),
     );
-    let text = render(&for_in, &local_data);
+    let text = render(&GraphItem::from(for_in.arena_copy()), &local_data);
     assert!(text.starts_with("for (1 in 2)"), "got: {text}");
     assert!(is_block_item(alloc_current(Box::new(for_in.arena_copy()))));
-    assert!(!for_in.needs_semicolon());
+    assert!(!GraphItem::from(for_in.arena_copy()).needs_semicolon());
 
     let for_each = ForEachInAvm2Item::new(
         None,
@@ -173,7 +194,7 @@ fn filter_and_for_in_items() {
         expression(),
         Some(ids(vec![int_item(3)])),
     );
-    let text = render(&for_each, &local_data);
+    let text = render(&GraphItem::from(for_each.arena_copy()), &local_data);
     assert!(text.starts_with("for each (1 in 2)"), "got: {text}");
     assert!(is_block_item(alloc_current(Box::new(
         for_each.arena_copy()
@@ -199,7 +220,7 @@ fn try_item_printing_and_block() {
         None,
         String::new(),
     );
-    let text = render(&try_item, &local_data);
+    let text = render(&GraphItem::from(try_item.arena_copy()), &local_data);
     assert!(text.contains("try"), "got: {text}");
     assert!(text.contains("catch (bar: Foo)"), "got: {text}");
     assert!(!text.contains("finally"), "got: {text}");
@@ -214,7 +235,7 @@ fn try_item_printing_and_block() {
         Some(ids(vec![int_item(3)])),
         String::new(),
     );
-    let text = render(&try_finally, &local_data);
+    let text = render(&GraphItem::from(try_finally.arena_copy()), &local_data);
     assert!(text.contains("finally"), "got: {text}");
 }
 
@@ -236,14 +257,14 @@ fn set_type_and_assignment_traits() {
     assert!(is_assignment_item(set_id));
 
     let object = AssignmentAvm2Item::get_object(&set_local);
-    assert_eq!(render(&**must_rc(object), &local_data), "_loc2_");
+    assert_eq!(render(&must_rc(object), &local_data), "_loc2_");
 
     let post_inc = PostIncrementAvm2Item::new(None, None, alloc_current(local_reg(1)), None);
     let post_id = alloc_current(Box::new(post_inc.arena_copy()));
     assert!(is_assignment_item(post_id));
     assert!(!is_set_type_item(post_id));
     let object = AssignmentAvm2Item::get_object(&post_inc);
-    assert_eq!(render(&**must_rc(object), &local_data), "_loc1_");
+    assert_eq!(render(&must_rc(object), &local_data), "_loc1_");
 }
 
 #[test]

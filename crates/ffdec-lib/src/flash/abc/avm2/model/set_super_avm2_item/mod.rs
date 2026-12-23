@@ -11,7 +11,6 @@
 //! to the base value, as Java does here.)
 
 mod copy_impl;
-use std::any::Any;
 
 use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::{
@@ -22,9 +21,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -183,28 +180,16 @@ impl SetSuperAvm2Item {
     }
 }
 
-impl GraphTargetItem for SetSuperAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SetSuperAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.property_name);
         if let Some(value) = self.get_value() {
@@ -215,11 +200,10 @@ impl GraphTargetItem for SetSuperAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let object_is_find_prop = with_item(self.object, |item| {
             must_rc(item.get_through_duplicate(self.object))
-                .as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
+                .as_item::<FindPropertyAvm2Item>()
                 .is_some()
         })
         .unwrap_or_default();
@@ -287,15 +271,15 @@ impl GraphTargetItem for SetSuperAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value_id) => {
                 with_item(value_id, |item| item.return_type(value_id)).unwrap_or(self_id)
@@ -304,14 +288,9 @@ impl GraphTargetItem for SetSuperAvm2Item {
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<SetSuperAvm2Item>()
+            .as_item::<SetSuperAvm2Item>()
             .is_some_and(|other_item| {
                 objects_value_equals(self.object, other_item.object)
                     && objects_value_equals(self.property_name, other_item.property_name)
@@ -323,12 +302,12 @@ impl GraphTargetItem for SetSuperAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

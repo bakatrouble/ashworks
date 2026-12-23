@@ -25,11 +25,16 @@ use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Ite
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
 use ffdec_lib::graph::item_arena::alloc_current;
+
+/// Wrap a concrete item value as a `GraphItem`.
+fn boxed(item: impl Into<GraphItem>) -> GraphItem {
+    item.into()
+}
 
 fn full_name() -> Box<FullMultinameAvm2Item> {
     Box::new(FullMultinameAvm2Item::new_no_name(
@@ -37,12 +42,12 @@ fn full_name() -> Box<FullMultinameAvm2Item> {
     ))
 }
 
-fn local_reg(reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+fn local_reg(reg: i32) -> GraphItem {
+    boxed(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    boxed(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -56,8 +61,10 @@ fn construct_family_printing() {
         alloc_current(full_name()),
         vec![alloc_current(int_item(1))],
     );
-    assert_eq!(render(&construct, &local_data), "new myProp(1)");
-
+    assert_eq!(
+        render(&boxed(construct.arena_copy()), &local_data),
+        "new myProp(1)"
+    );
     let call_object = CallPropertyAvm2Item::new(CallPropertyAvm2ItemArgs {
         instruction: None,
         line_start_ins: None,
@@ -69,9 +76,9 @@ fn construct_family_printing() {
         is_static: false,
     });
     let construct_call =
-        ConstructAvm2Item::new(None, None, alloc_current(Box::new(call_object)), Vec::new());
+        ConstructAvm2Item::new(None, None, alloc_current(boxed(call_object)), Vec::new());
     assert_eq!(
-        render(&construct_call, &local_data),
+        render(&boxed(construct_call.arena_copy()), &local_data),
         "new (_loc1_.myProp())()"
     );
 
@@ -84,18 +91,27 @@ fn construct_family_printing() {
         None,
         false,
     );
-    assert_eq!(render(&construct_prop, &local_data), "new _loc1_.myProp()");
+    assert_eq!(
+        render(&boxed(construct_prop.arena_copy()), &local_data),
+        "new _loc1_.myProp()"
+    );
 
     let construct_super = ConstructSuperAvm2Item::new(
         None,
         None,
-        alloc_current(Box::new(ThisAvm2Item::new(None, None, None, false, false))),
+        alloc_current(boxed(ThisAvm2Item::new(None, None, None, false, false))),
         vec![alloc_current(int_item(1))],
     );
-    assert_eq!(render(&construct_super, &local_data), "super(1)");
+    assert_eq!(
+        render(&boxed(construct_super.arena_copy()), &local_data),
+        "super(1)"
+    );
     let construct_super_reg =
         ConstructSuperAvm2Item::new(None, None, alloc_current(local_reg(2)), Vec::new());
-    assert_eq!(render(&construct_super_reg, &local_data), "_loc2_.super()");
+    assert_eq!(
+        render(&boxed(construct_super_reg.arena_copy()), &local_data),
+        "_loc2_.super()"
+    );
 }
 
 #[test]
@@ -110,7 +126,7 @@ fn call_and_new_function_printing() {
         alloc_current(local_reg(3)),
         vec![alloc_current(int_item(2))],
     );
-    assert_eq!(render(&call, &local_data), "_loc3_(2)");
+    assert_eq!(render(&boxed(call.arena_copy()), &local_data), "_loc3_(2)");
 
     let new_function = NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
         instruction: None,
@@ -124,14 +140,13 @@ fn call_and_new_function_printing() {
         method_index: 7,
         scope_stack: None,
     });
-    let rendered = render(&new_function, &local_data);
+    let rendered = render(&boxed(new_function.arena_copy()), &local_data);
     assert!(rendered.contains("function foo()"), "got: {rendered}");
-    assert!(!new_function.is_empty());
-
+    assert!(!boxed(new_function.arena_copy()).is_empty());
     let mut seen_data = make_local_data(&abc_rc);
     seen_data.seen_methods = HashSet::from([7]);
     assert_eq!(
-        render(&new_function, &seen_data),
+        render(&boxed(new_function.arena_copy()), &seen_data),
         "undefined /* recursive function reference (id=7) */"
     );
 
@@ -139,23 +154,21 @@ fn call_and_new_function_printing() {
         None,
         None,
         alloc_current(local_reg(1)),
-        alloc_current(Box::new(NewFunctionAvm2Item::new(
-            NewFunctionAvm2ItemArgs {
-                instruction: None,
-                line_start_ins: None,
-                function_name: "bar".to_string(),
-                path: "path".to_string(),
-                is_static: false,
-                script_index: -1,
-                class_index: -1,
-                abc: abc_rc.clone(),
-                method_index: 8,
-                scope_stack: None,
-            },
-        ))),
+        alloc_current(boxed(NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+            instruction: None,
+            line_start_ins: None,
+            function_name: "bar".to_string(),
+            path: "path".to_string(),
+            is_static: false,
+            script_index: -1,
+            class_index: -1,
+            abc: abc_rc.clone(),
+            method_index: 8,
+            scope_stack: None,
+        }))),
         Vec::new(),
     );
-    let rendered = render(&call_function, &local_data);
+    let rendered = render(&boxed(call_function.arena_copy()), &local_data);
     assert!(rendered.starts_with("(function bar()"), "got: {rendered}");
 }
 
@@ -169,17 +182,23 @@ fn new_array_and_object_printing() {
         None,
         vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     );
-    assert_eq!(render(&new_array, &local_data), "[1, 2]");
-    assert!(new_array.is_compile_time());
-    assert!(!new_array.has_side_effect());
+    assert_eq!(
+        render(&boxed(new_array.arena_copy()), &local_data),
+        "[1, 2]"
+    );
+    assert!(boxed(new_array.arena_copy()).is_compile_time());
+    assert!(!boxed(new_array.arena_copy()).has_side_effect());
 
     let pair = NameValuePair::new(
-        alloc_current(Box::new(StringAvm2Item::new(None, None, "a".to_string()))),
+        alloc_current(boxed(StringAvm2Item::new(None, None, "a".to_string()))),
         Some(alloc_current(int_item(1))),
     );
-    let new_object = NewObjectAvm2Item::new(None, None, vec![alloc_current(Box::new(pair))]);
-    assert_eq!(render(&new_object, &local_data), "{\"a\": 1}");
-    assert!(new_object.is_compile_time());
+    let new_object = NewObjectAvm2Item::new(None, None, vec![alloc_current(boxed(pair))]);
+    assert_eq!(
+        render(&boxed(new_object.arena_copy()), &local_data),
+        "{\"a\": 1}"
+    );
+    assert!(boxed(new_object.arena_copy()).is_compile_time());
 }
 
 #[test]
@@ -188,32 +207,40 @@ fn return_and_throw_items() {
     let local_data = make_local_data(&abc_rc);
 
     let return_value = ReturnValueAvm2Item::new(None, None, Some(alloc_current(int_item(5))));
-    assert_eq!(render(&return_value, &local_data), "return 5;");
-    assert!(is_exit_item(alloc_current(Box::new(
+    assert_eq!(
+        render(&boxed(return_value.arena_copy()), &local_data),
+        "return 5;"
+    );
+    assert!(is_exit_item(alloc_current(boxed(
         return_value.arena_copy()
     ))));
-    assert!(return_value.has_side_effect());
+    assert!(boxed(return_value.arena_copy()).has_side_effect());
 
     let return_void = ReturnVoidAvm2Item::new(None, None);
-    assert_eq!(render(&return_void, &local_data), "return;");
-    assert!(is_exit_item(alloc_current(Box::new(
-        return_void.arena_copy()
-    ))));
-    assert!(return_void.item_equals(&Rc::new(
-        Box::new(ReturnVoidAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>
-    )));
+    assert_eq!(
+        render(&boxed(return_void.arena_copy()), &local_data),
+        "return;"
+    );
+    assert!(is_exit_item(alloc_current(boxed(return_void.arena_copy()))));
+    assert!(
+        boxed(return_void.arena_copy())
+            .item_equals(&Rc::new(boxed(ReturnVoidAvm2Item::new(None, None))))
+    );
 
     let throw = ThrowAvm2Item::new(
         None,
         None,
-        Some(alloc_current(Box::new(StringAvm2Item::new(
+        Some(alloc_current(boxed(StringAvm2Item::new(
             None,
             None,
             "x".to_string(),
         )))),
     );
-    assert_eq!(render(&throw, &local_data), "throw \"x\";");
-    assert!(is_exit_item(alloc_current(Box::new(throw.arena_copy()))));
+    assert_eq!(
+        render(&boxed(throw.arena_copy()), &local_data),
+        "throw \"x\";"
+    );
+    assert!(is_exit_item(alloc_current(boxed(throw.arena_copy()))));
 }
 
 #[test]
@@ -275,7 +302,7 @@ fn new_function_prints_params_and_body() {
     });
     let mut local_data = LocalData::new();
     local_data.abc = Some(abc_rc);
-    let writer = item.tokens(&local_data).render_as3();
+    let writer = boxed(item.arena_copy()).tokens(&local_data).render_as3();
     let text = writer.clone();
     assert!(text.contains("function foo("), "{text:?}");
     assert!(text.contains("param1"), "{text:?}");
@@ -292,7 +319,7 @@ fn construct_init_vector_skips_arguments() {
     let object = Box::new(InitVectorAvm2Item::new(
         None,
         None,
-        alloc_current(Box::new(TypeItem::int())),
+        alloc_current(boxed(TypeItem::int())),
         vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     ));
     let construct = ConstructAvm2Item::new(
@@ -302,7 +329,10 @@ fn construct_init_vector_skips_arguments() {
         vec![alloc_current(int_item(9))],
     );
     // Java early-out: object printed, argument list skipped.
-    assert_eq!(render(&construct, &local_data), "new new <int>[1, 2]()");
+    assert_eq!(
+        render(&boxed(construct.arena_copy()), &local_data),
+        "new new <int>[1, 2]()"
+    );
 }
 
 /// Nested-function render caching separates seen-method
@@ -351,13 +381,13 @@ fn new_function_render_cache_separates_seen_contexts() {
         scope_stack: None,
     });
     let plain = make_local_data(&abc_rc);
-    let full = render(&item, &plain);
+    let full = render(&boxed(item.arena_copy()), &plain);
     assert!(full.contains("function outer"), "got: {full}");
     assert!(full.contains("function()"), "nested missing: {full}");
 
     let mut seen8 = make_local_data(&abc_rc);
     seen8.seen_methods = HashSet::from([8]);
-    let stubbed = render(&item, &seen8);
+    let stubbed = render(&boxed(item.arena_copy()), &seen8);
     assert!(
         stubbed.contains("recursive function reference (id=8)"),
         "got: {stubbed}"
@@ -366,5 +396,5 @@ fn new_function_render_cache_separates_seen_contexts() {
 
     // Repeating the plain context renders identically
     // (converted nested body is shared, keyed by context).
-    assert_eq!(render(&item, &plain), full);
+    assert_eq!(render(&boxed(item.arena_copy()), &plain), full);
 }

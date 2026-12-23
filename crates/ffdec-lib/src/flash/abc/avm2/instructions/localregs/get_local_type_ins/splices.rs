@@ -12,7 +12,8 @@ use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2I
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
@@ -59,50 +60,42 @@ fn splice_head(ctx: &InsTranslateCtx, reg_id: i32) -> Option<SpliceHead> {
             arena
                 .borrow()
                 .get(*id)
-                .as_any()
-                .downcast_ref::<SetPropertyAvm2Item>()
+                .as_item::<SetPropertyAvm2Item>()
                 .map(SetPropertyAvm2Item::arena_copy)
         })
     })?;
     let set_value = set_prop_clone.get_value().map(clone_id)?;
-    let is_inc = set_value
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .is_some();
-    let is_dec = set_value
-        .as_any()
-        .downcast_ref::<DecrementAvm2Item>()
-        .is_some();
+    let is_inc = set_value.as_item::<IncrementAvm2Item>().is_some();
+    let is_dec = set_value.as_item::<DecrementAvm2Item>().is_some();
     if !is_inc && !is_dec {
         return None;
     }
     let set_value_rc = set_value.base().value.and_then(item_rc);
     let set_local = set_value_rc
         .as_deref()
-        .and_then(|item| item.as_any().downcast_ref::<SetLocalAvm2Item>())?;
+        .and_then(|item| item.as_item::<SetLocalAvm2Item>())?;
     if set_local.reg_index != reg_id {
         return None;
     }
     let set_local_clone = set_local.arena_copy();
-    let set_local_src = typed_src_of(&set_local_clone)?;
+    let set_local_src = typed_src_of(&GraphItem::from(set_local_clone.arena_copy()))?;
     let code = ctx.code.clone()?;
     let set_local_ip = code.adr2pos(set_local_src.get_address()).ok()?;
     if usages_of(ctx, set_local_ip).len() != 1 {
         return None;
     }
     let set_local_value = set_local_clone.get_value().map(clone_id)?;
-    let _convert = set_local_value.as_any().downcast_ref::<ConvertAvm2Item>()?;
+    let _convert = set_local_value.as_item::<ConvertAvm2Item>()?;
     let get_prop = set_local_value
         .base()
         .value
         .and_then(item_rc)
         .and_then(|rc| {
-            rc.as_any()
-                .downcast_ref::<GetPropertyAvm2Item>()
+            rc.as_item::<GetPropertyAvm2Item>()
                 .map(GetPropertyAvm2Item::arena_copy)
         })?;
     let dup_rc = must_rc(get_prop.object);
-    let dup = dup_rc.as_any().downcast_ref::<DuplicateItem>()?;
+    let dup = dup_rc.as_item::<DuplicateItem>()?;
     let dup_temp = dup.temp_index;
     Some(SpliceHead {
         set_prop_clone,
@@ -120,8 +113,7 @@ fn splice_temp_object(
 ) -> Option<ItemId> {
     let ds_rc = must_rc(set_prop_clone.object);
     let ds_temp = ds_rc
-        .as_any()
-        .downcast_ref::<DuplicateSourceItem>()
+        .as_item::<DuplicateSourceItem>()
         .map(|item| item.temp_index)?;
     if ds_temp != dup_temp {
         return None;
@@ -134,8 +126,7 @@ fn splice_temp_object(
             let arena = arena.borrow();
             arena
                 .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
+                .as_item::<SetTemporaryItem>()
                 .filter(|st| st.temp_index == dup_temp)
                 .and_then(|st| st.base().value.map(clone_id))
         })
@@ -156,27 +147,20 @@ fn push_post_incdec(ctx: &mut InsTranslateCtx, head: SpliceHead, object_id: Item
     let Some(set_value) = set_value else {
         return;
     };
-    let is_inc = set_value
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .is_some();
+    let is_inc = set_value.as_item::<IncrementAvm2Item>().is_some();
     let set_local_value = set_local_clone.get_value().map(clone_id);
     let Some(set_local_value) = set_local_value else {
         return;
     };
-    let inc_src = typed_src_of(set_value.as_ref());
-    let inc_line = set_value
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                set_value
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_line_start)
-            },
-            Avm2Item::typed_line_start,
-        );
+    let inc_src = typed_src_of(&set_value);
+    let inc_line = set_value.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            set_value
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_line_start)
+        },
+        Avm2Item::typed_line_start,
+    );
     ctx.output.pop();
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);

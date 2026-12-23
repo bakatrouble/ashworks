@@ -7,12 +7,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::ids_from_boxes;
 use ffdec_lib::graph::item_arena::with_item;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::model::push_item::PushItem;
@@ -22,8 +22,8 @@ use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::node::Node;
 
-fn int(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueItem::new(None, None, None, value))
+fn int(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueItem::new(None, None, None, value))
 }
 
 fn connected_stack(path: Option<&str>) -> (TranslateStack, Rc<RefCell<BaseLocalDataBase>>) {
@@ -37,17 +37,16 @@ fn connected_stack(path: Option<&str>) -> (TranslateStack, Rc<RefCell<BaseLocalD
     (stack, local)
 }
 
-fn kind(item: &dyn GraphTargetItem) -> &'static str {
-    let any = item.as_any();
-    if any.downcast_ref::<PushItem>().is_some() {
+fn kind(item: &GraphItem) -> &'static str {
+    if item.as_item::<PushItem>().is_some() {
         "push"
-    } else if any.downcast_ref::<IntegerValueItem>().is_some() {
+    } else if item.as_item::<IntegerValueItem>().is_some() {
         "int"
-    } else if any.downcast_ref::<SetTemporaryItem>().is_some() {
+    } else if item.as_item::<SetTemporaryItem>().is_some() {
         "settemp"
-    } else if any.downcast_ref::<TemporaryItem>().is_some() {
+    } else if item.as_item::<TemporaryItem>().is_some() {
         "temp"
-    } else if any.downcast_ref::<PopItem>().is_some() {
+    } else if item.as_item::<PopItem>().is_some() {
         "pop"
     } else {
         "other"
@@ -81,7 +80,7 @@ fn finish_move_cycles_preserve_values() {
             let arena = arena.borrow();
             output
                 .iter()
-                .all(|id| arena.get(*id).as_any().downcast_ref::<PushItem>().is_some())
+                .all(|id| arena.get(*id).as_item::<PushItem>().is_some())
         }),
         "first finish wraps stack items as pushes"
     );
@@ -95,7 +94,7 @@ fn finish_move_cycles_preserve_values() {
             let arena = arena.borrow();
             output
                 .iter()
-                .all(|id| arena.get(*id).as_any().downcast_ref::<PushItem>().is_some())
+                .all(|id| arena.get(*id).as_item::<PushItem>().is_some())
         }),
         "second finish wraps carriers as pushes again"
     );
@@ -105,13 +104,12 @@ fn finish_move_cycles_preserve_values() {
             output.iter().all(|id| {
                 arena
                     .get(*id)
-                    .as_any()
-                    .downcast_ref::<PushItem>()
+                    .as_item::<PushItem>()
                     .and_then(PushItem::value)
                     .is_some_and(|vid| {
                         with_item(vid, |value| {
                             value.is_shared_carrier()
-                                && value.as_any().downcast_ref::<IntegerValueItem>().is_some()
+                                && value.as_item::<IntegerValueItem>().is_some()
                         })
                         .unwrap_or(false)
                     })
@@ -122,12 +120,12 @@ fn finish_move_cycles_preserve_values() {
     stack.move_to_stack(&mut output);
     let top = stack.pop().expect("20 present");
     assert_eq!(
-        with_item(top, |item| item.get_result()).flatten(),
+        with_item(top, GraphItem::get_result).flatten(),
         Some(EcmaValue::Number(20.0))
     );
     let next = stack.pop().expect("10 present");
     assert_eq!(
-        with_item(next, |item| item.get_result()).flatten(),
+        with_item(next, GraphItem::get_result).flatten(),
         Some(EcmaValue::Number(10.0))
     );
 }
@@ -137,13 +135,7 @@ fn empty_pop_with_path_returns_pop_item_and_counts() {
     // Java pop(): empty + path != null -> shared PopItem, bump.
     let mut stack = TranslateStack::new(Some("test".to_string()));
     let popped = stack.pop().expect("pop item fallback");
-    assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<PopItem>()
-            .is_some())
-        .unwrap_or_default()
-    );
+    assert!(with_item(popped, |item| item.as_item::<PopItem>().is_some()).unwrap_or_default());
     assert_eq!(stack.empty_pop_count, 1);
     // Without a path, Java throws; Rust returns None.
     let mut plain = TranslateStack::new(None);
@@ -191,23 +183,16 @@ fn pop_from_output_creates_temporary_for_non_simple_push() {
     // IntegerValueItem is not simple in this port (and not a
     // temp/dup), so Java allocates temp index 1.
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<TemporaryItem>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<TemporaryItem>().is_some()).unwrap_or_default()
     );
     let popped_rc = must_rc(popped);
-    let temp = popped_rc.as_any().downcast_ref::<TemporaryItem>().unwrap();
+    let temp = popped_rc.as_item::<TemporaryItem>().unwrap();
     assert_eq!(temp.temp_index, 1);
     assert_eq!(local.borrow().max_temp_index().get_val(), 1);
     let connected = stack.connected_output.as_ref().expect("connected");
-    assert_eq!(kind(&**connected[0].slot_rc()), "settemp");
+    assert_eq!(kind(&connected[0].slot_rc()), "settemp");
     let connected0_rc = connected[0].slot_rc();
-    let set_temp = connected0_rc
-        .as_any()
-        .downcast_ref::<SetTemporaryItem>()
-        .unwrap();
+    let set_temp = connected0_rc.as_item::<SetTemporaryItem>().unwrap();
     assert_eq!(set_temp.suffix(), "push");
 }
 
@@ -217,7 +202,7 @@ fn allow_swap_swaps_temp_value() {
     // with empty stack -> stack gets x then the temp's value.
     let (mut stack, _local) = connected_stack(Some("t"));
     let mut output = ids_from_boxes(vec![
-        Box::new(SetTemporaryItem::new(
+        GraphItem::from(SetTemporaryItem::new(
             None,
             None,
             None,
@@ -226,8 +211,8 @@ fn allow_swap_swaps_temp_value() {
             "swap".to_string(),
             1,
         )),
-        Box::new(PushItem::new(alloc_current(int(2)))),
-        Box::new(PushItem::new(alloc_current(Box::new(TemporaryItem::new(
+        GraphItem::from(PushItem::new(alloc_current(int(2)))),
+        GraphItem::from(PushItem::new(alloc_current(Box::new(TemporaryItem::new(
             None,
             None,
             None,
@@ -238,7 +223,7 @@ fn allow_swap_swaps_temp_value() {
     stack.allow_swap(&mut output);
     assert!(output.is_empty(), "three outputs consumed");
     assert_eq!(stack.size(), 2);
-    assert_eq!(kind(&**stack.peek_rc().expect("top")), "int");
+    assert_eq!(kind(&stack.peek_rc().expect("top")), "int");
 }
 
 #[test]
@@ -246,6 +231,6 @@ fn marks_roundtrip() {
     let mut stack = TranslateStack::new(None);
     stack.set_mark("m", alloc_current(int(7)));
     let mark = stack.mark_rc("m").expect("mark present");
-    assert_eq!(kind(&**mark), "int");
+    assert_eq!(kind(&mark), "int");
     assert!(stack.mark_rc("missing").is_none());
 }

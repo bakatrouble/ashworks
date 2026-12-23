@@ -21,7 +21,7 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
@@ -29,8 +29,8 @@ use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -66,18 +66,13 @@ fn property_family_translate() {
     let popped = fx.stack.pop().expect("getproperty pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .expect("get property item");
     assert!(
         item.type_item
             .and_then(|ty_id| {
-                with_item(ty_id, |i| {
-                    i.as_any()
-                        .downcast_ref::<TypeItem>()
-                        .map(TypeItem::arena_copy)
-                })
-                .unwrap_or_default()
+                with_item(ty_id, |i| i.as_item::<TypeItem>().map(TypeItem::arena_copy))
+                    .unwrap_or_default()
             })
             .is_some_and(|ty| ty.type_eq(&TypeItem::unknown()))
     );
@@ -87,11 +82,7 @@ fn property_family_translate() {
     fx.translate(avm2_instructions::GetLex, vec![1]);
     let popped = fx.stack.pop().expect("getlex pushes item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<GetLexAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<GetLexAvm2Item>().is_some()).unwrap_or_default()
     );
 
     // FindProperty pushes its item.
@@ -100,8 +91,7 @@ fn property_family_translate() {
     let popped = fx.stack.pop().expect("findproperty pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<FindPropertyAvm2Item>()
+            .as_item::<FindPropertyAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );
@@ -111,11 +101,7 @@ fn property_family_translate() {
     fx.translate(avm2_instructions::GetGlobalScope, Vec::new());
     let popped = fx.stack.pop().expect("getglobalscope pushes item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<GlobalAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<GlobalAvm2Item>().is_some()).unwrap_or_default()
     );
 }
 
@@ -128,8 +114,7 @@ fn slot_and_hasnext2_translate() {
     let popped = fx.stack.pop().expect("getslot pushes item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<GetSlotAvm2Item>()
+        .as_item::<GetSlotAvm2Item>()
         .expect("get slot item");
     assert_eq!(item.slot_index, 3);
     assert!(item.slot_type.is_some());
@@ -140,11 +125,7 @@ fn slot_and_hasnext2_translate() {
     fx.translate(avm2_instructions::HasNext2, vec![1, 2]);
     let popped = fx.stack.pop().expect("hasnext2 pushes item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<HasNextAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<HasNextAvm2Item>().is_some()).unwrap_or_default()
     );
 }
 
@@ -157,11 +138,10 @@ fn set_property_and_set_slot_translate() {
     fx.stack.push(alloc_current(int_item(5))); // value
     fx.translate(avm2_instructions::SetProperty, vec![1]);
     assert!(
-        fx.stack.output_queue.iter().any(|item| item
-            .slot_rc()
-            .as_any()
-            .downcast_ref::<SetPropertyAvm2Item>()
-            .is_some()),
+        fx.stack
+            .output_queue
+            .iter()
+            .any(|item| item.slot_rc().as_item::<SetPropertyAvm2Item>().is_some()),
         "setproperty queues its item"
     );
 
@@ -171,11 +151,10 @@ fn set_property_and_set_slot_translate() {
     fx.stack.push(alloc_current(int_item(5)));
     fx.translate(avm2_instructions::InitProperty, vec![1]);
     assert!(
-        fx.stack.output_queue.iter().any(|item| item
-            .slot_rc()
-            .as_any()
-            .downcast_ref::<InitPropertyAvm2Item>()
-            .is_some()),
+        fx.stack
+            .output_queue
+            .iter()
+            .any(|item| item.slot_rc().as_item::<InitPropertyAvm2Item>().is_some()),
         "initproperty queues its item"
     );
 
@@ -190,8 +169,7 @@ fn set_property_and_set_slot_translate() {
             .iter()
             .filter_map(|item| {
                 item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<SetSlotAvm2Item>()
+                    .as_item::<SetSlotAvm2Item>()
                     .map(SetSlotAvm2Item::arena_copy)
             })
             .any(|item| item.slot_index == 3),
@@ -208,8 +186,7 @@ fn set_property_and_set_slot_translate() {
             .iter()
             .filter_map(|item| {
                 item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<SetSlotAvm2Item>()
+                    .as_item::<SetSlotAvm2Item>()
                     .map(SetSlotAvm2Item::arena_copy)
             })
             .any(|item| item.slot_index == 2),
@@ -249,11 +226,10 @@ fn throw_and_return_execute_and_translate() {
     fx.stack.push(alloc_current(int_item(5)));
     fx.translate(avm2_instructions::ReturnValue, Vec::new());
     assert!(
-        fx.stack.output_queue.iter().any(|item| item
-            .slot_rc()
-            .as_any()
-            .downcast_ref::<ReturnValueAvm2Item>()
-            .is_some()),
+        fx.stack
+            .output_queue
+            .iter()
+            .any(|item| item.slot_rc().as_item::<ReturnValueAvm2Item>().is_some()),
         "returnvalue queues its item"
     );
 }

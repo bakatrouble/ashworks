@@ -23,7 +23,6 @@ mod copy_impl;
 mod params;
 use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
 use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
-use std::any::Any;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
@@ -34,7 +33,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::java_string_hash;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
@@ -242,28 +241,16 @@ impl NewFunctionAvm2Item {
     }
 }
 
-impl GraphTargetItem for NewFunctionAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NewFunctionAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if local_data.seen_methods.contains(&self.method_index) {
             let text = format!(
                 "undefined /* recursive function reference (id={}) */",
@@ -342,41 +329,36 @@ impl GraphTargetItem for NewFunctionAvm2Item {
         }
     }
 
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         // Java: assuming isEmpty is called only for
         // commands — do not allow functions with empty
         // names as commands.
         self.function_name.is_empty()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_chain(DottedChain::function())))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<NewFunctionAvm2Item>()
+            .as_item::<NewFunctionAvm2Item>()
             .is_some_and(|other_item| {
                 self.method_index == other_item.method_index
                     && self.function_name == other_item.function_name
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

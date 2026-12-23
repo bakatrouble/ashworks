@@ -13,11 +13,11 @@ use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
 use ffdec_lib::flash::ecma::ecma_script::parse_int;
 use ffdec_lib::graph::graph::cmd_list::{cmd_list_from, cmd_snapshot};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
@@ -37,22 +37,22 @@ fn ensure_unit() {
     }
 }
 
-fn int_item(v: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, v))
+fn int_item(v: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, v))
 }
 
-fn local_item(reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+fn local_item(reg: i32) -> GraphItem {
+    GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
-fn render_old(item: &dyn GraphTargetItem, ld: &LocalData) -> String {
+fn render_old(item: &GraphItem, ld: &LocalData) -> String {
     let writer = item.tokens(ld).render_as3();
     writer.as_str().to_string()
 }
 
 fn render_new(
     ctx: &mut ConvertCtx<'_>,
-    item: &dyn GraphTargetItem,
+    item: &GraphItem,
     ld: &LocalData,
 ) -> (String, ffdec_lib::ir::ExprRef) {
     let item_id = {
@@ -177,8 +177,8 @@ fn ir_divide_by_zero_quirk_matches_old() {
             alloc_current(int_item(left)),
             alloc_current(int_item(0)),
         );
-        let old_result = old.get_result();
-        let (_text, converted) = render_new(&mut ctx, &old, &ld);
+        let old_result = GraphItem::from(old.arena_copy()).get_result();
+        let (_text, converted) = render_new(&mut ctx, &GraphItem::from(old.arena_copy()), &ld);
         let mut eval_ctx = EvalCtx::new();
         let new_result = eval_const(&converted, &mut eval_ctx);
         let nan_eq = matches!(
@@ -227,11 +227,14 @@ fn ir_binary_precedence_parens_match_old() {
         alloc_current(int_item(2)),
     );
     assert_eq!(
-        normalize(&render_old(&old, &ld)),
+        normalize(&render_old(&GraphItem::from(old.arena_copy()), &ld)),
         normalize("(_loc1_ + _loc2_) / 2")
     );
-    let (new_text, _) = render_new(&mut ctx, &old, &ld);
-    assert_eq!(normalize(&new_text), normalize(&render_old(&old, &ld)));
+    let (new_text, _) = render_new(&mut ctx, &GraphItem::from(old.arena_copy()), &ld);
+    assert_eq!(
+        normalize(&new_text),
+        normalize(&render_old(&GraphItem::from(old.arena_copy()), &ld))
+    );
 
     let inner = DivideAvm2Item::new(
         None,
@@ -245,8 +248,11 @@ fn ir_binary_precedence_parens_match_old() {
         alloc_current(int_item(8)),
         alloc_current(Box::new(inner)),
     );
-    let (new_text2, _) = render_new(&mut ctx, &old2, &ld);
-    assert_eq!(normalize(&new_text2), normalize(&render_old(&old2, &ld)));
+    let (new_text2, _) = render_new(&mut ctx, &GraphItem::from(old2.arena_copy()), &ld);
+    assert_eq!(
+        normalize(&new_text2),
+        normalize(&render_old(&GraphItem::from(old2.arena_copy()), &ld))
+    );
     assert_eq!(normalize(&new_text2), normalize("8 / (4 / 2)"));
 }
 

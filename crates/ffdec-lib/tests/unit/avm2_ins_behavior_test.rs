@@ -15,7 +15,7 @@ use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{
 use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc, render};
 use ffdec_lib::flash::abc::avm2::avm2_runtime::Avm2Runtime;
@@ -25,8 +25,8 @@ use ffdec_lib::flash::abc::avm2::instructions::instruction_set_at;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::graph::item_arena::alloc_current;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -324,7 +324,7 @@ fn bitwise_comparison_stack_translate() {
     fx.translate(avm2_instructions::Pop, Vec::new());
     let connected = fx.stack.take_connected_output().unwrap_or_default();
     assert_eq!(connected.len(), 1);
-    assert_eq!(render(&**connected[0].slot_rc(), &fx.local_data), "7");
+    assert_eq!(render(&connected[0].slot_rc(), &fx.local_data), "7");
 
     // Swap of simple values exchanges them.
     let mut fx = Fixture::new();

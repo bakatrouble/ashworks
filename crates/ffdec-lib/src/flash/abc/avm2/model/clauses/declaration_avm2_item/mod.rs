@@ -12,10 +12,9 @@
 
 mod copy_impl;
 mod tokens_dispatch;
-use std::any::Any;
 
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;
@@ -117,38 +116,25 @@ impl DeclarationAvm2Item {
     }
 }
 
-impl GraphTargetItem for DeclarationAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl DeclarationAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(type_item) = self.type_item {
             visitor.visit(type_item);
         }
         visitor.visit(self.assignment);
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
-        let assignment_any = assignment_rc.as_any();
-        if let Some(local_reg) = assignment_any.downcast_ref::<LocalRegAvm2Item>() {
+        if let Some(local_reg) = assignment_rc.as_item::<LocalRegAvm2Item>() {
             let local_name = local_reg_name(
                 &local_data.local_reg_names,
                 local_reg.reg_index,
@@ -178,7 +164,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             };
             return var_stmt_tokens(&local_name, ty, None);
         }
-        if let Some(get_slot) = assignment_any.downcast_ref::<GetSlotAvm2Item>() {
+        if let Some(get_slot) = assignment_rc.as_item::<GetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:127-133).
             {
                 let mut src_data = self.base().src_data_mut();
@@ -205,21 +191,20 @@ impl GraphTargetItem for DeclarationAvm2Item {
         self.tokens_rest(local_data)
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<DeclarationAvm2Item>()
+            .as_item::<DeclarationAvm2Item>()
             .is_some_and(|other_item| {
                 objects_value_equals(self.assignment, other_item.assignment)
                     && match (&self.type_item, &other_item.type_item) {
@@ -230,12 +215,12 @@ impl GraphTargetItem for DeclarationAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

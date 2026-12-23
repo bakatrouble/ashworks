@@ -15,7 +15,7 @@
 //! this carrier only.
 
 /// `Rc`-shared item carrier (see module doc).
-use crate::graph::item_arena::DynItem;
+use crate::graph::item_arena::GraphItem;
 use crate::graph::item_arena::ItemBox;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -57,20 +57,17 @@ impl SharedItem {
 
     /// The effective item (materialized spare when a
     /// mutation diverged this carrier, else the pointee).
-    fn effective(&self) -> &DynItem<'static> {
+    pub(crate) fn effective(&self) -> &GraphItem {
         if let Some(spare) = &self.spare {
-            &**spare
+            spare
         } else {
-            &**self.inner
+            &self.inner
         }
     }
 
     /// Mutable effective item (copy-on-write; see module doc).
-    fn effective_mut(&mut self) -> &mut DynItem<'static> {
-        &mut **crate::helpers::expect_some(
-            self.spare.as_mut(),
-            "spare materialized eagerly by new()",
-        )
+    pub(crate) fn effective_mut(&mut self) -> &mut GraphItem {
+        crate::helpers::expect_some(self.spare.as_mut(), "spare materialized eagerly by new()")
     }
 }
 
@@ -82,7 +79,7 @@ impl SharedItem {
         let spare = self.spare.as_ref().map(|spare| {
             let arena = must_current_arena();
             let mut arena = arena.borrow_mut();
-            let id = spare.as_ref().arena_shallow_copy(&mut arena);
+            let id = spare.arena_shallow_copy(&mut arena);
             arena.take_box(id)
         });
         Self {

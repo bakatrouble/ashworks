@@ -62,8 +62,7 @@ fn restructure_one_while(
         let arena = arena.borrow();
         arena
             .get(list[i])
-            .as_any()
-            .downcast_ref::<WhileItem>()
+            .as_item::<WhileItem>()
             .and_then(|whi| whi.commands.as_ref())
             .is_some()
     };
@@ -83,8 +82,7 @@ fn restructure_one_while(
         arena
             .borrow()
             .get(*last)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .is_some_and(|cont| cont.loop_id == outer_loop_id)
     }) {
         after.pop();
@@ -94,11 +92,7 @@ fn restructure_one_while(
     // put back below with the new expression).
     let mut commands: Vec<ItemId> = {
         let mut arena = arena.borrow_mut();
-        let Some(whi) = arena
-            .get_mut(list[i])
-            .as_any_mut()
-            .downcast_mut::<WhileItem>()
-        else {
+        let Some(whi) = arena.get_mut(list[i]).downcast_mut::<WhileItem>() else {
             return;
         };
         let Some(commands) = whi.commands.take() else {
@@ -140,11 +134,7 @@ fn restructure_one_while(
     };
     {
         let mut arena = arena.borrow_mut();
-        if let Some(whi) = arena
-            .get_mut(list[i])
-            .as_any_mut()
-            .downcast_mut::<WhileItem>()
-        {
+        if let Some(whi) = arena.get_mut(list[i]).downcast_mut::<WhileItem>() {
             whi.commands = Some(commands);
             whi.expression = Some(vec![expr_id]);
         }
@@ -159,16 +149,16 @@ fn restructure_one_while(
 fn while_restructure_plan(item_id: ItemId) -> Option<WhileRestructurePlan> {
     let arena = current_arena()?;
     let arena = arena.borrow();
-    let whi = arena.get(item_id).as_any().downcast_ref::<WhileItem>()?;
+    let whi = arena.get(item_id).as_item::<WhileItem>()?;
     let whi_loop_id = whi.loop_ref().borrow().id;
     let expression = whi.expression.as_ref()?;
     let last_expr = expression.last()?;
-    arena.get(*last_expr).as_any().downcast_ref::<TrueItem>()?;
+    arena.get(*last_expr).as_item::<TrueItem>()?;
     let commands = whi.commands.as_ref()?;
     if commands.is_empty() {
         return None;
     }
-    let ifi = arena.get(commands[0]).as_any().downcast_ref::<IfItem>()?;
+    let ifi = arena.get(commands[0]).as_item::<IfItem>()?;
     let mut outer_loop_id: Option<i64> = None;
     let mut invert_cond = false;
     let mut body_from_if: Option<Vec<ItemId>> = None;
@@ -178,8 +168,7 @@ fn while_restructure_plan(item_id: ItemId) -> Option<WhileRestructurePlan> {
         if branch.len() == 1 {
             arena
                 .get(branch[0])
-                .as_any()
-                .downcast_ref::<ContinueItem>()
+                .as_item::<ContinueItem>()
                 .map(|cont| cont.loop_id)
         } else {
             None
@@ -208,8 +197,7 @@ fn while_restructure_plan(item_id: ItemId) -> Option<WhileRestructurePlan> {
     } else if commands.len() > 1
         && let Some(trailing) = arena
             .get(commands[commands.len() - 1])
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .map(|cont| cont.loop_id)
         && trailing != whi_loop_id
     {
@@ -246,8 +234,7 @@ pub fn count_breaks_of_loop(commands: &[ItemId], loop_id: i64) -> i32 {
         let arena_ref = arena.borrow();
         let item = arena_ref.get(*id);
         if item
-            .as_any()
-            .downcast_ref::<BreakItem>()
+            .as_item::<BreakItem>()
             .is_some_and(|br| br.loop_id == loop_id)
         {
             count += 1;
@@ -278,8 +265,7 @@ pub fn insert_before_breaks_of_loop(
         let is_matching_break = arena
             .borrow()
             .get(commands[i])
-            .as_any()
-            .downcast_ref::<BreakItem>()
+            .as_item::<BreakItem>()
             .is_some_and(|br| br.loop_id == loop_id);
         if is_matching_break {
             let insert_count = to_insert.len();

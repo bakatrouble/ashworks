@@ -15,6 +15,7 @@ pub mod get_property_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+    use crate::graph::item_enum::GraphItem;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -35,7 +36,7 @@ pub mod get_property_ins {
     use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::graph::graph_source_item::GraphSourceItem;
-    use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::graph_target_item::objects_value_equals;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::current_arena;
@@ -70,12 +71,12 @@ pub mod get_property_ins {
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let obj_rc = must_rc(obj);
-        resolve_property_type_inner(ctx, &**obj_rc, multiname)
+        resolve_property_type_inner(ctx, &obj_rc, multiname)
     }
 
-    fn resolve_property_type_inner<T: GraphTargetItem + ?Sized>(
+    fn resolve_property_type_inner(
         ctx: &InsTranslateCtx,
-        obj: &T,
+        obj: &GraphItem,
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let mut resolution = PropertyTypeResolution {
@@ -83,7 +84,7 @@ pub mod get_property_ins {
             call_type: alloc_current(Box::new(TypeItem::unknown())),
             is_static: false,
         };
-        let Some(find_prop) = obj.as_any().downcast_ref::<FindPropertyAvm2Item>() else {
+        let Some(find_prop) = obj.as_item::<FindPropertyAvm2Item>() else {
             return resolution;
         };
         if !objects_value_equals(
@@ -112,11 +113,8 @@ pub mod get_property_ins {
             return;
         };
         let is_dup = with_item(name_id, |item| {
-            item.as_any().downcast_ref::<DuplicateItem>().is_some()
-                || item
-                    .as_any()
-                    .downcast_ref::<DuplicateSourceItem>()
-                    .is_some()
+            item.as_item::<DuplicateItem>().is_some()
+                || item.as_item::<DuplicateSourceItem>().is_some()
         })
         .unwrap_or_default();
         if !is_dup {
@@ -133,12 +131,10 @@ pub mod get_property_ins {
             return;
         }
         let temp_index = with_item(name_id, |item| {
-            item.as_any()
-                .downcast_ref::<DuplicateItem>()
+            item.as_item::<DuplicateItem>()
                 .map(|dup| dup.temp_index)
                 .or_else(|| {
-                    item.as_any()
-                        .downcast_ref::<DuplicateSourceItem>()
+                    item.as_item::<DuplicateSourceItem>()
                         .map(|dup| dup.temp_index)
                 })
         })
@@ -153,8 +149,7 @@ pub mod get_property_ins {
                             arena
                                 .borrow()
                                 .get(*id)
-                                .as_any()
-                                .downcast_ref::<SetTemporaryItem>()
+                                .as_item::<SetTemporaryItem>()
                                 .map(|st| st.temp_index)
                         })
                     })
@@ -176,16 +171,14 @@ pub mod get_property_ins {
     ) -> Option<(Option<ItemId>, Rc<Avm2Instruction>)> {
         let name_is_local = fm_name.and_then(|name_id| {
             with_item(name_id, |name| {
-                name.as_any()
-                    .downcast_ref::<LocalRegAvm2Item>()
+                name.as_item::<LocalRegAvm2Item>()
                     .map(|item| item.reg_index)
             })
             .unwrap_or_default()
         });
         let multi_is_local = multiname_name.and_then(|name_id| {
             with_item(name_id, |name| {
-                name.as_any()
-                    .downcast_ref::<LocalRegAvm2Item>()
+                name.as_item::<LocalRegAvm2Item>()
                     .map(|item| item.reg_index)
             })
             .unwrap_or_default()
@@ -200,8 +193,7 @@ pub mod get_property_ins {
                                     let arena = arena.borrow();
                                     arena
                                         .get(*id)
-                                        .as_any()
-                                        .downcast_ref::<SetLocalAvm2Item>()
+                                        .as_item::<SetLocalAvm2Item>()
                                         .filter(|set_local| {
                                             set_local.reg_index == reg1
                                                 && set_local.reg_index == reg2
@@ -227,17 +219,14 @@ pub mod get_property_ins {
     ) -> Option<(Option<ItemId>, Rc<Avm2Instruction>)> {
         let multi_ns_local = multiname_namespace.and_then(|__value_id| {
             with_item(__value_id, |ns| {
-                ns.as_any()
-                    .downcast_ref::<LocalRegAvm2Item>()
-                    .map(|item| item.reg_index)
+                ns.as_item::<LocalRegAvm2Item>().map(|item| item.reg_index)
             })
             .unwrap_or_default()
         });
         fm_namespace
             .and_then(|__value_id| {
                 with_item(__value_id, |ns| {
-                    ns.as_any()
-                        .downcast_ref::<SetLocalAvm2Item>()
+                    ns.as_item::<SetLocalAvm2Item>()
                         .map(SetLocalAvm2Item::arena_copy)
                 })
                 .unwrap_or_default()
@@ -309,15 +298,13 @@ pub mod get_property_ins {
             let (obj, _obj_ir) = ctx.pop_entry_required();
 
             if let Some(property_id) = with_item(obj, |item| {
-                item.as_any()
-                    .downcast_ref::<FindPropertyAvm2Item>()
+                item.as_item::<FindPropertyAvm2Item>()
                     .map(|fp| fp.property_name)
             })
             .flatten()
             {
                 let fm_fields = with_item(property_id, |item| {
-                    item.as_any()
-                        .downcast_ref::<FullMultinameAvm2Item>()
+                    item.as_item::<FullMultinameAvm2Item>()
                         .map(|fm| (fm.name, fm.namespace))
                 })
                 .flatten();
@@ -353,8 +340,7 @@ pub mod get_property_ins {
                         ctx,
                     );
                     with_item_mut(property_id, |item| {
-                        if let Some(fm) = item.as_any_mut().downcast_mut::<FullMultinameAvm2Item>()
-                        {
+                        if let Some(fm) = item.downcast_mut::<FullMultinameAvm2Item>() {
                             fm.name = fm_name;
                             fm.namespace = fm_namespace;
                         }

@@ -16,13 +16,11 @@ use crate::graph::item_arena::with_item;
 /// `type != null && !type.equals(TypeItem.UNBOUNDED) &&
 /// !type.equals(TypeItem.UNKNOWN)`).
 pub(super) fn type_is_bounded(item: ItemId) -> bool {
-    with_item(item, |item| {
-        match item.as_any().downcast_ref::<TypeItem>() {
-            None => true,
-            Some(type_item) => {
-                !type_item.type_eq(&TypeItem::unknown())
-                    && !type_item.type_eq(&TypeItem::from_name(Some("*")))
-            }
+    with_item(item, |item| match item.as_item::<TypeItem>() {
+        None => true,
+        Some(type_item) => {
+            !type_item.type_eq(&TypeItem::unknown())
+                && !type_item.type_eq(&TypeItem::from_name(Some("*")))
         }
     })
     .unwrap_or_default()
@@ -35,9 +33,7 @@ pub(super) fn declared_type_of(type_item: Option<ItemId>) -> DottedChain {
     let found = type_item
         .and_then(|id| {
             with_item(id, |item| {
-                item.as_any()
-                    .downcast_ref::<TypeItem>()
-                    .map(|t| t.full_type_name.clone())
+                item.as_item::<TypeItem>().map(|t| t.full_type_name.clone())
             })
         })
         .flatten();

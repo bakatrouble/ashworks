@@ -18,9 +18,9 @@
 
 use std::fmt;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, ItemRc};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::ExprRef;
 
@@ -171,10 +171,10 @@ impl fmt::Debug for Node {
 
 /// Classifies a legacy item once at the storage boundary.
 fn classify_legacy(item_id: ItemId) -> NodeKind {
-    with_item(item_id, |item| classify_legacy_inner(item)).unwrap_or(NodeKind::Plain)
+    with_item(item_id, classify_legacy_inner).unwrap_or(NodeKind::Plain)
 }
 
-fn classify_legacy_inner<T: GraphTargetItem + ?Sized>(item: &T) -> NodeKind {
+fn classify_legacy_inner(item: &GraphItem) -> NodeKind {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -188,41 +188,40 @@ fn classify_legacy_inner<T: GraphTargetItem + ?Sized>(item: &T) -> NodeKind {
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
 
-    let any = item.as_any();
-    if any.downcast_ref::<IfItem>().is_some() {
+    if item.as_item::<IfItem>().is_some() {
         return NodeKind::If;
     }
-    if any.downcast_ref::<WhileItem>().is_some() {
+    if item.as_item::<WhileItem>().is_some() {
         return NodeKind::While;
     }
-    if any.downcast_ref::<DoWhileItem>().is_some() {
+    if item.as_item::<DoWhileItem>().is_some() {
         return NodeKind::DoWhile;
     }
-    if any.downcast_ref::<ForItem>().is_some() {
+    if item.as_item::<ForItem>().is_some() {
         return NodeKind::For;
     }
-    if any.downcast_ref::<SwitchItem>().is_some() {
+    if item.as_item::<SwitchItem>().is_some() {
         return NodeKind::Switch;
     }
-    if any.downcast_ref::<GotoItem>().is_some() {
+    if item.as_item::<GotoItem>().is_some() {
         return NodeKind::Goto;
     }
-    if any.downcast_ref::<UniversalLoopItem>().is_some() {
+    if item.as_item::<UniversalLoopItem>().is_some() {
         return NodeKind::UniversalLoop;
     }
-    if any.downcast_ref::<ForInAvm2Item>().is_some() {
+    if item.as_item::<ForInAvm2Item>().is_some() {
         return NodeKind::ForIn;
     }
-    if any.downcast_ref::<ForEachInAvm2Item>().is_some() {
+    if item.as_item::<ForEachInAvm2Item>().is_some() {
         return NodeKind::ForEachIn;
     }
-    if any.downcast_ref::<TryAvm2Item>().is_some() {
+    if item.as_item::<TryAvm2Item>().is_some() {
         return NodeKind::Try;
     }
-    if any.downcast_ref::<PushItem>().is_some() {
+    if item.as_item::<PushItem>().is_some() {
         return NodeKind::Push;
     }
-    if any.downcast_ref::<MarkItem>().is_some() {
+    if item.as_item::<MarkItem>().is_some() {
         return NodeKind::Mark;
     }
     NodeKind::Plain

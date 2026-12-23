@@ -23,8 +23,7 @@ use crate::graph::unit_arena::must_rc;
 
 fn store_matches_register(value: ItemId, reg_id: i32) -> bool {
     with_item_mut(value, |item| {
-        item.as_any_mut()
-            .downcast_mut::<StoreRegisterActionItem>()
+        item.downcast_mut::<StoreRegisterActionItem>()
             .is_some_and(|store| {
                 let matched = store.register.number == reg_id;
                 if matched {
@@ -47,8 +46,7 @@ pub(super) fn make_all_commands_impl(
             arena
                 .borrow()
                 .get(*last)
-                .as_any()
-                .downcast_ref::<EnumerateActionItem>()
+                .as_item::<EnumerateActionItem>()
                 .is_some()
         })
     }) {
@@ -70,7 +68,7 @@ pub(super) fn make_all_commands_impl(
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
                 let value_rc = must_rc(*value);
-                let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
+                let temp = value_rc.as_item::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
                 }
@@ -91,8 +89,7 @@ pub(super) fn make_all_commands_impl(
                 arena
                     .borrow()
                     .get(*command_id)
-                    .as_any()
-                    .downcast_ref::<TemporaryRegisterMark>()
+                    .as_item::<TemporaryRegisterMark>()
                     .map(TemporaryRegisterMark::arena_copy)
             }) else {
                 continue;
@@ -107,8 +104,7 @@ pub(super) fn make_all_commands_impl(
                 let mut replacement: Option<ItemId> = None;
                 if let Some(entry_id) = vars.get(&var_name).copied() {
                     let st_box = with_item_mut(entry_id, |item| {
-                        item.as_any_mut()
-                            .downcast_mut::<TemporaryRegister>()
+                        item.downcast_mut::<TemporaryRegister>()
                             .and_then(TemporaryRegister::value_mut)
                     })
                     .flatten();
@@ -178,7 +174,7 @@ pub(super) fn make_all_commands_stmt_impl(
             let vars = state.source.variables.borrow();
             vars.get(&var_name).and_then(|value| {
                 let value_rc = must_rc(*value);
-                let temp = value_rc.as_any().downcast_ref::<TemporaryRegister>()?;
+                let temp = value_rc.as_item::<TemporaryRegister>()?;
                 if temp.used {
                     return None;
                 }
@@ -205,8 +201,7 @@ pub(super) fn make_all_commands_stmt_impl(
                 let mut replacement: Option<ItemId> = None;
                 if let Some(entry_id) = vars.get(&var_name).copied() {
                     let st_box = with_item_mut(entry_id, |item| {
-                        item.as_any_mut()
-                            .downcast_mut::<TemporaryRegister>()
+                        item.downcast_mut::<TemporaryRegister>()
                             .and_then(TemporaryRegister::value_mut)
                     })
                     .flatten();

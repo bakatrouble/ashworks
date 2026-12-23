@@ -9,6 +9,7 @@ use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::query::canonical_type_key_from_item;
@@ -35,7 +36,7 @@ pub fn has_children(item: ItemId) -> bool {
 pub fn opaque(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> ExprRef {
     let rendered = ctx.render_item(item_id);
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
+    let item = &*item_rc;
     ctx.report.fallback_renders += 1;
     if has_children(item_id) {
         *ctx.report
@@ -64,13 +65,13 @@ pub fn opaque(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> ExprRef
 pub fn convert_ty(item: ItemId) -> Option<TypeExpr> {
     let item_rc = must_rc(item);
     let text = render_item_empty(item);
-    let item = &**item_rc;
-    if item.as_any().downcast_ref::<UnboundedTypeItem>().is_some() {
+    let item = &*item_rc;
+    if item.as_item::<UnboundedTypeItem>().is_some() {
         return None;
     }
     if text.is_empty() {
         None
-    } else if let Some(type_item) = item.as_any().downcast_ref::<TypeItem>() {
+    } else if let Some(type_item) = item.as_item::<TypeItem>() {
         Some(TypeExpr::type_item(
             &text,
             canonical_type_key_from_item(type_item),
@@ -92,7 +93,7 @@ pub fn check_eval(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str, conver
         return;
     }
     ctx.report.eval_checks += 1;
-    let old = with_item(item_id, |item| item.get_result()).flatten();
+    let old = with_item(item_id, GraphItem::get_result).flatten();
     let new = eval::eval_const(converted, &mut ctx.eval);
     let equal = match (&old, &new) {
         (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
@@ -150,7 +151,7 @@ pub fn expr_label(item_id: ItemId) -> String {
     }
 
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
+    let item = &*item_rc;
     let mut sink = Prefix {
         buf: String::new(),
         limit: 256,

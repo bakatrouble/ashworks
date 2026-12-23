@@ -6,11 +6,11 @@
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::type_item::TypeItem;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::with_item;
 
 use super::{find_method_class, has_trait_named, is_initializer, method_needs_activation};
@@ -43,10 +43,7 @@ pub(super) fn empty_property_tokens(
     // Java casts here for the name; unreachable when
     // `empty` came from a findproperty chain. Defensive
     // plain printing where Java would throw.
-    let name_toks: String = if let Some(full) = effective_rc
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    {
+    let name_toks: String = if let Some(full) = effective_rc.as_item::<FullMultinameAvm2Item>() {
         full.tokens_full(local_data, false, parent_type.as_ref(), is_static)
             .render_as3()
     } else {
@@ -70,13 +67,11 @@ pub(super) fn get_shadowed_trait_qualifier(
     .flatten()
 }
 
-fn get_shadowed_trait_qualifier_inner<T: GraphTargetItem + ?Sized>(
+fn get_shadowed_trait_qualifier_inner(
     local_data: &LocalData,
-    property_name: &T,
+    property_name: &GraphItem,
 ) -> Option<String> {
-    let full = property_name
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()?;
+    let full = property_name.as_item::<FullMultinameAvm2Item>()?;
     let abc = local_data.abc.as_ref()?;
     let constants = local_data.constants_avm2.as_ref()?;
     let body = local_data.call_stack.last()?;

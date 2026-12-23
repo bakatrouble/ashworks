@@ -3,7 +3,6 @@
 //! impl for `ClassActionItem` (split for the layout
 //! limit).
 
-use std::any::Any;
 use std::collections::{HashMap, HashSet};
 
 use ash_ast::as2::ast::{
@@ -13,7 +12,7 @@ use ash_ast::as2::ast::{
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
@@ -119,8 +118,7 @@ impl ClassActionItem {
                         arena
                             .borrow()
                             .get(id)
-                            .as_any()
-                            .downcast_ref::<FunctionActionItem>()
+                            .as_item::<FunctionActionItem>()
                             .is_some()
                     })
                 });
@@ -223,28 +221,16 @@ fn decl_stmt_render(decl: &As2Declaration) -> String {
     .render_as2()
 }
 
-impl GraphTargetItem for ClassActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ClassActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
             visitor.visit(self.class_name);
@@ -269,7 +255,7 @@ impl GraphTargetItem for ClassActionItem {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in self.traits.iter().enumerate() {
             if self.traits_static.get(index).copied().unwrap_or(false) {
@@ -280,7 +266,7 @@ impl GraphTargetItem for ClassActionItem {
                 let name = to_string_no_quotes(arena.get(*key), local_data);
                 static_members.insert(name.clone());
                 if let Some(function) =
-                    value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
+                    value.and_then(|id| arena.get(id).as_item::<FunctionActionItem>())
                     && ((function.is_getter && name.starts_with("__get__"))
                         || (function.is_setter && name.starts_with("__set__")))
                 {
@@ -294,24 +280,24 @@ impl GraphTargetItem for ClassActionItem {
         self.class_tokens(&owned)
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

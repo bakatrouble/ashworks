@@ -26,15 +26,15 @@
 //!   string would. Register values convert to 0.
 
 mod copy_impl;
-use std::any::Any;
 use std::hash::{Hash, Hasher};
 
 use ash_ast::as2::ast::Expr as As2Expr;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::{ItemArena, ItemId};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -221,28 +221,16 @@ impl SimpleValue for DirectValueActionItem {
     }
 }
 
-impl GraphTargetItem for DirectValueActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl DirectValueActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let expr: As2Expr = match &self.value {
             PushValue::Str(text) => As2Expr::string(text.clone()),
             PushValue::Constant(index) => As2Expr::string(self.resolve_constant(index.index)),
@@ -264,7 +252,7 @@ impl GraphTargetItem for DirectValueActionItem {
         ItemTokens::as2_expr(expr)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         // Java isCompileTime(Set): the computed-register
         // dependency walk only guards cycles; the result
         // depends on the literal kind alone.
@@ -280,13 +268,13 @@ impl GraphTargetItem for DirectValueActionItem {
         )
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.computed_reg_value.is_some()
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         if let Some(computed) = &self.computed_reg_value {
-            return with_item(*computed, |item| item.get_result()).unwrap_or_default();
+            return with_item(*computed, GraphItem::get_result).unwrap_or_default();
         }
         Some(match &self.value {
             PushValue::Constant(index) => EcmaValue::Str(self.resolve_constant(index.index)),
@@ -294,7 +282,7 @@ impl GraphTargetItem for DirectValueActionItem {
         })
     }
 
-    fn get_as_long(&self) -> i64 {
+    pub(crate) fn get_as_long(&self) -> i64 {
         let number = match &self.value {
             PushValue::Constant(index) => self
                 .resolve_constant(index.index)
@@ -306,16 +294,16 @@ impl GraphTargetItem for DirectValueActionItem {
         sat_i64(number)
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(Self::new_value(self.value.clone())))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<Self>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<Self>() {
             Some(other_item) => {
                 self.value == other_item.value
                     && self.constants == other_item.constants
@@ -325,8 +313,8 @@ impl GraphTargetItem for DirectValueActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<Self>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<Self>() {
             Some(other_item) => {
                 self.value == other_item.value && self.constants == other_item.constants
             }
@@ -334,12 +322,12 @@ impl GraphTargetItem for DirectValueActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

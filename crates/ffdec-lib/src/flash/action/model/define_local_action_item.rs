@@ -9,17 +9,14 @@
 //! `print_identifier`, as Java's obfuscated form does
 //! without deobfuscation data).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{BinaryOperator, Declaration, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -122,35 +119,23 @@ impl DefineLocalActionItem {
     }
 }
 
-impl GraphTargetItem for DefineLocalActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl DefineLocalActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name);
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -164,32 +149,29 @@ impl GraphTargetItem for DefineLocalActionItem {
         if let Some(value) = self.value() {
             ret.extend(value.get_needed_sources());
         }
-        ret.extend(with_item(self.name, |item| item.get_needed_sources()).unwrap_or_default());
+        ret.extend(with_item(self.name, GraphItem::get_needed_sources).unwrap_or_default());
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let invalid_direct_string = must_rc(self.name)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some_and(|item| {
                 item.is_string()
                     && !is_valid_name(&item.to_string_no_quotes(local_data), NAME_EXCEPTIONS)
             });
         let name_toks: String = if invalid_direct_string {
             let text = must_rc(self.name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
             ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
         } else {
-            strip_quotes_tokens(&**must_rc(self.name), local_data).render_as2()
+            strip_quotes_tokens(&must_rc(self.name), local_data).render_as2()
         };
         let undefined_direct = self.value().is_some_and(|value| {
             value
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .is_some_and(|item| matches!(item.value, PushValue::Undefined))
         });
         let value_expr = if self.value().is_none() || undefined_direct {
@@ -209,20 +191,20 @@ impl GraphTargetItem for DefineLocalActionItem {
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<DefineLocalActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<DefineLocalActionItem>() {
             Some(other_item) => {
                 with_item(self.name, |item| {
                     item.item_equals(&must_rc(other_item.name))
@@ -238,8 +220,8 @@ impl GraphTargetItem for DefineLocalActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<DefineLocalActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<DefineLocalActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.name, other_item.name)
                     && match (
@@ -255,12 +237,12 @@ impl GraphTargetItem for DefineLocalActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

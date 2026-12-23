@@ -14,15 +14,15 @@
 
 use ash_ast::as2::ast::BinaryOperator;
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
+use crate::graph::item_enum::GraphItem;
 
 /// Set-type assignment interface (Java
 /// `SetTypeActionItem`).
-pub trait SetTypeActionItem: GraphTargetItem {
+pub trait SetTypeActionItem {
     /// Gets object (Java `getObject`: the get-form of
     /// this assignment target).
     fn get_object(&self) -> ItemId;
@@ -61,10 +61,10 @@ pub trait SetTypeActionItem: GraphTargetItem {
 /// concrete types as elsewhere).
 #[must_use]
 pub fn set_type_get_value(item_id: ItemId) -> Option<ItemId> {
-    with_item(item_id, |item| set_type_get_value_inner(item)).flatten()
+    with_item(item_id, set_type_get_value_inner).flatten()
 }
 
-fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<ItemId> {
+fn set_type_get_value_inner(item: &GraphItem) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -74,7 +74,7 @@ fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Ite
     use super::store_register_action_item::StoreRegisterActionItem;
     macro_rules! try_get {
         ($t:ty) => {
-            if let Some(value) = item.as_any().downcast_ref::<$t>() {
+            if let Some(value) = item.as_item::<$t>() {
                 return Some(value.get_value());
             }
         };
@@ -93,10 +93,10 @@ fn set_type_get_value_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Ite
 /// items (Java interface call).
 #[must_use]
 pub fn set_type_get_object(item_id: ItemId) -> Option<ItemId> {
-    with_item(item_id, |item| set_type_get_object_inner(item)).flatten()
+    with_item(item_id, set_type_get_object_inner).flatten()
 }
 
-fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<ItemId> {
+fn set_type_get_object_inner(item: &GraphItem) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -106,7 +106,7 @@ fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<It
     use super::store_register_action_item::StoreRegisterActionItem;
     macro_rules! try_get {
         ($t:ty) => {
-            if let Some(value) = item.as_any().downcast_ref::<$t>() {
+            if let Some(value) = item.as_item::<$t>() {
                 return Some(value.get_object());
             }
         };
@@ -125,12 +125,10 @@ fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<It
 /// `getCompoundOperator`).
 #[must_use]
 pub fn set_type_compound_operator(item_id: ItemId) -> Option<BinaryOperator> {
-    with_item(item_id, |item| set_type_compound_operator_inner(item)).flatten()
+    with_item(item_id, set_type_compound_operator_inner).flatten()
 }
 
-fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(
-    item: &T,
-) -> Option<BinaryOperator> {
+fn set_type_compound_operator_inner(item: &GraphItem) -> Option<BinaryOperator> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -140,7 +138,7 @@ fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(
     use super::store_register_action_item::StoreRegisterActionItem;
     macro_rules! try_get {
         ($t:ty) => {
-            if let Some(value) = item.as_any().downcast_ref::<$t>() {
+            if let Some(value) = item.as_item::<$t>() {
                 return value.get_compound_operator();
             }
         };
@@ -164,7 +162,7 @@ pub fn set_type_set_value(item_id: ItemId, value: ItemId) -> bool {
     with_item_mut(item_id, |item| set_type_set_value_inner(item, value)).unwrap_or_default()
 }
 
-fn set_type_set_value_inner<T: GraphTargetItem + ?Sized>(item: &mut T, value: ItemId) -> bool {
+fn set_type_set_value_inner(item: &mut GraphItem, value: ItemId) -> bool {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -174,7 +172,7 @@ fn set_type_set_value_inner<T: GraphTargetItem + ?Sized>(item: &mut T, value: It
     use super::store_register_action_item::StoreRegisterActionItem;
     macro_rules! try_set {
         ($t:ty) => {
-            if let Some(value_item) = item.as_any_mut().downcast_mut::<$t>() {
+            if let Some(value_item) = item.downcast_mut::<$t>() {
                 value_item.set_value(value);
                 return true;
             }

@@ -87,13 +87,13 @@ fn recurse_block_subs(arena: &Rc<RefCell<ItemArena>>, id: ItemId) {
 /// continue of `loop_id`.
 fn loop_should_pop(arena: &ItemArena, id: ItemId, loop_id: i64) -> bool {
     let item = arena.get(id);
-    let last_id = if let Some(whi) = item.as_any().downcast_ref::<WhileItem>() {
+    let last_id = if let Some(whi) = item.as_item::<WhileItem>() {
         whi.commands.as_ref().and_then(|b| b.last().copied())
-    } else if let Some(dowhile) = item.as_any().downcast_ref::<DoWhileItem>() {
+    } else if let Some(dowhile) = item.as_item::<DoWhileItem>() {
         dowhile.commands.as_ref().and_then(|b| b.last().copied())
-    } else if let Some(fori) = item.as_any().downcast_ref::<ForItem>() {
+    } else if let Some(fori) = item.as_item::<ForItem>() {
         fori.commands.as_ref().and_then(|b| b.last().copied())
-    } else if let Some(universal) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+    } else if let Some(universal) = item.as_item::<UniversalLoopItem>() {
         universal
             .while_item()
             .commands
@@ -105,8 +105,7 @@ fn loop_should_pop(arena: &ItemArena, id: ItemId, loop_id: i64) -> bool {
     last_id.is_some_and(|last| {
         arena
             .get(last)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .is_some_and(|cont| cont.loop_id == loop_id)
     })
 }
@@ -114,23 +113,19 @@ fn loop_should_pop(arena: &ItemArena, id: ItemId, loop_id: i64) -> bool {
 /// Pops the trailing continue of a loop body.
 fn pop_trailing_continue(arena: &Rc<RefCell<ItemArena>>, id: ItemId) {
     let mut arena = arena.borrow_mut();
-    if let Some(whi) = arena.get_mut(id).as_any_mut().downcast_mut::<WhileItem>() {
+    if let Some(whi) = arena.get_mut(id).downcast_mut::<WhileItem>() {
         if let Some(body) = whi.commands.as_mut() {
             body.pop();
         }
-    } else if let Some(universal) = arena
-        .get_mut(id)
-        .as_any_mut()
-        .downcast_mut::<UniversalLoopItem>()
-    {
+    } else if let Some(universal) = arena.get_mut(id).downcast_mut::<UniversalLoopItem>() {
         let mut body = universal.take_commands();
         body.pop();
         universal.set_commands(body);
-    } else if let Some(dowhile) = arena.get_mut(id).as_any_mut().downcast_mut::<DoWhileItem>() {
+    } else if let Some(dowhile) = arena.get_mut(id).downcast_mut::<DoWhileItem>() {
         if let Some(body) = dowhile.commands.as_mut() {
             body.pop();
         }
-    } else if let Some(fori) = arena.get_mut(id).as_any_mut().downcast_mut::<ForItem>()
+    } else if let Some(fori) = arena.get_mut(id).downcast_mut::<ForItem>()
         && let Some(body) = fori.commands.as_mut()
     {
         body.pop();
@@ -202,18 +197,14 @@ where
     // Break item: retarget + continuation bookkeeping.
     let break_loop_id = {
         let mut arena = walk.arena.borrow_mut();
-        arena
-            .get_mut(id)
-            .as_any_mut()
-            .downcast_mut::<BreakItem>()
-            .map(|br| {
-                if let Some(current_loop_id) = walk.loop_id
-                    && walk.exit_targets.contains(&br.loop_id)
-                {
-                    br.loop_id = current_loop_id;
-                }
-                br.loop_id
-            })
+        arena.get_mut(id).downcast_mut::<BreakItem>().map(|br| {
+            if let Some(current_loop_id) = walk.loop_id
+                && walk.exit_targets.contains(&br.loop_id)
+            {
+                br.loop_id = current_loop_id;
+            }
+            br.loop_id
+        })
     };
     if let Some(break_loop_id) = break_loop_id {
         walk.continuation_targets = {
@@ -232,7 +223,6 @@ where
         let mut arena = walk.arena.borrow_mut();
         arena
             .get_mut(id)
-            .as_any_mut()
             .downcast_mut::<SwitchItem>()
             .map(|switch_item| {
                 let lid = switch_item.loop_ref().borrow().id;
@@ -257,7 +247,7 @@ where
             );
         }
         let mut arena = walk.arena.borrow_mut();
-        if let Some(switch_item) = arena.get_mut(id).as_any_mut().downcast_mut::<SwitchItem>() {
+        if let Some(switch_item) = arena.get_mut(id).downcast_mut::<SwitchItem>() {
             switch_item.case_commands = case_commands;
             fix_switch_end(graph, switch_item);
         }
@@ -278,16 +268,12 @@ fn eliminate_breaks_walk_if_block<S>(
     // If item: take branch lists out, recurse, put back.
     let if_taken: Option<(Vec<ItemId>, Vec<ItemId>)> = {
         let mut arena = walk.arena.borrow_mut();
-        arena
-            .get_mut(id)
-            .as_any_mut()
-            .downcast_mut::<IfItem>()
-            .map(|ifi| {
-                (
-                    std::mem::take(&mut ifi.on_true),
-                    std::mem::take(&mut ifi.on_false),
-                )
-            })
+        arena.get_mut(id).downcast_mut::<IfItem>().map(|ifi| {
+            (
+                std::mem::take(&mut ifi.on_true),
+                std::mem::take(&mut ifi.on_false),
+            )
+        })
     };
     if let Some((mut on_true, mut on_false)) = if_taken {
         eliminate_redundant_labeled_breaks_ids(
@@ -305,7 +291,7 @@ fn eliminate_breaks_walk_if_block<S>(
             graph,
         );
         let mut arena = walk.arena.borrow_mut();
-        if let Some(ifi) = arena.get_mut(id).as_any_mut().downcast_mut::<IfItem>() {
+        if let Some(ifi) = arena.get_mut(id).downcast_mut::<IfItem>() {
             ifi.on_true = on_true;
             ifi.on_false = on_false;
         }

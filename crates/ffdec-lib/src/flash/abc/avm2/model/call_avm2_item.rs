@@ -7,16 +7,14 @@
 //! function branch has no port implementors yet, as
 //! upstream only `RegExpAvm2Item` qualifies).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -129,28 +127,16 @@ impl CallAvm2Item {
     }
 }
 
-impl GraphTargetItem for CallAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl CallAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.receiver);
         visitor.visit(self.function);
         for argument in &self.arguments {
@@ -158,16 +144,15 @@ impl GraphTargetItem for CallAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let function_rc = must_rc(self.function);
-        let function_any = function_rc.as_any();
         let callee_expr = with_item(self.function, |item| item.tokens(local_data)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
-        let callee = if with_item(self.function, |item| item.get_precedence()).unwrap_or_default()
+        let callee = if with_item(self.function, GraphItem::get_precedence).unwrap_or_default()
             > PRECEDENCE_PRIMARY
-            || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
+            || function_rc.as_item::<NewFunctionAvm2Item>().is_some()
         {
             As3Expr::spanless(As3ExprKind::Paren(vec![callee_expr]))
         } else {
@@ -189,7 +174,7 @@ impl GraphTargetItem for CallAvm2Item {
         }))
     }
 
-    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         // Java CallAVM2Item.getResult (:175-195): gated on
         // isCompileTime; a null argument result returns
         // Boolean.FALSE (upstream quirk, preserved).
@@ -199,16 +184,13 @@ impl GraphTargetItem for CallAvm2Item {
         }
         let mut oargs: Vec<EcmaValue> = Vec::new();
         for argument in &self.arguments {
-            match with_item(*argument, |item| item.get_result()).unwrap_or_default() {
+            match with_item(*argument, GraphItem::get_result).unwrap_or_default() {
                 Some(result) => oargs.push(result),
                 // Java: `if (r == null) return false;`
                 None => return Some(EcmaValue::Bool(false)),
             }
         }
-        if let Some(get_lex) = must_rc(self.function)
-            .as_any()
-            .downcast_ref::<GetLexAvm2Item>()
-        {
+        if let Some(get_lex) = must_rc(self.function).as_item::<GetLexAvm2Item>() {
             let prop_name = get_lex.get_raw_property_name();
             return bundled_call(&prop_name, &oargs);
         }
@@ -218,71 +200,60 @@ impl GraphTargetItem for CallAvm2Item {
         None
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         if !self
             .arguments
             .iter()
-            .all(|argument| with_item(*argument, |item| item.is_compile_time()).unwrap_or_default())
+            .all(|argument| with_item(*argument, GraphItem::is_compile_time).unwrap_or_default())
         {
             return false;
         }
-        if let Some(get_lex) = must_rc(self.function)
-            .as_any()
-            .downcast_ref::<GetLexAvm2Item>()
-        {
+        if let Some(get_lex) = must_rc(self.function).as_item::<GetLexAvm2Item>() {
             return BUNDLED_FUNCTION_NAMES.contains(&get_lex.get_raw_property_name().as_str());
         }
         false
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         let function_rc = must_rc(self.function);
-        let function_any = function_rc.as_any();
-        if let Some(get_property) = function_any.downcast_ref::<GetPropertyAvm2Item>() {
+        if let Some(get_property) = function_rc.as_item::<GetPropertyAvm2Item>() {
             return get_property
                 .call_type
                 .unwrap_or_else(TypeItem::unbounded_boxed);
         }
-        if let Some(get_lex) = function_any.downcast_ref::<GetLexAvm2Item>() {
+        if let Some(get_lex) = function_rc.as_item::<GetLexAvm2Item>() {
             return get_lex.call_type.unwrap_or_else(TypeItem::unbounded_boxed);
         }
         TypeItem::unbounded_boxed()
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<CallAvm2Item>().is_some_and(|other_item| {
+            objects_value_equals(self.receiver, other_item.receiver)
+                && objects_value_equals(self.function, other_item.function)
+                && self.arguments.len() == other_item.arguments.len()
+                && self
+                    .arguments
+                    .iter()
+                    .zip(other_item.arguments.iter())
+                    .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
+        })
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<CallAvm2Item>()
-            .is_some_and(|other_item| {
-                objects_value_equals(self.receiver, other_item.receiver)
-                    && objects_value_equals(self.function, other_item.function)
-                    && self.arguments.len() == other_item.arguments.len()
-                    && self
-                        .arguments
-                        .iter()
-                        .zip(other_item.arguments.iter())
-                        .all(|(arg, other_arg)| objects_value_equals(*arg, *other_arg))
-            })
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

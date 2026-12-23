@@ -91,7 +91,7 @@ impl Avm2Graph {
         let caused_by_dup = stack
             .mark_rc("firstSetLocal")
             .as_ref()
-            .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
+            .and_then(|mark| mark.as_item::<SetLocalAvm2Item>())
             .is_some_and(|set_local| set_local.directly_caused_by_dup);
         if caused_by_dup {
             // Snapshot the mark before hiding its value:
@@ -100,7 +100,7 @@ impl Avm2Graph {
             stack.with_mark_mut("firstSetLocal", |mark_id| {
                 if let Some(id) = mark_id {
                     with_item_mut(id, |m| {
-                        if let Some(set_local) = m.as_any_mut().downcast_mut::<SetLocalAvm2Item>() {
+                        if let Some(set_local) = m.downcast_mut::<SetLocalAvm2Item>() {
                             set_local.hide_value = true;
                         }
                     });
@@ -212,7 +212,7 @@ fn strip_new_functions(stack: &mut TranslateStack) {
         if stack
             .item_at_rc(i)
             .as_ref()
-            .and_then(|item| item.as_any().downcast_ref::<NewFunctionAvm2Item>())
+            .and_then(|item| item.as_item::<NewFunctionAvm2Item>())
             .is_some()
         {
             stack.remove_item(i);

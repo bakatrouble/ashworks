@@ -2,7 +2,6 @@
 //! Converter: logical/ternary/comma/temp families (split
 //! of `convert/expr2.rs`).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::and_or_items::AndItem;
 use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::binary_op::BinaryOp;
@@ -25,9 +24,9 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 /// Family dispatch: logical/ternary/comma/temp.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<AndItem>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<AndItem>() {
         return Some((
             "AndItem",
             Expr::at(
@@ -42,7 +41,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<OrItem>() {
+    if let Some(v) = any.as_item::<OrItem>() {
         return Some((
             "OrItem",
             Expr::at(
@@ -57,7 +56,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<TernarOpItem>() {
+    if let Some(v) = any.as_item::<TernarOpItem>() {
         return Some((
             "TernarOpItem",
             Expr::at(
@@ -70,14 +69,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CommaExpressionItem>() {
+    if let Some(v) = any.as_item::<CommaExpressionItem>() {
         let items = v.commands.iter().map(|c| convert_expr(ctx, *c)).collect();
         return Some((
             "CommaExpressionItem",
             Expr::at(ExprKind::Comma(items), item.get_line()),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DuplicateItem>() {
+    if let Some(v) = any.as_item::<DuplicateItem>() {
         let value = v.base().value.map(|x| convert_expr(ctx, x));
         return Some((
             "DuplicateItem",
@@ -100,9 +99,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Second downcast chain of [`convert_family`].
 fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<DuplicateSourceItem>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<DuplicateSourceItem>() {
         let value = v.base().value.map(|x| convert_expr(ctx, x));
         return Some((
             "DuplicateSourceItem",
@@ -119,7 +118,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<TemporaryItem>() {
+    if let Some(v) = any.as_item::<TemporaryItem>() {
         let value = v.base().value.map(|x| convert_expr(ctx, x));
         return Some((
             "TemporaryItem",
@@ -136,7 +135,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
+    if let Some(v) = any.as_item::<SetTemporaryItem>() {
         let value = v.value().map(|x| convert_expr(ctx, x));
         return Some((
             "SetTemporaryItem",

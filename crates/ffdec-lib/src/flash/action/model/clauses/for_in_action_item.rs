@@ -9,8 +9,6 @@
 //! set-type `getObject` dispatch covers the ported
 //! set-type items.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{
     Expr as As2Expr, ExprKind as As2ExprKind, ForCondition, Statement as As2Statement,
     StatementKind as As2StatementKind,
@@ -19,9 +17,10 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use std::cell::Cell;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
@@ -52,26 +51,25 @@ use crate::graph::unit_arena::must_rc;
 /// the ported set-type items).
 fn set_type_object(item_id: ItemId) -> Option<ItemId> {
     with_item(item_id, |item| {
-        let any = item.as_any();
-        if let Some(value) = any.downcast_ref::<StoreRegisterActionItem>() {
+        if let Some(value) = item.as_item::<StoreRegisterActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<SetVariableActionItem>() {
+        if let Some(value) = item.as_item::<SetVariableActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<SetMemberActionItem>() {
+        if let Some(value) = item.as_item::<SetMemberActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<SetPropertyActionItem>() {
+        if let Some(value) = item.as_item::<SetPropertyActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<DefineLocalActionItem>() {
+        if let Some(value) = item.as_item::<DefineLocalActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<PostIncrementActionItem>() {
+        if let Some(value) = item.as_item::<PostIncrementActionItem>() {
             return Some(value.get_object());
         }
-        if let Some(value) = any.downcast_ref::<PostDecrementActionItem>() {
+        if let Some(value) = item.as_item::<PostDecrementActionItem>() {
             return Some(value.get_object());
         }
         None
@@ -161,28 +159,16 @@ impl ForInActionItem {
     }
 }
 
-impl GraphTargetItem for ForInActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ForInActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.loop_base.target_base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.loop_base.target_base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.variable_name);
         visitor.visit(self.enum_variable);
         if let Some(arena) = current_arena() {
@@ -193,29 +179,26 @@ impl GraphTargetItem for ForInActionItem {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let (variable, declare) = set_type_object(self.variable_name).map_or_else(
             || (String::new(), false),
             |object_item| {
                 let is_define_register = must_rc(self.variable_name)
-                    .as_any()
-                    .downcast_ref::<StoreRegisterActionItem>()
+                    .as_item::<StoreRegisterActionItem>()
                     .is_some_and(|item| item.define);
                 with_item_mut(object_item, |item| {
-                    if let Some(variable) =
-                        item.as_any_mut().downcast_mut::<GetVariableActionItem>()
-                    {
+                    if let Some(variable) = item.downcast_mut::<GetVariableActionItem>() {
                         variable.print_obfuscated_name = true;
                     }
                 });
                 let object_toks =
-                    strip_quotes_tokens(&**must_rc(object_item), local_data).render_as2();
+                    strip_quotes_tokens(&must_rc(object_item), local_data).render_as2();
                 (object_toks, is_define_register)
             },
         );
         let enum_expr = with_item(self.enum_variable, |item| item.tokens(local_data))
             .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
-        let enum_object = if with_item(self.enum_variable, |item| item.get_precedence())
+        let enum_object = if with_item(self.enum_variable, GraphItem::get_precedence)
             .unwrap_or_default()
             > PRECEDENCE_PRIMARY
         {
@@ -260,24 +243,24 @@ impl GraphTargetItem for ForInActionItem {
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

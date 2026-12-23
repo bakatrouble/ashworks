@@ -109,21 +109,15 @@ pub fn format_property_tokens(
 ) -> ItemTokens {
     let object_rc = must_rc(object);
     let mut empty = with_item(through_duplicate_id(object), |item| {
-        item.as_any()
-            .downcast_ref::<FindPropertyAvm2Item>()
-            .is_some()
+        item.as_item::<FindPropertyAvm2Item>().is_some()
     })
     .unwrap_or_default();
-    if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
+    if let Some(reg) = object_rc.as_item::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
     {
         let through = must_with_item(*computed, |item| item.get_through_not_compilable(*computed))
             .unwrap_or(*computed);
-        if must_rc(through)
-            .as_any()
-            .downcast_ref::<FindPropertyAvm2Item>()
-            .is_some()
-        {
+        if must_rc(through).as_item::<FindPropertyAvm2Item>().is_some() {
             empty = true;
         }
     }
@@ -136,10 +130,9 @@ pub fn format_property_tokens(
     let mut effective_name = property_name;
     let unwrapped = through_duplicate_id(object);
     let unwrapped_rc = must_rc(unwrapped);
-    if let Some(fp) = unwrapped_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()
+    if let Some(fp) = unwrapped_rc.as_item::<FindPropertyAvm2Item>()
         && must_rc(fp.property_name)
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+            .as_item::<FullMultinameAvm2Item>()
             .is_some()
     {
         effective_name = fp.property_name;
@@ -151,10 +144,7 @@ pub fn format_property_tokens(
         let object_tokens = object_rc.tokens(local_data);
         let renders_empty = object_tokens.renders_empty();
         if object_rc.get_precedence() > PRECEDENCE_PRIMARY
-            || object_rc
-                .as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
-                .is_some()
+            || object_rc.as_item::<IntegerValueAvm2Item>().is_some()
         {
             head = Some(As3Expr::spanless(As3ExprKind::Paren(vec![
                 object_tokens.expr_as3(),
@@ -190,10 +180,7 @@ fn full_multiname_property_tokens(
     effective_rc: &ItemRc,
 ) -> ItemTokens {
     let object_rc = must_rc(object);
-    let Some(full) = effective_rc
-        .as_any()
-        .downcast_ref::<FullMultinameAvm2Item>()
-    else {
+    let Some(full) = effective_rc.as_item::<FullMultinameAvm2Item>() else {
         let base = head_expr(head);
         let computed = effective_rc.tokens(local_data).expr_as3();
         return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
@@ -267,7 +254,7 @@ fn full_multiname_property_tokens(
     let full_tokens = full.tokens_full(
         local_data,
         true,
-        return_type_rc.as_any().downcast_ref::<TypeItem>(),
+        return_type_rc.as_item::<TypeItem>(),
         is_static,
     );
     let full_toks = full_tokens.render_as3();

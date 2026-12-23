@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.CommentItem`: comment item.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::StatementKind as As2StatementKind;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
@@ -100,25 +98,15 @@ impl CommentItem {
     }
 }
 
-impl GraphTargetItem for CommentItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-    fn base(&self) -> &TargetBase {
+impl CommentItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let payload = self.comment_payload();
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
             ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Comment(payload)))
@@ -130,24 +118,21 @@ impl GraphTargetItem for CommentItem {
         }
     }
 
-    fn is_empty(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
-    fn has_return_value(&self) -> bool {
-        false
-    }
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

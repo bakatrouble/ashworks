@@ -23,7 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::with_object_avm2_item::WithObjectAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::xml_avm2_item::XmlAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
 
@@ -32,12 +32,12 @@ use ffdec_lib::flash::abc::types::decimal128::Decimal128;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
-fn string_item(value: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(StringAvm2Item::new(None, None, value.to_string()))
+fn string_item(value: &str) -> GraphItem {
+    GraphItem::from(StringAvm2Item::new(None, None, value.to_string()))
 }
 
 #[test]
@@ -46,29 +46,50 @@ fn float_decimal_value_items() {
     let local_data = make_local_data(&abc_rc);
 
     let float_item = FloatValueAvm2Item::new(None, None, 1.5);
-    assert_eq!(render(&float_item, &local_data), "1.5f");
-    assert_eq!(float_item.get_result(), Some(EcmaValue::Number(1.5)));
+    assert_eq!(
+        render(&GraphItem::from(float_item.arena_copy()), &local_data),
+        "1.5f"
+    );
+    assert_eq!(
+        GraphItem::from(float_item.arena_copy()).get_result(),
+        Some(EcmaValue::Number(1.5))
+    );
     assert_eq!(
         render(
-            &**must_rc(float_item.return_type(alloc_current(Box::new(float_item.arena_copy())))),
+            &must_rc(
+                GraphItem::from(float_item.arena_copy())
+                    .return_type(alloc_current(Box::new(float_item.arena_copy())))
+            ),
             &local_data
         ),
         "float"
     );
-    assert!(float_item.is_compile_time());
+    assert!(GraphItem::from(float_item.arena_copy()).is_compile_time());
     assert!(float_item.is_simple_value());
 
     let float_int = FloatValueAvm2Item::new(None, None, 2.0);
-    assert_eq!(render(&float_int, &local_data), "2f");
+    assert_eq!(
+        render(&GraphItem::from(float_int.arena_copy()), &local_data),
+        "2f"
+    );
 
     let float_nan = FloatValueAvm2Item::new(None, None, f32::NAN);
-    assert_eq!(render(&float_nan, &local_data), "NaN");
+    assert_eq!(
+        render(&GraphItem::from(float_nan.arena_copy()), &local_data),
+        "NaN"
+    );
 
     let float4 = Float4ValueAvm2Item::new(None, None, [1.0, 2.0, 3.0, 4.0]);
-    assert_eq!(render(&float4, &local_data), "float4(1f, 2f, 3f, 4f)");
+    assert_eq!(
+        render(&GraphItem::from(float4.arena_copy()), &local_data),
+        "float4(1f, 2f, 3f, 4f)"
+    );
     assert_eq!(
         render(
-            &**must_rc(float4.return_type(alloc_current(Box::new(float4.arena_copy())))),
+            &must_rc(
+                GraphItem::from(float4.arena_copy())
+                    .return_type(alloc_current(Box::new(float4.arena_copy())))
+            ),
             &local_data
         ),
         "Number"
@@ -79,15 +100,21 @@ fn float_decimal_value_items() {
         None,
         Decimal128::from_ieee_bytes(&[0x22, 0x07, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x15]),
     );
-    assert_eq!(render(&decimal, &local_data), "1.5m");
+    assert_eq!(
+        render(&GraphItem::from(decimal.arena_copy()), &local_data),
+        "1.5m"
+    );
     assert_eq!(
         render(
-            &**must_rc(decimal.return_type(alloc_current(Box::new(decimal.arena_copy())))),
+            &must_rc(
+                GraphItem::from(decimal.arena_copy())
+                    .return_type(alloc_current(Box::new(decimal.arena_copy())))
+            ),
             &local_data
         ),
         "Number"
     );
-    assert!(decimal.is_compile_time());
+    assert!(GraphItem::from(decimal.arena_copy()).is_compile_time());
 }
 
 #[test]
@@ -97,10 +124,16 @@ fn alchemy_items() {
 
     let load =
         AlchemyLoadAvm2Item::new(None, None, alloc_current(int_item(5)), "i".to_string(), 32);
-    assert_eq!(render(&load, &local_data), "li32(5)");
+    assert_eq!(
+        render(&GraphItem::from(load.arena_copy()), &local_data),
+        "li32(5)"
+    );
     assert_eq!(
         render(
-            &**must_rc(load.return_type(alloc_current(Box::new(load.arena_copy())))),
+            &must_rc(
+                GraphItem::from(load.arena_copy())
+                    .return_type(alloc_current(Box::new(load.arena_copy())))
+            ),
             &local_data
         ),
         "int"
@@ -108,20 +141,32 @@ fn alchemy_items() {
 
     let load_f4 =
         AlchemyLoadAvm2Item::new(None, None, alloc_current(int_item(5)), "f4".to_string(), 4);
-    assert_eq!(render(&load_f4, &local_data), "lf32x4(5)");
+    assert_eq!(
+        render(&GraphItem::from(load_f4.arena_copy()), &local_data),
+        "lf32x4(5)"
+    );
     assert_eq!(
         render(
-            &**must_rc(load_f4.return_type(alloc_current(Box::new(load_f4.arena_copy())))),
+            &must_rc(
+                GraphItem::from(load_f4.arena_copy())
+                    .return_type(alloc_current(Box::new(load_f4.arena_copy())))
+            ),
             &local_data
         ),
         "float4"
     );
 
     let sign_extend = AlchemySignExtendAvm2Item::new(None, None, alloc_current(int_item(3)), 8);
-    assert_eq!(render(&sign_extend, &local_data), "si8(3)");
+    assert_eq!(
+        render(&GraphItem::from(sign_extend.arena_copy()), &local_data),
+        "si8(3)"
+    );
     assert_eq!(
         render(
-            &**must_rc(sign_extend.return_type(alloc_current(Box::new(sign_extend.arena_copy())))),
+            &must_rc(
+                GraphItem::from(sign_extend.arena_copy())
+                    .return_type(alloc_current(Box::new(sign_extend.arena_copy())))
+            ),
             &local_data
         ),
         "int"
@@ -135,8 +180,11 @@ fn alchemy_items() {
         "i".to_string(),
         16,
     );
-    assert_eq!(render(&store, &local_data), "si16(1, 2)");
-    assert!(!store.has_return_value());
+    assert_eq!(
+        render(&GraphItem::from(store.arena_copy()), &local_data),
+        "si16(1, 2)"
+    );
+    assert!(!GraphItem::from(store.arena_copy()).has_return_value());
 }
 
 #[test]
@@ -150,9 +198,15 @@ fn init_vector_item() {
         alloc_current(Box::new(TypeItem::int())),
         vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     );
-    assert_eq!(render(&init_vector, &local_data), "new <int>[1, 2]");
+    assert_eq!(
+        render(&GraphItem::from(init_vector.arena_copy()), &local_data),
+        "new <int>[1, 2]"
+    );
     let return_type_text = render(
-        &**must_rc(init_vector.return_type(alloc_current(Box::new(init_vector.arena_copy())))),
+        &must_rc(
+            GraphItem::from(init_vector.arena_copy())
+                .return_type(alloc_current(Box::new(init_vector.arena_copy()))),
+        ),
         &local_data,
     );
     assert!(
@@ -172,20 +226,23 @@ fn with_family_items() {
         alloc_current(int_item(1)),
         vec![alloc_current(int_item(2))],
     );
-    let text = render(&with_item, &local_data);
+    let text = render(&GraphItem::from(with_item.arena_copy()), &local_data);
     assert!(text.starts_with("with(1)"), "got: {text}");
-    assert!(!with_item.needs_semicolon());
-    assert!(with_item.handles_new_line());
-    assert!(!with_item.has_return_value());
+    assert!(!GraphItem::from(with_item.arena_copy()).needs_semicolon());
+    assert!(GraphItem::from(with_item.arena_copy()).handles_new_line());
+    assert!(!GraphItem::from(with_item.arena_copy()).has_return_value());
 
     let with_end = WithEndAvm2Item::new(None, None, alloc_current(int_item(1)));
-    let end_text = render(&with_end, &local_data);
+    let end_text = render(&GraphItem::from(with_end.arena_copy()), &local_data);
     assert!(end_text.contains('}'), "got: {end_text}");
-    assert!(!with_end.needs_semicolon());
+    assert!(!GraphItem::from(with_end.arena_copy()).needs_semicolon());
 
     let with_object = WithObjectAvm2Item::new(None, None, alloc_current(int_item(1)));
-    assert_eq!(render(&with_object, &local_data), "");
-    assert!(!with_object.has_return_value());
+    assert_eq!(
+        render(&GraphItem::from(with_object.arena_copy()), &local_data),
+        ""
+    );
+    assert!(!GraphItem::from(with_object.arena_copy()).has_return_value());
 }
 
 #[test]
@@ -194,10 +251,16 @@ fn xml_items() {
     let local_data = make_local_data(&abc_rc);
 
     let single = XmlAvm2Item::new(None, None, vec![alloc_current(string_item("<a>text</a>"))]);
-    assert_eq!(render(&single, &local_data), "<a>text</a>");
+    assert_eq!(
+        render(&GraphItem::from(single.arena_copy()), &local_data),
+        "<a>text</a>"
+    );
     assert_eq!(
         render(
-            &**must_rc(single.return_type(alloc_current(Box::new(single.arena_copy())))),
+            &must_rc(
+                GraphItem::from(single.arena_copy())
+                    .return_type(alloc_current(Box::new(single.arena_copy())))
+            ),
             &local_data
         ),
         "XML"
@@ -217,14 +280,20 @@ fn xml_items() {
         ],
     );
     // Java strips the quotes adjacent to the escape item.
-    assert_eq!(render(&multi, &local_data), "<a b={1}>x</a>");
+    assert_eq!(
+        render(&GraphItem::from(multi.arena_copy()), &local_data),
+        "<a b={1}>x</a>"
+    );
 
     let attr_newline = XmlAvm2Item::new(
         None,
         None,
         vec![alloc_current(string_item("<a b=\"x\ny\"/>"))],
     );
-    assert_eq!(render(&attr_newline, &local_data), "<a b=\"x&#10;y\"/>");
+    assert_eq!(
+        render(&GraphItem::from(attr_newline.arena_copy()), &local_data),
+        "<a b=\"x&#10;y\"/>"
+    );
 }
 
 #[test]
@@ -239,22 +308,31 @@ fn regexp_items() {
     assert_eq!(escape_reg_exp_string("\u{1}"), Some("\\x01".to_string()));
 
     let literal = RegExpAvm2Item::new("a\\/b".to_string(), "i".to_string(), None, None);
-    assert_eq!(render(&literal, &local_data), "/a\\/b/i");
-    assert!(literal.is_compile_time());
+    assert_eq!(
+        render(&GraphItem::from(literal.arena_copy()), &local_data),
+        "/a\\/b/i"
+    );
+    assert!(GraphItem::from(literal.arena_copy()).is_compile_time());
     assert_eq!(
         render(
-            &**must_rc(literal.return_type(alloc_current(Box::new(literal.arena_copy())))),
+            &must_rc(
+                GraphItem::from(literal.arena_copy())
+                    .return_type(alloc_current(Box::new(literal.arena_copy())))
+            ),
             &local_data
         ),
         "RegExp"
     );
 
     let constructed = RegExpAvm2Item::new("a/b".to_string(), String::new(), None, None);
-    assert_eq!(render(&constructed, &local_data), "new RegExp(\"a/b\")");
+    assert_eq!(
+        render(&GraphItem::from(constructed.arena_copy()), &local_data),
+        "new RegExp(\"a/b\")"
+    );
 
     let with_modifier = RegExpAvm2Item::new("a/b".to_string(), "gi".to_string(), None, None);
     assert_eq!(
-        render(&with_modifier, &local_data),
+        render(&GraphItem::from(with_modifier.arena_copy()), &local_data),
         "new RegExp(\"a/b\",\"gi\")"
     );
 }

@@ -2,8 +2,6 @@
 //! `GraphTargetItem` impl for `FunctionActionItem`
 //! (split from `mod` for the layout limit).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{
     ExprKind as As2ExprKind, Function as As2Function, FunctionArgument, FunctionSignature,
     FunctionType, StatementKind as As2StatementKind,
@@ -13,7 +11,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::RegisterNumber;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
@@ -25,28 +23,17 @@ use super::super::exit_items::ReturnActionItem;
 use super::FunctionActionItem;
 use crate::graph::graph::graph_to_string::graph_to_tokens;
 use crate::graph::item_arena::ItemArena;
-impl GraphTargetItem for FunctionActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
 
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl FunctionActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         // Java visit = visitNoBlock + visitAll(actions).
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
@@ -59,7 +46,7 @@ impl GraphTargetItem for FunctionActionItem {
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -79,7 +66,7 @@ impl GraphTargetItem for FunctionActionItem {
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let _name = self.printed_name(local_data);
         let function_type = match (self.is_getter, self.is_setter) {
             (true, true) => FunctionType::GetterSetter,
@@ -153,17 +140,14 @@ impl GraphTargetItem for FunctionActionItem {
         ))
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         // Java: last action's ReturnActionItem value
         // result, else 0. A null return value yields
         // null upstream (NPE in Java's caller-free
         // form); the port returns the fallback 0.
         if let (Some(last_id), Some(arena)) = (self.actions.last().copied(), current_arena()) {
             let arena = arena.borrow();
-            if let Some(ret) = arena
-                .get(last_id)
-                .as_any()
-                .downcast_ref::<ReturnActionItem>()
+            if let Some(ret) = arena.get(last_id).as_item::<ReturnActionItem>()
                 && let Some(value) = ret.value()
             {
                 return value.get_result();
@@ -172,32 +156,32 @@ impl GraphTargetItem for FunctionActionItem {
         Some(EcmaValue::Number(0.0))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn needs_new_line(&self) -> bool {
+    pub(crate) fn needs_new_line() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

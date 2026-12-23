@@ -5,9 +5,7 @@
 //! `getResultAsBoolean() == true` override landed
 //! with the trait hook in 6e-104.)
 
-use std::any::Any;
-
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -83,28 +81,16 @@ impl ClassAvm2Item {
     }
 }
 
-impl GraphTargetItem for ClassAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ClassAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(chain) = &self.class_name_as_str {
             // Java ClassAVM2Item.appendTo
             // (ClassAVM2Item.java:70): fqn → printable
@@ -135,35 +121,32 @@ impl GraphTargetItem for ClassAvm2Item {
         ItemTokens::as3_expr(ItemTokens::as3_parsed(&name_toks))
     }
 
-    fn get_result_as_boolean(&self) -> bool {
+    pub(crate) fn get_result_as_boolean() -> bool {
         // Java ClassAVM2Item.getResultAsBoolean (:86-88).
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<ClassAvm2Item>()
-            .is_some_and(|other_item| {
-                other_item.class_name_index == self.class_name_index
-                    && other_item.class_name_as_str == self.class_name_as_str
-            })
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<ClassAvm2Item>().is_some_and(|other_item| {
+            other_item.class_name_index == self.class_name_index
+                && other_item.class_name_as_str == self.class_name_as_str
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

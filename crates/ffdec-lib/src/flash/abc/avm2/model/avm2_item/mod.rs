@@ -52,7 +52,7 @@ pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::model::local_data::LocalData;
 
 /// Shared AVM2 item state (Java `AVM2Item` fields).
@@ -128,7 +128,7 @@ impl Avm2ItemBase {
 }
 
 /// AVM2 item interface (Java `AVM2Item`).
-pub trait Avm2Item: GraphTargetItem {
+pub trait Avm2Item {
     /// Shared AVM2 base state.
     fn avm2_base(&self) -> &Avm2ItemBase;
 

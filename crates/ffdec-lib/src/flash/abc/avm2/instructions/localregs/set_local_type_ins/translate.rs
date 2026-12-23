@@ -54,11 +54,11 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
     // (`localRegs.put(reg, value)`).
     let value_rc = must_rc(value);
 
-    if let Some(comma) = value_rc.as_any().downcast_ref::<CommaExpressionItem>() {
+    if let Some(comma) = value_rc.as_item::<CommaExpressionItem>() {
         if let Some(last) = comma.commands.last() {
             ctx.local_regs.insert(reg_id, *last);
         }
-    } else if value_rc.as_any().downcast_ref::<PopItem>().is_none() {
+    } else if value_rc.as_item::<PopItem>().is_none() {
         with_item_mut(value, |item| {
             item.base_mut().recorded_ir = Some(value_ir.clone());
         });
@@ -68,8 +68,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
 
     if with_item(value, |item| item.get_through_duplicate(value)).is_some_and(|through| {
         must_rc(through)
-            .as_any()
-            .downcast_ref::<NewActivationAvm2Item>()
+            .as_item::<NewActivationAvm2Item>()
             .is_some()
     }) {
         ctx.stack
@@ -80,11 +79,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
             ))));
         return;
     }
-    if value_rc
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
-        .is_some()
-    {
+    if value_rc.as_item::<FindPropertyAvm2Item>().is_some() {
         return;
     }
 
@@ -108,16 +103,14 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
         let left_not_coerced = must_with_item(left, |item| item.get_not_coerced(left));
-        if let Some(loc) = must_rc(left_not_coerced)
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
+        if let Some(loc) = must_rc(left_not_coerced).as_item::<LocalRegAvm2Item>()
             && loc.reg_index == reg_id
         {
             result.set_compound_value(Some(right));
             result.set_compound_operator(Some(operator));
         }
     }
-    if value_rc.as_any().downcast_ref::<DuplicateItem>().is_some() {
+    if value_rc.as_item::<DuplicateItem>().is_some() {
         result.directly_caused_by_dup = true;
     }
 
@@ -138,13 +131,11 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
     let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     let is_target = if increment {
         must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<IncrementAvm2Item>()
+            .as_item::<IncrementAvm2Item>()
             .is_some()
     } else {
         must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<DecrementAvm2Item>()
+            .as_item::<DecrementAvm2Item>()
             .is_some()
     };
     if !is_target {
@@ -158,7 +149,7 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
     };
     let inside = must_with_item(inner_value, |item| item.get_through_duplicate(inner_value));
     let inside_rc = must_rc(inside);
-    let Some(local_reg) = inside_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let Some(local_reg) = inside_rc.as_item::<LocalRegAvm2Item>() else {
         return Fold::None;
     };
     if local_reg.reg_index != reg_id {
@@ -183,15 +174,9 @@ fn fold_inc_dec(ctx: &mut InsTranslateCtx, value: ItemId, reg_id: i32, increment
                 return Fold::Handled;
             }
             let top_is_inc_dec = if increment {
-                must_rc(*top)
-                    .as_any()
-                    .downcast_ref::<IncrementAvm2Item>()
-                    .is_some()
+                must_rc(*top).as_item::<IncrementAvm2Item>().is_some()
             } else {
-                must_rc(*top)
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .is_some()
+                must_rc(*top).as_item::<DecrementAvm2Item>().is_some()
             };
             let top_inner = with_item(*top, |item| item.base().value).unwrap_or_default();
             if top_is_inc_dec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside))

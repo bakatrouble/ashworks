@@ -8,7 +8,8 @@ use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_set;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::graph_target_recursive_visitor_interface::GraphTargetRecursiveVisitorInterface;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
@@ -56,8 +57,7 @@ pub fn check_dup(
         arena
             .borrow()
             .get(*id)
-            .as_any()
-            .downcast_ref::<SetTemporaryItem>()
+            .as_item::<SetTemporaryItem>()
             .is_some()
     });
     if !last_is_set_temp {
@@ -65,20 +65,19 @@ pub fn check_dup(
     }
     let dup_source = not_coerced_no_dup_id(dup_source);
     let dup_source_rc = must_rc(dup_source);
-    let Some(ds) = dup_source_rc.as_any().downcast_ref::<DuplicateSourceItem>() else {
+    let Some(ds) = dup_source_rc.as_item::<DuplicateSourceItem>() else {
         return;
     };
     let dup = not_coerced_no_dup_id(dup);
     let dup_rc = must_rc(dup);
-    let Some(d) = dup_rc.as_any().downcast_ref::<DuplicateItem>() else {
+    let Some(d) = dup_rc.as_item::<DuplicateItem>() else {
         return;
     };
     let st_temp = output.last().and_then(|id| {
         arena
             .borrow()
             .get(*id)
-            .as_any()
-            .downcast_ref::<SetTemporaryItem>()
+            .as_item::<SetTemporaryItem>()
             .map(|st| st.temp_index)
     });
     if ds.temp_index != d.temp_index || Some(d.temp_index) != st_temp {
@@ -107,16 +106,10 @@ pub fn check_dup2(
     let item1_rc = must_rc(item1);
     let item2_rc = must_rc(item2);
     let pair = (
-        item1_rc
-            .as_any()
-            .downcast_ref::<DuplicateSourceItem>()
-            .is_some()
-            && item2_rc.as_any().downcast_ref::<DuplicateItem>().is_some(),
-        item1_rc.as_any().downcast_ref::<DuplicateItem>().is_some()
-            && item2_rc
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some(),
+        item1_rc.as_item::<DuplicateSourceItem>().is_some()
+            && item2_rc.as_item::<DuplicateItem>().is_some(),
+        item1_rc.as_item::<DuplicateItem>().is_some()
+            && item2_rc.as_item::<DuplicateSourceItem>().is_some(),
     );
     if !pair.0 && !pair.1 {
         return -2;
@@ -132,8 +125,7 @@ pub fn check_dup2(
             arena
                 .borrow()
                 .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
+                .as_item::<SetTemporaryItem>()
                 .is_some_and(|st| st.temp_index == temp)
         })
     });
@@ -164,10 +156,7 @@ impl GraphTargetVisitorInterface for RecursiveRec<'_> {
 /// Java final `visitRecursively`: `this` itself is not offered to
 /// the visitor (only descendants, via `visit`); an item is
 /// recursed into only when the visitor returns true.
-pub fn visit_recursively<T: GraphTargetItem + ?Sized>(
-    item: &T,
-    visitor: &mut dyn GraphTargetVisitorInterface,
-) {
+pub fn visit_recursively(item: &GraphItem, visitor: &mut dyn GraphTargetVisitorInterface) {
     let mut rec = RecursiveRec {
         visitor,
         visited: fast_hash_set(),
@@ -225,7 +214,8 @@ pub fn visit_recursively_no_block(
 
 /// Java `getAllSubItems`: every item `visit` reaches, clones
 /// collected in visit order (duplicates kept, as Java's list).
-pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ItemId> {
+#[must_use]
+pub fn get_all_sub_items(item: &GraphItem) -> Vec<ItemId> {
     struct Collect(Vec<ItemId>);
     impl GraphTargetVisitorInterface for Collect {
         fn visit(&mut self, visited: ItemId) -> bool {
@@ -240,7 +230,8 @@ pub fn get_all_sub_items<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ItemId> {
 
 /// Java `getAllSubItemsRecursively`: identity-deduplicated
 /// descendants in first-visit order (Java `Set`).
-pub fn get_all_sub_items_recursively<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ItemId> {
+#[must_use]
+pub fn get_all_sub_items_recursively(item: &GraphItem) -> Vec<ItemId> {
     struct Collect(Vec<ItemId>);
     impl GraphTargetVisitorInterface for Collect {
         fn visit(&mut self, visited: ItemId) -> bool {
@@ -305,7 +296,7 @@ pub fn not_coerced_no_dup_id(item: ItemId) -> ItemId {
     use crate::graph::model::push_item::PushItem;
 
     let rc = must_rc(item);
-    if let Some(push) = rc.as_any().downcast_ref::<PushItem>()
+    if let Some(push) = rc.as_item::<PushItem>()
         && let Some(value) = push.value()
     {
         return not_coerced_no_dup_id(value);

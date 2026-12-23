@@ -13,13 +13,14 @@ use std::collections::HashSet;
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
+use crate::graph::graph_target_item::target_base::TargetBase;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::source_generator::SourceGenerator;
 use crate::graph::type_item::TypeItem;
 
-use super::GraphTargetItem;
 use crate::flash::configuration::simplify_expressions;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -33,21 +34,18 @@ use crate::graph::unit_arena::must_rc;
 
 /// First graph part (Java `getFirstPart`): wrapped
 /// value's first part, falling back to own `firstPart`.
-pub(crate) fn first_part<T: GraphTargetItem + ?Sized>(item: &T) -> Option<GraphPartRef> {
-    match item.base().value {
-        Some(value_id) => with_item(value_id, |v| v.get_first_part())
+pub(crate) fn first_part(item: &TargetBase) -> Option<GraphPartRef> {
+    match item.value {
+        Some(value_id) => with_item(value_id, GraphItem::get_first_part)
             .flatten()
-            .or_else(|| item.base().first_part.clone()),
-        None => item.base().first_part.clone(),
+            .or_else(|| item.first_part.clone()),
+        None => item.first_part.clone(),
     }
 }
 
 /// Visit base value (Java `visit` base semantics).
-pub(crate) fn visit_children<T: GraphTargetItem + ?Sized>(
-    item: &T,
-    visitor: &mut dyn GraphTargetVisitorInterface,
-) {
-    if let Some(value_id) = item.base().value {
+pub(crate) fn visit_children(item: &TargetBase, visitor: &mut dyn GraphTargetVisitorInterface) {
+    if let Some(value_id) = item.value {
         visitor.visit(value_id);
     }
 }
@@ -62,17 +60,13 @@ const NUMBER_TYPES: [&str; 3] = ["int", "uint", "Number"];
 /// TypeItem.java:200-202); empty for non-type
 /// items (callers guard unbounded separately).
 fn return_type_name(item_id: ItemId) -> String {
-    with_item(item_id, |item| {
-        match item.as_any().downcast_ref::<TypeItem>() {
-            Some(type_item) => type_item.full_type_name.to_string_with(
-                &mut HashSet::new(),
-                None,
-                true,
-                true,
-                false,
-            ),
-            None => String::new(),
+    with_item(item_id, |item| match item.as_item::<TypeItem>() {
+        Some(type_item) => {
+            type_item
+                .full_type_name
+                .to_string_with(&mut HashSet::new(), None, true, true, false)
         }
+        None => String::new(),
     })
     .unwrap_or_default()
 }
@@ -85,8 +79,7 @@ fn needs_coerce(target_id: ItemId, local_data: &LocalData, implicit_coerce: &str
             return false;
         };
         let unbounded = must_rc(return_type)
-            .as_any()
-            .downcast_ref::<UnboundedTypeItem>()
+            .as_item::<UnboundedTypeItem>()
             .is_some();
         let return_type_str = return_type_name(return_type);
         !(unbounded
@@ -97,11 +90,7 @@ fn needs_coerce(target_id: ItemId, local_data: &LocalData, implicit_coerce: &str
     }
 }
 
-fn apply_tokens<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    local_data: &LocalData,
-    no_parenthesis: bool,
-) -> ItemTokens {
+fn apply_tokens(target: &GraphItem, local_data: &LocalData, no_parenthesis: bool) -> ItemTokens {
     if no_parenthesis {
         target.tokens_no_parenthesis(local_data)
     } else {
@@ -138,17 +127,17 @@ pub(crate) fn try_with_tokens(
         None
     };
     if let Some(simplified) = simplified {
-        apply_tokens(&**must_rc(simplified), local_data, no_parenthesis)
+        apply_tokens(&must_rc(simplified), local_data, no_parenthesis)
     } else if let Some(wrapped) = wrapped {
-        apply_tokens(&**must_rc(wrapped), local_data, no_parenthesis)
+        apply_tokens(&must_rc(wrapped), local_data, no_parenthesis)
     } else {
-        apply_tokens(&**must_rc(target_id), local_data, no_parenthesis)
+        apply_tokens(&must_rc(target_id), local_data, no_parenthesis)
     }
 }
 
 /// Invert default (Java `invert`, wrap in
 /// `NotItem`).
-pub(super) fn invert(item: ItemId, src: Option<SourceId>) -> ItemId {
+pub(crate) fn invert(item: ItemId, src: Option<SourceId>) -> ItemId {
     let rc = must_rc(item);
     alloc_current(Box::new(NotItem::new(
         rc.base().dialect.clone(),
@@ -161,7 +150,7 @@ pub(super) fn invert(item: ItemId, src: Option<SourceId>) -> ItemId {
 /// `toSourceIgnoreReturnValue` default (Java:
 /// discard-value generation when a return
 /// value exists, else plain `toSource`).
-pub(super) fn to_source_ignore_return_value(
+pub(crate) fn to_source_ignore_return_value(
     item: ItemId,
     local_data: &mut SourceGeneratorLocalData,
     generator: &mut dyn SourceGenerator,

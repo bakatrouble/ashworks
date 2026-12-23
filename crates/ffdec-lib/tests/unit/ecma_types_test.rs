@@ -22,8 +22,8 @@ use ffdec_lib::flash::ecma::array_type::ArrayType;
 use ffdec_lib::flash::ecma::object_type::ObjectType;
 use ffdec_lib::flash::ecma::{EcmaType, ecma_type_of};
 use ffdec_lib::graph::dotted_chain::DottedChain;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::callable::Callable;
 use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::type_item::TypeItem;
@@ -115,31 +115,34 @@ fn ecma_type_of_and_get_property() {
     assert_eq!(EcmaType::Number.get_property(Some(&text), "length"), None);
 }
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
 fn this_and_global_producers() {
     let chain = DottedChain::from_parts(&["com.example", "Foo"]);
     let basic = ThisAvm2Item::new(None, None, Some(chain), true, false);
-    match basic.get_result() {
+    match GraphItem::from(basic.arena_copy()).get_result() {
         Some(EcmaValue::Object(object)) => {
             assert_eq!(object.display_string(), "[object Foo]");
         }
         other => panic!("expected object result, got {other:?}"),
     }
     let plain = ThisAvm2Item::new(None, None, None, false, false);
-    assert_eq!(plain.get_result(), None);
+    assert_eq!(GraphItem::from(plain.arena_copy()).get_result(), None);
 
     let global = GlobalAvm2Item::new(None, None);
-    match global.get_result() {
+    match GraphItem::from(global.arena_copy()).get_result() {
         Some(EcmaValue::Object(object)) => {
             assert_eq!(object.display_string(), "global");
         }
         other => panic!("expected object result, got {other:?}"),
     }
-    assert_eq!(global.get_result_as_string(), "global");
+    assert_eq!(
+        GraphItem::from(global.arena_copy()).get_result_as_string(),
+        "global"
+    );
 }
 
 #[test]
@@ -162,7 +165,7 @@ fn new_object_and_array_producers() {
             .map(|pair| alloc_current(Box::new(pair)))
             .collect(),
     );
-    match new_object.get_result() {
+    match GraphItem::from(new_object.arena_copy()).get_result() {
         Some(EcmaValue::Object(object)) => {
             assert_eq!(object.get_attribute("a"), EcmaValue::Number(7.0));
             assert_eq!(object.get_attribute("b"), EcmaValue::Null);
@@ -178,7 +181,7 @@ fn new_object_and_array_producers() {
             alloc_current(Box::new(StringAvm2Item::new(None, None, "x"))),
         ],
     );
-    match new_array.get_result() {
+    match GraphItem::from(new_array.arena_copy()).get_result() {
         Some(EcmaValue::Array(array)) => {
             assert_eq!(array.values().len(), 2);
             assert_eq!(array.get_attribute("length"), EcmaValue::Number(2.0));
@@ -196,7 +199,7 @@ fn new_object_and_array_producers() {
             alloc_current(Box::new(plain_this)),
         ],
     );
-    assert_eq!(holed.get_result(), None);
+    assert_eq!(GraphItem::from(holed.arena_copy()).get_result(), None);
 }
 
 #[test]
@@ -214,7 +217,10 @@ fn get_property_and_convert_string_results() {
         None,
         false,
     );
-    assert_eq!(get_length.get_result(), Some(EcmaValue::Number(5.0)));
+    assert_eq!(
+        GraphItem::from(get_length.arena_copy()).get_result(),
+        Some(EcmaValue::Number(5.0))
+    );
 
     // Empty NewArray/NewObject property access is Undefined.
     let empty_array_prop = GetPropertyAvm2Item::new(
@@ -226,7 +232,10 @@ fn get_property_and_convert_string_results() {
         None,
         false,
     );
-    assert_eq!(empty_array_prop.get_result(), Some(EcmaValue::Undefined));
+    assert_eq!(
+        GraphItem::from(empty_array_prop.arena_copy()).get_result(),
+        Some(EcmaValue::Undefined)
+    );
 
     // Convert to String never yields null (Java
     // value.getResultAsString()).
@@ -238,7 +247,7 @@ fn get_property_and_convert_string_results() {
         alloc_current(Box::new(TypeItem::string())),
     );
     assert_eq!(
-        convert.get_result(),
+        GraphItem::from(convert.arena_copy()).get_result(),
         Some(EcmaValue::Str("null".to_string()))
     );
 }

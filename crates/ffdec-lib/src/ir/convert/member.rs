@@ -32,8 +32,8 @@ pub(super) fn unwrap_dup_ref(item: ItemId) -> ItemRc {
         // Only duplicate-family wrappers chain this way in
         // practice; base-value unwrapping matches
         // through_duplicate_ref for the temp wrappers.
-        let is_dup = rc.as_any().type_id() == std::any::TypeId::of::<DuplicateItem>()
-            || rc.as_any().type_id() == std::any::TypeId::of::<DuplicateSourceItem>();
+        let is_dup = rc.as_item::<DuplicateItem>().is_some()
+            || rc.as_item::<DuplicateSourceItem>().is_some();
         match (is_dup, rc.base().value) {
             (true, Some(next_id)) => current_id = next_id,
             _ => return rc,
@@ -44,21 +44,17 @@ pub(super) fn unwrap_dup_ref(item: ItemId) -> ItemRc {
 /// `formatProperty` empty-base detection (findproperty chain).
 fn base_is_empty_chain(object: ItemId) -> bool {
     if unwrap_dup_ref(object)
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
+        .as_item::<FindPropertyAvm2Item>()
         .is_some()
     {
         return true;
     }
     let object_rc = must_rc(object);
-    if let Some(reg) = object_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
+    if let Some(reg) = object_rc.as_item::<LocalRegAvm2Item>()
         && let Some(computed) = &reg.computed_value
         && let Some(through) =
             must_with_item(*computed, |item| item.get_through_not_compilable(*computed))
-        && must_rc(through)
-            .as_any()
-            .downcast_ref::<FindPropertyAvm2Item>()
-            .is_some()
+        && must_rc(through).as_item::<FindPropertyAvm2Item>().is_some()
     {
         return true;
     }
@@ -89,11 +85,11 @@ pub(super) fn convert_member_like(
 ) -> ExprRef {
     let whole_id = whole;
     let whole_rc = must_rc(whole);
-    let whole = &**whole_rc;
+    let whole = &*whole_rc;
     let object_id = object;
     let property_id = property;
     let property_rc = must_rc(property);
-    let property = &**property_rc;
+    let property = &*property_rc;
     if base_is_empty_chain(object_id) {
         let display = {
             let synthetic =
@@ -102,8 +98,7 @@ pub(super) fn convert_member_like(
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = property
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+            .as_item::<FullMultinameAvm2Item>()
             .map_or((None, None), |f| name_items(ctx, f));
         return Expr::at(
             ExprKind::Member {
@@ -112,8 +107,7 @@ pub(super) fn convert_member_like(
                 dot: false,
                 null_cond: false,
                 eval_name: property
-                    .as_any()
-                    .downcast_ref::<FullMultinameAvm2Item>()
+                    .as_item::<FullMultinameAvm2Item>()
                     .and_then(|f| f.resolved_multiname_name.clone())
                     .map(|s| Rc::from(s.as_str())),
                 ty: convert_ty_opt(type_item),
@@ -124,7 +118,7 @@ pub(super) fn convert_member_like(
             whole.get_line(),
         );
     }
-    let Some(full) = property.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
+    let Some(full) = property.as_item::<FullMultinameAvm2Item>() else {
         let base = convert_expr(ctx, object_id);
         let index = convert_expr(ctx, property_id);
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
@@ -274,13 +268,8 @@ fn convert_member_final(
         let mut ld = ctx.ld().clone();
         ld.generated_namespaces = Some(ctx.gen_ns.clone());
         let parent_rc = must_rc(parent_type);
-        full.tokens_full(
-            &ld,
-            true,
-            parent_rc.as_any().downcast_ref::<TypeItem>(),
-            false,
-        )
-        .render_as3()
+        full.tokens_full(&ld, true, parent_rc.as_item::<TypeItem>(), false)
+            .render_as3()
     };
     ctx.report.name_captured += 1;
     let dot = !(full.name.is_some() && full.namespace.is_none() && !is_attribute);
@@ -309,9 +298,9 @@ fn convert_member_final(
 
 fn nan_undefined_ty(object: ItemId, property: ItemId) -> Option<TypeExpr> {
     let object_rc = must_rc(object);
-    let fp = object_rc.as_any().downcast_ref::<FindPropertyAvm2Item>()?;
+    let fp = object_rc.as_item::<FindPropertyAvm2Item>()?;
     let fm_rc = must_rc(fp.property_name);
-    let fm = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
+    let fm = fm_rc.as_item::<FullMultinameAvm2Item>()?;
     if !objects_value_equals(property, fp.property_name) {
         return None;
     }

@@ -30,6 +30,7 @@ use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
@@ -61,44 +62,62 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
 
     fn val_to_item(&self, value: &EcmaValue) -> ItemId {
         alloc_current(match value {
-            EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
-            EcmaValue::Bool(false) => {
-                Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
-            }
-            EcmaValue::Undefined => Box::new(UndefinedAvm2Item::new(None, None)),
-            EcmaValue::Null => Box::new(NullAvm2Item::new(None, None)),
+            EcmaValue::Bool(true) => GraphItem::from(Box::new(TrueItem::new(
+                Some(Self::dialect_ref()),
+                None,
+                None,
+            ))),
+            EcmaValue::Bool(false) => GraphItem::from(Box::new(FalseItem::new(
+                Some(Self::dialect_ref()),
+                None,
+                None,
+            ))),
+            EcmaValue::Undefined => GraphItem::from(Box::new(UndefinedAvm2Item::new(None, None))),
+            EcmaValue::Null => GraphItem::from(Box::new(NullAvm2Item::new(None, None))),
             EcmaValue::Number(number) => {
                 if number.fract() == 0.0
                     && *number >= f64::from(i32::MIN)
                     && *number <= f64::from(i32::MAX)
                 {
-                    Box::new(IntegerValueAvm2Item::new(None, None, sat_i32(*number)))
+                    GraphItem::from(Box::new(IntegerValueAvm2Item::new(
+                        None,
+                        None,
+                        sat_i32(*number),
+                    )))
                 } else {
-                    Box::new(DoubleValueAvm2Item::new(None, None, *number))
+                    GraphItem::from(Box::new(DoubleValueAvm2Item::new(None, None, *number)))
                 }
             }
-            EcmaValue::Str(text) => Box::new(StringAvm2Item::new(None, None, text.clone())),
+            EcmaValue::Str(text) => {
+                GraphItem::from(Box::new(StringAvm2Item::new(None, None, text.clone())))
+            }
             // Java valToItem ArrayType/ObjectType arms
             // (AVM2GraphTargetDialect.java:91-106).
-            EcmaValue::Array(array) => Box::new(NewArrayAvm2Item::new(
+            EcmaValue::Array(array) => GraphItem::from(Box::new(NewArrayAvm2Item::new(
                 None,
                 None,
                 array.values().iter().map(|v| self.val_to_item(v)).collect(),
-            )),
+            ))),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); the item forms are the port
             // stand-ins.
-            EcmaValue::Decimal(decimal) => {
-                Box::new(DecimalValueAvm2Item::new(None, None, decimal.clone()))
-            }
-            EcmaValue::Float4(float4) => {
-                Box::new(Float4ValueAvm2Item::new(None, None, float4.values))
-            }
+            EcmaValue::Decimal(decimal) => GraphItem::from(Box::new(DecimalValueAvm2Item::new(
+                None,
+                None,
+                decimal.clone(),
+            ))),
+            EcmaValue::Float4(float4) => GraphItem::from(Box::new(Float4ValueAvm2Item::new(
+                None,
+                None,
+                float4.values,
+            ))),
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
             // the port stand-in (NCT unification).
-            EcmaValue::NotCompileTime(_) => Box::new(NotCompileTimeItem::new(None, None, None)),
-            EcmaValue::Object(object) => Box::new(NewObjectAvm2Item::new(
+            EcmaValue::NotCompileTime(_) => {
+                GraphItem::from(Box::new(NotCompileTimeItem::new(None, None, None)))
+            }
+            EcmaValue::Object(object) => GraphItem::from(Box::new(NewObjectAvm2Item::new(
                 None,
                 None,
                 object
@@ -110,7 +129,7 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                         )))
                     })
                     .collect(),
-            )),
+            ))),
         })
     }
 
@@ -158,22 +177,20 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
             ),
         }
         let rewrap = with_item(coerced_original, |item| {
-            if let Some(convert) = item.as_any().downcast_ref::<ConvertAvm2Item>() {
+            if let Some(convert) = item.as_item::<ConvertAvm2Item>() {
                 Some(Rewrap::Convert(
                     convert.typed_instruction(),
                     convert.typed_line_start(),
                     convert.type_item,
                 ))
             } else {
-                item.as_any()
-                    .downcast_ref::<CoerceAvm2Item>()
-                    .map(|coerce| {
-                        Rewrap::Coerce(
-                            coerce.typed_instruction(),
-                            coerce.typed_line_start(),
-                            coerce.type_obj,
-                        )
-                    })
+                item.as_item::<CoerceAvm2Item>().map(|coerce| {
+                    Rewrap::Coerce(
+                        coerce.typed_instruction(),
+                        coerce.typed_line_start(),
+                        coerce.type_obj,
+                    )
+                })
             }
         })
         .flatten();

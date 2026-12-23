@@ -30,7 +30,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behav
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::local_data::LocalData;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
@@ -250,9 +250,7 @@ impl Avm2Code {
             params.stack.with_top_mut(|top_id| {
                 if let Some(id) = top_id {
                     with_item_mut(id, |item| {
-                        if let Some(function) =
-                            item.as_any_mut().downcast_mut::<NewFunctionAvm2Item>()
-                        {
+                        if let Some(function) = item.downcast_mut::<NewFunctionAvm2Item>() {
                             function.function_name = std::mem::take(&mut function_name);
                         }
                     });
@@ -270,7 +268,7 @@ impl Avm2Code {
                 .stack
                 .peek_rc()
                 .as_ref()
-                .and_then(|peek| peek.as_any().downcast_ref::<SetLocalAvm2Item>())
+                .and_then(|peek| peek.as_item::<SetLocalAvm2Item>())
         {
             // Java's identity set ported by source
             // instruction address (gate):

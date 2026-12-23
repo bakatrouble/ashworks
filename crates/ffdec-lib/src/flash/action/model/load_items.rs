@@ -6,12 +6,8 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! dropped (no plain-core writer equivalent).
 
-use std::any::Any;
-
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -21,14 +17,13 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase};
 use crate::graph::item_arena::ItemRc;
 
-fn needed<T: GraphTargetItem + ?Sized>(item: &T, children: &[ItemRc]) -> Vec<GraphSourceItemPos> {
+fn needed(item: &TargetBase, children: &[ItemRc]) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
-    if let Some(src) = &item.base().src {
-        ret.push(GraphSourceItemPos::new(*src, item.get_pos()));
+    if let Some(src) = &item.src {
+        ret.push(GraphSourceItemPos::new(*src, item.pos));
     }
     ret.extend(
-        item.base()
-            .more_src
+        item.more_src
             .iter()
             .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
@@ -112,38 +107,23 @@ macro_rules! load_like {
             }
         }
 
-        impl GraphTargetItem for $name {
-            fn as_any(&self) -> &dyn Any {
-                self
-            }
-
-            fn as_any_mut(&mut self) -> &mut dyn Any {
-                self
-            }
-
-            fn get_through_not_compilable(
-                &self,
-                self_id: crate::graph::item_arena::ItemId,
-            ) -> Option<crate::graph::item_arena::ItemId> {
-                Some(self_id)
-            }
-
-            fn base(&self) -> &TargetBase {
+        impl $name {
+            pub(crate) fn base(&self) -> &TargetBase {
                 &self.action_item.base
             }
 
-            fn base_mut(&mut self) -> &mut TargetBase {
+            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
                 &mut self.action_item.base
             }
 
-            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+            pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
                 visitor.visit(self.url_string);
                 visitor.visit(self.$second);
             }
 
-            fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+            pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
                 needed(
-                    self,
+                    self.base(),
                     &[
                         crate::graph::unit_arena::must_rc(self.url_string),
                         crate::graph::unit_arena::must_rc(self.$second),
@@ -151,7 +131,7 @@ macro_rules! load_like {
                 )
             }
 
-            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
@@ -174,22 +154,22 @@ macro_rules! load_like {
                 ))
             }
 
-            fn has_side_effect(&self) -> bool {
+            pub(crate) fn has_side_effect(&self) -> bool {
                 true
             }
 
-            fn has_return_value(&self) -> bool {
+            pub(crate) fn has_return_value(&self) -> bool {
                 false
             }
 
-            fn return_type(
+            pub(crate) fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 TypeItem::unbounded_boxed()
             }
 
-            fn arena_deep_copy(
+            pub(crate) fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -197,15 +177,15 @@ macro_rules! load_like {
                 arena.alloc(Box::new(copied))
             }
 
-            fn arena_shallow_copy(
+            pub(crate) fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                match other.as_any().downcast_ref::<$name>() {
+            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                match other.as_item::<$name>() {
                     Some(other_item) => {
                         crate::graph::item_arena::with_item(self.url_string, |item| {
                             item.item_equals(&crate::graph::unit_arena::must_rc(
@@ -225,8 +205,8 @@ macro_rules! load_like {
                 }
             }
 
-            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                match other.as_any().downcast_ref::<$name>() {
+            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                match other.as_item::<$name>() {
                     Some(other_item) => {
                         objects_value_equals(self.url_string, other_item.url_string)
                             && objects_value_equals(self.$second, other_item.$second)

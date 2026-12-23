@@ -55,7 +55,7 @@ impl As2ClassMemberScope {
             for id in function.actions.clone() {
                 let action_rc = must_rc(id);
                 if visitor.visit(id) {
-                    visit_recursively(&**action_rc, &mut visitor);
+                    visit_recursively(&action_rc, &mut visitor);
                 }
             }
         }
@@ -105,8 +105,7 @@ impl As2ClassMemberScope {
             return false;
         };
         let Some(name) = with_item(member, |item| {
-            item.as_any()
-                .downcast_ref::<DirectValueActionItem>()
+            item.as_item::<DirectValueActionItem>()
                 .filter(|direct| direct.is_string())
                 .and_then(DirectValueActionItem::get_as_string)
         })
@@ -133,15 +132,13 @@ struct ShadowVisitor<'a> {
 impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
     fn visit(&mut self, item: ItemId) -> bool {
         let item_rc = must_rc(item);
-        let item = &**item_rc;
-        if let Some(inner) = item.as_any().downcast_ref::<FunctionActionItem>() {
+        let item = &*item_rc;
+        if let Some(inner) = item.as_item::<FunctionActionItem>() {
             self.names.insert(inner.function_name.clone());
             return false;
         }
-        if let Some(define) = item.as_any().downcast_ref::<DefineLocalActionItem>()
-            && let Some(dv) = must_rc(define.name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+        if let Some(define) = item.as_item::<DefineLocalActionItem>()
+            && let Some(dv) = must_rc(define.name).as_item::<DirectValueActionItem>()
             && dv.is_string()
             && let Some(s) = dv.get_as_string()
         {
@@ -158,15 +155,13 @@ pub fn path(item: ItemId) -> Option<Vec<String>> {
     let mut result: Vec<String> = Vec::new();
     let mut current = item;
     while let Some((member_name, object_id)) = with_item(current, |item| {
-        item.as_any()
-            .downcast_ref::<GetMemberActionItem>()
+        item.as_item::<GetMemberActionItem>()
             .map(|member| (member.member_name, member.object))
     })
     .flatten()
     {
         let name_opt = with_item(member_name, |item| {
-            item.as_any()
-                .downcast_ref::<DirectValueActionItem>()
+            item.as_item::<DirectValueActionItem>()
                 .filter(|direct| direct.is_string())
                 .and_then(DirectValueActionItem::get_as_string)
         })
@@ -175,14 +170,13 @@ pub fn path(item: ItemId) -> Option<Vec<String>> {
         current = object_id;
     }
     let root = with_item(current, |item| {
-        if let Some(variable) = item.as_any().downcast_ref::<VariableActionItem>() {
+        if let Some(variable) = item.as_item::<VariableActionItem>() {
             return Some(variable.get_variable_name().to_string());
         }
-        let variable = item.as_any().downcast_ref::<GetVariableActionItem>()?;
+        let variable = item.as_item::<GetVariableActionItem>()?;
         with_item(variable.name, |name_item| {
             name_item
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .filter(|direct| direct.is_string())
                 .and_then(DirectValueActionItem::get_as_string)
         })

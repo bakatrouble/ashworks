@@ -26,7 +26,7 @@ pub mod new_object_ins {
     use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
     use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 
@@ -68,7 +68,7 @@ pub mod new_object_ins {
             for _ in 0..arg_count.max(0) {
                 // No PopItems in this loop (upstream comment).
                 let (value, value_ir) = ctx.pop_entry_required();
-                if must_rc(value).as_any().downcast_ref::<PopItem>().is_some() {
+                if must_rc(value).as_item::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
@@ -79,7 +79,7 @@ pub mod new_object_ins {
                     return;
                 }
                 let (name, name_ir) = ctx.pop_entry_required();
-                if must_rc(value).as_any().downcast_ref::<PopItem>().is_some() {
+                if must_rc(value).as_item::<PopItem>().is_some() {
                     // Upstream re-checks `value` (not `name`)
                     // here -- preserved as written (dead).
                     let ins_rc = ctx.ins_rc();
@@ -96,10 +96,9 @@ pub mod new_object_ins {
                 // string/number literal item.
                 let not_coerced = must_with_item(name, |item| item.get_not_coerced(name));
                 let nc_rc = must_rc(not_coerced);
-                let nc_any = nc_rc.as_any();
-                let name_paren = nc_any.downcast_ref::<StringAvm2Item>().is_none()
-                    && nc_any.downcast_ref::<IntegerValueAvm2Item>().is_none()
-                    && nc_any.downcast_ref::<DoubleValueAvm2Item>().is_none();
+                let name_paren = nc_rc.as_item::<StringAvm2Item>().is_none()
+                    && nc_rc.as_item::<IntegerValueAvm2Item>().is_none()
+                    && nc_rc.as_item::<DoubleValueAvm2Item>().is_none();
                 // Convert-String names unwrap (name_value_pair.rs).
                 let name_ir = match &name_ir.kind {
                     crate::ir::ExprKind::Convert { value: inner, ty }

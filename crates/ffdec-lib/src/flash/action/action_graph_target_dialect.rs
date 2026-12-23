@@ -23,6 +23,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
@@ -61,43 +62,59 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
 
     fn val_to_item(&self, value: &EcmaValue) -> ItemId {
         alloc_current(match value {
-            EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
-            EcmaValue::Bool(false) => {
-                Box::new(FalseItem::new(Some(Self::dialect_ref()), None, None))
-            }
-            EcmaValue::Str(text) => Box::new(DirectValueActionItem::new_value(PushValue::Str(
-                text.clone(),
+            EcmaValue::Bool(true) => GraphItem::from(Box::new(TrueItem::new(
+                Some(Self::dialect_ref()),
+                None,
+                None,
+            ))),
+            EcmaValue::Bool(false) => GraphItem::from(Box::new(FalseItem::new(
+                Some(Self::dialect_ref()),
+                None,
+                None,
+            ))),
+            EcmaValue::Str(text) => GraphItem::from(Box::new(DirectValueActionItem::new_value(
+                PushValue::Str(text.clone()),
             ))),
             EcmaValue::Number(number) => {
                 // Java Long/Integer/Double arms all build
                 // a DirectValueActionItem; the port number
                 // is a double (integral values keep their
                 // numeric result through getResult).
-                Box::new(DirectValueActionItem::new_value(PushValue::Double(*number)))
+                GraphItem::from(Box::new(DirectValueActionItem::new_value(
+                    PushValue::Double(*number),
+                )))
             }
-            EcmaValue::Null => Box::new(DirectValueActionItem::new_value(PushValue::Null)),
-            EcmaValue::Undefined => {
-                Box::new(DirectValueActionItem::new_value(PushValue::Undefined))
+            EcmaValue::Null => {
+                GraphItem::from(Box::new(DirectValueActionItem::new_value(PushValue::Null)))
             }
+            EcmaValue::Undefined => GraphItem::from(Box::new(DirectValueActionItem::new_value(
+                PushValue::Undefined,
+            ))),
             // Java valToItem ArrayType/ObjectType arms
             // (ActionGraphTargetDialect.java:92-109).
-            EcmaValue::Array(array) => Box::new(InitArrayActionItem::new(
+            EcmaValue::Array(array) => GraphItem::from(Box::new(InitArrayActionItem::new(
                 None,
                 None,
                 array.values().iter().map(|v| self.val_to_item(v)).collect(),
-            )),
+            ))),
             // Java valToItem has no Decimal128/Float4 arms
             // (returns null); item forms are stand-ins.
-            EcmaValue::Decimal(decimal) => {
-                Box::new(DecimalValueAvm2Item::new(None, None, decimal.clone()))
-            }
-            EcmaValue::Float4(float4) => {
-                Box::new(Float4ValueAvm2Item::new(None, None, float4.values))
-            }
+            EcmaValue::Decimal(decimal) => GraphItem::from(Box::new(DecimalValueAvm2Item::new(
+                None,
+                None,
+                decimal.clone(),
+            ))),
+            EcmaValue::Float4(float4) => GraphItem::from(Box::new(Float4ValueAvm2Item::new(
+                None,
+                None,
+                float4.values,
+            ))),
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
             // the port stand-in (NCT unification).
-            EcmaValue::NotCompileTime(_) => Box::new(NotCompileTimeItem::new(None, None, None)),
+            EcmaValue::NotCompileTime(_) => {
+                GraphItem::from(Box::new(NotCompileTimeItem::new(None, None, None)))
+            }
             EcmaValue::Object(object) => {
                 let mut names = Vec::new();
                 let mut values = Vec::new();
@@ -105,7 +122,9 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
                     names.push(self.val_to_item(&EcmaValue::Str(name.clone())));
                     values.push(self.val_to_item(&object.get_attribute(name)));
                 }
-                Box::new(InitObjectActionItem::new(None, None, names, values))
+                GraphItem::from(Box::new(InitObjectActionItem::new(
+                    None, None, names, values,
+                )))
             }
         })
     }

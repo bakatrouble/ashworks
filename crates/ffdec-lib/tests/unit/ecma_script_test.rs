@@ -27,7 +27,7 @@ use ffdec_lib::flash::ecma::ecma_script::{parse_float, parse_int, to_number, to_
 use ffdec_lib::flash::ecma::ecma_script_uri::{
     decode_uri, decode_uri_component, encode_uri, encode_uri_component, escape, unescape,
 };
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
@@ -166,7 +166,7 @@ fn to_primitive_and_add_object_semantics() {
         None,
         None,
         vec![
-            alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 1))),
+            alloc_current(GraphItem::from(IntegerValueAvm2Item::new(None, None, 1))),
             alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 2))),
         ],
     );
@@ -176,7 +176,10 @@ fn to_primitive_and_add_object_semantics() {
         alloc_current(Box::new(array_item)),
         alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 10))),
     );
-    assert_eq!(add.get_result(), Some(EcmaValue::Str("1,210".to_string())));
+    assert_eq!(
+        GraphItem::from(add.arena_copy()).get_result(),
+        Some(EcmaValue::Str("1,210".to_string()))
+    );
 }
 
 #[test]
@@ -208,7 +211,7 @@ fn bundled_abc_with(name: &str) -> Rc<ash_abc_core::structured::Abc> {
     Rc::new(abc)
 }
 
-fn bundled_call_item(name: &str, arguments: Vec<Box<dyn GraphTargetItem>>) -> CallAvm2Item {
+fn bundled_call_item(name: &str, arguments: Vec<GraphItem>) -> CallAvm2Item {
     let abc_rc = bundled_abc_with(name);
     let constants = Avm2ConstantPool::new(abc_rc.clone());
     let used: HashSet<String> = HashSet::new();
@@ -239,34 +242,49 @@ fn bundled_call_evaluation() {
     // parseFloat("12.5") = 12.5 (CallAVM2Item.java:75-80).
     let call = bundled_call_item(
         "parseFloat",
-        vec![Box::new(StringAvm2Item::new(None, None, "12.5"))],
+        vec![GraphItem::from(StringAvm2Item::new(None, None, "12.5"))],
     );
-    assert!(call.is_compile_time());
-    assert_eq!(call.get_result(), Some(EcmaValue::Number(12.5)));
+    assert!(GraphItem::from(call.arena_copy()).is_compile_time());
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Number(12.5))
+    );
 
     // Number("42") = 42; isNaN("x") = true (toNumber NaN).
     let call = bundled_call_item(
         "Number",
-        vec![Box::new(StringAvm2Item::new(None, None, "42"))],
+        vec![GraphItem::from(StringAvm2Item::new(None, None, "42"))],
     );
-    assert_eq!(call.get_result(), Some(EcmaValue::Number(42.0)));
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Number(42.0))
+    );
     let call = bundled_call_item(
         "isNaN",
-        vec![Box::new(StringAvm2Item::new(None, None, "x"))],
+        vec![GraphItem::from(StringAvm2Item::new(None, None, "x"))],
     );
-    assert_eq!(call.get_result(), Some(EcmaValue::Bool(true)));
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Bool(true))
+    );
 
     // int(3.99) truncates via toInt32; uint(-1.5) masks.
     let call = bundled_call_item(
         "int",
-        vec![Box::new(DoubleValueAvm2Item::new(None, None, 3.99))],
+        vec![GraphItem::from(DoubleValueAvm2Item::new(None, None, 3.99))],
     );
-    assert_eq!(call.get_result(), Some(EcmaValue::Number(3.0)));
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Number(3.0))
+    );
     let call = bundled_call_item(
         "uint",
-        vec![Box::new(DoubleValueAvm2Item::new(None, None, -1.5))],
+        vec![GraphItem::from(DoubleValueAvm2Item::new(None, None, -1.5))],
     );
-    assert_eq!(call.get_result(), Some(EcmaValue::Number(4_294_967_295.0)));
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Number(4_294_967_295.0))
+    );
 
     // parseInt bundled: single arg -> radix 0L; "123"
     // hits the scan quirk -> NaN. With a second arg the
@@ -274,24 +292,31 @@ fn bundled_call_evaluation() {
     // toInt32("zz") = 0 -> radix 10 path throws.
     let call = bundled_call_item(
         "parseInt",
-        vec![Box::new(StringAvm2Item::new(None, None, "123"))],
+        vec![GraphItem::from(StringAvm2Item::new(None, None, "123"))],
     );
-    assert!(call.get_result().is_some_and(|v| is_nan_number(&v)));
+    assert!(
+        GraphItem::from(call.arena_copy())
+            .get_result()
+            .is_some_and(|v| is_nan_number(&v))
+    );
 
     // encodeURIComponent is bundled too.
     let call = bundled_call_item(
         "encodeURIComponent",
-        vec![Box::new(StringAvm2Item::new(None, None, "a b"))],
+        vec![GraphItem::from(StringAvm2Item::new(None, None, "a b"))],
     );
-    assert_eq!(call.get_result(), Some(EcmaValue::Str("a%20b".to_string())));
+    assert_eq!(
+        GraphItem::from(call.arena_copy()).get_result(),
+        Some(EcmaValue::Str("a%20b".to_string()))
+    );
 
     // Non-bundled GetLex name: not compile-time, no result.
     let call = bundled_call_item(
         "myProp",
-        vec![Box::new(IntegerValueAvm2Item::new(None, None, 1))],
+        vec![GraphItem::from(IntegerValueAvm2Item::new(None, None, 1))],
     );
-    assert!(!call.is_compile_time());
-    assert_eq!(call.get_result(), None);
+    assert!(!GraphItem::from(call.arena_copy()).is_compile_time());
+    assert_eq!(GraphItem::from(call.arena_copy()).get_result(), None);
 }
 
 #[test]

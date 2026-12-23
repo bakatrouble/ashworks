@@ -2,15 +2,11 @@
 //! `GraphTargetItem` impl for `SetLocalAvm2Item`
 //! (split for the layout limit).
 
-use std::any::Any;
-
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId, ItemRc, with_item};
 use crate::graph::item_tokens::ItemTokens;
@@ -20,28 +16,17 @@ use crate::graph::type_item::TypeItem;
 
 use super::super::avm2_item::local_reg_name;
 use super::SetLocalAvm2Item;
-impl GraphTargetItem for SetLocalAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
 
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SetLocalAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         // Java: super.visit (the base value), then the
         // compound value.
         if let Some(value) = self.get_value() {
@@ -52,7 +37,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = local_reg_name(
             &local_data.local_reg_names,
             self.reg_index,
@@ -100,22 +85,22 @@ impl GraphTargetItem for SetLocalAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    fn get_precedence(&self) -> i32 {
+    pub(crate) fn get_precedence(&self) -> i32 {
         if self.hide_value {
             PRECEDENCE_PRIMARY
         } else {
@@ -123,14 +108,9 @@ impl GraphTargetItem for SetLocalAvm2Item {
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
+            .as_item::<SetLocalAvm2Item>()
             .is_some_and(|other_item| {
                 self.reg_index == other_item.reg_index
                     && match (self.get_value(), other_item.get_value()) {
@@ -141,12 +121,12 @@ impl GraphTargetItem for SetLocalAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

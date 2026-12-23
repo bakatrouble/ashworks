@@ -3,7 +3,6 @@
 //! from the stack, with the Java static creation-order counter
 //! (`AtomicLong NEXT_ORDER`) as a process-wide atomic.
 
-use std::any::Any;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -13,7 +12,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -106,34 +105,22 @@ impl SimpleValue for PopItem {
     }
 }
 
-impl GraphTargetItem for PopItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl PopItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(resolved) = self.resolved_value {
             visitor.visit(resolved);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let as3 = shared_is_as3(self.base().dialect.as_deref(), local_data);
         let resolved = self.resolved_value.and_then(item_rc);
         match (as3, resolved) {
@@ -163,11 +150,11 @@ impl GraphTargetItem for PopItem {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.resolved_value
             .map_or_else(TypeItem::unbounded_boxed, |resolved_id| {
                 alloc_current(clone_id(
@@ -177,29 +164,27 @@ impl GraphTargetItem for PopItem {
             })
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> EcmaValue {
         // Java: resolvedValue?.getResult() else Null.INSTANCE.
-        Some(
-            self.resolved_value
-                .and_then(item_rc)
-                .and_then(|resolved| resolved.get_result())
-                .unwrap_or(EcmaValue::Null),
-        )
+        self.resolved_value
+            .and_then(item_rc)
+            .and_then(|resolved| resolved.get_result())
+            .unwrap_or(EcmaValue::Null)
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.resolved_value
             .and_then(item_rc)
             .is_some_and(|resolved| resolved.has_side_effect())
             || self.resolved_value.is_none()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

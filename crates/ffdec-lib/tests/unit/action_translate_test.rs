@@ -18,11 +18,11 @@ use ffdec_lib::flash::action::swf4::{
     ActionAdd, ActionGetProperty, ActionGetTime, ActionGetVariable, ActionPop, ActionPush,
     ActionSetVariable, ActionStartDrag, ActionTrace,
 };
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::ir::node::Node;
@@ -38,7 +38,7 @@ fn local_data() -> ActionLocalData {
     )
 }
 
-fn render(item: &dyn GraphTargetItem) -> String {
+fn render(item: &GraphItem) -> String {
     let data = LocalData::new();
     let writer = item.tokens(&data).render_as3();
     writer.as_str().to_string()
@@ -85,14 +85,14 @@ fn swf4_translate_binary_and_unary() {
     stack.push(alloc_current(clone_id(int_value(2))));
     run(&ActionAdd::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("add result on stack");
-    assert_eq!(render(&**top), "1 + 2");
+    assert_eq!(render(&top), "1 + 2");
     assert_eq!(top.get_result(), Some(EcmaValue::Number(3.0)));
 
     let mut stack = TranslateStack::new(None);
     stack.push(alloc_current(clone_id(int_value(5))));
     run(&ActionGetTime::new(), &mut stack, &mut output);
     assert_eq!(
-        render(&**stack.peek_ref_rc().expect("getTimer")),
+        render(&stack.peek_ref_rc().expect("getTimer")),
         "getTimer()"
     );
 }
@@ -114,7 +114,7 @@ fn swf4_translate_push() {
     };
     push.action_translate(&mut local, &mut stack, &mut output, 0, "");
     assert_eq!(stack.size(), 3);
-    assert_eq!(render(&**stack.peek_ref_rc().expect("top")), "true");
+    assert_eq!(render(&stack.peek_ref_rc().expect("top")), "true");
 }
 
 #[test]
@@ -124,18 +124,14 @@ fn swf4_translate_get_variable() {
     stack.push(alloc_current(clone_id(str_value("myVar"))));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("variable item");
-    assert!(
-        top.as_any()
-            .downcast_ref::<GetVariableActionItem>()
-            .is_some()
-    );
-    assert_eq!(render(&**top), "myVar");
+    assert!(top.as_item::<GetVariableActionItem>().is_some());
+    assert_eq!(render(&top), "myVar");
 
     let mut stack = TranslateStack::new(None);
     stack.push(alloc_current(clone_id(str_value("/:$version"))));
     run(&ActionGetVariable::new(), &mut stack, &mut output);
     assert_eq!(
-        render(&**stack.peek_ref_rc().expect("version item")),
+        render(&stack.peek_ref_rc().expect("version item")),
         "getVersion()"
     );
 }
@@ -153,11 +149,11 @@ fn swf4_translate_set_variable_and_postincrement() {
     // x++; via Increment(GetVariable x) assigned back to x.
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ItemId> = Vec::new();
-    let get_var: Box<dyn GraphTargetItem> = Box::new(GetVariableActionItem::new(
+    let get_var: GraphItem = GraphItem::from(Box::new(GetVariableActionItem::new(
         None,
         None,
         alloc_current(clone_id(str_value("x"))),
-    ));
+    )));
     stack.push(alloc_current(clone_id(str_value("x"))));
     stack.push(alloc_current(Box::new(IncrementActionItem::new(
         None,
@@ -170,8 +166,7 @@ fn swf4_translate_set_variable_and_postincrement() {
         arena
             .borrow()
             .get(output[0])
-            .as_any()
-            .downcast_ref::<PostIncrementActionItem>()
+            .as_item::<PostIncrementActionItem>()
             .is_some()
     }));
     assert_eq!(render_at(&output, 0), "x++");
@@ -210,7 +205,7 @@ fn swf4_translate_get_property_and_get_url2() {
     stack.push(alloc_current(clone_id(int_value(0))));
     run(&ActionGetProperty::new(), &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("property item");
-    assert_eq!(render(&**top), "getProperty(\"obj\", _X)");
+    assert_eq!(render(&top), "getProperty(\"obj\", _X)");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ItemId> = Vec::new();

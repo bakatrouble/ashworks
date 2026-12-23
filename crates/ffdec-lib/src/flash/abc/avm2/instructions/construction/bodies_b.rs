@@ -49,29 +49,22 @@ pub mod construct_prop_ins {
         });
         if !(is_reg_exp
             && !args.is_empty()
-            && with_item(args[0], |i| {
-                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-            })
-            .unwrap_or_default()
+            && with_item(args[0], |i| i.as_item::<StringAvm2Item>().is_some()).unwrap_or_default()
             && (args.len() == 1
                 || (args.len() == 2
-                    && with_item(args[1], |i| {
-                        i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                    })
-                    .unwrap_or_default())))
+                    && with_item(args[1], |i| i.as_item::<StringAvm2Item>().is_some())
+                        .unwrap_or_default())))
         {
             return false;
         }
         let pattern = with_item(args[0], |i| {
-            i.as_any()
-                .downcast_ref::<StringAvm2Item>()
+            i.as_item::<StringAvm2Item>()
                 .map_or_else(String::new, |item| item.value.clone())
         })
         .unwrap_or_default();
         let modifiers = if args.len() == 2 {
             with_item(args[1], |i| {
-                i.as_any()
-                    .downcast_ref::<StringAvm2Item>()
+                i.as_item::<StringAvm2Item>()
                     .map_or_else(String::new, |item| item.value.clone())
             })
             .unwrap_or_default()
@@ -148,11 +141,7 @@ pub mod construct_prop_ins {
             let resolution = resolve_property_type(ctx, obj, &multiname);
             let (is_static, type_item) = (resolution.is_static, Some(resolution.type_item));
 
-            if must_rc(obj)
-                .as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
-                .is_some()
-            {
+            if must_rc(obj).as_item::<FindPropertyAvm2Item>().is_some() {
                 multiname.property = false;
             }
             ctx.stack.push_auto(

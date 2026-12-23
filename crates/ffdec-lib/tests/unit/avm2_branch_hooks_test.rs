@@ -14,7 +14,7 @@ use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use ffdec_lib::graph::graph::GraphContext;
 use ffdec_lib::graph::graph::print_state::PrintCx;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
@@ -31,8 +31,8 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 
-fn local(reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+fn local(reg: i32) -> GraphItem {
+    GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
 fn local_expr(reg: i32) -> ExprRef {
@@ -55,8 +55,8 @@ fn graph_with_version(swf_version: i32) -> GraphContext {
     new_graph_context_with_hooks(None, None, Vec::new(), 0, hooks)
 }
 
-fn new_function_item() -> Box<dyn GraphTargetItem> {
-    Box::new(NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
+fn new_function_item() -> GraphItem {
+    GraphItem::from(NewFunctionAvm2Item::new(NewFunctionAvm2ItemArgs {
         instruction: None,
         line_start_ins: None,
         function_name: String::new(),
@@ -82,11 +82,9 @@ fn make_all_commands_strips_new_function() {
     let arena = current_arena().expect("unit arena");
     let arena = arena.borrow();
     assert!(
-        commands.iter().all(|id| arena
-            .get(*id)
-            .as_any()
-            .downcast_ref::<NewFunctionAvm2Item>()
-            .is_none()),
+        commands
+            .iter()
+            .all(|id| arena.get(*id).as_item::<NewFunctionAvm2Item>().is_none()),
         "newfunction stack item stripped before the base move"
     );
     assert!(!commands.is_empty(), "remaining stack items moved");
@@ -146,7 +144,7 @@ fn get_if_expression_dup_setlocal() {
     let hidden = stack
         .mark_rc("firstSetLocal")
         .as_ref()
-        .and_then(|mark| mark.as_any().downcast_ref::<SetLocalAvm2Item>())
+        .and_then(|mark| mark.as_item::<SetLocalAvm2Item>())
         .is_some_and(|set_local| set_local.hide_value);
     assert!(hidden, "marked setlocal value hidden");
 }

@@ -16,7 +16,8 @@ use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
 use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
 use crate::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::type_item::TypeItem;
 use crate::ir::expr::ObjectPair;
 
@@ -52,10 +53,10 @@ fn next_expr(
 /// Family dispatch: exotic property items.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<DeletePropertyAvm2Item>() {
+    if let Some(v) = any.as_item::<DeletePropertyAvm2Item>() {
         let target = match &v.property_name {
             Some(prop) => convert_member_like(ctx, item_id, v.object, *prop, false, None, None),
             None => convert_expr(ctx, v.object),
@@ -65,7 +66,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             Expr::at(ExprKind::Delete { target }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<ApplyTypeAvm2Item>() {
+    if let Some(v) = any.as_item::<ApplyTypeAvm2Item>() {
         let object = convert_expr(ctx, v.object);
         let params = v.params.iter().map(|p| convert_expr(ctx, *p)).collect();
         return Some((
@@ -73,7 +74,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             Expr::at(ExprKind::ApplyType { object, params }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<GetDescendantsAvm2Item>() {
+    if let Some(v) = any.as_item::<GetDescendantsAvm2Item>() {
         let object = convert_expr(ctx, v.object);
         let name = match &v.multiname {
             Some(m) => convert_expr(ctx, *m),
@@ -88,19 +89,19 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             Expr::at(ExprKind::Descendants { object, name }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<NextNameAvm2Item>() {
+    if let Some(v) = any.as_item::<NextNameAvm2Item>() {
         return Some((
             "NextNameAvm2Item",
             next_expr(ctx, false, v.index, v.obj, v.local_reg, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<NextValueAvm2Item>() {
+    if let Some(v) = any.as_item::<NextValueAvm2Item>() {
         return Some((
             "NextValueAvm2Item",
             next_expr(ctx, true, v.index, v.obj, v.local_reg, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<HasNextAvm2Item>() {
+    if let Some(v) = any.as_item::<HasNextAvm2Item>() {
         let obj = v.obj.as_ref().map(|o| convert_expr(ctx, *o));
         let index = v.index.as_ref().map(|i| convert_expr(ctx, *i));
         return Some((
@@ -111,7 +112,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     if let Some(converted) = convert_exception(ctx, item_id, line) {
         return Some(converted);
     }
-    if let Some(v) = any.downcast_ref::<FilteredCheckAvm2Item>() {
+    if let Some(v) = any.as_item::<FilteredCheckAvm2Item>() {
         let object = convert_expr(ctx, v.object);
         return Some((
             "FilteredCheckAvm2Item",
@@ -125,17 +126,14 @@ pub(super) fn object_pair(ctx: &mut ConvertCtx<'_>, pair: &NameValuePair) -> Obj
     let not_coerced =
         with_item(pair.name, |item| item.get_not_coerced(pair.name)).unwrap_or(pair.name);
     let not_coerced_rc = must_rc(not_coerced);
-    let any = not_coerced_rc.as_any();
-    let name_paren = any.downcast_ref::<StringAvm2Item>().is_none()
-        && any.downcast_ref::<IntegerValueAvm2Item>().is_none()
-        && any.downcast_ref::<DoubleValueAvm2Item>().is_none();
+    let name_paren = not_coerced_rc.as_item::<StringAvm2Item>().is_none()
+        && not_coerced_rc.as_item::<IntegerValueAvm2Item>().is_none()
+        && not_coerced_rc.as_item::<DoubleValueAvm2Item>().is_none();
     let unwrapped = must_rc(pair.name)
-        .as_any()
-        .downcast_ref::<ConvertAvm2Item>()
+        .as_item::<ConvertAvm2Item>()
         .filter(|convert| {
             must_rc(convert.type_item)
-                .as_any()
-                .downcast_ref::<TypeItem>()
+                .as_item::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::string()))
         })
         .and_then(ConvertAvm2Item::get_value);
@@ -162,8 +160,8 @@ fn convert_exception(
 ) -> Option<(&'static str, ExprRef)> {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let v = item.as_any().downcast_ref::<ExceptionAvm2Item>()?;
+    let item = &*item_rc;
+    let v = item.as_item::<ExceptionAvm2Item>()?;
     let display = ctx.render_item(item_id);
     ctx.report.name_captured += 1;
     Some((
@@ -207,8 +205,8 @@ pub(crate) fn record_src_addr_to(
     });
 }
 
-fn record_src_addr_item<T: GraphTargetItem + ?Sized>(
-    item: &T,
+fn record_src_addr_item(
+    item: &GraphItem,
     expr: &ExprRef,
     expr_addrs: &mut std::collections::HashMap<usize, i32>,
     expr_positions: &mut std::collections::HashMap<usize, i32>,
@@ -218,12 +216,11 @@ fn record_src_addr_item<T: GraphTargetItem + ?Sized>(
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
     use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
-    let any = item.as_any();
-    let is_as2_key_item = any.downcast_ref::<StoreRegisterActionItem>().is_some()
-        || any.downcast_ref::<DirectValueActionItem>().is_some();
-    if any.downcast_ref::<LocalRegAvm2Item>().is_none()
-        && any.downcast_ref::<SetLocalAvm2Item>().is_none()
-        && any.downcast_ref::<HasNextAvm2Item>().is_none()
+    let is_as2_key_item = item.as_item::<StoreRegisterActionItem>().is_some()
+        || item.as_item::<DirectValueActionItem>().is_some();
+    if item.as_item::<LocalRegAvm2Item>().is_none()
+        && item.as_item::<SetLocalAvm2Item>().is_none()
+        && item.as_item::<HasNextAvm2Item>().is_none()
         && !is_as2_key_item
     {
         return;

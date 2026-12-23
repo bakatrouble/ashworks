@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.IntegerValueItem`.
 
-use std::any::Any;
-
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -11,7 +9,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -89,25 +87,15 @@ impl SimpleValue for IntegerValueItem {
     }
 }
 
-impl GraphTargetItem for IntegerValueItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-    fn base(&self) -> &TargetBase {
+impl IntegerValueItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
                 self.int_value.to_string(),
@@ -117,32 +105,32 @@ impl GraphTargetItem for IntegerValueItem {
         }
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> EcmaValue {
         // Java: (long) intValue — modeled as Number (ECMAScript).
-        Some(EcmaValue::Number(f64::from(self.int_value)))
+        EcmaValue::Number(f64::from(self.int_value))
     }
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<IntegerValueItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<IntegerValueItem>() {
             Some(other_item) => self.int_value == other_item.int_value,
             None => false,
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

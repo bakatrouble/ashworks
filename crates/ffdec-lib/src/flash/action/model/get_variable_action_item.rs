@@ -18,17 +18,14 @@
 //! through the shared value — readers use the cached
 //! flags or `computed_value()` read-only.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -129,14 +126,13 @@ impl GetVariableActionItem {
         self.set_computed_variable_computed(false);
         if let Some(value) = &computed_value {
             self.set_computed_compiletime(
-                with_item(*value, |item| item.is_compile_time()).unwrap_or_default(),
+                with_item(*value, GraphItem::is_compile_time).unwrap_or_default(),
             );
             if self.computed_compiletime() {
-                self.computed_result =
-                    with_item(*value, |item| item.get_result()).unwrap_or_default();
+                self.computed_result = with_item(*value, GraphItem::get_result).unwrap_or_default();
             }
             self.set_computed_variable_computed(
-                with_item(*value, |item| item.is_variable_computed()).unwrap_or_default(),
+                with_item(*value, GraphItem::is_variable_computed).unwrap_or_default(),
             );
         }
         self.computed_value = computed_value;
@@ -194,32 +190,20 @@ impl GetVariableActionItem {
     }
 }
 
-impl GraphTargetItem for GetVariableActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl GetVariableActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -230,13 +214,13 @@ impl GraphTargetItem for GetVariableActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(with_item(self.name, |item| item.get_needed_sources()).unwrap_or_default());
+        ret.extend(with_item(self.name, GraphItem::get_needed_sources).unwrap_or_default());
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name_rc = must_rc(self.name);
-        let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
+        let direct = name_rc.as_item::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
@@ -248,7 +232,7 @@ impl GraphTargetItem for GetVariableActionItem {
                     || is_valid_name(&item.to_string_no_quotes(local_data), &["this", "super"]))
         });
         if valid_string_name {
-            strip_quotes_tokens(&**must_rc(self.name), local_data)
+            strip_quotes_tokens(&must_rc(self.name), local_data)
         } else {
             let arg = with_item(self.name, |item| {
                 item.tokens_try_with(self.name, local_data, "", false)
@@ -265,22 +249,21 @@ impl GraphTargetItem for GetVariableActionItem {
         }
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
+            .as_item::<GetVariableActionItem>()
             .is_some_and(|other_item| {
                 with_item(self.name, |item| {
                     item.item_equals(&must_rc(other_item.name))
@@ -289,19 +272,18 @@ impl GraphTargetItem for GetVariableActionItem {
             })
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
+            .as_item::<GetVariableActionItem>()
             .is_some_and(|other_item| objects_value_equals(self.name, other_item.name))
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

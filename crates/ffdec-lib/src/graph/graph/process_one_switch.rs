@@ -31,14 +31,13 @@ fn phase_switch_scan(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId) -> Option<(i
         let arena = arena.borrow();
         arena
             .get(sw_id)
-            .as_any()
-            .downcast_ref::<SwitchItem>()
+            .as_item::<SwitchItem>()
             .map_or(0, |swi| swi.loop_ref().borrow().id)
     };
     let all_items = arena.borrow().get(sw_id).get_all_sub_items_recursively();
     let mut break_count = 0;
     for item in &all_items {
-        if let Some(br) = must_rc(*item).as_any().downcast_ref::<BreakItem>()
+        if let Some(br) = must_rc(*item).as_item::<BreakItem>()
             && br.loop_id == loop_id
         {
             break_count += 1;
@@ -49,7 +48,7 @@ fn phase_switch_scan(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId) -> Option<(i
     }
     {
         let arena = arena.borrow();
-        let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
+        let swi = arena.get(sw_id).as_item::<SwitchItem>()?;
         if let Some(last_commands) = swi.case_commands.last() {
             if last_commands.is_empty() && break_count > 0 {
                 return None;
@@ -75,14 +74,13 @@ fn phase_switch_break_index(
     let mut break_case_index: i32 = -1;
     {
         let arena = arena.borrow();
-        let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
+        let swi = arena.get(sw_id).as_item::<SwitchItem>()?;
         for (c, commands) in swi.case_commands.iter().enumerate() {
             if !commands.is_empty()
                 && let Some(last) = commands.last()
                 && arena
                     .get(*last)
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
+                    .as_item::<BreakItem>()
                     .is_some_and(|br| br.loop_id == loop_id)
                 && commands.len() == 1
             {
@@ -107,15 +105,14 @@ fn phase_switch_break_index(
         let prev = usize::try_from(break_case_index - 1).unwrap_or(0);
         let should_pop = {
             let arena = arena.borrow();
-            let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
+            let swi = arena.get(sw_id).as_item::<SwitchItem>()?;
             if swi.case_commands[prev].is_empty() {
                 return None;
             }
             match swi.case_commands[prev].last() {
                 Some(tail) => arena
                     .get(*tail)
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
+                    .as_item::<BreakItem>()
                     .is_some_and(|br| br.loop_id == loop_id),
                 None => false,
             }
@@ -124,10 +121,7 @@ fn phase_switch_break_index(
             return None;
         }
         let mut arena = arena.borrow_mut();
-        if let Some(swi) = arena
-            .get_mut(sw_id)
-            .as_any_mut()
-            .downcast_mut::<SwitchItem>()
+        if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>()
             && prev < swi.case_commands.len()
         {
             swi.case_commands[prev].pop();
@@ -170,13 +164,12 @@ fn switch_has_continues(
 ) -> Option<bool> {
     let has_continues = {
         let arena = arena.borrow();
-        let swi = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>()?;
+        let swi = arena.get(sw_id).as_item::<SwitchItem>()?;
         swi.case_commands.iter().any(|commands| {
             commands.last().is_some_and(|last| {
                 arena
                     .get(*last)
-                    .as_any()
-                    .downcast_ref::<ContinueItem>()
+                    .as_item::<ContinueItem>()
                     .is_some_and(|cnt| cnt.loop_id == last_loop_id)
             })
         })
@@ -199,8 +192,7 @@ fn move_default_loop_control(
             let arena = arena.borrow();
             arena
                 .get(sw_id)
-                .as_any()
-                .downcast_ref::<SwitchItem>()
+                .as_item::<SwitchItem>()
                 .and_then(|swi| swi.case_commands.get(case_index))
                 .and_then(|commands| commands.last().copied())
         };
@@ -209,10 +201,7 @@ fn move_default_loop_control(
         {
             {
                 let mut arena = arena.borrow_mut();
-                if let Some(swi) = arena
-                    .get_mut(sw_id)
-                    .as_any_mut()
-                    .downcast_mut::<SwitchItem>()
+                if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>()
                     && let Some(commands) = swi.case_commands.get_mut(case_index)
                 {
                     commands.pop();
@@ -242,7 +231,7 @@ fn replace_case_continues(
     // must not nest), then assign fresh break ids.
     let replace_cases: Vec<usize> = {
         let arena = arena.borrow();
-        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+        let Some(swi) = arena.get(sw_id).as_item::<SwitchItem>() else {
             return false;
         };
         swi.case_commands
@@ -252,8 +241,7 @@ fn replace_case_continues(
                 commands.last().filter(|last| {
                     arena
                         .get(**last)
-                        .as_any()
-                        .downcast_ref::<ContinueItem>()
+                        .as_item::<ContinueItem>()
                         .is_some_and(|cnt| cnt.loop_id == ctx.last_loop_id)
                 })?;
                 Some(c)
@@ -273,11 +261,7 @@ fn replace_case_continues(
             )))
         })
         .collect();
-    if let Some(swi) = arena
-        .get_mut(sw_id)
-        .as_any_mut()
-        .downcast_mut::<SwitchItem>()
-    {
+    if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>() {
         for (c, break_id) in replace_cases.into_iter().zip(replacements) {
             let at = swi.case_commands[c].len() - 1;
             swi.case_commands[c][at] = break_id;
@@ -299,8 +283,7 @@ fn move_tail_into_break_case(
         arena
             .borrow()
             .get(*item)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .is_some()
     });
     let size = list.len();
@@ -311,12 +294,7 @@ fn move_tail_into_break_case(
     }
     let to_add_is_exit_or_break = to_add.last().is_some_and(|last| {
         let arena = arena.borrow();
-        is_exit_item(*last)
-            || arena
-                .get(*last)
-                .as_any()
-                .downcast_ref::<BreakItem>()
-                .is_some()
+        is_exit_item(*last) || arena.get(*last).as_item::<BreakItem>().is_some()
     });
     let new_break_id = if to_add_is_exit_or_break {
         None
@@ -333,24 +311,13 @@ fn move_tail_into_break_case(
         let arena = arena.borrow();
         arena
             .get(sw_id)
-            .as_any()
-            .downcast_ref::<SwitchItem>()
+            .as_item::<SwitchItem>()
             .and_then(|swi| swi.case_commands.get(case_index))
             .and_then(|commands| commands.last().copied())
-            .is_some_and(|last| {
-                arena
-                    .get(last)
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
-                    .is_some()
-            })
+            .is_some_and(|last| arena.get(last).as_item::<BreakItem>().is_some())
     };
     let mut arena = arena.borrow_mut();
-    if let Some(swi) = arena
-        .get_mut(sw_id)
-        .as_any_mut()
-        .downcast_mut::<SwitchItem>()
-    {
+    if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>() {
         let target = &mut swi.case_commands[case_index];
         if target_last_is_break {
             target.pop();

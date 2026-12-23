@@ -58,7 +58,7 @@ pub fn call_function(
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
     let mut item = CallFunctionActionItem::new(src, line, function_name, args);
-    let key = to_string_no_quotes(&**must_rc(function_name), &LocalData::empty());
+    let key = to_string_no_quotes(&must_rc(function_name), &LocalData::empty());
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         item.calculated_function = ld.functions.borrow().get(&key).copied();
     }
@@ -79,9 +79,7 @@ pub fn call_method(
     let script_object = pop_required(stack);
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
-    if let Some(direct) = must_rc(method_name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+    if let Some(direct) = must_rc(method_name).as_item::<DirectValueActionItem>()
         && direct.is_string()
         && let Some(method_text) = direct.get_as_string()
     {

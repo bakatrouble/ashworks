@@ -27,27 +27,19 @@ pub(crate) fn through_duplicate_id(item: ItemId) -> ItemId {
     let mut current = item;
     loop {
         let next = with_item(current, |item| {
-            item.as_any()
-                .downcast_ref::<DuplicateItem>()
+            item.as_item::<DuplicateItem>()
                 .and_then(DuplicateItem::value)
                 .or_else(|| {
-                    item.as_any()
-                        .downcast_ref::<DuplicateSourceItem>()
+                    item.as_item::<DuplicateSourceItem>()
                         .and_then(DuplicateSourceItem::value)
                 })
+                .or_else(|| item.as_item::<PushItem>().and_then(PushItem::value))
                 .or_else(|| {
-                    item.as_any()
-                        .downcast_ref::<PushItem>()
-                        .and_then(PushItem::value)
-                })
-                .or_else(|| {
-                    item.as_any()
-                        .downcast_ref::<SetTemporaryItem>()
+                    item.as_item::<SetTemporaryItem>()
                         .and_then(SetTemporaryItem::value)
                 })
                 .or_else(|| {
-                    item.as_any()
-                        .downcast_ref::<TemporaryItem>()
+                    item.as_item::<TemporaryItem>()
                         .and_then(TemporaryItem::value)
                 })
         })
@@ -67,8 +59,7 @@ pub(crate) fn through_duplicate_id(item: ItemId) -> ItemId {
 /// `LocalRegAVM2Item` with a computed value).
 fn reg_step_id(current: ItemId) -> Option<ItemId> {
     let computed = with_item(current, |item| {
-        item.as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
+        item.as_item::<LocalRegAvm2Item>()
             .and_then(|reg| reg.computed_value)
     })
     .flatten()?;
@@ -108,10 +99,7 @@ pub fn must_stay_intact1(target: ItemId) -> bool {
     use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 
     let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
-    must_rc(uncoerced)
-        .as_any()
-        .downcast_ref::<ExceptionAvm2Item>()
-        .is_some()
+    must_rc(uncoerced).as_item::<ExceptionAvm2Item>().is_some()
 }
 
 /// Whether the target must stay intact (Java
@@ -124,7 +112,6 @@ pub fn must_stay_intact2(target: ItemId) -> bool {
 
     let uncoerced = must_with_item(target, |item| item.get_not_coerced(target));
     let uncoerced_rc = must_rc(uncoerced);
-    let any = uncoerced_rc.as_any();
-    any.downcast_ref::<NextValueAvm2Item>().is_some()
-        || any.downcast_ref::<NextNameAvm2Item>().is_some()
+    uncoerced_rc.as_item::<NextValueAvm2Item>().is_some()
+        || uncoerced_rc.as_item::<NextNameAvm2Item>().is_some()
 }

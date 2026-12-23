@@ -7,7 +7,7 @@
 //! `arithmetic`).
 
 use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseArgs;
-use std::any::Any;
+use crate::graph::item_enum::GraphItem;
 
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
@@ -15,9 +15,7 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_BITWISEXOR, PRECEDENCE_UNARY, TargetBase,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_BITWISEXOR, PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
@@ -105,47 +103,34 @@ impl BitXorActionItem {
     }
 }
 
-impl GraphTargetItem for BitXorActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl BitXorActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.base.bin.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.base.bin.base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        (self.binary_base()).visit_children(visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        self.base.bin.needed_sources(self)
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        self.base.bin.needed_sources(self.base())
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let right_is_mask = with_item(self.binary_base().right_side, |item| {
-            item.as_any()
-                .downcast_ref::<DirectValueActionItem>()
-                .is_some_and(|item| {
-                    matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
-                })
+            item.as_item::<DirectValueActionItem>()
+    .is_some_and(|item| {
+        matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
+    })
         })
         .unwrap_or(false);
         if right_is_mask {
             let left_side_precedence =
-                with_item(self.binary_base().left_side, |item| item.get_precedence())
+                with_item(self.binary_base().left_side, GraphItem::get_precedence)
                     .unwrap_or_default();
             let left_expr = with_item(self.binary_base().left_side, |item| {
                 item.tokens_try_with(self.binary_base().left_side, local_data, "", false)
@@ -168,63 +153,61 @@ impl GraphTargetItem for BitXorActionItem {
         binary_bitwise_tokens(self.binary_base(), local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.binary_base().is_compile_time()
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.binary_base().is_variable_computed()
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        let left = with_item(self.binary_base().left_side, |item| item.get_result())
-            .unwrap_or_default()?;
-        let right = with_item(self.binary_base().right_side, |item| item.get_result())
-            .unwrap_or_default()?;
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+        let left =
+            with_item(self.binary_base().left_side, GraphItem::get_result).unwrap_or_default()?;
+        let right =
+            with_item(self.binary_base().right_side, GraphItem::get_result).unwrap_or_default()?;
         Some(EcmaValue::Number(f64::from(
             left.to_int32() ^ right.to_int32(),
         )))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.binary_base().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<BitXorActionItem>()
+            .as_item::<BitXorActionItem>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<BitXorActionItem>()
+            .as_item::<BitXorActionItem>()
             .is_some_and(|other_item| {
                 self.binary_base()
                     .base_value_equals(other_item.binary_base())
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

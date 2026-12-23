@@ -53,7 +53,7 @@ pub(super) fn get_ignored_probe(
     if can_enter_finally
         && stack.size() == 1
         && let Some(peeked) = stack.peek_rc()
-        && let Some(int_item) = peeked.as_any().downcast_ref::<IntegerValueAvm2Item>()
+        && let Some(int_item) = peeked.as_item::<IntegerValueAvm2Item>()
     {
         return Some((FINALLY_KIND_STACK_BASED, None, Some(int_item.value)));
     }
@@ -64,8 +64,7 @@ pub(super) fn get_ignored_probe(
                 arena
                     .borrow()
                     .get(*id)
-                    .as_any()
-                    .downcast_ref::<SetLocalAvm2Item>()
+                    .as_item::<SetLocalAvm2Item>()
                     .map(SetLocalAvm2Item::arena_copy)
             })
         })
@@ -76,17 +75,13 @@ pub(super) fn get_ignored_probe(
                     arena
                         .borrow()
                         .get(*id)
-                        .as_any()
-                        .downcast_ref::<SetLocalAvm2Item>()
+                        .as_item::<SetLocalAvm2Item>()
                         .is_some()
                 })
             })
         && last.get_value().is_some_and(|__value_id| {
             with_item(__value_id, |value| {
-                value
-                    .as_any()
-                    .downcast_ref::<IntegerValueAvm2Item>()
-                    .is_some()
+                value.as_item::<IntegerValueAvm2Item>().is_some()
             })
             .unwrap_or(false)
         })
@@ -94,8 +89,7 @@ pub(super) fn get_ignored_probe(
         let int_value = last.get_value().map_or(0, |__value_id| {
             with_item(__value_id, |value| {
                 value
-                    .as_any()
-                    .downcast_ref::<IntegerValueAvm2Item>()
+                    .as_item::<IntegerValueAvm2Item>()
                     .map_or(0, |item| item.value)
             })
             .unwrap_or(0)

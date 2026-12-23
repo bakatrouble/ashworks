@@ -27,12 +27,12 @@
 //! shares it too, but type items are leaves, so the copy
 //! cannot unfold a graph.
 
-use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -147,38 +147,23 @@ impl LocalRegAvm2Item {
     }
 }
 
-impl GraphTargetItem for LocalRegAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl LocalRegAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java: FilterAVM2Item computed values delegate to
         // their funnel print; otherwise record the local
         // name into src-data before appending it
         // (LocalRegAVM2Item.java:89-97; src-data landed
         // 6e-103, filter delegation).
         if let Some(computed) = &self.computed_value
-            && must_rc(*computed)
-                .as_any()
-                .downcast_ref::<FilterAvm2Item>()
-                .is_some()
+            && must_rc(*computed).as_item::<FilterAvm2Item>().is_some()
         {
             return with_item(*computed, |item| {
                 item.tokens_try_with(*computed, local_data, "", false)
@@ -194,7 +179,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
         ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
     }
 
-    fn get_through_register(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_through_register(&self, self_id: ItemId) -> ItemId {
         match &self.computed_value {
             None => self_id,
             Some(computed) => {
@@ -203,59 +188,48 @@ impl GraphTargetItem for LocalRegAvm2Item {
         }
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         self.computed_value
             .as_ref()
-            .and_then(|computed| with_item(*computed, |item| item.get_result()).unwrap_or_default())
+            .and_then(|computed| with_item(*computed, GraphItem::get_result).unwrap_or_default())
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
+        self.computed_value
+            .as_ref()
+            .is_some_and(|computed| must_rc(*computed).as_item::<UndefinedAvm2Item>().is_some())
+    }
+
+    pub(crate) fn is_converted_compile_time(&self) -> bool {
         self.computed_value.as_ref().is_some_and(|computed| {
-            must_rc(*computed)
-                .as_any()
-                .downcast_ref::<UndefinedAvm2Item>()
-                .is_some()
+            must_rc(*computed).as_item::<ThisAvm2Item>().is_some()
+                && with_item(*computed, GraphItem::is_converted_compile_time).unwrap_or_default()
         })
     }
 
-    fn is_converted_compile_time(&self) -> bool {
-        self.computed_value.as_ref().is_some_and(|computed| {
-            must_rc(*computed)
-                .as_any()
-                .downcast_ref::<ThisAvm2Item>()
-                .is_some()
-                && with_item(*computed, |item| item.is_converted_compile_time()).unwrap_or_default()
-        })
-    }
-
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
+            .as_item::<LocalRegAvm2Item>()
             .is_some_and(|other_item| other_item.reg_index == self.reg_index)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

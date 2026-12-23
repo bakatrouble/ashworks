@@ -3,6 +3,7 @@
 //! (split for the layout limit).
 
 use crate::flash::abc::avm2::model::avm2_item::Avm2ItemBase;
+use crate::graph::item_enum::GraphItem;
 
 use super::DeclarationAvm2Item;
 use crate::graph::item_arena::ItemArena;
@@ -14,11 +15,11 @@ impl DeclarationAvm2Item {
     /// and precedence come from the assignment).
     #[must_use]
     pub fn new(assignment: ItemId, type_item: Option<ItemId>) -> Self {
-        let precedence = with_item(assignment, |item| item.get_precedence()).unwrap_or_default();
+        let precedence = with_item(assignment, GraphItem::get_precedence).unwrap_or_default();
         let mut avm2 = Avm2ItemBase::new_with_value(None, None, precedence, None);
-        avm2.base.src = with_item(assignment, |item| item.get_src()).unwrap_or_default();
+        avm2.base.src = with_item(assignment, GraphItem::get_src).unwrap_or_default();
         avm2.base.line_start_item =
-            with_item(assignment, |item| item.get_line_start_item()).unwrap_or_default();
+            with_item(assignment, GraphItem::get_line_start_item).unwrap_or_default();
         Self {
             avm2,
             assignment,

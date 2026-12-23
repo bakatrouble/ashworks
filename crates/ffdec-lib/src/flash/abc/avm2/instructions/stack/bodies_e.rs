@@ -3,11 +3,12 @@
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
 
 pub mod swap_ins {
-
     // SPDX-License-Identifier: LGPL-3.0-or-later
     //! Port of
     //! `com.jpexs.decompiler.flash.abc.avm2.instructions.stack.SwapIns`.
 
+    use crate::graph::item_enum::GraphItem;
+    use crate::graph::simple_value::SimpleValue;
     use std::rc::Rc;
 
     use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -56,23 +57,13 @@ pub mod swap_ins {
                 .map(|ins| alloc_source_current(ins));
             let simple_or_escape = |item_id: ItemId| {
                 with_item(item_id, |item| {
-                    (item.is_simple_value()
-                        && item.as_any().downcast_ref::<DuplicateItem>().is_none())
-                        || item
-                            .as_any()
-                            .downcast_ref::<EscapeXAttrAvm2Item>()
-                            .is_some()
+                    (item.is_simple_value() && item.as_item::<DuplicateItem>().is_none())
+                        || item.as_item::<EscapeXAttrAvm2Item>().is_some()
                 })
                 .unwrap_or_default()
             };
-            let both_exceptions = must_rc(o1)
-                .as_any()
-                .downcast_ref::<ExceptionAvm2Item>()
-                .is_some()
-                && must_rc(o2)
-                    .as_any()
-                    .downcast_ref::<ExceptionAvm2Item>()
-                    .is_some();
+            let both_exceptions = must_rc(o1).as_item::<ExceptionAvm2Item>().is_some()
+                && must_rc(o2).as_item::<ExceptionAvm2Item>().is_some();
             if both_exceptions || (simple_or_escape(o1) && simple_or_escape(o2)) {
                 with_item_mut(o1, |item| {
                     item.base_mut().more_src.push(GraphSourceItemPos::new(
@@ -90,18 +81,9 @@ pub mod swap_ins {
                 ctx.stack.push_ir(o2, o2_ir.clone());
                 return;
             }
-            if must_rc(o2)
-                .as_any()
-                .downcast_ref::<TemporaryItem>()
-                .is_some()
-                || must_rc(o2)
-                    .as_any()
-                    .downcast_ref::<DuplicateItem>()
-                    .is_some()
-                || must_rc(o2)
-                    .as_any()
-                    .downcast_ref::<DuplicateSourceItem>()
-                    .is_some()
+            if must_rc(o2).as_item::<TemporaryItem>().is_some()
+                || must_rc(o2).as_item::<DuplicateItem>().is_some()
+                || must_rc(o2).as_item::<DuplicateSourceItem>().is_some()
             {
                 ctx.stack.push_ir(o1, o1_ir);
                 ctx.stack.push_ir(o2, o2_ir);
@@ -120,7 +102,7 @@ pub mod swap_ins {
                     "swap",
                     1,
                 ))));
-            let swap_line = with_item(o2, |item| item.get_line()).unwrap_or_default();
+            let swap_line = with_item(o2, GraphItem::get_line).unwrap_or_default();
             ctx.stack.push_ir(o1, o1_ir);
             ctx.stack.push_ir(
                 alloc_current(Box::new(TemporaryItem::new(

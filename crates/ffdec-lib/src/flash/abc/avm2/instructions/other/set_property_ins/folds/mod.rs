@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::type_item::TypeItem;
 
 use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_single};
@@ -32,11 +32,11 @@ pub fn fold_prefix_property_update(
     // ASC duplicates the increment result before
     // storing it in a temporary register.
     let obj_rc = must_rc(obj);
-    let Some(obj_local) = obj_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let Some(obj_local) = obj_rc.as_item::<LocalRegAvm2Item>() else {
         return false;
     };
     let value_rc = must_rc(value);
-    let Some(loaded) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let Some(loaded) = value_rc.as_item::<LocalRegAvm2Item>() else {
         return false;
     };
     let Some(m) = fold_prefix_match(ctx, obj_local, loaded, name) else {
@@ -84,8 +84,7 @@ fn fold_prefix_match(
         return None;
     }
     let saved = ctx.stack.peek_rc().as_ref().and_then(|peek| {
-        peek.as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
+        peek.as_item::<SetLocalAvm2Item>()
             .map(SetLocalAvm2Item::arena_copy)
     })?;
     let update = saved.base().value?;
@@ -108,15 +107,13 @@ fn fold_prefix_match(
     let (is_increment, inner) = inc_dec_inner(update)?;
     let inner_rc = must_rc(inner);
     let property = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)?;
     // uint prefix updates keep a Number result on the
     // stack and coerce only the value stored back.
     let number_type = must_with_item(update, |item| item.return_type(update));
     let property_object_is_find = must_rc(property.object)
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
+        .as_item::<FindPropertyAvm2Item>()
         .is_some();
     let object_matches = obj_local
         .computed_value
@@ -139,30 +136,22 @@ fn fold_prefix_match(
         return None;
     }
 
-    let update_source = update_rc
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                update_rc
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_instruction)
-            },
-            Avm2Item::typed_instruction,
-        );
-    let update_line = update_rc
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                update_rc
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_line_start)
-            },
-            Avm2Item::typed_line_start,
-        );
+    let update_source = update_rc.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            update_rc
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_instruction)
+        },
+        Avm2Item::typed_instruction,
+    );
+    let update_line = update_rc.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            update_rc
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_line_start)
+        },
+        Avm2Item::typed_line_start,
+    );
     Some(FoldPrefixMatch {
         is_increment,
         property,

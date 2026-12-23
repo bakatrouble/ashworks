@@ -9,14 +9,12 @@
 //! `RandomNumberActionItem`. `spaceBeforeCallParenthesis`
 //! dropped.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -71,28 +69,16 @@ impl GetTimeActionItem {
     }
 }
 
-impl GraphTargetItem for GetTimeActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl GetTimeActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -102,36 +88,36 @@ impl GraphTargetItem for GetTimeActionItem {
         ))
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result() -> EcmaValue {
         // Java: (double) new Random().nextInt(10000) + 1000.
         match RandomNumberActionItem::java_get_result(&EcmaValue::Number(10000.0)) {
-            EcmaValue::Number(value) => Some(EcmaValue::Number(value + 1000.0)),
-            other => Some(other),
+            EcmaValue::Number(value) => EcmaValue::Number(value + 1000.0),
+            other => other,
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other.as_any().downcast_ref::<GetTimeActionItem>().is_some()
+    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+        other.as_item::<GetTimeActionItem>().is_some()
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        other.as_any().downcast_ref::<GetTimeActionItem>().is_some()
+    pub(crate) fn value_equals(other: &ItemRc) -> bool {
+        other.as_item::<GetTimeActionItem>().is_some()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -195,28 +181,16 @@ impl GetVersionActionItem {
     }
 }
 
-impl GraphTargetItem for GetVersionActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl GetVersionActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -226,34 +200,28 @@ impl GraphTargetItem for GetVersionActionItem {
         ))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<GetVersionActionItem>()
-            .is_some()
+    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+        other.as_item::<GetVersionActionItem>().is_some()
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<GetVersionActionItem>()
-            .is_some()
+    pub(crate) fn value_equals(other: &ItemRc) -> bool {
+        other.as_item::<GetVersionActionItem>().is_some()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

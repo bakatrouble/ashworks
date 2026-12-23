@@ -34,9 +34,9 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 /// Family dispatch: calls/constructs/super.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<CallAvm2Item>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<CallAvm2Item>() {
         let callee = convert_expr(ctx, v.function);
         let receiver = Some(convert_expr(ctx, v.receiver));
         let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
@@ -52,7 +52,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CallMethodAvm2Item>() {
+    if let Some(v) = any.as_item::<CallMethodAvm2Item>() {
         let receiver = convert_expr(ctx, v.receiver);
         let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
@@ -67,7 +67,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CallStaticAvm2Item>() {
+    if let Some(v) = any.as_item::<CallStaticAvm2Item>() {
         let receiver = convert_expr(ctx, v.receiver);
         let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
         return Some((
@@ -82,18 +82,15 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<ConstructAvm2Item>() {
+    if let Some(v) = any.as_item::<ConstructAvm2Item>() {
         let callee = match with_item(v.object, |item| {
-            item.as_any()
-                .downcast_ref::<GetPropertyAvm2Item>()
-                .and_then(|gp| {
-                    with_item(gp.property_name, |pn| {
-                        pn.as_any()
-                            .downcast_ref::<FullMultinameAvm2Item>()
-                            .map(FullMultinameAvm2Item::arena_copy)
-                    })
-                    .unwrap_or_default()
+            item.as_item::<GetPropertyAvm2Item>().and_then(|gp| {
+                with_item(gp.property_name, |pn| {
+                    pn.as_item::<FullMultinameAvm2Item>()
+                        .map(FullMultinameAvm2Item::arena_copy)
                 })
+                .unwrap_or_default()
+            })
         })
         .unwrap_or_default()
         {
@@ -112,13 +109,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Second downcast chain of [`convert_family`].
 fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<ConstructPropAvm2Item>() {
-        let callee = match must_rc(v.property_name)
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
-        {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<ConstructPropAvm2Item>() {
+        let callee = match must_rc(v.property_name).as_item::<FullMultinameAvm2Item>() {
             Some(fm) => try_getdef(ctx, fm).unwrap_or_else(|| {
                 convert_member_like(
                     ctx,
@@ -146,7 +140,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             lit(ExprKind::New { callee, args }, item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CallSuperAvm2Item>() {
+    if let Some(v) = any.as_item::<CallSuperAvm2Item>() {
         let prefix = super_prefix(ctx, v.receiver);
         let name = convert_expr(ctx, v.multiname);
         let args = v.arguments.iter().map(|a| convert_expr(ctx, *a)).collect();
@@ -155,7 +149,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             lit(ExprKind::SuperCall { prefix, name, args }, item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<GetSuperAvm2Item>() {
+    if let Some(v) = any.as_item::<GetSuperAvm2Item>() {
         let prefix = super_prefix(ctx, v.object);
         let name = convert_expr(ctx, v.property_name);
         return Some((
@@ -163,7 +157,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             lit(ExprKind::SuperMember { prefix, name }, item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<ConstructSuperAvm2Item>() {
+    if let Some(v) = any.as_item::<ConstructSuperAvm2Item>() {
         let prefix = if render_item_empty(v.object) == "this" {
             None
         } else {
@@ -175,7 +169,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             lit(ExprKind::SuperConstruct { prefix, args }, item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<SetSuperAvm2Item>() {
+    if let Some(v) = any.as_item::<SetSuperAvm2Item>() {
         let prefix = super_prefix(ctx, v.object);
         let name = convert_expr(ctx, v.property_name);
         let target = Expr::new(ExprKind::SuperMember { prefix, name });
@@ -207,16 +201,16 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
 /// Third downcast chain of [`convert_family`].
 fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<FindPropertyAvm2Item>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<FindPropertyAvm2Item>() {
         let name = convert_expr(ctx, v.property_name);
         return Some((
             "FindPropertyAvm2Item",
             lit(ExprKind::FindProperty { name }, item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<FullMultinameAvm2Item>() {
+    if let Some(v) = any.as_item::<FullMultinameAvm2Item>() {
         let text = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         let name = v.name.as_ref().map(|n| convert_expr(ctx, *n));
@@ -233,11 +227,11 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if any.downcast_ref::<FindDefAvm2Item>().is_some() {
+    if any.as_item::<FindDefAvm2Item>().is_some() {
         let converted = opaque(ctx, item_id, "FindDefAvm2Item");
         return Some(("FindDefAvm2Item", converted));
     }
-    if let Some(v) = any.downcast_ref::<NewFunctionAvm2Item>() {
+    if let Some(v) = any.as_item::<NewFunctionAvm2Item>() {
         let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((

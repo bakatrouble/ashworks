@@ -27,6 +27,7 @@ use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::integer_value_item::IntegerValueItem;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
@@ -48,16 +49,16 @@ use crate::ir::{Expr, ExprRef};
 type ConvResult = Option<(&'static str, ExprRef)>;
 
 pub(super) fn lit(kind: ExprKind, item_id: ItemId) -> ExprRef {
-    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    let line = with_item(item_id, GraphItem::get_line).unwrap_or_default();
     Expr::at(kind, line)
 }
 
 /// Family dispatch: literals/locals/member/call/super.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<ClassAvm2Item>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<ClassAvm2Item>() {
         let text = class_item_name(v, ctx.ld())?;
         return Some((
             "ClassAvm2Item",
@@ -71,7 +72,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<IntegerValueAvm2Item>() {
+    if let Some(v) = any.as_item::<IntegerValueAvm2Item>() {
         let formatted = ctx.render_item(item_id);
         return Some((
             "IntegerValueAvm2Item",
@@ -85,19 +86,19 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DoubleValueAvm2Item>() {
+    if let Some(v) = any.as_item::<DoubleValueAvm2Item>() {
         return Some((
             "DoubleValueAvm2Item",
             lit(ExprKind::Lit(Lit::Number(v.value)), item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<FloatValueAvm2Item>() {
+    if let Some(v) = any.as_item::<FloatValueAvm2Item>() {
         return Some((
             "FloatValueAvm2Item",
             lit(ExprKind::Lit(Lit::Float(v.value)), item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DecimalValueAvm2Item>() {
+    if let Some(v) = any.as_item::<DecimalValueAvm2Item>() {
         return Some((
             "DecimalValueAvm2Item",
             lit(
@@ -108,43 +109,43 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<Float4ValueAvm2Item>() {
+    if let Some(v) = any.as_item::<Float4ValueAvm2Item>() {
         return Some((
             "Float4ValueAvm2Item",
             lit(ExprKind::Lit(Lit::Float4(v.value)), item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<StringAvm2Item>() {
+    if let Some(v) = any.as_item::<StringAvm2Item>() {
         return Some((
             "StringAvm2Item",
             lit(ExprKind::Lit(Lit::Str(Rc::from(v.value.as_str()))), item_id),
         ));
     }
-    if let Some(v) = any.downcast_ref::<BooleanAvm2Item>() {
+    if let Some(v) = any.as_item::<BooleanAvm2Item>() {
         return Some((
             "BooleanAvm2Item",
             lit(ExprKind::Lit(Lit::Bool(v.value)), item_id),
         ));
     }
-    if any.downcast_ref::<NullAvm2Item>().is_some() {
+    if any.as_item::<NullAvm2Item>().is_some() {
         return Some(("NullAvm2Item", lit(ExprKind::Lit(Lit::Null), item_id)));
     }
-    if any.downcast_ref::<UndefinedAvm2Item>().is_some() {
+    if any.as_item::<UndefinedAvm2Item>().is_some() {
         return Some((
             "UndefinedAvm2Item",
             lit(ExprKind::Lit(Lit::Undefined), item_id),
         ));
     }
-    if any.downcast_ref::<NanAvm2Item>().is_some() {
+    if any.as_item::<NanAvm2Item>().is_some() {
         return Some(("NanAvm2Item", lit(ExprKind::Lit(Lit::NaN), item_id)));
     }
-    if any.downcast_ref::<DNanAvm2Item>().is_some() {
+    if any.as_item::<DNanAvm2Item>().is_some() {
         return Some(("DNanAvm2Item", lit(ExprKind::Lit(Lit::DecimalNaN), item_id)));
     }
-    if any.downcast_ref::<TrueItem>().is_some() {
+    if any.as_item::<TrueItem>().is_some() {
         return Some(("TrueItem", lit(ExprKind::Lit(Lit::Bool(true)), item_id)));
     }
-    if any.downcast_ref::<FalseItem>().is_some() {
+    if any.as_item::<FalseItem>().is_some() {
         return Some(("FalseItem", lit(ExprKind::Lit(Lit::Bool(false)), item_id)));
     }
     convert_family_rest(ctx, item_id)
@@ -153,9 +154,9 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Second downcast chain of [`convert_family`].
 fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<IntegerValueItem>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<IntegerValueItem>() {
         return Some((
             "IntegerValueItem",
             lit(
@@ -168,7 +169,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<LocalRegAvm2Item>() {
+    if let Some(v) = any.as_item::<LocalRegAvm2Item>() {
         // Production guard (ctx.computed_limit): skip
         // unfolding oversized computed DAGs (see
         // convert::size); dual tests convert unlimited.
@@ -204,9 +205,9 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
 /// Third downcast chain of [`convert_family`].
 fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<ThisAvm2Item>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<ThisAvm2Item>() {
         let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((
@@ -225,10 +226,10 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if any.downcast_ref::<GlobalAvm2Item>().is_some() {
+    if any.as_item::<GlobalAvm2Item>().is_some() {
         return Some(("GlobalAvm2Item", lit(ExprKind::Global, item_id)));
     }
-    if let Some(v) = any.downcast_ref::<GetLexAvm2Item>() {
+    if let Some(v) = any.as_item::<GetLexAvm2Item>() {
         let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((
@@ -244,7 +245,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<GetSlotAvm2Item>() {
+    if let Some(v) = any.as_item::<GetSlotAvm2Item>() {
         let display = v.get_name_as_str(ctx.ld());
         ctx.report.name_captured += 1;
         let scope = convert_expr(ctx, v.scope);
@@ -264,7 +265,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<GetPropertyAvm2Item>() {
+    if let Some(v) = any.as_item::<GetPropertyAvm2Item>() {
         let converted = convert_member_like(
             ctx,
             item_id,
@@ -284,8 +285,7 @@ pub(super) fn super_prefix(ctx: &mut ConvertCtx<'_>, receiver_id: ItemId) -> Opt
         return None;
     }
     if unwrap_dup_ref(receiver_id)
-        .as_any()
-        .downcast_ref::<FindPropertyAvm2Item>()
+        .as_item::<FindPropertyAvm2Item>()
         .is_some()
     {
         return None;

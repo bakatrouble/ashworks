@@ -11,14 +11,13 @@
 //! `nanoTime`; the values are nondeterministic either
 //! way, only the range contract is observable).
 
-use std::any::Any;
 use std::cell::RefCell;
 
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -146,34 +145,22 @@ impl RandomNumberActionItem {
     }
 }
 
-impl GraphTargetItem for RandomNumberActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl RandomNumberActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let arg = self.value().tokens(local_data).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
@@ -184,39 +171,37 @@ impl GraphTargetItem for RandomNumberActionItem {
         ))
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         let maximum = self.value().get_result()?;
         Some(Self::java_get_result(&maximum))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<RandomNumberActionItem>()
+            .as_item::<RandomNumberActionItem>()
             .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<RandomNumberActionItem>()
+            .as_item::<RandomNumberActionItem>()
             .is_some_and(|other_item| objects_value_equals_rc(&self.value(), &other_item.value()))
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

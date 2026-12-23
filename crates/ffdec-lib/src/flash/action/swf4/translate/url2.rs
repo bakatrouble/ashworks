@@ -8,7 +8,8 @@ use crate::flash::action::model::direct_value_action_item::DirectValueActionItem
 use crate::flash::action::model::operations::StringAddActionItem;
 use crate::flash::action::swf4::field::ActionGetURL2;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -55,8 +56,7 @@ pub fn get_url2(
     }
     if action.load_target_flag {
         let empty_url = must_rc(url_string)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some_and(
                 |item| matches!(item.get_result(), Some(EcmaValue::Str(text)) if text.is_empty()),
             );
@@ -187,9 +187,9 @@ fn get_url2_scheme_dispatch(stack: &mut TranslateStack, args: Url2SchemeArgs) {
 /// `_levelN` target detection of [`get_url2`].
 fn get_url2_level(target_string: ItemId) -> Option<ItemId> {
     let mut num: Option<ItemId> = None;
-    if with_item(target_string, |item| item.is_compile_time()).unwrap_or_default()
+    if with_item(target_string, GraphItem::is_compile_time).unwrap_or_default()
         && let Some(EcmaValue::Str(tar)) =
-            with_item(target_string, |item| item.get_result()).unwrap_or_default()
+            with_item(target_string, GraphItem::get_result).unwrap_or_default()
         && let Some(rest) = tar.strip_prefix("_level")
         && let Ok(level) = rest.parse::<i64>()
     {
@@ -198,12 +198,10 @@ fn get_url2_level(target_string: ItemId) -> Option<ItemId> {
         ))));
     }
     if num.is_none()
-        && let Some(add) = must_rc(target_string)
-            .as_any()
-            .downcast_ref::<StringAddActionItem>()
-        && with_item(add.binary_base().left_side, |item| item.is_compile_time()).unwrap_or_default()
+        && let Some(add) = must_rc(target_string).as_item::<StringAddActionItem>()
+        && with_item(add.binary_base().left_side, GraphItem::is_compile_time).unwrap_or_default()
         && let Some(EcmaValue::Str(tar)) =
-            with_item(add.binary_base().left_side, |item| item.get_result()).unwrap_or_default()
+            with_item(add.binary_base().left_side, GraphItem::get_result).unwrap_or_default()
         && tar == "_level"
     {
         num = Some(add.binary_base().right_side);
@@ -242,9 +240,10 @@ impl UrlScheme {
 fn url_scheme(url_string: ItemId) -> UrlScheme {
     use crate::flash::EcmaValue;
     use crate::flash::action::model::operations::StringAddActionItem;
+    use crate::graph::item_enum::GraphItem;
 
     let url_rc = must_rc(url_string);
-    let url_string_item = &**url_rc;
+    let url_string_item = &*url_rc;
     let replace_url = |item: ItemId| {
         must_current_arena()
             .borrow_mut()
@@ -285,12 +284,10 @@ fn url_scheme(url_string: ItemId) -> UrlScheme {
             ))));
             scheme.flags |= UrlScheme::PRINT_BITMAP;
         }
-    } else if let Some(add) = url_string_item
-        .as_any()
-        .downcast_ref::<StringAddActionItem>()
-        && with_item(add.binary_base().left_side, |item| item.is_compile_time()).unwrap_or_default()
+    } else if let Some(add) = url_string_item.as_item::<StringAddActionItem>()
+        && with_item(add.binary_base().left_side, GraphItem::is_compile_time).unwrap_or_default()
         && let Some(EcmaValue::Str(prefix)) =
-            with_item(add.binary_base().left_side, |item| item.get_result()).unwrap_or_default()
+            with_item(add.binary_base().left_side, GraphItem::get_result).unwrap_or_default()
     {
         match prefix.as_str() {
             "print:#" => {

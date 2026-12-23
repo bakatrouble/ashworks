@@ -27,33 +27,23 @@ use crate::graph::model::push_item::PushItem;
 
 pub(super) fn continue_loop_id(item: ItemId) -> Option<i64> {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<ContinueItem>()
-            .map(|cont| cont.loop_id)
+        item.as_item::<ContinueItem>().map(|cont| cont.loop_id)
     })
     .flatten()
 }
 pub(super) fn break_loop_id(item: ItemId) -> Option<i64> {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<BreakItem>()
-            .map(|br| br.loop_id)
+        item.as_item::<BreakItem>().map(|br| br.loop_id)
     })
     .flatten()
 }
 pub(super) fn is_break_or_exit(item: ItemId) -> bool {
-    with_item(item, |item| {
-        item.as_any().downcast_ref::<BreakItem>().is_some()
-    })
-    .unwrap_or_default()
+    with_item(item, |item| item.as_item::<BreakItem>().is_some()).unwrap_or_default()
         || is_exit_item(item)
 }
 pub(super) fn is_exit_or_continue_or_break(item: ItemId) -> bool {
     is_break_or_exit(item)
-        || with_item(item, |item| {
-            item.as_any().downcast_ref::<ContinueItem>().is_some()
-        })
-        .unwrap_or_default()
+        || with_item(item, |item| item.as_item::<ContinueItem>().is_some()).unwrap_or_default()
 }
 
 pub fn process_ifs(graph: &mut GraphContext, list: &mut Vec<ItemId>) {
@@ -98,12 +88,7 @@ fn process_ifs_ids(list: &mut Vec<ItemId>) {
                 });
             }
         }
-        let is_if = arena
-            .borrow()
-            .get(list[i])
-            .as_any()
-            .downcast_ref::<IfItem>()
-            .is_some();
+        let is_if = arena.borrow().get(list[i]).as_item::<IfItem>().is_some();
         if is_if {
             let if_id = list.remove(i);
             process_one_if(if_id, list, i);
@@ -125,16 +110,8 @@ fn check_continue_at_the_end_ids(commands: &mut Vec<ItemId>, loop_ref: &LoopRef)
     while index >= 0 {
         let item_id = commands[usize::try_from(index).unwrap_or(0)];
         let arena_ref = arena.borrow();
-        if arena_ref
-            .get(item_id)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
-            .is_some()
-            || arena_ref
-                .get(item_id)
-                .as_any()
-                .downcast_ref::<BreakItem>()
-                .is_some()
+        if arena_ref.get(item_id).as_item::<ContinueItem>().is_some()
+            || arena_ref.get(item_id).as_item::<BreakItem>().is_some()
         {
             index -= 1;
             continue;
@@ -171,10 +148,7 @@ pub fn is_empty_list(list: &[ItemId]) -> bool {
         return true;
     }
     list.len() == 1
-        && with_item(list[0], |item| {
-            item.as_any().downcast_ref::<MarkItem>().is_some()
-        })
-        .unwrap_or_default()
+        && with_item(list[0], |item| item.as_item::<MarkItem>().is_some()).unwrap_or_default()
 }
 
 #[must_use]
@@ -208,8 +182,7 @@ fn process_sub_blk_ids(block_id: ItemId, replacement_id: Option<ItemId>) -> bool
         if arena
             .borrow()
             .get(sub[last_pos])
-            .as_any()
-            .downcast_ref::<BreakItem>()
+            .as_item::<BreakItem>()
             .is_some()
             && sub.len() >= 2
         {
@@ -225,8 +198,7 @@ fn process_sub_blk_ids(block_id: ItemId, replacement_id: Option<ItemId>) -> bool
         } else if arena
             .borrow()
             .get(sub[last_pos])
-            .as_any()
-            .downcast_ref::<PushItem>()
+            .as_item::<PushItem>()
             .is_some()
         {
             if let Some(rid) = replacement_id {
@@ -234,8 +206,7 @@ fn process_sub_blk_ids(block_id: ItemId, replacement_id: Option<ItemId>) -> bool
                     let arena = arena.borrow();
                     arena
                         .get(sub[last_pos])
-                        .as_any()
-                        .downcast_ref::<PushItem>()
+                        .as_item::<PushItem>()
                         .and_then(PushItem::value)
                 };
                 let new_id = arena.borrow_mut().copy_subtree(rid);

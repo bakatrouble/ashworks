@@ -22,7 +22,7 @@ pub mod new_array_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
     use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::model::pop_item::PopItem;
@@ -62,7 +62,7 @@ pub mod new_array_ins {
             for _ in 0..arg_count.max(0) {
                 let (item, item_ir) = ctx.pop_entry_required();
                 // No PopItems in this loop (upstream comment).
-                if must_rc(item).as_any().downcast_ref::<PopItem>().is_some() {
+                if must_rc(item).as_item::<PopItem>().is_some() {
                     let ins_rc = ctx.ins_rc();
                     let line = ctx.line_start_instruction.clone();
                     ctx.stack.push_auto(
@@ -196,15 +196,14 @@ pub mod new_class_ins {
                                 arena
                                     .borrow()
                                     .get(*id)
-                                    .as_any()
-                                    .downcast_ref::<SetTemporaryItem>()
+                                    .as_item::<SetTemporaryItem>()
                                     .map(|st| st.temp_index)
                             })
                         })
                     }
                 }
             };
-            if let Some(ds) = must_rc(obj).as_any().downcast_ref::<DuplicateSourceItem>()
+            if let Some(ds) = must_rc(obj).as_item::<DuplicateSourceItem>()
                 && st_temp == Some(ds.temp_index)
             {
                 ctx.output.pop();

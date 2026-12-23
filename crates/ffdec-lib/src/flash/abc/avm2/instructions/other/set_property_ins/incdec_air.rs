@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::push_item::PushItem;
@@ -42,13 +42,13 @@ pub(super) fn seg_9_with_result(
     multiname_index: i32,
 ) -> bool {
     let value_rc = must_rc(value);
-    let Some(dup) = value_rc.as_any().downcast_ref::<DuplicateItem>() else {
+    let Some(dup) = value_rc.as_item::<DuplicateItem>() else {
         return false;
     };
     let peeked = ctx.stack.peek_rc();
     let Some(peek_ds) = peeked
         .as_ref()
-        .and_then(|peek| peek.as_any().downcast_ref::<DuplicateSourceItem>())
+        .and_then(|peek| peek.as_item::<DuplicateSourceItem>())
     else {
         return false;
     };
@@ -68,12 +68,11 @@ pub(super) fn seg_9_with_result(
         return false;
     };
     let operand_rc = must_rc(operand);
-    let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
+    let ok = if let Some(get_lex) = operand_rc.as_item::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
-    } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
+    } else if let Some(get_prop) = operand_rc.as_item::<GetPropertyAvm2Item>() {
         must_rc(get_prop.property_name)
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+            .as_item::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
     } else {
         false
@@ -116,14 +115,13 @@ pub(super) fn seg_9_no_result(
     };
     let inner_rc = must_rc(inner);
     let Some(get_prop) = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
     let fm_rc = must_rc(get_prop.property_name);
-    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
+    let Some(fm) = fm_rc.as_item::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname) {
@@ -161,7 +159,7 @@ pub(super) fn seg_10_with_result_air(
         return false;
     };
     let inner_rc = must_rc(inner);
-    let Some(dup) = inner_rc.as_any().downcast_ref::<DuplicateItem>() else {
+    let Some(dup) = inner_rc.as_item::<DuplicateItem>() else {
         return false;
     };
     if ctx.output.len() < 2 {
@@ -180,19 +178,18 @@ pub(super) fn seg_10_with_result_air(
         return false;
     };
     let set_value_rc = must_rc(set_value);
-    let Some(convert) = set_value_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let Some(convert) = set_value_rc.as_item::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(operand) = convert.base().value else {
         return false;
     };
     let operand_rc = must_rc(operand);
-    let ok = if let Some(get_lex) = operand_rc.as_any().downcast_ref::<GetLexAvm2Item>() {
+    let ok = if let Some(get_lex) = operand_rc.as_item::<GetLexAvm2Item>() {
         lex_matches(ctx, multiname_index, get_lex)
-    } else if let Some(get_prop) = operand_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() {
+    } else if let Some(get_prop) = operand_rc.as_item::<GetPropertyAvm2Item>() {
         must_rc(get_prop.property_name)
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+            .as_item::<FullMultinameAvm2Item>()
             .is_some_and(|fm| fm.compare_same(multiname))
     } else {
         false
@@ -234,16 +231,14 @@ fn seg10_tail_temps(ctx: &InsTranslateCtx) -> Option<(i32, SetTemporaryItem)> {
         .get(tail)
         .and_then(|id| {
             with_item(*id, |item| {
-                item.as_any()
-                    .downcast_ref::<PushItem>()
+                item.as_item::<PushItem>()
                     .and_then(|push| push.base().value)
             })
             .flatten()
         })
         .and_then(|value_id| {
             must_rc(value_id)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
+                .as_item::<DuplicateSourceItem>()
                 .map(|ds| ds.temp_index)
         })?;
     let set_temp = ({
@@ -254,8 +249,7 @@ fn seg10_tail_temps(ctx: &InsTranslateCtx) -> Option<(i32, SetTemporaryItem)> {
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
+                            .as_item::<SetTemporaryItem>()
                             .map(SetTemporaryItem::arena_copy)
                     })
                 })
@@ -275,7 +269,7 @@ pub(super) fn seg_10_no_result_air(
         return false;
     };
     let inner_rc = must_rc(inner);
-    let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let Some(convert) = inner_rc.as_item::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner2) = convert.base().value else {
@@ -283,14 +277,13 @@ pub(super) fn seg_10_no_result_air(
     };
     let second_rc = must_rc(inner2);
     let Some(get_prop) = second_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
     let fm_rc = must_rc(get_prop.property_name);
-    let Some(fm) = fm_rc.as_any().downcast_ref::<FullMultinameAvm2Item>() else {
+    let Some(fm) = fm_rc.as_item::<FullMultinameAvm2Item>() else {
         return false;
     };
     if !fm.compare_same(multiname) {

@@ -7,14 +7,11 @@
 //! Configuration port lands. `toSource` deferred with
 //! `AVM2SourceGenerator`.)
 
-use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_MULTIPLICATIVE, PRECEDENCE_PRIMARY, TargetBase,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_MULTIPLICATIVE, PRECEDENCE_PRIMARY, TargetBase};
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -172,66 +169,49 @@ impl IntegerValueTypeItem for IntegerValueAvm2Item {
     }
 }
 
-impl GraphTargetItem for IntegerValueAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl IntegerValueAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
             self.formatted.clone(),
         )))
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        Some(EcmaValue::Number(f64::from(self.value)))
+    pub(crate) fn get_result(&self) -> EcmaValue {
+        EcmaValue::Number(f64::from(self.value))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::int()))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<IntegerValueAvm2Item>()
+            .as_item::<IntegerValueAvm2Item>()
             .is_some_and(|other_item| other_item.value == self.value)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -16,8 +16,7 @@ use crate::graph::item_arena::with_item_mut;
 /// `this`.
 fn is_this(item: ItemId) -> bool {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<VariableActionItem>()
+        item.as_item::<VariableActionItem>()
             .is_some_and(|var| var.get_variable_name() == "this")
     })
     .unwrap_or_default()
@@ -25,12 +24,12 @@ fn is_this(item: ItemId) -> bool {
 
 pub(super) fn detect_uninitialized_vars(item_id: ItemId, ret: &mut Vec<ItemId>) {
     let subs = with_item(item_id, |item| {
-        if let Some(member) = item.as_any().downcast_ref::<GetMemberActionItem>()
+        if let Some(member) = item.as_item::<GetMemberActionItem>()
             && is_this(member.object)
         {
             ret.push(member.member_name);
         }
-        if let Some(member) = item.as_any().downcast_ref::<SetMemberActionItem>()
+        if let Some(member) = item.as_item::<SetMemberActionItem>()
             && is_this(member.object)
         {
             ret.push(member.object_name);
@@ -47,12 +46,10 @@ pub(super) fn make_print_obfuscated(root: ItemId) {
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
         let object_id = with_item_mut(id, |current| {
-            if let Some(member) = current.as_any_mut().downcast_mut::<GetMemberActionItem>() {
+            if let Some(member) = current.downcast_mut::<GetMemberActionItem>() {
                 member.print_obfuscated_member_name = true;
                 Some(member.object)
-            } else if let Some(variable) =
-                current.as_any_mut().downcast_mut::<GetVariableActionItem>()
-            {
+            } else if let Some(variable) = current.downcast_mut::<GetVariableActionItem>() {
                 variable.print_obfuscated_name = true;
                 None
             } else {

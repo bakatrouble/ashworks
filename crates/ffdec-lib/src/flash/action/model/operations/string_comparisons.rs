@@ -13,17 +13,14 @@
 //! constructor parameters are named left/right here;
 //! Java names them `name`/`object` and `value`/`type`.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::BinaryOperator;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::ecma_compare;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_EQUALITY, PRECEDENCE_RELATIONAL, TargetBase,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_EQUALITY, PRECEDENCE_RELATIONAL, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
 use crate::graph::model::local_data::LocalData;
@@ -174,8 +171,8 @@ macro_rules! string_invert {
         impl $name {
             /// Inverted form (Java `invert`).
             #[must_use]
-            pub fn invert_item(&self) -> Box<dyn GraphTargetItem> {
-                Box::new($target::new(
+            pub fn invert_item(&self) -> GraphItem {
+                GraphItem::from($target::new(
                     self.get_src(),
                     self.get_line_start_item(),
                     self.bin.left_side,

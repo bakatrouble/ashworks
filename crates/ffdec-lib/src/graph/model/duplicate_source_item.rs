@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.DuplicateSourceItem`: duplicate source item.
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as2::ast::Expr as As2Expr;
@@ -10,7 +9,7 @@ use ash_ids::Symbol;
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
@@ -103,7 +102,7 @@ impl SimpleValue for DuplicateSourceItem {
     fn is_simple_value(&self) -> bool {
         // Java: value is SimpleValue && value.isSimpleValue()
         self.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| SimpleValue::is_simple_value(item)).unwrap_or(false)
+            with_item(__value_id, SimpleValue::is_simple_value).unwrap_or(false)
         })
     }
 }
@@ -164,59 +163,57 @@ impl DuplicateSourceItem {
     }
 }
 
-impl GraphTargetItem for DuplicateSourceItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl DuplicateSourceItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens_fragment(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
-        })
-    }
-
-    fn is_variable_computed(&self) -> bool {
-        self.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| {
-                GraphTargetItem::is_variable_computed(item)
-            })
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::is_compile_time,
+            )
             .unwrap_or(false)
         })
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::has_side_effect(item)).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::is_variable_computed,
+            )
+            .unwrap_or(false)
         })
     }
 
-    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    pub(crate) fn has_side_effect(&self) -> bool {
+        self.value().is_some_and(|__value_id| {
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::has_side_effect,
+            )
+            .unwrap_or(false)
+        })
+    }
+
+    pub(crate) fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         self.value().and_then(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::get_result(item)).unwrap_or_default()
+            with_item(__value_id, super::super::item_enum::GraphItem::get_result)
+                .unwrap_or_default()
         })
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.value()
             .map_or_else(TypeItem::unbounded_boxed, |__value_id| {
                 alloc_current(clone_id(
@@ -226,7 +223,7 @@ impl GraphTargetItem for DuplicateSourceItem {
             })
     }
 
-    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -235,11 +232,11 @@ impl GraphTargetItem for DuplicateSourceItem {
         )
     }
 
-    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_not_coerced_no_dup(self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn get_through_register(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -249,7 +246,7 @@ impl GraphTargetItem for DuplicateSourceItem {
         )
     }
 
-    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -259,21 +256,21 @@ impl GraphTargetItem for DuplicateSourceItem {
         )
     }
 
-    fn simplify(&self, _implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    pub(crate) fn simplify(_implicit_coerce: &str, self_id: ItemId) -> ItemId {
         // Java simplify() returns this.
         self_id
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

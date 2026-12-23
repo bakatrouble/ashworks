@@ -9,6 +9,7 @@ pub mod set_super_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::graph::item_arena::must_with_item;
+    use crate::graph::item_enum::GraphItem;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -24,7 +25,7 @@ pub mod set_super_ins {
         SetSuperAvm2Item, SetSuperAvm2ItemArgs,
     };
     use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
-    use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::graph_target_item::objects_value_equals;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::with_item;
     use crate::graph::model::compoundable_binary_op::binary_op_sides;
@@ -60,14 +61,11 @@ pub mod set_super_ins {
             });
 
             let not_coerced_id = not_coerced_no_dup_id(value);
-            if !with_item(obj, |item| item.has_side_effect()).unwrap_or_default()
-                && !multiname.has_side_effect()
+            if !with_item(obj, GraphItem::has_side_effect).unwrap_or_default()
                 && let Some((left, right, operator)) = binary_op_sides(not_coerced_id)
             {
                 let left_not_coerced = must_with_item(left, |item| item.get_not_coerced(left));
-                if let Some(get_super) = must_rc(left_not_coerced)
-                    .as_any()
-                    .downcast_ref::<GetSuperAvm2Item>()
+                if let Some(get_super) = must_rc(left_not_coerced).as_item::<GetSuperAvm2Item>()
                     && objects_value_equals(
                         must_with_item(obj, |item| item.get_through_duplicate(obj)),
                         with_item(get_super.object, |item| {

@@ -15,7 +15,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -28,8 +28,7 @@ use super::DeclarationAvm2Item;
 impl DeclarationAvm2Item {
     pub(super) fn tokens_rest(&self, local_data: &LocalData) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
-        let assignment_any = assignment_rc.as_any();
-        if let Some(set_local) = assignment_any.downcast_ref::<SetLocalAvm2Item>() {
+        if let Some(set_local) = assignment_rc.as_item::<SetLocalAvm2Item>() {
             let local_name = local_reg_name(
                 &local_data.local_reg_names,
                 set_local.reg_index,
@@ -69,7 +68,7 @@ impl DeclarationAvm2Item {
             };
             return var_stmt_tokens(&local_name, Some(as3_type_ref(&type_toks)), init);
         }
-        if let Some(set_slot) = assignment_any.downcast_ref::<SetSlotAvm2Item>() {
+        if let Some(set_slot) = assignment_rc.as_item::<SetSlotAvm2Item>() {
             // Java DeclarationAVM2Item (:163-169).
             {
                 let mut src_data = self.base().src_data_mut();
@@ -112,11 +111,9 @@ impl DeclarationAvm2Item {
 
     pub(super) fn tokens_tail(&self, local_data: &LocalData) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
-        let assignment_any = assignment_rc.as_any();
-        if let Some(set_property) = assignment_any.downcast_ref::<SetPropertyAvm2Item>() {
+        if let Some(set_property) = assignment_rc.as_item::<SetPropertyAvm2Item>() {
             let resolved_name = must_rc(set_property.property_name)
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
+                .as_item::<FullMultinameAvm2Item>()
                 .and_then(|item| item.resolved_multiname_name.clone());
             // Java DeclarationAVM2Item (:184-190): src-data
             // localName = resolvedMultinameName; printed via

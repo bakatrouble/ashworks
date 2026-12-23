@@ -18,9 +18,11 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
 use ffdec_lib::flash::configuration::{set_simplify_expressions, simplify_expressions};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 
 use crate::avm2_property_fixture::make_abc;
@@ -28,14 +30,16 @@ use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::graph::simple_value::SimpleValue;
 use ffdec_lib::graph::translate_stack::TranslateStack;
+use ffdec_lib::graph::unit_arena::must_rc;
 
 fn ins(address: i64, code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(address, code, operands)
 }
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 /// Runs `pushbyte 1, pushbyte 2, add, nop` through
@@ -100,9 +104,9 @@ fn stack_top_after_add(simplify: bool) -> String {
         .peek_rc()
         .expect("add result stays on the stack");
     set_simplify_expressions(false);
-    if top.as_any().downcast_ref::<AddAvm2Item>().is_some() {
+    if top.as_item::<AddAvm2Item>().is_some() {
         "add".to_string()
-    } else if let Some(int) = top.as_any().downcast_ref::<IntegerValueAvm2Item>() {
+    } else if let Some(int) = top.as_item::<IntegerValueAvm2Item>() {
         format!("int({})", int.value)
     } else {
         "other".to_string()
@@ -137,7 +141,7 @@ fn append_try_simplify_branch_is_gated() {
     );
 
     set_simplify_expressions(false);
-    let writer = add
+    let writer = GraphItem::from(add.arena_copy())
         .tokens_try_coerce(
             alloc_current(Box::new(add.arena_copy())),
             &local_data,
@@ -148,7 +152,7 @@ fn append_try_simplify_branch_is_gated() {
     assert_eq!(writer.as_str(), "1 + 2");
 
     set_simplify_expressions(true);
-    let writer = add
+    let writer = GraphItem::from(add.arena_copy())
         .tokens_try_coerce(
             alloc_current(Box::new(add.arena_copy())),
             &local_data,
@@ -158,4 +162,21 @@ fn append_try_simplify_branch_is_gated() {
         .render_as3();
     assert_eq!(writer.as_str(), "3");
     set_simplify_expressions(false);
+}
+
+/// Regression: the `simplify` overrides on `NewArrayAvm2Item`
+/// and `NewObjectAvm2Item` once recursed into themselves via
+/// a qualified rewrite; a non-empty implicit coerce must
+/// reach `simplify_something` and return.
+#[test]
+fn new_array_and_new_object_simplify_with_coerce_terminates() {
+    let array_id = alloc_current(NewArrayAvm2Item::new(None, None, Vec::new()));
+    assert_eq!(must_rc(array_id).simplify("", array_id), array_id);
+    let coerced = must_rc(array_id).simplify("String", array_id);
+    assert!(must_rc(coerced).is_simple_value());
+
+    let object_id = alloc_current(NewObjectAvm2Item::new(None, None, Vec::new()));
+    assert_eq!(must_rc(object_id).simplify("", object_id), object_id);
+    let coerced = must_rc(object_id).simplify("int", object_id);
+    assert!(must_rc(coerced).is_simple_value());
 }

@@ -9,8 +9,6 @@
 //! override is commented out upstream, so the trait
 //! default (false) applies.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{
     BinaryOperator, Declaration as As2Declaration, Expr as As2Expr, ExprKind as As2ExprKind,
 };
@@ -20,7 +18,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -130,28 +128,16 @@ impl StoreRegisterActionItem {
     }
 }
 
-impl GraphTargetItem for StoreRegisterActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl StoreRegisterActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
@@ -160,12 +146,12 @@ impl GraphTargetItem for StoreRegisterActionItem {
         }
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         // Java: value.getFirstPart().
         self.value().get_first_part()
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         // Java: super + value sources (the default
         // already includes the wrapped value).
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
@@ -182,7 +168,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if self.temporary {
             return self.value().tokens(local_data);
         }
@@ -225,8 +211,7 @@ impl GraphTargetItem for StoreRegisterActionItem {
         }
         let value_is_undefined_direct = self
             .value()
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some_and(|item| matches!(item.value, PushValue::Undefined));
         if value_is_undefined_direct {
             return ItemTokens::as2_expr(target);
@@ -242,24 +227,24 @@ impl GraphTargetItem for StoreRegisterActionItem {
         ))
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         self.value().get_result()
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
                     && self.value().item_equals(&other_item.value())
@@ -268,8 +253,8 @@ impl GraphTargetItem for StoreRegisterActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<StoreRegisterActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<StoreRegisterActionItem>() {
             Some(other_item) => {
                 self.register == other_item.register
                     && objects_value_equals_rc(&self.value(), &other_item.value())
@@ -278,12 +263,12 @@ impl GraphTargetItem for StoreRegisterActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

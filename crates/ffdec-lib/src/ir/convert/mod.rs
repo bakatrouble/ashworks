@@ -269,11 +269,10 @@ fn recorded_dup_ir(item_id: ItemId) -> Option<(i32, ExprRef)> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     with_item(item_id, |item| {
-        let any = item.as_any();
-        let temp_index = if let Some(dup) = any.downcast_ref::<DuplicateItem>() {
+        let temp_index = if let Some(dup) = item.as_item::<DuplicateItem>() {
             dup.temp_index
         } else {
-            any.downcast_ref::<DuplicateSourceItem>()?.temp_index
+            item.as_item::<DuplicateSourceItem>()?.temp_index
         };
         item.base().recorded_ir.clone().map(|ir| (temp_index, ir))
     })
@@ -291,7 +290,7 @@ pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: ItemId) -> ExprRef {
 
 fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
+    let item = &*item_rc;
     super::counters::add_conversion();
     // Dup chains: the stack recorded the dup target IR when
     // the DuplicateItem/DuplicateSourceItem was created; share

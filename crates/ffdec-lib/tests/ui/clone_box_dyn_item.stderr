@@ -1,24 +1,5 @@
-error[E0599]: the method `clone` exists for struct `Box<dyn GraphTargetItem>`, but its trait bounds were not satisfied
- --> tests/ui/clone_box_dyn_item.rs:9:25
-  |
-9 |       let _cloned = boxed.clone();
-  |                           ^^^^^ method cannot be called on `Box<dyn GraphTargetItem>` due to unsatisfied trait bounds
-  |
- ::: src/graph/graph_target_item/mod.rs
-  |
-  |   pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
-  |   -------------------------------------------------------- doesn't satisfy `dyn GraphTargetItem: Clone` or `dyn GraphTargetItem: Sized`
-  |
- ::: $RUST/alloc/src/boxed.rs
-  |
-  | / pub struct Box<
-  | |     T: ?Sized,
-  | |     #[stable(feature = "allocator_api", since = "1.100.0")] A: Allocator = Global,
-  | | >(Unique<T>, A);
-  | |_- doesn't satisfy `Box<dyn GraphTargetItem>: Clone`
-  |
-  = note: the following trait bounds were not satisfied:
-          `dyn GraphTargetItem: Sized`
-          which is required by `Box<dyn GraphTargetItem>: Clone`
-          `dyn GraphTargetItem: Clone`
-          which is required by `Box<dyn GraphTargetItem>: Clone`
+error[E0599]: no method named `clone` found for enum `GraphItem` in the current scope
+  --> tests/ui/clone_box_dyn_item.rs:11:24
+   |
+11 |     let _cloned = item.clone();
+   |                        ^^^^^ method not found in `GraphItem`

@@ -4,7 +4,7 @@
 //! layout limit).
 
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::push_item::PushItem;
@@ -24,7 +24,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
     let saved = output_set_local(ctx, 0)?;
     let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
     let inner_rc = must_rc(inner);
-    let dup = inner_rc.as_any().downcast_ref::<DuplicateItem>()?;
+    let dup = inner_rc.as_item::<DuplicateItem>()?;
     let dup_temp = dup.temp_index;
     if ctx.output.len() < 2 {
         return None;
@@ -34,16 +34,14 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
         .get(ctx.output.len() - 2)
         .and_then(|id| {
             with_item(*id, |item| {
-                item.as_any()
-                    .downcast_ref::<PushItem>()
+                item.as_item::<PushItem>()
                     .and_then(|push| push.base().value)
             })
             .flatten()
         })
         .and_then(|vid| {
             must_rc(vid)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
+                .as_item::<DuplicateSourceItem>()
                 .map(|ds| ds.temp_index)
         })?;
     if push_ds != dup_temp || ctx.output.len() < 3 {
@@ -57,8 +55,7 @@ pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
+                            .as_item::<SetTemporaryItem>()
                             .map(SetTemporaryItem::arena_copy)
                     })
                 })

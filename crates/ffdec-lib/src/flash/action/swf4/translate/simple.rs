@@ -15,7 +15,8 @@ use crate::flash::action::model::{
     StringExtractActionItem, StringLengthActionItem, ToIntegerActionItem, TraceActionItem,
 };
 use crate::flash::action::swf4::{ActionAdd, ActionEndDrag, ActionEquals};
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::any_item::AnyItem;
 use crate::graph::model::false_item::FalseItem;
@@ -187,15 +188,11 @@ pub fn extract3(
 pub fn pop(stack: &mut TranslateStack, _output: &mut Vec<ItemId>) {
     let value = pop_required(stack);
     let literal = must_rc(value)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+        .as_item::<DirectValueActionItem>()
         .is_some_and(|item| item.is_compile_time() && !item.is_variable_computed());
-    let elided = must_rc(value).as_any().downcast_ref::<AnyItem>().is_some()
-        || must_rc(value).as_any().downcast_ref::<TrueItem>().is_some()
-        || must_rc(value)
-            .as_any()
-            .downcast_ref::<FalseItem>()
-            .is_some()
+    let elided = must_rc(value).as_item::<AnyItem>().is_some()
+        || must_rc(value).as_item::<TrueItem>().is_some()
+        || must_rc(value).as_item::<FalseItem>().is_some()
         || literal;
     if !elided {
         stack.add_to_output(value);
@@ -264,20 +261,13 @@ pub fn start_drag(
     let lock_center = pop_required(stack);
     let constrain = pop_required(stack);
     let literal_constrain = must_rc(constrain)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+        .as_item::<DirectValueActionItem>()
         .is_some()
-        || must_rc(constrain)
-            .as_any()
-            .downcast_ref::<TrueItem>()
-            .is_some()
-        || must_rc(constrain)
-            .as_any()
-            .downcast_ref::<FalseItem>()
-            .is_some();
+        || must_rc(constrain).as_item::<TrueItem>().is_some()
+        || must_rc(constrain).as_item::<FalseItem>().is_some();
     // Java Double.compare(result, 0) == 0.
     let has_constrains = !(literal_constrain
-        && with_item(constrain, |item| item.get_result())
+        && with_item(constrain, GraphItem::get_result)
             .unwrap_or_default()
             .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits()));
     let (x1, y1, x2, y2) = if has_constrains {

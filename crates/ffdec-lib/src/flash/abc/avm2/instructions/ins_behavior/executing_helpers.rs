@@ -6,8 +6,6 @@
 //! unwrap (duplicated verbatim in CallPropertyIns and
 //! CallPropVoidIns upstream).
 
-use crate::graph::graph_target_item::GraphTargetItem;
-
 use super::super::avm2_instruction::Avm2Instruction;
 use super::super::instruction_definition::InstructionDefinition;
 use super::{InsTranslateCtx, default_verify};
@@ -134,22 +132,20 @@ fn search_slot_name_inner(
     use crate::graph::model::comma_expression_item::CommaExpressionItem;
 
     let obj_rc = must_rc(obj);
-    let any = obj_rc.as_any();
-    if let Some(comma) = any.downcast_ref::<CommaExpressionItem>()
+    if let Some(comma) = obj_rc.as_item::<CommaExpressionItem>()
         && let Some(last) = comma.commands.last()
     {
         return search_slot_name_inner(ctx, slot_index, *last, multi_name_index);
     }
-    if let Some(exception) = any.downcast_ref::<ExceptionAvm2Item>() {
+    if let Some(exception) = obj_rc.as_item::<ExceptionAvm2Item>() {
         let name_index = i32::try_from(exception.exception.type_name).unwrap_or(i32::MAX);
         if multi_name_index == -1 || name_index == multi_name_index {
             return (Some(name_index), None);
         }
     }
-    if let Some(find_prop) = any.downcast_ref::<FindPropertyAvm2Item>() {
+    if let Some(find_prop) = obj_rc.as_item::<FindPropertyAvm2Item>() {
         let name_index = must_rc(find_prop.property_name)
-            .as_any()
-            .downcast_ref::<FullMultinameAvm2Item>()
+            .as_item::<FullMultinameAvm2Item>()
             .map_or(-1, |multiname| multiname.multiname_index);
         for item in ctx.local_scope_stack.items_ids() {
             let (found, real_obj) = search_slot_name_inner(ctx, slot_index, item, name_index);
@@ -161,23 +157,23 @@ fn search_slot_name_inner(
     }
 
     let traits: Option<&[ash_abc_core::structured::Trait]> =
-        if any.downcast_ref::<NewActivationAvm2Item>().is_some() {
+        if obj_rc.as_item::<NewActivationAvm2Item>().is_some() {
             ctx.method_body
                 .as_deref()
                 .map(|body| body.traits.as_slice())
-        } else if any.downcast_ref::<ThisAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
+        } else if obj_rc.as_item::<ThisAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
             ctx.local_data.abc.as_deref().and_then(|abc| {
                 abc.instances
                     .get(usize::try_from(ctx.local_data.class_index).ok()?)
                     .map(|instance| instance.traits.as_slice())
             })
-        } else if any.downcast_ref::<ClassAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
+        } else if obj_rc.as_item::<ClassAvm2Item>().is_some() && ctx.local_data.class_index > -1 {
             ctx.local_data.abc.as_deref().and_then(|abc| {
                 abc.classes
                     .get(usize::try_from(ctx.local_data.class_index).ok()?)
                     .map(|class| class.traits.as_slice())
             })
-        } else if any.downcast_ref::<GlobalAvm2Item>().is_some() {
+        } else if obj_rc.as_item::<GlobalAvm2Item>().is_some() {
             ctx.local_data.abc.as_deref().and_then(|abc| {
                 abc.scripts
                     .get(usize::try_from(ctx.local_data.script_index).ok()?)
@@ -224,10 +220,7 @@ pub fn slot_type_of(ctx: &InsTranslateCtx, slot_index: i32, obj: ItemId) -> Item
     use crate::graph::type_item::TypeItem;
 
     let obj_rc = must_rc(obj);
-    if obj_rc
-        .as_any()
-        .downcast_ref::<NewActivationAvm2Item>()
-        .is_some()
+    if obj_rc.as_item::<NewActivationAvm2Item>().is_some()
         && let Some(body) = ctx.method_body.as_deref()
         && let Some(constants) = &ctx.local_data.constants_avm2
         && let Some(trait_) = resolved_slot_trait(&body.traits, slot_index)
@@ -305,15 +298,13 @@ pub fn unwrap_temporary_find_property(ctx: &mut InsTranslateCtx, obj: ItemId) ->
     use crate::graph::model::temporary_item::TemporaryItem;
 
     let obj_rc = must_rc(obj);
-    let Some(temp) = obj_rc.as_any().downcast_ref::<TemporaryItem>() else {
+    let Some(temp) = obj_rc.as_item::<TemporaryItem>() else {
         return obj;
     };
     let temp_index = temp.temp_index;
     let Some(value) = temp.base().value.filter(|vid| {
         with_item(*vid, |item| {
-            item.as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
-                .is_some()
+            item.as_item::<FindPropertyAvm2Item>().is_some()
         })
         .unwrap_or_default()
     }) else {
@@ -328,8 +319,7 @@ pub fn unwrap_temporary_find_property(ctx: &mut InsTranslateCtx, obj: ItemId) ->
                             arena
                                 .borrow()
                                 .get(*id)
-                                .as_any()
-                                .downcast_ref::<SetTemporaryItem>()
+                                .as_item::<SetTemporaryItem>()
                                 .is_some_and(|st| st.temp_index == temp_index)
                         })
                     })

@@ -14,14 +14,14 @@ use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 use ffdec_lib::flash::abc::avm2::model::alchemy_load_avm2_item::AlchemyLoadAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::alchemy_store_avm2_item::AlchemyStoreAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -36,8 +36,7 @@ fn alchemy_load_store_translate() {
     let popped = fx.stack.pop().expect("li8 pushes load item");
     let popped_rc = must_rc(popped);
     let item = popped_rc
-        .as_any()
-        .downcast_ref::<AlchemyLoadAvm2Item>()
+        .as_item::<AlchemyLoadAvm2Item>()
         .expect("alchemy load item");
     assert_eq!(item.type_name, "i");
     assert_eq!(item.size, 8);
@@ -53,8 +52,7 @@ fn alchemy_load_store_translate() {
             .iter()
             .filter_map(|item| {
                 item.slot_rc()
-                    .as_any()
-                    .downcast_ref::<AlchemyStoreAvm2Item>()
+                    .as_item::<AlchemyStoreAvm2Item>()
                     .map(AlchemyStoreAvm2Item::arena_copy)
             })
             .any(|item| item.type_name == "f" && item.size == 32),

@@ -10,6 +10,7 @@
 /// (Java `valToItem(null)` outcomes are dialect-specific and land
 /// with the dialect impls).
 use crate::graph::item_arena::ItemId;
+use crate::graph::simple_value::SimpleValue;
 use crate::graph::unit_arena::must_rc;
 
 #[must_use]

@@ -25,7 +25,7 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 macro_rules! unary {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $op:expr, $label:expr) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             let operand = v
                 .get_value()
                 .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr($ctx, x));
@@ -47,8 +47,8 @@ macro_rules! unary {
 /// Family dispatch: unary operations.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     unary!(ctx, item, any, NegAvm2Item, UnOp::Neg, "NegAvm2Item");
     unary!(ctx, item, any, UnPlusAvm2Item, UnOp::Plus, "UnPlusAvm2Item");
     unary!(
@@ -68,7 +68,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         "TypeOfAvm2Item"
     );
     unary!(ctx, item, any, NotItem, UnOp::Not, "NotItem");
-    if let Some(v) = any.downcast_ref::<PreIncrementAvm2Item>() {
+    if let Some(v) = any.as_item::<PreIncrementAvm2Item>() {
         let operand = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
@@ -84,7 +84,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<PreDecrementAvm2Item>() {
+    if let Some(v) = any.as_item::<PreDecrementAvm2Item>() {
         let operand = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
@@ -100,7 +100,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<UnaryOpItemBase>() {
+    if let Some(v) = any.as_item::<UnaryOpItemBase>() {
         let op = match v.operator {
             AshUnOp::Neg => UnOp::Neg,
             AshUnOp::Plus => UnOp::Plus,

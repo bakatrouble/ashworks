@@ -37,34 +37,21 @@ pub(crate) fn is_downcast(
         return false;
     };
     let Some(value_type_name_owned) = with_item(value_type, |item| {
-        item.as_any()
-            .downcast_ref::<TypeItem>()
-            .map(|t| t.full_type_name.clone())
+        item.as_item::<TypeItem>().map(|t| t.full_type_name.clone())
     })
     .flatten() else {
         return false;
     };
     let Some(type_name_owned) = with_item(type_item, |item| {
-        item.as_any()
-            .downcast_ref::<TypeItem>()
-            .map(|t| t.full_type_name.clone())
+        item.as_item::<TypeItem>().map(|t| t.full_type_name.clone())
     })
     .flatten() else {
         return false;
     };
     let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
-    if must_rc(not_coerced)
-        .as_any()
-        .downcast_ref::<OrItem>()
-        .is_some()
-        || must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<AndItem>()
-            .is_some()
-        || must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<TernarOpItem>()
-            .is_some()
+    if must_rc(not_coerced).as_item::<OrItem>().is_some()
+        || must_rc(not_coerced).as_item::<AndItem>().is_some()
+        || must_rc(not_coerced).as_item::<TernarOpItem>().is_some()
     {
         // AS3 gives them any type.
         return false;

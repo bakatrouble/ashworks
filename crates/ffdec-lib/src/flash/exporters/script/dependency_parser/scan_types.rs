@@ -213,8 +213,7 @@ fn type_item_chain(item_id: ItemId) -> Option<DottedChain> {
     use crate::graph::type_item::TypeItem;
 
     let direct = with_item(item_id, |item| {
-        item.as_any()
-            .downcast_ref::<TypeItem>()
+        item.as_item::<TypeItem>()
             .map(|type_item| type_item.full_type_name.clone())
     })
     .flatten();
@@ -222,8 +221,7 @@ fn type_item_chain(item_id: ItemId) -> Option<DottedChain> {
         return direct;
     }
     let object_id = with_item(item_id, |item| {
-        item.as_any()
-            .downcast_ref::<ApplyTypeAvm2Item>()
+        item.as_item::<ApplyTypeAvm2Item>()
             .map(|apply| apply.object)
     })
     .flatten();

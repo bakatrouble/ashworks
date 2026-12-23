@@ -11,14 +11,12 @@
 //! applies); `returnType` falls back to unbounded when
 //! the operand is absent (Java would throw).
 
-use std::any::Any;
-
 use ash_ast::as3::ast::UnOp;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::to_number_as2;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -90,47 +88,32 @@ macro_rules! pre_op_item {
             }
         }
 
-        impl GraphTargetItem for $name {
-            fn as_any(&self) -> &dyn Any {
-                self
-            }
-
-            fn as_any_mut(&mut self) -> &mut dyn Any {
-                self
-            }
-
-            fn get_through_not_compilable(
-                &self,
-                self_id: crate::graph::item_arena::ItemId,
-            ) -> Option<crate::graph::item_arena::ItemId> {
-                Some(self_id)
-            }
-
-            fn base(&self) -> &TargetBase {
+        impl $name {
+            pub(crate) fn base(&self) -> &TargetBase {
                 self.unary.base()
             }
 
-            fn base_mut(&mut self) -> &mut TargetBase {
+            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
                 self.unary.base_mut()
             }
 
-            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-                <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+            pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+                self.unary.visit_children(visitor);
             }
 
-            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
                 self.unary.tokens_unary(local_data)
             }
 
-            fn is_compile_time(&self) -> bool {
+            pub(crate) fn is_compile_time(&self) -> bool {
                 self.unary.is_compile_time()
             }
 
-            fn is_variable_computed(&self) -> bool {
+            pub(crate) fn is_variable_computed(&self) -> bool {
                 self.unary.is_variable_computed()
             }
 
-            fn get_result(&self) -> Option<EcmaValue> {
+            pub(crate) fn get_result(&self) -> Option<EcmaValue> {
                 let value = self
                     .unary
                     .value()
@@ -139,19 +122,19 @@ macro_rules! pre_op_item {
                 Some(EcmaValue::Number(to_number_as2(&value) + $delta))
             }
 
-            fn has_side_effect(&self) -> bool {
+            pub(crate) fn has_side_effect(&self) -> bool {
                 self.unary.has_side_effect()
             }
 
-            fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+            pub(crate) fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
                 self.unary.get_first_part()
             }
 
-            fn has_return_value(&self) -> bool {
+            pub(crate) fn has_return_value(&self) -> bool {
                 true
             }
 
-            fn return_type(
+            pub(crate) fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
@@ -164,7 +147,7 @@ macro_rules! pre_op_item {
                 }
             }
 
-            fn arena_deep_copy(
+            pub(crate) fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -172,24 +155,22 @@ macro_rules! pre_op_item {
                 arena.alloc(Box::new(copied))
             }
 
-            fn arena_shallow_copy(
+            pub(crate) fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
-                    .as_any()
-                    .downcast_ref::<$name>()
+                    .as_item::<$name>()
                     .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
             }
 
-            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
-                    .as_any()
-                    .downcast_ref::<$name>()
+                    .as_item::<$name>()
                     .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
             }
         }

@@ -25,6 +25,7 @@ use crate::flash::action::action::Action;
 use crate::flash::action::swf4::translate::pop_required;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
@@ -43,12 +44,8 @@ pub fn pop_long(stack: &mut TranslateStack) -> i64 {
     let item_box = pop_required(stack);
     let item_id = item_box;
     let item = with_item(item_id, |item| item.get_through_duplicate(item_id)).unwrap_or(item_id);
-    if must_rc(item)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-        .is_some()
-    {
-        return with_item(item, |item| item.get_as_long()).unwrap_or_default();
+    if must_rc(item).as_item::<DirectValueActionItem>().is_some() {
+        return with_item(item, GraphItem::get_as_long).unwrap_or_default();
     }
     0
 }

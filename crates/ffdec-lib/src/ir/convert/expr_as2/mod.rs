@@ -21,7 +21,8 @@ use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 use super::{ConvertCtx, convert_expr};
@@ -75,7 +76,7 @@ fn binary_as2(
     op: BinOp,
     base: &BinaryOpItemBase,
 ) -> ExprRef {
-    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    let line = with_item(item_id, GraphItem::get_line).unwrap_or_default();
     Expr::at(
         ExprKind::Binary {
             op,
@@ -90,7 +91,7 @@ fn binary_as2(
 
 macro_rules! binop_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $op:expr, $label:expr) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             return Some(($label, binary_as2($ctx, $item, $op, v.binary_base())));
         }
     };
@@ -98,7 +99,7 @@ macro_rules! binop_as2 {
 
 fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, line: i32) -> ExprRef {
     let name_rc = must_rc(v.name);
-    let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
+    let direct = name_rc.as_item::<DirectValueActionItem>();
     if let Some(d) = direct
         && v.print_obfuscated_name
     {
@@ -136,14 +137,13 @@ fn convert_get_variable(ctx: &mut ConvertCtx<'_>, v: &GetVariableActionItem, lin
 
 fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, line: i32) -> ExprRef {
     let name_rc = must_rc(v.name);
-    let direct = name_rc.as_any().downcast_ref::<DirectValueActionItem>();
+    let direct = name_rc.as_item::<DirectValueActionItem>();
     let valid_name = direct.is_some_and(|d| {
         d.is_string() && is_valid_name(&direct_display(d, ctx), &["this", "super"])
     });
     let result_needed = v
         .value()
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
+        .as_item::<StoreRegisterActionItem>()
         .is_some_and(|item| item.temporary);
     if valid_name || result_needed {
         let name_text = direct.map_or_default(|d| print_identifier(&direct_display(d, ctx)));
@@ -186,8 +186,8 @@ use members::{convert_call_function, convert_call_method, convert_member, conver
 /// Family dispatch: AS2 operations/variables/members/calls.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
     binop_as2!(
         ctx,
@@ -197,7 +197,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         BinOp::Add,
         "AddActionItem"
     );
-    if let Some(v) = any.downcast_ref::<SubtractActionItem>()
+    if let Some(v) = any.as_item::<SubtractActionItem>()
         && left_is_zero(v.binary_base().left_side)
     {
         // `0 - x` prints as unary minus (Java SubtractActionItem).
@@ -242,7 +242,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Family dispatch tail: remaining binary ops.
 pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let any = (**item_rc).as_any();
+    let any = &*item_rc;
     binop_as2!(
         ctx,
         item_id,
@@ -330,8 +330,8 @@ pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
 /// Family dispatch tail: comparisons and variables.
 pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
     binop_as2!(ctx, item_id, any, LtActionItem, BinOp::Lt, "LtActionItem");
     binop_as2!(ctx, item_id, any, LeActionItem, BinOp::Le, "LeActionItem");
@@ -346,28 +346,28 @@ pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
         BinOp::InstanceOf,
         "InstanceOfActionItem"
     );
-    if let Some(v) = any.downcast_ref::<GetVariableActionItem>() {
+    if let Some(v) = any.as_item::<GetVariableActionItem>() {
         return Some(("GetVariableActionItem", convert_get_variable(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<SetVariableActionItem>() {
+    if let Some(v) = any.as_item::<SetVariableActionItem>() {
         return Some(("SetVariableActionItem", convert_set_variable(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<DirectValueActionItem>() {
+    if let Some(v) = any.as_item::<DirectValueActionItem>() {
         return Some(("DirectValueActionItem", direct_value_expr(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<GetMemberActionItem>() {
+    if let Some(v) = any.as_item::<GetMemberActionItem>() {
         return Some(("GetMemberActionItem", convert_member(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<SetMemberActionItem>() {
+    if let Some(v) = any.as_item::<SetMemberActionItem>() {
         return Some(("SetMemberActionItem", convert_set_member(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<CallFunctionActionItem>() {
+    if let Some(v) = any.as_item::<CallFunctionActionItem>() {
         return Some((
             "CallFunctionActionItem",
             convert_call_function(ctx, v, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CallMethodActionItem>() {
+    if let Some(v) = any.as_item::<CallMethodActionItem>() {
         return Some(("CallMethodActionItem", convert_call_method(ctx, v, line)));
     }
     super::expr_as2_items::convert_family(ctx, item_id)

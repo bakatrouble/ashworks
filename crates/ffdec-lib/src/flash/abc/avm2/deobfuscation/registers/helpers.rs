@@ -17,6 +17,7 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_LOCAL_REG_INDEX;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::item_enum::GraphItem;
 
 use super::super::simple::deobfuscate_pop_instruction;
 use super::super::simple_old::{is_get_local, is_set_local, register_id};
@@ -77,7 +78,7 @@ pub fn replace_single_use_registers<S: std::hash::BuildHasher>(
         if is_get_local(def_code) {
             let reg_id = register_id(&ins);
             if let Some(item) = single_registers.get(&reg_id)
-                && let Some(result) = with_item(*item, |item| item.get_result()).unwrap_or_default()
+                && let Some(result) = with_item(*item, GraphItem::get_result).unwrap_or_default()
                 && let Some(pushins) = super::super::simple::make_push_ecma(abc, &result)
             {
                 code.replace_instruction(i, pushins, Some(body));

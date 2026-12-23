@@ -155,11 +155,9 @@ impl Avm2Graph {
                 if let Some(output_list) = output {
                     if switched_reg == -1
                         && !stack.is_empty()
-                        && stack.peek_rc().is_some_and(|peek| {
-                            peek.as_any()
-                                .downcast_ref::<IntegerValueAvm2Item>()
-                                .is_some()
-                        })
+                        && stack
+                            .peek_rc()
+                            .is_some_and(|peek| peek.as_item::<IntegerValueAvm2Item>().is_some())
                     {
                         stack.pop();
                     } else if switched_reg == -1 {

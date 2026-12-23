@@ -20,7 +20,7 @@ use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2I
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::type_item::TypeItem;
 
 use super::super::set_local_type_ins::set_local_register_id;
@@ -39,8 +39,7 @@ use crate::graph::unit_arena::must_source_rc;
 /// `TypeItem.UINT.equals(...)`).
 fn is_uint(item: ItemId) -> bool {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<TypeItem>()
+        item.as_item::<TypeItem>()
             .is_some_and(|type_item| type_item.type_eq(&TypeItem::uint()))
     })
     .unwrap_or_default()
@@ -93,8 +92,7 @@ fn last_set_local_write(ctx: &InsTranslateCtx) -> Option<SetLocalAvm2Item> {
             arena
                 .borrow()
                 .get(*id)
-                .as_any()
-                .downcast_ref::<SetLocalAvm2Item>()
+                .as_item::<SetLocalAvm2Item>()
                 .map(SetLocalAvm2Item::arena_copy)
         })
     })
@@ -110,27 +108,18 @@ fn unsigned_update(
     }
     let write_value_id = write.get_value()?;
     let write_value = must_rc(write_value_id);
-    if write_value
-        .as_any()
-        .downcast_ref::<ConvertAvm2Item>()
-        .is_none()
+    if write_value.as_item::<ConvertAvm2Item>().is_none()
         || !is_uint(write_value.return_type(write_value_id))
     {
         return None;
     }
     let update = write_value.base().value.and_then(item_rc)?;
-    let is_inc = update
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .is_some();
-    let is_dec = update
-        .as_any()
-        .downcast_ref::<DecrementAvm2Item>()
-        .is_some();
+    let is_inc = update.as_item::<IncrementAvm2Item>().is_some();
+    let is_dec = update.as_item::<DecrementAvm2Item>().is_some();
     if !is_inc && !is_dec {
         return None;
     }
-    let update_src = typed_src_of(&**update)?;
+    let update_src = typed_src_of(&update)?;
     let opcode = update_src.definition.code;
     if opcode != avm2_instructions::Increment && opcode != avm2_instructions::Decrement {
         return None;
@@ -147,8 +136,7 @@ fn unsigned_saved_parts(
     opcode: i32,
 ) -> Option<FoldParts> {
     let saved = update.base().value.and_then(item_rc).and_then(|rc| {
-        rc.as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
+        rc.as_item::<SetLocalAvm2Item>()
             .map(SetLocalAvm2Item::arena_copy)
     })?;
     let saved_clone = saved.arena_copy();
@@ -161,10 +149,7 @@ fn unsigned_saved_parts(
     if saved_clone.reg_index != loaded.reg_index
         || saved_clone.get_src().is_none()
         || !computed_matches
-        || saved_rc
-            .as_any()
-            .downcast_ref::<ConvertAvm2Item>()
-            .is_none()
+        || saved_rc.as_item::<ConvertAvm2Item>().is_none()
         || !is_uint(must_with_item(saved_value, |item| {
             item.return_type(saved_value)
         }))
@@ -173,8 +158,7 @@ fn unsigned_saved_parts(
     }
     let original_id = with_item(saved_value, |item| item.base().value).flatten()?;
     let original = must_rc(original_id)
-        .as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
+        .as_item::<LocalRegAvm2Item>()
         .map(LocalRegAvm2Item::arena_copy)?;
     let original_clone = original;
     if original_clone.reg_index != write.reg_index
@@ -187,13 +171,11 @@ fn unsigned_saved_parts(
         .get_src()
         .map(|src| must_source_rc(src).get_address())?;
     let update_line = update
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
+        .as_item::<IncrementAvm2Item>()
         .map_or_else(
             || {
                 update
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
+                    .as_item::<DecrementAvm2Item>()
                     .map(Avm2Item::typed_line_start)
             },
             |item| Some(item.typed_line_start()),

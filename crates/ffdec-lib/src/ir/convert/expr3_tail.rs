@@ -6,7 +6,7 @@ use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
 use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::default_item::DefaultItem;
 use crate::graph::model::empty_command::EmptyCommand;
 use crate::graph::model::parenthesis_item::ParenthesisItem;
@@ -19,6 +19,7 @@ use super::{ConvertCtx, convert_expr};
 use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::expr::ExprKind;
 use crate::ir::{Expr, ExprRef};
@@ -28,19 +29,19 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 pub(super) fn convert_family_tail(
     ctx: &mut ConvertCtx<'_>,
     item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let _item = &**item_rc;
-    if let Some(v) = any.downcast_ref::<NewArrayAvm2Item>() {
+    let _item = &*item_rc;
+    if let Some(v) = any.as_item::<NewArrayAvm2Item>() {
         let values = v.values.iter().map(|x| convert_expr(ctx, *x)).collect();
         return Some((
             "NewArrayAvm2Item",
             Expr::at(ExprKind::ArrayLit(values), line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<NewObjectAvm2Item>() {
+    if let Some(v) = any.as_item::<NewObjectAvm2Item>() {
         let pairs = v
             .pairs
             .iter()
@@ -48,7 +49,7 @@ pub(super) fn convert_family_tail(
                 let pair_rc = must_rc(*pair);
 
                 let pair = crate::helpers::expect_some(
-                    pair_rc.as_any().downcast_ref::<NameValuePair>(),
+                    pair_rc.as_item::<NameValuePair>(),
                     "pairs hold NameValuePair items",
                 );
                 super::expr_exotic::object_pair(ctx, pair)
@@ -59,10 +60,10 @@ pub(super) fn convert_family_tail(
             Expr::at(ExprKind::ObjectLit(pairs), line),
         ));
     }
-    if any.downcast_ref::<SwapItem>().is_some() {
+    if any.as_item::<SwapItem>().is_some() {
         return Some(("SwapItem", Expr::at(ExprKind::Swap, line)));
     }
-    if let Some(v) = any.downcast_ref::<PushItem>() {
+    if let Some(v) = any.as_item::<PushItem>() {
         if v.as_comment {
             if let Some(inner_id) = v.value() {
                 let converted = convert_expr(ctx, inner_id);
@@ -72,29 +73,29 @@ pub(super) fn convert_family_tail(
         }
         return None;
     }
-    if let Some(v) = any.downcast_ref::<PopItem>() {
+    if let Some(v) = any.as_item::<PopItem>() {
         let resolved = v.resolved_value.map(|x| convert_expr(ctx, x));
         return Some(("PopItem", Expr::at(ExprKind::Pop(resolved, v.order), line)));
     }
-    if let Some(v) = any.downcast_ref::<IncrementAvm2Item>() {
+    if let Some(v) = any.as_item::<IncrementAvm2Item>() {
         return Some((
             "IncrementAvm2Item",
             inc_amt(ctx, v.get_value(), true, v.is_integer(), line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DecrementAvm2Item>() {
+    if let Some(v) = any.as_item::<DecrementAvm2Item>() {
         return Some((
             "DecrementAvm2Item",
             inc_amt(ctx, v.get_value(), false, v.is_integer(), line),
         ));
     }
-    if any.downcast_ref::<DefaultItem>().is_some() {
+    if any.as_item::<DefaultItem>().is_some() {
         return Some(("DefaultItem", Expr::at(ExprKind::Default, line)));
     }
-    if any.downcast_ref::<EmptyCommand>().is_some() {
+    if any.as_item::<EmptyCommand>().is_some() {
         return Some(("EmptyCommand", Expr::at(ExprKind::Empty, line)));
     }
-    if let Some(v) = any.downcast_ref::<ParenthesisItem>() {
+    if let Some(v) = any.as_item::<ParenthesisItem>() {
         let converted = v
             .base()
             .value
@@ -117,8 +118,7 @@ fn inc_amt(
     let value_is_int = value.is_some_and(|__value_id| {
         with_item(__value_id, |x| {
             must_rc(x.return_type(__value_id))
-                .as_any()
-                .downcast_ref::<TypeItem>()
+                .as_item::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::int()))
         })
         .unwrap_or(false)

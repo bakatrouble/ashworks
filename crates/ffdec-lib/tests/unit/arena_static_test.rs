@@ -130,7 +130,7 @@ use ffdec_lib::flash::action::model::timer_items::GetTimeActionItem;
 use ffdec_lib::flash::action::model::timer_items::GetVersionActionItem;
 use ffdec_lib::flash::action::model::unary_action_items::AsciiToCharActionItem;
 use ffdec_lib::flash::action::model::unary_action_items::CharToAsciiActionItem;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::and_or_items::AndItem;
 use ffdec_lib::graph::model::any_item::AnyItem;
 use ffdec_lib::graph::model::binary_op_item::BinaryOpItemBase;
@@ -160,7 +160,7 @@ use static_assertions::assert_not_impl_any;
     reason = "one assertion per concrete item type (generated enumeration)"
 )]
 fn all_item_types_are_not_clone_a() {
-    assert_not_impl_any!(dyn GraphTargetItem: Clone);
+    assert_not_impl_any!(GraphItem: Clone);
     assert_not_impl_any!(AddActionItem: Clone);
     assert_not_impl_any!(AddAvm2Item: Clone);
     assert_not_impl_any!(AlchemyLoadAvm2Item: Clone);

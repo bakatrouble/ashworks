@@ -16,14 +16,14 @@ use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 #[test]
@@ -62,11 +62,7 @@ fn float_and_decimal_translate() {
     fx.translate(avm2_instructions::ConvertF, Vec::new());
     let popped = fx.stack.pop().expect("convert_f pushes item");
     assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<ConvertAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
+        with_item(popped, |item| item.as_item::<ConvertAvm2Item>().is_some()).unwrap_or_default()
     );
 
     // AddP translate pushes an Add item.
@@ -75,13 +71,7 @@ fn float_and_decimal_translate() {
     fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::AddP, vec![0]);
     let popped = fx.stack.pop().expect("add_p pushes item");
-    assert!(
-        with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<AddAvm2Item>()
-            .is_some())
-        .unwrap_or_default()
-    );
+    assert!(with_item(popped, |item| item.as_item::<AddAvm2Item>().is_some()).unwrap_or_default());
 
     // PushDecimal translate pushes a DecimalValue item.
     let mut fx = Fixture::new();
@@ -89,8 +79,7 @@ fn float_and_decimal_translate() {
     let popped = fx.stack.pop().expect("pushdecimal pushes item");
     assert!(
         with_item(popped, |item| item
-            .as_any()
-            .downcast_ref::<DecimalValueAvm2Item>()
+            .as_item::<DecimalValueAvm2Item>()
             .is_some())
         .unwrap_or_default()
     );

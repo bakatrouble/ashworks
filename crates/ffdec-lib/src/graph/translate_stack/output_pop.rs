@@ -4,7 +4,6 @@
 //! Classification matches [`NodeKind`], not repeated
 //! `dyn GraphTargetItem` downcasts.
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;
@@ -15,6 +14,7 @@ use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::shared_item::SharedItem;
 use crate::graph::model::temporary_item::TemporaryItem;
+use crate::graph::simple_value::SimpleValue;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_rc;
 use crate::ir::node::{Node, NodeKind};
@@ -39,15 +39,15 @@ impl TranslateStack {
                 continue;
             }
             let item_rc = must_rc(item.id());
-            let Some(push) = item_rc.as_any().downcast_ref::<PushItem>() else {
+            let Some(push) = item_rc.as_item::<PushItem>() else {
                 continue;
             };
             let Some(value_id) = push.value() else {
                 continue;
             };
             let value_rc = must_rc(value_id);
-            let value = &**value_rc;
-            if let Some(set_temp) = value.as_any().downcast_ref::<SetTemporaryItem>() {
+            let value = &*value_rc;
+            if let Some(set_temp) = value.as_item::<SetTemporaryItem>() {
                 let temp_index = set_temp.get_temp_index();
                 output[i] = Node::from_id(value_id);
                 return Some(alloc_current(Box::new(TemporaryItem::new(
@@ -58,7 +58,7 @@ impl TranslateStack {
                     temp_index,
                 ))));
             }
-            if let Some(dup) = value.as_any().downcast_ref::<DuplicateItem>() {
+            if let Some(dup) = value.as_item::<DuplicateItem>() {
                 let temp_index = dup.get_temp_index();
                 output.remove(i);
                 return Some(alloc_current(Box::new(TemporaryItem::new(
@@ -70,11 +70,8 @@ impl TranslateStack {
                 ))));
             }
             let simple = value.is_simple_value();
-            let passthrough = value
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
-                .is_some()
-                || value.as_any().downcast_ref::<TemporaryItem>().is_some()
+            let passthrough = value.as_item::<DuplicateSourceItem>().is_some()
+                || value.as_item::<TemporaryItem>().is_some()
                 || simple;
             if passthrough {
                 output.remove(i);
@@ -151,7 +148,7 @@ impl TranslateStack {
         let segment: Vec<Node> = output.drain(start..).collect();
         for node in segment {
             let node_rc = must_rc(node.id());
-            if let Some(push_item) = node_rc.as_any().downcast_ref::<PushItem>()
+            if let Some(push_item) = node_rc.as_item::<PushItem>()
                 && let Some(value_rc) = push_item.base().value.and_then(item_rc).clone()
             {
                 self.push(alloc_current(Box::new(SharedItem::new(value_rc))));

@@ -30,24 +30,20 @@ fn mark_unpopped_pushes_ids(id: ItemId) {
     };
     {
         let mut arena = arena.borrow_mut();
-        if let Some(push) = arena.get_mut(id).as_any_mut().downcast_mut::<PushItem>() {
+        if let Some(push) = arena.get_mut(id).downcast_mut::<PushItem>() {
             push.as_comment = true;
             push.comment = Some("unpopped".to_string());
         }
     }
     let if_taken: Option<(ItemId, Vec<ItemId>, Vec<ItemId>)> = {
         let mut arena = arena.borrow_mut();
-        arena
-            .get_mut(id)
-            .as_any_mut()
-            .downcast_mut::<IfItem>()
-            .map(|ifi| {
-                (
-                    ifi.expression,
-                    std::mem::take(&mut ifi.on_true),
-                    std::mem::take(&mut ifi.on_false),
-                )
-            })
+        arena.get_mut(id).downcast_mut::<IfItem>().map(|ifi| {
+            (
+                ifi.expression,
+                std::mem::take(&mut ifi.on_true),
+                std::mem::take(&mut ifi.on_false),
+            )
+        })
     };
     if let Some((expr_id, on_true, on_false)) = if_taken {
         mark_unpopped_pushes_ids(expr_id);
@@ -58,7 +54,7 @@ fn mark_unpopped_pushes_ids(id: ItemId) {
             mark_unpopped_pushes_ids(*child);
         }
         let mut arena = arena.borrow_mut();
-        if let Some(ifi) = arena.get_mut(id).as_any_mut().downcast_mut::<IfItem>() {
+        if let Some(ifi) = arena.get_mut(id).downcast_mut::<IfItem>() {
             ifi.on_true = on_true;
             ifi.on_false = on_false;
         }

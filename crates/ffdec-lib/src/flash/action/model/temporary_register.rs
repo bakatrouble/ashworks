@@ -5,11 +5,10 @@
 //! Documented deviations: the Java `toString()` debug
 //! form renders the wrapped value through the writer.
 
-use std::any::Any;
-
 use crate::flash::EcmaValue;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -66,9 +65,9 @@ impl TemporaryRegister {
     #[must_use]
     pub fn new(reg_id: i32, value: ItemId) -> Self {
         let action_item = ActionItemBase::with_value(
-            with_item(value, |item| item.get_src()).unwrap_or_default(),
-            with_item(value, |item| item.get_line_start_item()).unwrap_or_default(),
-            with_item(value, |item| item.get_precedence()).unwrap_or_default(),
+            with_item(value, GraphItem::get_src).unwrap_or_default(),
+            with_item(value, GraphItem::get_line_start_item).unwrap_or_default(),
+            with_item(value, GraphItem::get_precedence).unwrap_or_default(),
             Some(value),
         );
         Self {
@@ -109,56 +108,44 @@ impl TemporaryRegister {
     }
 }
 
-impl GraphTargetItem for TemporaryRegister {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TemporaryRegister {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.value().tokens(local_data)
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         self.value().get_result()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value(&self) -> bool {
         self.value().has_return_value()
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         // Java default (base class) return type.
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

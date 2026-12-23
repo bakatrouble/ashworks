@@ -4,8 +4,8 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`;
 //! compile-time results use the primitive-domain ECMA
 //! helpers in `flash::ecma`).
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as2::ast::BinaryOperator;
@@ -14,7 +14,7 @@ use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::ecma_equals;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_EQUALITY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_EQUALITY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
@@ -114,93 +114,75 @@ impl NeqAvm2Item {
     }
 }
 
-impl GraphTargetItem for NeqAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NeqAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.bin.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.bin.base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        self.bin.visit_children(visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        self.binary_base().needed_sources(self)
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        self.binary_base().needed_sources(self.base())
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.bin.tokens_binary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.bin.is_compile_time()
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.bin.is_variable_computed()
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        let left = with_item(self.bin.left_side, |item| item.get_result()).unwrap_or_default()?;
-        let right = with_item(self.bin.right_side, |item| item.get_result()).unwrap_or_default()?;
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+        let left = with_item(self.bin.left_side, GraphItem::get_result).unwrap_or_default()?;
+        let right = with_item(self.bin.right_side, GraphItem::get_result).unwrap_or_default()?;
         Some(EcmaValue::Bool(!ecma_equals(&left, &right)))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.bin.has_side_effect()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<NeqAvm2Item>()
+            .as_item::<NeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<NeqAvm2Item>()
+            .as_item::<NeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    pub(crate) fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, None, self_id)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

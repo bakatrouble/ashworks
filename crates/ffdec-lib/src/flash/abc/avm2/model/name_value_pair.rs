@@ -4,15 +4,12 @@
 //! (the `ConvertAVM2Item` name-unwrap branch is deferred
 //! with that item).
 
-use std::any::Any;
-
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::ternar_op_item::TernarOpItem;
@@ -107,10 +104,7 @@ impl NameValuePair {
         let not_coerced =
             with_item(self.name, |item| item.get_not_coerced(self.name)).unwrap_or(self.name);
         let value = self.pair_value(local_data);
-        if let Some(s) = must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<StringAvm2Item>()
-        {
+        if let Some(s) = must_rc(not_coerced).as_item::<StringAvm2Item>() {
             return (ObjectKey::Str(s.value.clone()), value);
         }
         if is_number_value(not_coerced) {
@@ -122,12 +116,10 @@ impl NameValuePair {
         // ConvertAVM2Item name typed STRING unwraps to
         // its inner value before printing.
         let unwrapped = must_rc(self.name)
-            .as_any()
-            .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
+            .as_item::<super::convert_avm2_item::ConvertAvm2Item>()
             .filter(|convert| {
                 must_rc(convert.type_item)
-                    .as_any()
-                    .downcast_ref::<TypeItem>()
+                    .as_item::<TypeItem>()
                     .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
             })
             .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
@@ -152,7 +144,7 @@ impl NameValuePair {
     /// legacy parentheses).
     fn pair_value(&self, local_data: &LocalData) -> As3Expr {
         match self.get_value().and_then(item_rc) {
-            Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
+            Some(value) if value.as_item::<TernarOpItem>().is_some() => {
                 As3Expr::spanless(As3ExprKind::Paren(vec![
                     value.tokens(local_data).expr_as3(),
                 ]))
@@ -171,35 +163,23 @@ impl NameValuePair {
     }
 }
 
-impl GraphTargetItem for NameValuePair {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NameValuePair {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name);
         if let Some(value) = self.get_value() {
             visitor.visit(value);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let (key, value) = self.key_value(local_data);
         let key_expr = match key {
             ObjectKey::Str(text) => As3Expr::spanless(As3ExprKind::Str(text)),
@@ -223,46 +203,38 @@ impl GraphTargetItem for NameValuePair {
         ))))
     }
 
-    fn has_side_effect(&self) -> bool {
-        with_item(self.name, |item| item.has_side_effect()).unwrap_or_default()
+    pub(crate) fn has_side_effect(&self) -> bool {
+        with_item(self.name, GraphItem::has_side_effect).unwrap_or_default()
             || self.get_value().is_some_and(|__value_id| {
-                with_item(__value_id, |item| GraphTargetItem::has_side_effect(item))
-                    .unwrap_or(false)
+                with_item(__value_id, GraphItem::has_side_effect).unwrap_or(false)
             })
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<NameValuePair>().is_some_and(|other_item| {
+            objects_value_equals(self.name, other_item.name)
+                && match (self.get_value(), other_item.get_value()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(a, b),
+                    _ => false,
+                }
+        })
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<NameValuePair>()
-            .is_some_and(|other_item| {
-                objects_value_equals(self.name, other_item.name)
-                    && match (self.get_value(), other_item.get_value()) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a, b),
-                        _ => false,
-                    }
-            })
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -289,9 +261,8 @@ impl SimpleValue for NameValuePair {
 /// marker trait itself is not `Any`-downcastable).
 fn is_number_value(item_id: ItemId) -> bool {
     with_item(item_id, |item| {
-        let any = item.as_any();
-        any.downcast_ref::<IntegerValueAvm2Item>().is_some()
-            || any.downcast_ref::<DoubleValueAvm2Item>().is_some()
+        item.as_item::<IntegerValueAvm2Item>().is_some()
+            || item.as_item::<DoubleValueAvm2Item>().is_some()
     })
     .unwrap_or_default()
 }

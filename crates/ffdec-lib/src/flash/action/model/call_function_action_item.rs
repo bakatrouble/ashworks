@@ -7,15 +7,14 @@
 //! `spaceBeforeCallParenthesis` landed (6e-110); name validation uses the
 //! documented `is_valid_name` stand-in.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -102,33 +101,21 @@ impl CallFunctionActionItem {
     }
 }
 
-impl GraphTargetItem for CallFunctionActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl CallFunctionActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit_all(&self.arguments);
         visitor.visit(self.function_name);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -140,25 +127,24 @@ impl GraphTargetItem for CallFunctionActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         ret.extend(
-            with_item(self.function_name, |item| item.get_needed_sources()).unwrap_or_default(),
+            with_item(self.function_name, GraphItem::get_needed_sources).unwrap_or_default(),
         );
         for arg in &self.arguments {
-            ret.extend(with_item(*arg, |item| item.get_needed_sources()).unwrap_or_default());
+            ret.extend(with_item(*arg, GraphItem::get_needed_sources).unwrap_or_default());
         }
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let callee_expr: As2Expr = if must_rc(self.function_name)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some()
         {
             if is_valid_name(
-                &to_string_no_quotes(&**must_rc(self.function_name), local_data),
+                &to_string_no_quotes(&must_rc(self.function_name), local_data),
                 &[],
             ) {
-                append_no_quotes_tokens(&**must_rc(self.function_name), local_data).expr_as2()
+                append_no_quotes_tokens(&must_rc(self.function_name), local_data).expr_as2()
             } else {
                 with_item(self.function_name, |item| item.tokens(local_data)).map_or_else(
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
@@ -173,7 +159,7 @@ impl GraphTargetItem for CallFunctionActionItem {
                 || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                 ItemTokens::expr_as2,
             );
-            if with_item(self.function_name, |item| item.get_precedence()).unwrap_or_default()
+            if with_item(self.function_name, GraphItem::get_precedence).unwrap_or_default()
                 > self.get_precedence()
             {
                 expr =
@@ -195,35 +181,34 @@ impl GraphTargetItem for CallFunctionActionItem {
         ))
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         // Java: the resolved function's compile-time
         // status (dependency-cycle guard dropped; port
         // box trees cannot cycle).
         self.calculated_function.is_some_and(|__value_id| {
-            with_item(__value_id, |item| item.is_compile_time()).unwrap_or(false)
+            with_item(__value_id, GraphItem::is_compile_time).unwrap_or(false)
         })
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        self.calculated_function.and_then(|__value_id| {
-            with_item(__value_id, |item| item.get_result()).unwrap_or_default()
-        })
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+        self.calculated_function
+            .and_then(|__value_id| with_item(__value_id, GraphItem::get_result).unwrap_or_default())
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<CallFunctionActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<CallFunctionActionItem>() {
             Some(other_item) => {
                 with_item(self.function_name, |item| {
                     item.item_equals(&must_rc(other_item.function_name))
@@ -235,8 +220,8 @@ impl GraphTargetItem for CallFunctionActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<CallFunctionActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<CallFunctionActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.function_name, other_item.function_name)
                     && items_list_value_equals(&self.arguments, &other_item.arguments)
@@ -245,12 +230,12 @@ impl GraphTargetItem for CallFunctionActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -23,7 +23,8 @@ use crate::flash::action::model::operations::{
     DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
     RShiftActionItem, SubtractActionItem, URShiftActionItem,
 };
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::and_or_items::{AndItem, OrItem};
@@ -40,94 +41,93 @@ pub type BinaryOpSides = (ItemId, ItemId, BinaryOperator);
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
 pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
-    with_item(item_id, |item| binary_op_sides_inner(item)).flatten()
+    with_item(item_id, binary_op_sides_inner).flatten()
 }
 
-fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<BinaryOpSides> {
+fn binary_op_sides_inner(item: &GraphItem) -> Option<BinaryOpSides> {
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
         (base.left_side, base.right_side, base.operator)
     }
 
-    let any = item.as_any();
-    if let Some(item) = any.downcast_ref::<AddAvm2Item>() {
+    if let Some(item) = item.as_item::<AddAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<SubtractAvm2Item>() {
+    if let Some(item) = item.as_item::<SubtractAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<MultiplyAvm2Item>() {
+    if let Some(item) = item.as_item::<MultiplyAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<DivideAvm2Item>() {
+    if let Some(item) = item.as_item::<DivideAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<ModuloAvm2Item>() {
+    if let Some(item) = item.as_item::<ModuloAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitAndAvm2Item>() {
+    if let Some(item) = item.as_item::<BitAndAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitOrAvm2Item>() {
+    if let Some(item) = item.as_item::<BitOrAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitXorAvm2Item>() {
+    if let Some(item) = item.as_item::<BitXorAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<LShiftAvm2Item>() {
+    if let Some(item) = item.as_item::<LShiftAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<RShiftAvm2Item>() {
+    if let Some(item) = item.as_item::<RShiftAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<URShiftAvm2Item>() {
+    if let Some(item) = item.as_item::<URShiftAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<NullCoalesceAvm2Item>() {
+    if let Some(item) = item.as_item::<NullCoalesceAvm2Item>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<AndItem>() {
+    if let Some(item) = item.as_item::<AndItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<AddActionItem>() {
+    if let Some(item) = item.as_item::<AddActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<SubtractActionItem>() {
+    if let Some(item) = item.as_item::<SubtractActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<MultiplyActionItem>() {
+    if let Some(item) = item.as_item::<MultiplyActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<DivideActionItem>() {
+    if let Some(item) = item.as_item::<DivideActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<ModuloActionItem>() {
+    if let Some(item) = item.as_item::<ModuloActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitAndActionItem>() {
+    if let Some(item) = item.as_item::<BitAndActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitOrActionItem>() {
+    if let Some(item) = item.as_item::<BitOrActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<BitXorActionItem>() {
+    if let Some(item) = item.as_item::<BitXorActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<LShiftActionItem>() {
+    if let Some(item) = item.as_item::<LShiftActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<RShiftActionItem>() {
+    if let Some(item) = item.as_item::<RShiftActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<URShiftActionItem>() {
+    if let Some(item) = item.as_item::<URShiftActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<AndActionItem>() {
+    if let Some(item) = item.as_item::<AndActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<OrActionItem>() {
+    if let Some(item) = item.as_item::<OrActionItem>() {
         return Some(sides(item.binary_base()));
     }
-    if let Some(item) = any.downcast_ref::<OrItem>() {
+    if let Some(item) = item.as_item::<OrItem>() {
         return Some(sides(item.binary_base()));
     }
     None
@@ -139,36 +139,35 @@ fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Binary
 /// downcast to `CompoundableBinaryOp`).
 #[must_use]
 pub fn is_compoundable_binary_op(item_id: ItemId) -> bool {
-    with_item(item_id, |item| is_compoundable_binary_op_inner(item)).unwrap_or_default()
+    with_item(item_id, is_compoundable_binary_op_inner).unwrap_or_default()
 }
 
-fn is_compoundable_binary_op_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
-    let any = item.as_any();
-    any.downcast_ref::<AddAvm2Item>().is_some()
-        || any.downcast_ref::<SubtractAvm2Item>().is_some()
-        || any.downcast_ref::<MultiplyAvm2Item>().is_some()
-        || any.downcast_ref::<DivideAvm2Item>().is_some()
-        || any.downcast_ref::<ModuloAvm2Item>().is_some()
-        || any.downcast_ref::<BitAndAvm2Item>().is_some()
-        || any.downcast_ref::<BitOrAvm2Item>().is_some()
-        || any.downcast_ref::<BitXorAvm2Item>().is_some()
-        || any.downcast_ref::<LShiftAvm2Item>().is_some()
-        || any.downcast_ref::<RShiftAvm2Item>().is_some()
-        || any.downcast_ref::<URShiftAvm2Item>().is_some()
-        || any.downcast_ref::<NullCoalesceAvm2Item>().is_some()
-        || any.downcast_ref::<AndItem>().is_some()
-        || any.downcast_ref::<OrItem>().is_some()
-        || any.downcast_ref::<AddActionItem>().is_some()
-        || any.downcast_ref::<SubtractActionItem>().is_some()
-        || any.downcast_ref::<MultiplyActionItem>().is_some()
-        || any.downcast_ref::<DivideActionItem>().is_some()
-        || any.downcast_ref::<ModuloActionItem>().is_some()
-        || any.downcast_ref::<BitAndActionItem>().is_some()
-        || any.downcast_ref::<BitOrActionItem>().is_some()
-        || any.downcast_ref::<BitXorActionItem>().is_some()
-        || any.downcast_ref::<LShiftActionItem>().is_some()
-        || any.downcast_ref::<RShiftActionItem>().is_some()
-        || any.downcast_ref::<URShiftActionItem>().is_some()
-        || any.downcast_ref::<AndActionItem>().is_some()
-        || any.downcast_ref::<OrActionItem>().is_some()
+fn is_compoundable_binary_op_inner(item: &GraphItem) -> bool {
+    item.as_item::<AddAvm2Item>().is_some()
+        || item.as_item::<SubtractAvm2Item>().is_some()
+        || item.as_item::<MultiplyAvm2Item>().is_some()
+        || item.as_item::<DivideAvm2Item>().is_some()
+        || item.as_item::<ModuloAvm2Item>().is_some()
+        || item.as_item::<BitAndAvm2Item>().is_some()
+        || item.as_item::<BitOrAvm2Item>().is_some()
+        || item.as_item::<BitXorAvm2Item>().is_some()
+        || item.as_item::<LShiftAvm2Item>().is_some()
+        || item.as_item::<RShiftAvm2Item>().is_some()
+        || item.as_item::<URShiftAvm2Item>().is_some()
+        || item.as_item::<NullCoalesceAvm2Item>().is_some()
+        || item.as_item::<AndItem>().is_some()
+        || item.as_item::<OrItem>().is_some()
+        || item.as_item::<AddActionItem>().is_some()
+        || item.as_item::<SubtractActionItem>().is_some()
+        || item.as_item::<MultiplyActionItem>().is_some()
+        || item.as_item::<DivideActionItem>().is_some()
+        || item.as_item::<ModuloActionItem>().is_some()
+        || item.as_item::<BitAndActionItem>().is_some()
+        || item.as_item::<BitOrActionItem>().is_some()
+        || item.as_item::<BitXorActionItem>().is_some()
+        || item.as_item::<LShiftActionItem>().is_some()
+        || item.as_item::<RShiftActionItem>().is_some()
+        || item.as_item::<URShiftActionItem>().is_some()
+        || item.as_item::<AndActionItem>().is_some()
+        || item.as_item::<OrActionItem>().is_some()
 }

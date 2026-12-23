@@ -123,17 +123,11 @@ pub mod construct_ins {
     /// Whether the object is the XML constructor.
     fn is_xml_target(ctx: &InsTranslateCtx, obj: ItemId) -> bool {
         let mut is_xml = false;
-        if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
-            && let Some(fpt) = must_rc(gpt.object)
-                .as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
+        if let Some(gpt) = must_rc(obj).as_item::<GetPropertyAvm2Item>()
+            && let Some(fpt) = must_rc(gpt.object).as_item::<FindPropertyAvm2Item>()
             && let Some(abc) = ctx.local_data.abc.as_ref()
-            && let Some(fpt_mult) = must_rc(fpt.property_name)
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
-            && let Some(gpt_mult) = must_rc(gpt.property_name)
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(fpt_mult) = must_rc(fpt.property_name).as_item::<FullMultinameAvm2Item>()
+            && let Some(gpt_mult) = must_rc(gpt.property_name).as_item::<FullMultinameAvm2Item>()
         {
             // Java casts both property names to
             // FullMultinameAVM2Item; a non-multiname name
@@ -150,7 +144,7 @@ pub mod construct_ins {
                 &ctx.local_data.seen_methods,
             );
         }
-        if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
+        if let Some(glt) = must_rc(obj).as_item::<GetLexAvm2Item>()
             && let Some(constants) = &ctx.local_data.constants_avm2
         {
             is_xml = constants.multiname_get_name(
@@ -189,17 +183,11 @@ pub mod construct_ins {
     /// Whether the object is the RegExp constructor.
     fn is_reg_exp_target(ctx: &InsTranslateCtx, obj: ItemId) -> bool {
         let mut is_reg_exp = false;
-        if let Some(gpt) = must_rc(obj).as_any().downcast_ref::<GetPropertyAvm2Item>()
-            && let Some(fpt) = must_rc(gpt.object)
-                .as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
+        if let Some(gpt) = must_rc(obj).as_item::<GetPropertyAvm2Item>()
+            && let Some(fpt) = must_rc(gpt.object).as_item::<FindPropertyAvm2Item>()
             && let Some(abc) = ctx.local_data.abc.as_ref()
-            && let Some(fpt_mult) = must_rc(fpt.property_name)
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
-            && let Some(gpt_mult) = must_rc(gpt.property_name)
-                .as_any()
-                .downcast_ref::<FullMultinameAvm2Item>()
+            && let Some(fpt_mult) = must_rc(fpt.property_name).as_item::<FullMultinameAvm2Item>()
+            && let Some(gpt_mult) = must_rc(gpt.property_name).as_item::<FullMultinameAvm2Item>()
         {
             is_reg_exp = fpt_mult.is_top_level(
                 "RegExp",
@@ -215,7 +203,7 @@ pub mod construct_ins {
                 &ctx.local_data.seen_methods,
             );
         }
-        if let Some(glt) = must_rc(obj).as_any().downcast_ref::<GetLexAvm2Item>()
+        if let Some(glt) = must_rc(obj).as_item::<GetLexAvm2Item>()
             && let Some(constants) = &ctx.local_data.constants_avm2
         {
             is_reg_exp = constants.multiname_get_name(
@@ -234,27 +222,20 @@ pub mod construct_ins {
     fn try_reg_exp_construct(ctx: &mut InsTranslateCtx, obj: ItemId, args: &[ItemId]) -> bool {
         if is_reg_exp_target(ctx, obj)
             && !args.is_empty()
-            && with_item(args[0], |i| {
-                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-            })
-            .unwrap_or_default()
+            && with_item(args[0], |i| i.as_item::<StringAvm2Item>().is_some()).unwrap_or_default()
             && (args.len() == 1
                 || (args.len() == 2
-                    && with_item(args[1], |i| {
-                        i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-                    })
-                    .unwrap_or_default()))
+                    && with_item(args[1], |i| i.as_item::<StringAvm2Item>().is_some())
+                        .unwrap_or_default()))
         {
             let pattern = with_item(args[0], |i| {
-                i.as_any()
-                    .downcast_ref::<StringAvm2Item>()
+                i.as_item::<StringAvm2Item>()
                     .map_or_else(String::new, |item| item.value.clone())
             })
             .unwrap_or_default();
             let modifiers = if args.len() == 2 {
                 with_item(args[1], |i| {
-                    i.as_any()
-                        .downcast_ref::<StringAvm2Item>()
+                    i.as_item::<StringAvm2Item>()
                         .map_or_else(String::new, |item| item.value.clone())
                 })
                 .unwrap_or_default()
@@ -281,29 +262,20 @@ pub mod construct_ins {
     pub fn walk_xml(item: ItemId, list: &mut Vec<ItemId>) -> bool {
         let ret = walk_xml_sub(item, list);
         ret || (list.len() == 1
-            && with_item(list[0], |i| {
-                i.as_any().downcast_ref::<StringAvm2Item>().is_some()
-            })
-            .unwrap_or_default())
+            && with_item(list[0], |i| i.as_item::<StringAvm2Item>().is_some()).unwrap_or_default())
     }
 
     /// Java `ConstructIns.walkXMLSub`.
     pub fn walk_xml_sub(item: ItemId, list: &mut Vec<ItemId>) -> bool {
         let item_rc = must_rc(item);
-        if let Some(add) = item_rc.as_any().downcast_ref::<AddAvm2Item>() {
+        if let Some(add) = item_rc.as_item::<AddAvm2Item>() {
             let base = add.binary_base();
             let left_ret = walk_xml_sub(base.left_side, list);
             let right_ret = walk_xml_sub(base.right_side, list);
             return left_ret || right_ret;
         }
         list.push(item);
-        item_rc
-            .as_any()
-            .downcast_ref::<EscapeXElemAvm2Item>()
-            .is_some()
-            || item_rc
-                .as_any()
-                .downcast_ref::<EscapeXAttrAvm2Item>()
-                .is_some()
+        item_rc.as_item::<EscapeXElemAvm2Item>().is_some()
+            || item_rc.as_item::<EscapeXAttrAvm2Item>().is_some()
     }
 }

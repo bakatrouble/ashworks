@@ -4,7 +4,6 @@
 //! (`toSource` has no Java counterpart here; Java
 //! `getResult` ObjectType landed in 6e-108.)
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
@@ -13,7 +12,7 @@ use ash_ids::Symbol;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::object_type::ObjectType;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -74,64 +73,49 @@ impl GlobalAvm2Item {
     }
 }
 
-impl GraphTargetItem for GlobalAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl GlobalAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(_local_data: &LocalData) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
             "global",
         ))))
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result() -> EcmaValue {
         // Java GlobalAVM2Item.getResult (:49-56): an
         // ObjectType displaying "global".
         // cached singleton (see
         // ObjectType::cached_empty_display).
-        Some(EcmaValue::Object(ObjectType::cached_empty_display(
-            "global",
-        )))
+        EcmaValue::Object(ObjectType::cached_empty_display("global"))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_name(Some("global"))))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<GlobalAvm2Item>()
+            .as_item::<GlobalAvm2Item>()
             .is_some_and(|_other_item| true)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

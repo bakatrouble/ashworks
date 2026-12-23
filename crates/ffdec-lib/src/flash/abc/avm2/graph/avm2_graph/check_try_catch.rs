@@ -153,11 +153,9 @@ pub(super) fn catch_discard_selector(
         && finally_kind == Some(FINALLY_KIND_STACK_BASED)
         && !skip_selector_pop
         && !st2.is_empty()
-        && st2.peek_rc().is_some_and(|peek| {
-            peek.as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
-                .is_some()
-        })
+        && st2
+            .peek_rc()
+            .is_some_and(|peek| peek.as_item::<IntegerValueAvm2Item>().is_some())
     {
         st2.pop();
     }
@@ -215,13 +213,10 @@ pub(super) fn catch_cleanup_commands(
                     .downcast_ref::<Avm2LocalData>()
                     .is_some_and(|data| {
                         data.local_scope_stack.borrow().items().iter().any(|item| {
-                            item.as_any()
-                                .downcast_ref::<WithObjectAvm2Item>()
+                            item.as_item::<WithObjectAvm2Item>()
                                 .and_then(|with_object| {
                                     with_item(with_object.scope, |item| {
-                                        item.as_any()
-                                            .downcast_ref::<SetLocalAvm2Item>()
-                                            .map(|sl| sl.reg_index)
+                                        item.as_item::<SetLocalAvm2Item>().map(|sl| sl.reg_index)
                                     })
                                     .unwrap_or_default()
                                 })

@@ -11,12 +11,12 @@ use ffdec_lib::flash::action::store_type_action::{StoreTypeAction, is_store_type
 use ffdec_lib::flash::action::swf4::ActionSetVariable;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::flash::action::swf5::{ActionReturn, ActionStoreRegister};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
-fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+fn dv_str(s: &str) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Str(
         s.to_string(),
     )))
 }

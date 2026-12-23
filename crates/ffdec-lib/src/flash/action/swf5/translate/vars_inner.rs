@@ -11,7 +11,7 @@ use crate::flash::action::model::{
     TemporaryRegister, TemporaryRegisterMark,
 };
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -107,23 +107,19 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
     for increment in [true, false] {
         let member = if increment {
             walk.value_rc
-                .as_any()
-                .downcast_ref::<IncrementActionItem>()
+                .as_item::<IncrementActionItem>()
                 .and_then(|item| {
                     let rc = must_rc(item.object);
-                    rc.as_any()
-                        .downcast_ref::<GetMemberActionItem>()
+                    rc.as_item::<GetMemberActionItem>()
                         .map(GetMemberActionItem::arena_copy)
                 })
                 .map(|gm| (gm.object, gm.member_name, gm.arena_copy()))
         } else {
             walk.value_rc
-                .as_any()
-                .downcast_ref::<DecrementActionItem>()
+                .as_item::<DecrementActionItem>()
                 .and_then(|item| {
                     let rc = must_rc(item.object);
-                    rc.as_any()
-                        .downcast_ref::<GetMemberActionItem>()
+                    rc.as_item::<GetMemberActionItem>()
                         .map(GetMemberActionItem::arena_copy)
                 })
                 .map(|gm| (gm.object, gm.member_name, gm.arena_copy()))
@@ -190,19 +186,15 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
 fn apply_compound_member(walk: &mut SetMemberWalk<'_>, set_mem: &mut SetMemberActionItem) {
     // Compound detection.
     let mut inside = must_with_item(walk.value, |item| item.get_not_coerced_no_dup(walk.value));
-    if let Some(register) = must_rc(inside)
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
-    {
-        inside = GraphTargetItem::base(register).value_required();
+    if let Some(register) = must_rc(inside).as_item::<StoreRegisterActionItem>() {
+        inside = register.base().value_required();
     }
     if is_compoundable_binary_op(inside)
         && !walk.object_rc.has_side_effect()
         && !walk.member_name_rc.has_side_effect()
         && let Some((left, right, operator)) = binary_op_sides(inside)
         && let Some(get_member) = with_item(left, |item| {
-            item.as_any()
-                .downcast_ref::<GetMemberActionItem>()
+            item.as_item::<GetMemberActionItem>()
                 .map(GetMemberActionItem::arena_copy)
         })
         .flatten()
@@ -229,22 +221,17 @@ fn finish_store_register(
     mut set_mem: SetMemberActionItem,
 ) -> Option<SetMemberActionItem> {
     // StoreRegister define handling.
-    if let Some(register) = walk
-        .value_rc
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
+    if let Some(register) = walk.value_rc.as_item::<StoreRegisterActionItem>()
         && register.define
     {
         let register_number = register.register.number;
         let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register).value_required();
+        let inner_value_id = register.base().value_required();
         set_mem.set_value(inner_value_id);
         let object_item = set_mem.get_object();
         let mut replacement: Option<ItemId> = None;
-        if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
-            && let Some(member) = must_rc(increment.object)
-                .as_any()
-                .downcast_ref::<GetMemberActionItem>()
+        if let Some(increment) = inner_value.as_item::<IncrementActionItem>()
+            && let Some(member) = must_rc(increment.object).as_item::<GetMemberActionItem>()
             && member.value_equals(&must_rc(object_item))
         {
             replacement = Some(alloc_current(Box::new(PreIncrementActionItem::new(
@@ -252,10 +239,8 @@ fn finish_store_register(
                 walk.line,
                 increment.object,
             ))));
-        } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
-            && let Some(member) = must_rc(decrement.object)
-                .as_any()
-                .downcast_ref::<GetMemberActionItem>()
+        } else if let Some(decrement) = inner_value.as_item::<DecrementActionItem>()
+            && let Some(member) = must_rc(decrement.object).as_item::<GetMemberActionItem>()
             && member.value_equals(&must_rc(object_item))
         {
             replacement = Some(alloc_current(Box::new(PreDecrementActionItem::new(
@@ -266,7 +251,7 @@ fn finish_store_register(
         } else {
             let owned_register = alloc_current(clone_id(walk.value));
             with_item_mut(owned_register, |item| {
-                if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+                if let Some(item) = item.downcast_mut::<StoreRegisterActionItem>() {
                     item.temporary = true;
                 }
             });

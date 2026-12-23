@@ -16,25 +16,25 @@ use ffdec_lib::flash::action::model::get_variable_action_item::GetVariableAction
 use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem;
 use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
 use ffdec_lib::flash::swf::Swf;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 
-fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+fn dv_str(s: &str) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Str(
         s.to_string(),
     )))
 }
 
-fn get_var(name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(GetVariableActionItem::new(
+fn get_var(name: &str) -> GraphItem {
+    GraphItem::from(GetVariableActionItem::new(
         None,
         None,
         alloc_current(dv_str(name)),
     ))
 }
 
-fn get_member(object: Box<dyn GraphTargetItem>, name: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(GetMemberActionItem::new(
+fn get_member(object: GraphItem, name: &str) -> GraphItem {
+    GraphItem::from(GetMemberActionItem::new(
         None,
         None,
         alloc_current(object),
@@ -49,7 +49,7 @@ fn full_path_variants() {
         number: 0,
         name: Some("this".to_string()),
     }));
-    let this_member = get_member(Box::new(this_reg), "fieldX");
+    let this_member = get_member(GraphItem::from(this_reg), "fieldX");
     assert_eq!(
         get_members_path(alloc_current(this_member)),
         Some(vec!["this".to_string(), "fieldX".to_string()])

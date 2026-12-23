@@ -11,7 +11,7 @@ use crate::flash::action::as2::uninitialized_class_fields_detector::natural_comp
 use crate::flash::action::model::random_number_action_item::java_random_next_int;
 use crate::flash::app_resources;
 use crate::flash::swf::Swf;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::doc_comment_item::DocCommentItem;
 use crate::graph::model::local_data::LocalData;
 

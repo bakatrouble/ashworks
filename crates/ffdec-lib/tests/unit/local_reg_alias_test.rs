@@ -21,11 +21,11 @@
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::unit_arena::must_rc;
@@ -35,12 +35,12 @@ use ffdec_lib::graph::unit_arena::must_rc;
 /// (2^levels leaves) but a linear DAG under aliasing.
 const LEVELS: i32 = 36;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
-fn reg(reg_index: i32, computed: Box<dyn GraphTargetItem>) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(
+fn reg(reg_index: i32, computed: GraphItem) -> GraphItem {
+    GraphItem::from(LocalRegAvm2Item::new(
         None,
         None,
         reg_index,
@@ -58,9 +58,9 @@ fn ensure_unit() {
     }
 }
 
-fn dag_root() -> Box<dyn GraphTargetItem> {
+fn dag_root() -> GraphItem {
     ensure_unit();
-    let mut current: Box<dyn GraphTargetItem> = int_item(1);
+    let mut current: GraphItem = int_item(1);
     for level in 1..=LEVELS {
         // One previous-register item, aliased into both
         // operand slots (Java holds the one reference).
@@ -70,7 +70,7 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
         let right = clone_id(prev_id);
         current = reg(
             level,
-            Box::new(AddAvm2Item::new(
+            GraphItem::from(AddAvm2Item::new(
                 None,
                 None,
                 alloc_current(left),
@@ -81,23 +81,21 @@ fn dag_root() -> Box<dyn GraphTargetItem> {
     current
 }
 
-fn as_reg(item: &dyn GraphTargetItem) -> &LocalRegAvm2Item {
-    item.as_any()
-        .downcast_ref::<LocalRegAvm2Item>()
-        .expect("LocalReg item")
+fn as_reg(item: &GraphItem) -> &LocalRegAvm2Item {
+    item.as_item::<LocalRegAvm2Item>().expect("LocalReg item")
 }
 
 #[test]
 fn dag_alias_clone_shares_computed_value() {
     let root_id = alloc_current(dag_root());
     let root_rc = must_rc(root_id);
-    let root_reg = as_reg(&**root_rc);
+    let root_reg = as_reg(&root_rc);
     assert_eq!(root_reg.reg_index, LEVELS);
 
     // Cloning the root shares the computed allocation
     // (Java shallow clone), it does not unfold it.
     let cloned = clone_id(root_id);
-    let cloned_reg = as_reg(cloned.as_ref());
+    let cloned_reg = as_reg(&cloned);
     let (a, b) = (
         root_reg.computed_value.as_ref().expect("computed"),
         cloned_reg.computed_value.as_ref().expect("computed"),
@@ -106,18 +104,18 @@ fn dag_alias_clone_shares_computed_value() {
 
     // One level down, both operands are registers over the
     // same shared computed allocation.
-    let through = root_reg.get_through_register(alloc_current(Box::new(root_reg.arena_copy())));
+    let through = GraphItem::from(root_reg.arena_copy())
+        .get_through_register(alloc_current(Box::new(root_reg.arena_copy())));
     let through_rc = must_rc(through);
     let add = through_rc
-        .as_any()
-        .downcast_ref::<AddAvm2Item>()
+        .as_item::<AddAvm2Item>()
         .expect("computed value is the Add");
     // AddAvm2Item operands via the binary-op accessors.
     let left = BinaryOp::get_left_side(add);
     let right = BinaryOp::get_right_side(add);
     let left_rc = must_rc(left);
     let right_rc = must_rc(right);
-    let (la, ra) = (as_reg(&**left_rc), as_reg(&**right_rc));
+    let (la, ra) = (as_reg(&left_rc), as_reg(&right_rc));
     assert_eq!(la.reg_index, LEVELS - 1);
     assert_eq!(ra.reg_index, LEVELS - 1);
     assert_eq!(
@@ -141,15 +139,15 @@ fn dag_alias_simplify_and_through_paths_complete() {
     // the register itself. Pre-fix this deep-cloned the
     // whole unfolded tree.
     let simplified = root_rc.simplify("", copy_id);
-    assert_eq!(as_reg(&**must_rc(simplified)).reg_index, LEVELS);
+    assert_eq!(as_reg(&must_rc(simplified)).reg_index, LEVELS);
 
     // `getNotCoercedNoDup` default (`this` in Java) and a
     // plain clone both stay at the root register.
     assert_eq!(
-        as_reg(&**must_rc(root_rc.get_not_coerced_no_dup(copy_id))).reg_index,
+        as_reg(&must_rc(root_rc.get_not_coerced_no_dup(copy_id))).reg_index,
         LEVELS
     );
-    assert_eq!(as_reg(&**must_rc(root_id)).reg_index, LEVELS);
+    assert_eq!(as_reg(&must_rc(root_id)).reg_index, LEVELS);
 
     // Printing a register is its name only: the computed
     // tree is never traversed for output.

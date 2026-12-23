@@ -31,6 +31,7 @@ use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm
 use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
 use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
 use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 use super::{ConvertCtx, convert_expr};
@@ -49,7 +50,7 @@ fn binary(
     op: BinOp,
     base: &BinaryOpItemBase,
 ) -> ExprRef {
-    let line = with_item(item_id, |item| item.get_line()).unwrap_or_default();
+    let line = with_item(item_id, GraphItem::get_line).unwrap_or_default();
     Expr::at(
         ExprKind::Binary {
             op,
@@ -64,7 +65,7 @@ fn binary(
 
 macro_rules! binop {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $op:expr, $label:expr) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             return Some(($label, binary($ctx, $item, $op, v.binary_base())));
         }
     };
@@ -105,8 +106,8 @@ fn ir_binop(operator: BinaryOperator) -> Option<BinOp> {
 /// Family dispatch: operations + temps.
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     binop!(ctx, item_id, any, AddAvm2Item, BinOp::Add, "AddAvm2Item");
     binop!(
         ctx,
@@ -146,7 +147,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Family dispatch tail: shifts, bits, comparisons.
 pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let any = (**item_rc).as_any();
+    let any = &*item_rc;
     binop!(
         ctx,
         item_id,
@@ -223,8 +224,8 @@ pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
 /// Family dispatch tail: type ops and fallthroughs.
 pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     binop!(
         ctx,
         item_id,
@@ -258,7 +259,7 @@ pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
         BinOp::NullCoalesce,
         "NullCoalesceAvm2Item"
     );
-    if let Some(v) = any.downcast_ref::<ModelInAvm2Item>() {
+    if let Some(v) = any.as_item::<ModelInAvm2Item>() {
         return Some((
             "InAvm2Item(model)",
             Expr::at(
@@ -276,7 +277,7 @@ pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
     if let Some(r) = super::expr_core::convert_family(ctx, item_id) {
         return Some(r);
     }
-    if let Some(v) = any.downcast_ref::<BinaryOpItemBase>() {
+    if let Some(v) = any.as_item::<BinaryOpItemBase>() {
         if let Some(op) = ir_binop(v.operator) {
             return Some(("BinaryOpItemBase", binary(ctx, item_id, op, v)));
         }

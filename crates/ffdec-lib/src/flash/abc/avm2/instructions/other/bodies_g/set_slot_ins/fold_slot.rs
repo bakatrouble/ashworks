@@ -32,13 +32,11 @@ pub(super) fn fold_inc_dec_slot(
     let through_dup = must_with_item(not_coerced, |item| item.get_through_duplicate(not_coerced));
     let is_target = if increment {
         must_rc(through_dup)
-            .as_any()
-            .downcast_ref::<IncrementAvm2Item>()
+            .as_item::<IncrementAvm2Item>()
             .is_some()
     } else {
         must_rc(through_dup)
-            .as_any()
-            .downcast_ref::<DecrementAvm2Item>()
+            .as_item::<DecrementAvm2Item>()
             .is_some()
     };
     if !is_target {
@@ -52,7 +50,7 @@ pub(super) fn fold_inc_dec_slot(
     let inside_nc = must_with_item(reg, |item| item.get_not_coerced(reg));
     let inside = must_with_item(inside_nc, |item| item.get_through_duplicate(inside_nc));
     let inside_holder = must_rc(inside);
-    let Some(get_slot) = inside_holder.as_any().downcast_ref::<GetSlotAvm2Item>() else {
+    let Some(get_slot) = inside_holder.as_item::<GetSlotAvm2Item>() else {
         return false;
     };
     if get_slot.slot_index != slot_index || get_slot.slot_name_index != slot_name {
@@ -91,15 +89,9 @@ pub(super) fn fold_inc_dec_slot(
                 return true;
             }
             let top_is_incdec = if increment {
-                must_rc(top)
-                    .as_any()
-                    .downcast_ref::<IncrementAvm2Item>()
-                    .is_some()
+                must_rc(top).as_item::<IncrementAvm2Item>().is_some()
             } else {
-                must_rc(top)
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .is_some()
+                must_rc(top).as_item::<DecrementAvm2Item>().is_some()
             };
             let top_inner = with_item(top, |item| item.base().value).unwrap_or_default();
             if top_is_incdec && top_inner.is_some_and(|inner| objects_value_equals(inner, inside)) {

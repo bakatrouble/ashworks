@@ -13,7 +13,7 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -34,7 +34,7 @@ use crate::numconv::round_to_i32;
 #[must_use]
 pub fn property_index(item: ItemId) -> i32 {
     with_item(item, |item| {
-        let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() else {
+        let Some(direct) = item.as_item::<DirectValueActionItem>() else {
             return 0;
         };
         match &direct.value {
@@ -79,13 +79,11 @@ fn try_post_property(
     let through_rc = must_rc(through);
     let object = if increment {
         through_rc
-            .as_any()
-            .downcast_ref::<IncrementActionItem>()
+            .as_item::<IncrementActionItem>()
             .map(|item| item.object)
     } else {
         through_rc
-            .as_any()
-            .downcast_ref::<DecrementActionItem>()
+            .as_item::<DecrementActionItem>()
             .map(|item| item.object)
     };
     let Some(object) = object else {
@@ -113,7 +111,7 @@ fn try_post_property(
         return true;
     }
     let object_rc = must_rc(object);
-    if let Some(property) = object_rc.as_any().downcast_ref::<GetPropertyActionItem>()
+    if let Some(property) = object_rc.as_item::<GetPropertyActionItem>()
         && with_item(property.target, |item| item.value_equals(&must_rc(target)))
             .unwrap_or_default()
         && property.property_index == index_int
@@ -181,21 +179,17 @@ pub fn translate_set_property(
         return;
     }
     let mut set_property = SetPropertyActionItem::new(src, line, target, index_int, value);
-    if let Some(register) = must_rc(value)
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
+    if let Some(register) = must_rc(value).as_item::<StoreRegisterActionItem>()
         && register.define
     {
         let register_number = register.register.number;
         let inner_value = register.value();
-        let inner_value_id = GraphTargetItem::base(register).value_required();
+        let inner_value_id = register.base().value_required();
         set_property.set_value(inner_value_id);
         let object_item = set_property.get_object();
         let mut replacement: Option<ItemId> = None;
-        if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
-            && let Some(property) = must_rc(increment.object)
-                .as_any()
-                .downcast_ref::<GetPropertyActionItem>()
+        if let Some(increment) = inner_value.as_item::<IncrementActionItem>()
+            && let Some(property) = must_rc(increment.object).as_item::<GetPropertyActionItem>()
             && property.value_equals(&must_rc(object_item))
         {
             mark_obfuscated(increment.object);
@@ -204,10 +198,8 @@ pub fn translate_set_property(
                 line,
                 increment.object,
             ))));
-        } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
-            && let Some(property) = must_rc(decrement.object)
-                .as_any()
-                .downcast_ref::<GetPropertyActionItem>()
+        } else if let Some(decrement) = inner_value.as_item::<DecrementActionItem>()
+            && let Some(property) = must_rc(decrement.object).as_item::<GetPropertyActionItem>()
             && property.value_equals(&must_rc(object_item))
         {
             mark_obfuscated(decrement.object);
@@ -219,7 +211,7 @@ pub fn translate_set_property(
         } else {
             let owned_register = alloc_current(clone_id(value));
             with_item_mut(owned_register, |item| {
-                if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+                if let Some(item) = item.downcast_mut::<StoreRegisterActionItem>() {
                     item.temporary = true;
                 }
             });

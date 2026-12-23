@@ -9,7 +9,7 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::type_item::TypeItem;
@@ -29,23 +29,18 @@ pub(super) fn seg_dup_direct(ctx: &mut InsTranslateCtx, value: ItemId, obj: Item
     };
     let inner_rc = must_rc(inner);
     let Some(mut get_prop) = inner_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
     let Some(dup) = must_rc(get_prop.object)
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
+        .as_item::<DuplicateItem>()
         .map(DuplicateItem::arena_copy)
     else {
         return false;
     };
-    if obj_rc
-        .as_any()
-        .downcast_ref::<DuplicateSourceItem>()
-        .is_none()
+    if obj_rc.as_item::<DuplicateSourceItem>().is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
             must_with_item(obj, |item| item.get_through_duplicate(obj)),
@@ -93,7 +88,7 @@ pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: Ite
         return false;
     };
     let inner_rc = must_rc(inner);
-    let Some(convert) = inner_rc.as_any().downcast_ref::<ConvertAvm2Item>() else {
+    let Some(convert) = inner_rc.as_item::<ConvertAvm2Item>() else {
         return false;
     };
     let Some(inner2) = convert.base().value else {
@@ -101,23 +96,18 @@ pub(super) fn seg_dup_convert(ctx: &mut InsTranslateCtx, value: ItemId, obj: Ite
     };
     let second_rc = must_rc(inner2);
     let Some(mut get_prop) = second_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)
     else {
         return false;
     };
     let Some(dup) = must_rc(get_prop.object)
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
+        .as_item::<DuplicateItem>()
         .map(DuplicateItem::arena_copy)
     else {
         return false;
     };
-    if obj_rc
-        .as_any()
-        .downcast_ref::<DuplicateSourceItem>()
-        .is_none()
+    if obj_rc.as_item::<DuplicateSourceItem>().is_none()
         || !objects_value_equals(
             dup.get_through_duplicate(get_prop.object),
             must_with_item(obj, |item| item.get_through_duplicate(obj)),

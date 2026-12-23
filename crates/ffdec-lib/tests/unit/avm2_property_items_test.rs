@@ -25,10 +25,10 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::graph::dotted_chain::DottedChain;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::ensure_unit;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
@@ -91,24 +91,33 @@ fn constant_pool_name_resolution_qualified_and_typename() {
 fn find_property_and_apply_type_printing() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
-    let name: Box<dyn GraphTargetItem> = Box::new(FullMultinameAvm2Item::new_no_name(
+    let name: GraphItem = GraphItem::from(Box::new(FullMultinameAvm2Item::new_no_name(
         true, None, None, 1, None,
-    ));
+    )));
     let fp = FindPropertyAvm2Item::new(None, None, alloc_current(name));
-    assert_eq!(render(&fp, &local_data), "§§findproperty(myProp)");
+    assert_eq!(
+        render(&GraphItem::from(fp.arena_copy()), &local_data),
+        "§§findproperty(myProp)"
+    );
 
-    let object: Box<dyn GraphTargetItem> =
-        Box::new(StringAvm2Item::new(None, None, "Vector".to_string()));
+    let object: GraphItem = GraphItem::from(Box::new(StringAvm2Item::new(
+        None,
+        None,
+        "Vector".to_string(),
+    )));
     let apply = ApplyTypeAvm2Item::new(
         None,
         None,
         alloc_current(object),
         vec![
-            alloc_current(Box::new(NullAvm2Item::new(None, None)) as Box<dyn GraphTargetItem>),
+            alloc_current(GraphItem::from(NullAvm2Item::new(None, None))),
             alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 7))),
         ],
     );
-    assert_eq!(render(&apply, &local_data), "\"Vector\".<*, 7>");
+    assert_eq!(
+        render(&GraphItem::from(apply.arena_copy()), &local_data),
+        "\"Vector\".<*, 7>"
+    );
     assert!(fp.is_simple_value());
 }
 
@@ -117,9 +126,15 @@ fn full_multiname_printing_and_top_level() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
     let plain = FullMultinameAvm2Item::new_no_name(true, None, None, 1, None);
-    assert_eq!(render(&plain, &local_data), "myProp");
+    assert_eq!(
+        render(&GraphItem::from(plain.arena_copy()), &local_data),
+        "myProp"
+    );
     let attribute = FullMultinameAvm2Item::new_no_name(true, None, None, 2, None);
-    assert_eq!(render(&attribute, &local_data), "@myProp");
+    assert_eq!(
+        render(&GraphItem::from(attribute.arena_copy()), &local_data),
+        "@myProp"
+    );
     let runtime = FullMultinameAvm2Item::new(
         true,
         None,
@@ -132,9 +147,15 @@ fn full_multiname_printing_and_top_level() {
             "dyn".to_string(),
         )))),
     );
-    assert_eq!(render(&runtime, &local_data), "[\"dyn\"]");
+    assert_eq!(
+        render(&GraphItem::from(runtime.arena_copy()), &local_data),
+        "[\"dyn\"]"
+    );
     let missing = FullMultinameAvm2Item::new_no_name(true, None, None, 99, None);
-    assert_eq!(render(&missing, &local_data), "§§multiname(99)");
+    assert_eq!(
+        render(&GraphItem::from(missing.arena_copy()), &local_data),
+        "§§multiname(99)"
+    );
 
     let top = FullMultinameAvm2Item::new_no_name(true, None, None, 7, None);
     assert!(top.is_top_level("Foo", &abc_rc, &HashMap::new(), &[], &HashSet::new()));
@@ -153,8 +174,8 @@ fn full_multiname_printing_and_top_level() {
 /// `format_property_tokens` rendered for the assertions
 /// below.
 fn format_property(
-    object: &dyn GraphTargetItem,
-    property: &dyn GraphTargetItem,
+    object: &GraphItem,
+    property: &GraphItem,
     local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
@@ -190,11 +211,23 @@ fn format_property_paths() {
 
     // Plain object then property.
     let object = LocalRegAvm2Item::new(None, None, 1, None, None);
-    let writer = format_property(&object, &property, &local_data, false, false);
+    let writer = format_property(
+        &GraphItem::from(object.arena_copy()),
+        &GraphItem::from(property.arena_copy()),
+        &local_data,
+        false,
+        false,
+    );
     assert_eq!(writer.as_str(), "_loc1_.myProp");
 
     // Null condition operator.
-    let writer = format_property(&object, &property, &local_data, false, true);
+    let writer = format_property(
+        &GraphItem::from(object.arena_copy()),
+        &GraphItem::from(property.arena_copy()),
+        &local_data,
+        false,
+        true,
+    );
     assert_eq!(writer.as_str(), "_loc1_?.myProp");
 
     // Findproperty object: bare property name.
@@ -205,17 +238,35 @@ fn format_property_paths() {
             true, None, None, 1, None,
         ))),
     );
-    let writer = format_property(&fp_object, &property, &local_data, false, false);
+    let writer = format_property(
+        &GraphItem::from(fp_object.arena_copy()),
+        &GraphItem::from(property.arena_copy()),
+        &local_data,
+        false,
+        false,
+    );
     assert_eq!(writer.as_str(), "myProp");
 
     // Integer object gets parentheses.
     let int_object = IntegerValueAvm2Item::new(None, None, 5);
-    let writer = format_property(&int_object, &property, &local_data, false, false);
+    let writer = format_property(
+        &GraphItem::from(int_object.arena_copy()),
+        &GraphItem::from(property.arena_copy()),
+        &local_data,
+        false,
+        false,
+    );
     assert_eq!(writer.as_str(), "(5).myProp");
 
     // Non-multiname property name uses brackets.
     let dyn_property = StringAvm2Item::new(None, None, "myProp".to_string());
-    let writer = format_property(&object, &dyn_property, &local_data, false, false);
+    let writer = format_property(
+        &GraphItem::from(object.arena_copy()),
+        &GraphItem::from(dyn_property.arena_copy()),
+        &local_data,
+        false,
+        false,
+    );
     assert_eq!(writer.as_str(), "_loc1_[\"myProp\"]");
 }
 
@@ -243,13 +294,19 @@ fn format_property_shadowed_trait_qualifier() {
         ))),
     );
     let property = FullMultinameAvm2Item::new_no_name(true, None, None, 1, None);
-    let writer = format_property(&fp_object, &property, &local_data, false, false);
+    let writer = format_property(
+        &GraphItem::from(fp_object.arena_copy()),
+        &GraphItem::from(property.arena_copy()),
+        &local_data,
+        false,
+        false,
+    );
     assert_eq!(writer.as_str(), "this.myProp");
 }
 
 #[test]
 fn is_identical_and_must_stay_intact() {
-    let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));
+    let computed: GraphItem = GraphItem::from(Box::new(NullAvm2Item::new(None, None)));
     let reg = LocalRegAvm2Item::new(None, None, 2, Some(alloc_current(computed)), None);
     let computed_id = reg.computed_value.expect("computed value");
     let reg_id = alloc_current(Box::new(reg));

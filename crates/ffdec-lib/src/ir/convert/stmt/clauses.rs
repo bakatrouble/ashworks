@@ -113,12 +113,11 @@ pub(super) fn convert_with_forin(
     }
     if let Some(v) = any.downcast_ref::<ForInActionItem>() {
         let define = must_rc(v.variable_name)
-            .as_any()
-            .downcast_ref::<StoreRegisterActionItem>()
+            .as_item::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
         let variable = set_type_object(v.variable_name).map(|object_id| {
             with_item_mut(object_id, |object| {
-                if let Some(var) = object.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+                if let Some(var) = object.downcast_mut::<GetVariableActionItem>() {
                     var.print_obfuscated_name = true;
                 }
             });

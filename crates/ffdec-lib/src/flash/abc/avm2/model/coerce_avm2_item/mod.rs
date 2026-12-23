@@ -7,13 +7,13 @@
 
 pub mod downcast;
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
+use crate::graph::graph_target_item::{TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -38,8 +38,7 @@ use crate::graph::unit_arena::must_rc;
 /// `TypeItem` (Java `TypeItem.equals`).
 fn return_type_is(item: ItemId, expected: &TypeItem) -> bool {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<TypeItem>()
+        item.as_item::<TypeItem>()
             .is_some_and(|type_item| type_item.type_eq(expected))
     })
     .unwrap_or_default()
@@ -88,7 +87,7 @@ impl CoerceAvm2Item {
         value: ItemId,
         type_obj: ItemId,
     ) -> Self {
-        let precedence = with_item(value, |item| item.get_precedence()).unwrap_or_default();
+        let precedence = with_item(value, GraphItem::get_precedence).unwrap_or_default();
         Self {
             avm2: Avm2ItemBase::new_with_value(
                 instruction,
@@ -115,35 +114,23 @@ impl CoerceAvm2Item {
     }
 }
 
-impl GraphTargetItem for CoerceAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl CoerceAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.type_obj);
         if let Some(value) = self.get_value() {
             visitor.visit(value);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
         let Some(value_id) = self.get_value() else {
@@ -173,7 +160,7 @@ impl GraphTargetItem for CoerceAvm2Item {
             }
             "uint" => {
                 if return_type_is(value_return_type, &TypeItem::int())
-                    && let Some(int_value) = value.as_any().downcast_ref::<IntegerValueAvm2Item>()
+                    && let Some(int_value) = value.as_item::<IntegerValueAvm2Item>()
                 {
                     display_coerce = int_value.value < 0;
                 } else {
@@ -207,36 +194,33 @@ impl GraphTargetItem for CoerceAvm2Item {
         }
     }
 
-    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => must_with_item(value, |item| item.get_not_coerced(value)),
             None => self_id,
         }
     }
 
-    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => must_with_item(value, |item| item.get_not_coerced_no_dup(value)),
             None => self_id,
         }
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         let type_name = render_item_empty(self.type_obj);
         match type_name.as_str() {
             "String" | "Boolean" | "int" | "uint" | "Number" | "float" | "float4" => {
                 self.get_value().is_some_and(|__value_id| {
-                    with_item(__value_id, |item| {
-                        GraphTargetItem::is_converted_compile_time(item)
-                    })
-                    .unwrap_or(false)
+                    with_item(__value_id, GraphItem::is_converted_compile_time).unwrap_or(false)
                 })
             }
             _ => false,
         }
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         let value = self.get_value().and_then(item_rc)?;
         let result = value.get_result()?;
         let type_name = render_item_empty(self.type_obj);
@@ -249,16 +233,15 @@ impl GraphTargetItem for CoerceAvm2Item {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         let type_rc = must_rc(self.type_obj);
-        let any = type_rc.as_any();
-        if any.downcast_ref::<UnboundedTypeItem>().is_some()
-            || any.downcast_ref::<ApplyTypeAvm2Item>().is_some()
-            || any.downcast_ref::<TypeItem>().is_some()
+        if type_rc.as_item::<UnboundedTypeItem>().is_some()
+            || type_rc.as_item::<ApplyTypeAvm2Item>().is_some()
+            || type_rc.as_item::<TypeItem>().is_some()
         {
             return self.type_obj;
         }
@@ -267,30 +250,23 @@ impl GraphTargetItem for CoerceAvm2Item {
         )))))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<CoerceAvm2Item>().is_some_and(|other_item| {
+            objects_value_equals(self.type_obj, other_item.type_obj)
+                && match (self.get_value(), other_item.get_value()) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => objects_value_equals(a, b),
+                    _ => false,
+                }
+        })
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<CoerceAvm2Item>()
-            .is_some_and(|other_item| {
-                objects_value_equals(self.type_obj, other_item.type_obj)
-                    && match (self.get_value(), other_item.get_value()) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => objects_value_equals(a, b),
-                        _ => false,
-                    }
-            })
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

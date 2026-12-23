@@ -8,15 +8,13 @@
 //! insertion is deferred with the coerce items, so the
 //! assigned value prints directly, as in `appendTry`).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -212,38 +210,25 @@ impl SetPropertyAvm2Item {
 /// `SetPropertyAVM2Item.returnType`).
 fn is_unknown_or_unbounded(item_id: ItemId) -> bool {
     with_item(item_id, |item| {
-        let any = item.as_any();
-        if any.downcast_ref::<UnboundedTypeItem>().is_some() {
+        if item.as_item::<UnboundedTypeItem>().is_some() {
             return true;
         }
-        any.downcast_ref::<TypeItem>()
+        item.as_item::<TypeItem>()
             .is_some_and(|type_item| type_item.type_eq(&TypeItem::unknown()))
     })
     .unwrap_or_default()
 }
 
-impl GraphTargetItem for SetPropertyAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SetPropertyAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.property_name);
         if let Some(value) = self.get_value() {
@@ -254,7 +239,7 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let head = format_property_tokens(
             self.object,
             self.property_name,
@@ -304,15 +289,15 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         // An assignment expression to an untyped property
         // yields the right-hand value.
         if self.compound_operator.is_none()
@@ -328,16 +313,12 @@ impl GraphTargetItem for SetPropertyAvm2Item {
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

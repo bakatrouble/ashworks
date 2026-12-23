@@ -14,8 +14,6 @@
 //! `toBoolean(null)` is false in EcmaScript.as2 semantics used by
 //! FFDec's `EcmaScript.toBoolean(null)`.
 
-use std::any::Any;
-
 use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
@@ -23,7 +21,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::model::operations::inverted::Inverted;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::defaults::try_with_tokens;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
@@ -108,7 +106,7 @@ impl NotItem {
     fn elided_value(&self) -> Option<ItemId> {
         let inner = self.get_original()?;
         let rc = item_rc(inner)?;
-        let not_inner = rc.as_any().downcast_ref::<NotItem>()?;
+        let not_inner = rc.as_item::<NotItem>()?;
         not_inner.get_original()
     }
 
@@ -136,15 +134,12 @@ impl LogicalOpItem for NotItem {
         let value = self.unary.value();
         if let Some(value_id) = value {
             let value_item = must_rc(value_id);
-            if value_item.as_any().downcast_ref::<NotItem>().is_some() {
+            if value_item.as_item::<NotItem>().is_some() {
                 // Java: `return value;` — the inner NotItem itself
                 // (!!x inverted is !x).
                 return value_id;
             }
-            let is_duplicate = value_item
-                .as_any()
-                .downcast_ref::<DuplicateItem>()
-                .is_some();
+            let is_duplicate = value_item.as_item::<DuplicateItem>().is_some();
             if !with_item(value_item.return_type(value_id), |item| {
                 item.item_equals(&must_rc(alloc_current(Box::new(TypeItem::boolean()))))
             })
@@ -170,41 +165,33 @@ impl Inverted for NotItem {
     }
 }
 
-impl GraphTargetItem for NotItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NotItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.unary.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.unary.base_mut()
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.unary.tokens_unary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.unary.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::is_compile_time,
+            )
+            .unwrap_or(false)
         })
     }
 
     /// Token funnel entry (same Java `toString` override
     /// as `tokens_try_coerce` below): Boolean-coerce nested
     /// NOT elision, else the defaults funnel.
-    fn tokens_try_with(
+    pub(crate) fn tokens_try_with(
         &self,
         self_id: ItemId,
         local_data: &LocalData,
@@ -220,7 +207,7 @@ impl GraphTargetItem for NotItem {
         try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn tokens_try_coerce(
+    pub(crate) fn tokens_try_coerce(
         &self,
         self_id: ItemId,
         local_data: &LocalData,
@@ -241,41 +228,42 @@ impl GraphTargetItem for NotItem {
         try_with_tokens(self_id, local_data, implicit_coerce, no_parenthesis)
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> EcmaValue {
         // Java: !value.getResultAsBoolean() (via the
         // trait hook since 6e-104, so Class/This values
         // negate correctly).
-        Some(EcmaValue::Bool(self.get_result_as_boolean()))
+        EcmaValue::Bool(self.get_result_as_boolean())
     }
 
-    fn get_result_as_boolean(&self) -> bool {
+    pub(crate) fn get_result_as_boolean(&self) -> bool {
         // Java NotItem.getResultAsBoolean (:54).
         !self.unary.value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| {
-                GraphTargetItem::get_result_as_boolean(item)
-            })
+            with_item(
+                __value_id,
+                super::super::item_enum::GraphItem::get_result_as_boolean,
+            )
             .unwrap_or(false)
         })
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    pub(crate) fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -23,7 +23,7 @@ pub mod call_ins {
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::flash::ecma::not_compile_time::NotCompileTime;
-    use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+    use crate::graph::graph_target_item::objects_value_equals;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::clone_id;
@@ -64,11 +64,10 @@ pub mod call_ins {
             // items port as structural value equality
             // (documented clone deviation, as in getlocal).
             let gp_object = must_rc(function)
-                .as_any()
-                .downcast_ref::<GetPropertyAvm2Item>()
+                .as_item::<GetPropertyAvm2Item>()
                 .map(|gp| clone_id(gp.object));
             if let Some(gp_object) = gp_object {
-                if let Some(dup) = gp_object.as_any().downcast_ref::<DuplicateItem>() {
+                if let Some(dup) = gp_object.as_item::<DuplicateItem>() {
                     let dup_temp = dup.temp_index;
                     let dup_value = dup.base().value;
                     let receiver_through =
@@ -79,11 +78,7 @@ pub mod call_ins {
                     {
                         new_object = Some(receiver_through);
                     }
-                    if must_rc(receiver)
-                        .as_any()
-                        .downcast_ref::<DuplicateSourceItem>()
-                        .is_some()
-                    {
+                    if must_rc(receiver).as_item::<DuplicateSourceItem>().is_some() {
                         receiver =
                             must_with_item(receiver, |item| item.get_through_duplicate(receiver));
                     }
@@ -95,8 +90,7 @@ pub mod call_ins {
                                         arena
                                             .borrow()
                                             .get(*id)
-                                            .as_any()
-                                            .downcast_ref::<SetTemporaryItem>()
+                                            .as_item::<SetTemporaryItem>()
                                             .is_some_and(|st| st.temp_index == dup_temp)
                                     })
                                 })
@@ -110,21 +104,16 @@ pub mod call_ins {
                     if let Some(new_object) = new_object {
                         let new_object_id = new_object;
                         with_item_mut(function, |item| {
-                            if let Some(gp) =
-                                item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
-                            {
+                            if let Some(gp) = item.downcast_mut::<GetPropertyAvm2Item>() {
                                 gp.object = new_object_id;
                             }
                         });
                     }
-                } else if let Some(set_local) =
-                    gp_object.as_any().downcast_ref::<SetLocalAvm2Item>()
-                {
+                } else if let Some(set_local) = gp_object.as_item::<SetLocalAvm2Item>() {
                     let set_local_reg = set_local.reg_index;
                     let set_local_value = set_local.base().value.map(clone_id);
                     let receiver_reg = must_rc(receiver)
-                        .as_any()
-                        .downcast_ref::<LocalRegAvm2Item>()
+                        .as_item::<LocalRegAvm2Item>()
                         .map(|item| item.reg_index);
                     if receiver_reg == Some(set_local_reg)
                         && let Some(value) = set_local_value
@@ -134,9 +123,7 @@ pub mod call_ins {
                         // the port keeps the object then).
                         let value_id = alloc_current(value);
                         with_item_mut(function, |item| {
-                            if let Some(gp) =
-                                item.as_any_mut().downcast_mut::<GetPropertyAvm2Item>()
-                            {
+                            if let Some(gp) = item.downcast_mut::<GetPropertyAvm2Item>() {
                                 gp.object = value_id;
                             }
                         });
@@ -214,7 +201,7 @@ pub mod call_method_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
     use crate::flash::ecma::not_compile_time::NotCompileTime;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 

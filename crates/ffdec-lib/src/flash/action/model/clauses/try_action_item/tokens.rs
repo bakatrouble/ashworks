@@ -2,15 +2,12 @@
 //! `GraphTargetItem` impl for `TryActionItem` (split
 //! from `mod` for the layout limit).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{
     Catch as As2Catch, Expr as As2Expr, Statement as As2Statement,
     StatementKind as As2StatementKind, TryCatch as As2TryCatch,
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
@@ -58,28 +55,16 @@ fn command_stmts(commands: &[ItemId], local_data: &LocalData) -> Vec<As2Statemen
         .collect()
 }
 
-impl GraphTargetItem for TryActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl TryActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
             for id in &self.catch_exception_names {
@@ -118,7 +103,7 @@ impl GraphTargetItem for TryActionItem {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let try_tokens = self.try_commands.as_ref().map_or_else(
             || ItemTokens::empty(false),
             |try_commands| block_tokens_ids(local_data, try_commands, None),
@@ -217,24 +202,24 @@ impl GraphTargetItem for TryActionItem {
         ))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

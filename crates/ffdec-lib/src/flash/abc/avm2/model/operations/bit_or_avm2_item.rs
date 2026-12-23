@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
 use crate::flash::abc::avm2::model::operations::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBaseArgs;
-use std::any::Any;
+use crate::graph::item_enum::GraphItem;
 
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
@@ -16,7 +16,7 @@ use crate::flash::abc::avm2::instructions::avm2_instructions::BitOr;
 use crate::flash::abc::avm2::model::avm2_item::ins;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_BITWISEOR, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_BITWISEOR, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -98,100 +98,80 @@ impl BitOrAvm2Item {
     }
 }
 
-impl GraphTargetItem for BitOrAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl BitOrAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.binary_base().base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.binary_base_mut().base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        (self.binary_base()).visit_children(visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        self.base.bin.needed_sources(self)
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        self.base.bin.needed_sources(self.base())
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.binary_base().tokens_binary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.binary_base().is_compile_time()
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.binary_base().is_variable_computed()
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        let left = with_item(self.binary_base().left_side, |item| item.get_result())
-            .unwrap_or_default()?;
-        let right = with_item(self.binary_base().right_side, |item| item.get_result())
-            .unwrap_or_default()?;
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+        let left =
+            with_item(self.binary_base().left_side, GraphItem::get_result).unwrap_or_default()?;
+        let right =
+            with_item(self.binary_base().right_side, GraphItem::get_result).unwrap_or_default()?;
         Some(EcmaValue::Number(count_f64_i64(
             (sat_i64(left.to_number())) | (sat_i64(right.to_number())),
         )))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.binary_base().has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::int()))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<BitOrAvm2Item>()
+            .as_item::<BitOrAvm2Item>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<BitOrAvm2Item>()
-            .is_some_and(|other_item| {
-                self.binary_base()
-                    .base_value_equals(other_item.binary_base())
-            })
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        other.as_item::<BitOrAvm2Item>().is_some_and(|other_item| {
+            self.binary_base()
+                .base_value_equals(other_item.binary_base())
+        })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

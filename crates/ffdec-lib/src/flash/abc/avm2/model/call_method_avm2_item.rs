@@ -5,7 +5,6 @@
 //! / `allowWrapHere` have no plain-core writer
 //! equivalents and are dropped).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
@@ -13,10 +12,9 @@ use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::java_string_hash;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -110,44 +108,31 @@ impl CallMethodAvm2Item {
     }
 }
 
-impl GraphTargetItem for CallMethodAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl CallMethodAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.receiver);
         for argument in &self.arguments {
             visitor.visit(*argument);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let receiver_expr = with_item(self.receiver, |item| item.tokens(local_data)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
             ItemTokens::expr_as3,
         );
-        let receiver = if with_item(self.receiver, |item| item.get_precedence()).unwrap_or_default()
+        let receiver = if with_item(self.receiver, GraphItem::get_precedence).unwrap_or_default()
             > PRECEDENCE_PRIMARY
             || must_rc(self.receiver)
-                .as_any()
-                .downcast_ref::<IntegerValueAvm2Item>()
+                .as_item::<IntegerValueAvm2Item>()
                 .is_some()
         {
             As3Expr::spanless(As3ExprKind::Paren(vec![receiver_expr]))
@@ -174,27 +159,22 @@ impl GraphTargetItem for CallMethodAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         // Java: TypeItem.UNBOUNDED (marked FIXME upstream).
         TypeItem::unbounded_boxed()
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<CallMethodAvm2Item>()
+            .as_item::<CallMethodAvm2Item>()
             .is_some_and(|other_item| {
                 self.method_name == other_item.method_name
                     && objects_value_equals(self.receiver, other_item.receiver)
@@ -207,12 +187,12 @@ impl GraphTargetItem for CallMethodAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

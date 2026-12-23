@@ -3,11 +3,10 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.FloatValueAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::{ItemTokens, float_literal};
@@ -80,65 +79,52 @@ impl FloatValueAvm2Item {
     }
 }
 
-impl GraphTargetItem for FloatValueAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl FloatValueAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(float_literal(
             f64::from(self.value),
         ))))
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
 
-    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    pub(crate) fn get_result(&self) -> crate::flash::EcmaValue {
         // Java returns the Float object; the port's
         // EcmaValue has no float variant, so the widened
         // Number is the result.
-        Some(crate::flash::EcmaValue::Number(f64::from(self.value)))
+        crate::flash::EcmaValue::Number(f64::from(self.value))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_name(Some("float"))))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<FloatValueAvm2Item>()
+            .as_item::<FloatValueAvm2Item>()
             .is_some_and(|other_item| other_item.value.to_bits() == self.value.to_bits())
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

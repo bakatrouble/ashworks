@@ -11,7 +11,7 @@ use std::rc::Rc;
 fn not_item_boolean_elision_and_filter_coerce() {
     use ffdec_lib::flash::abc::avm2::model::clauses::filter_avm2_item::FilterAvm2Item;
     use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+    use ffdec_lib::graph::item_enum::GraphItem;
     use ffdec_lib::graph::model::local_data::LocalData;
     use ffdec_lib::graph::model::not_item::NotItem;
 
@@ -36,7 +36,7 @@ fn not_item_boolean_elision_and_filter_coerce() {
         scripts: vec![],
         bodies: vec![],
     }));
-    let value = || Box::new(IntegerValueAvm2Item::new(None, None, 42)) as Box<dyn GraphTargetItem>;
+    let value = || GraphItem::from(IntegerValueAvm2Item::new(None, None, 42));
     let not = NotItem::new(
         None,
         None,
@@ -48,13 +48,15 @@ fn not_item_boolean_elision_and_filter_coerce() {
             alloc_current(value()),
         ))),
     );
-    let plain = not.tokens(&local_data).render_as3();
+    let plain = GraphItem::from(not.arena_copy())
+        .tokens(&local_data)
+        .render_as3();
     assert!(
         plain.as_str().starts_with("!!"),
         "plain double negation: {plain:?}"
     );
 
-    let coerced = not
+    let coerced = GraphItem::from(not.arena_copy())
         .tokens_try_with(
             alloc_current(Box::new(not.arena_copy())),
             &local_data,
@@ -74,7 +76,9 @@ fn not_item_boolean_elision_and_filter_coerce() {
         alloc_current(value()),
         alloc_current(Box::new(TypeItem::from_name(Some("Function")))),
     );
-    let filtered = filter.tokens(&local_data).render_as3();
+    let filtered = GraphItem::from(filter.arena_copy())
+        .tokens(&local_data)
+        .render_as3();
     assert!(
         filtered.as_str().contains(".(") && filtered.as_str().contains("Boolean("),
         "Function-typed filter expression Boolean-coerced: {filtered:?}"
@@ -86,15 +90,18 @@ fn local_reg_and_direct_value_record_src_data() {
     use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
     use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+    use ffdec_lib::graph::item_enum::GraphItem;
     use ffdec_lib::graph::model::local_data::LocalData;
 
     let local_data = LocalData::new();
     let reg = LocalRegAvm2Item::new(None, None, 3, None, None);
-    let writer = reg.tokens(&local_data).render_as3();
+    let writer = GraphItem::from(reg.arena_copy())
+        .tokens(&local_data)
+        .render_as3();
     let printed = writer.as_str().to_string();
     assert_eq!(
-        reg.base()
+        GraphItem::from(reg.arena_copy())
+            .base()
             .src_data_snapshot()
             .and_then(|data| data.local_name),
         Some(printed.clone()),
@@ -105,8 +112,13 @@ fn local_reg_and_direct_value_record_src_data() {
         number: 2,
         name: None,
     }));
-    let _writer2 = direct.tokens(&local_data).render_as3();
-    let snapshot = direct.base().src_data_snapshot().expect("src-data created");
+    let _writer2 = GraphItem::from(direct.arena_copy())
+        .tokens(&local_data)
+        .render_as3();
+    let snapshot = GraphItem::from(direct.arena_copy())
+        .base()
+        .src_data_snapshot()
+        .expect("src-data created");
     assert_eq!(
         snapshot.reg_index, 2,
         "register index recorded: {snapshot:?}"

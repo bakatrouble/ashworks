@@ -3,6 +3,7 @@
 //! S3; split of `ins_behavior::mod`).
 
 use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
+use crate::graph::item_enum::GraphItem;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
@@ -29,7 +30,7 @@ use crate::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm
 use crate::flash::abc::avm2::model::operations::strict_neq_avm2_item::StrictNeqAvm2Item;
 use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
 use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::ir::convert::size::COMPUTED_LIMIT;
 use crate::ir::convert::{ConvertCtx, convert_expr};
@@ -45,103 +46,84 @@ use crate::ir::convert::PROD_CONVERSION_BUDGET;
 /// Operand coerces of a concrete binary-op item, read
 /// from its `BinaryOpItemBase` (`None` off-family).
 fn coerces_of(old_id: ItemId) -> (Option<String>, Option<String>) {
-    with_item(old_id, |old| coerces_of_inner(old)).unwrap_or_default()
+    with_item(old_id, coerces_of_inner).unwrap_or_default()
 }
 
-fn coerces_of_inner<T: GraphTargetItem + ?Sized>(old: &T) -> (Option<String>, Option<String>) {
-    let any = old.as_any();
-    let base: Option<&BinaryOpItemBase> = any
-        .downcast_ref::<AddAvm2Item>()
+fn coerces_of_inner(old: &GraphItem) -> (Option<String>, Option<String>) {
+    let base: Option<&BinaryOpItemBase> = old
+        .as_item::<AddAvm2Item>()
         .map(AddAvm2Item::binary_base)
         .or_else(|| {
-            any.downcast_ref::<SubtractAvm2Item>()
+            old.as_item::<SubtractAvm2Item>()
                 .map(SubtractAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<MultiplyAvm2Item>()
+            old.as_item::<MultiplyAvm2Item>()
                 .map(MultiplyAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<DivideAvm2Item>()
+            old.as_item::<DivideAvm2Item>()
                 .map(DivideAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<ModuloAvm2Item>()
+            old.as_item::<ModuloAvm2Item>()
                 .map(ModuloAvm2Item::binary_base)
         })
+        .or_else(|| old.as_item::<EqAvm2Item>().map(EqAvm2Item::binary_base))
         .or_else(|| {
-            any.downcast_ref::<EqAvm2Item>()
-                .map(EqAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<StrictEqAvm2Item>()
+            old.as_item::<StrictEqAvm2Item>()
                 .map(StrictEqAvm2Item::binary_base)
         })
+        .or_else(|| old.as_item::<NeqAvm2Item>().map(NeqAvm2Item::binary_base))
         .or_else(|| {
-            any.downcast_ref::<NeqAvm2Item>()
-                .map(NeqAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<StrictNeqAvm2Item>()
+            old.as_item::<StrictNeqAvm2Item>()
                 .map(StrictNeqAvm2Item::binary_base)
         })
+        .or_else(|| old.as_item::<LtAvm2Item>().map(LtAvm2Item::binary_base))
+        .or_else(|| old.as_item::<LeAvm2Item>().map(LeAvm2Item::binary_base))
+        .or_else(|| old.as_item::<GtAvm2Item>().map(GtAvm2Item::binary_base))
+        .or_else(|| old.as_item::<GeAvm2Item>().map(GeAvm2Item::binary_base))
         .or_else(|| {
-            any.downcast_ref::<LtAvm2Item>()
-                .map(LtAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<LeAvm2Item>()
-                .map(LeAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<GtAvm2Item>()
-                .map(GtAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<GeAvm2Item>()
-                .map(GeAvm2Item::binary_base)
-        })
-        .or_else(|| {
-            any.downcast_ref::<BitAndAvm2Item>()
+            old.as_item::<BitAndAvm2Item>()
                 .map(BitAndAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<BitOrAvm2Item>()
+            old.as_item::<BitOrAvm2Item>()
                 .map(BitOrAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<BitXorAvm2Item>()
+            old.as_item::<BitXorAvm2Item>()
                 .map(BitXorAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<LShiftAvm2Item>()
+            old.as_item::<LShiftAvm2Item>()
                 .map(LShiftAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<RShiftAvm2Item>()
+            old.as_item::<RShiftAvm2Item>()
                 .map(RShiftAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<URShiftAvm2Item>()
+            old.as_item::<URShiftAvm2Item>()
                 .map(URShiftAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<AsTypeAvm2Item>()
+            old.as_item::<AsTypeAvm2Item>()
                 .map(AsTypeAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<IsTypeAvm2Item>()
+            old.as_item::<IsTypeAvm2Item>()
                 .map(IsTypeAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<InstanceOfAvm2Item>()
+            old.as_item::<InstanceOfAvm2Item>()
                 .map(InstanceOfAvm2Item::binary_base)
         })
         .or_else(|| {
-            any.downcast_ref::<NullCoalesceAvm2Item>()
+            old.as_item::<NullCoalesceAvm2Item>()
                 .map(NullCoalesceAvm2Item::binary_base)
         })
-        .or_else(|| any.downcast_ref::<BinaryOpItemBase>());
+        .or_else(|| old.as_item::<BinaryOpItemBase>());
     match base {
         Some(base) => (base.coerce_left.clone(), base.coerce_right.clone()),
         None => (None, None),
@@ -236,7 +218,7 @@ impl InsTranslateCtx<'_> {
         coerce_right: Option<String>,
         old: ItemId,
     ) {
-        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
+        let line = with_item(old, GraphItem::get_line).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::Binary {
                 op,
@@ -261,7 +243,7 @@ impl InsTranslateCtx<'_> {
         value_is_int: bool,
         old: ItemId,
     ) {
-        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
+        let line = with_item(old, GraphItem::get_line).unwrap_or_default();
         let ir = Expr::at(
             ExprKind::IncAmt {
                 value: operand,
@@ -277,7 +259,7 @@ impl InsTranslateCtx<'_> {
     /// Pushes a flipped unary operation (see
     /// [`Self::push_binary_ir`]).
     pub fn push_unary_ir(&mut self, op: UnOp, operand: ExprRef, ty: Option<TypeExpr>, old: ItemId) {
-        let line = with_item(old, |i| i.get_line()).unwrap_or_default();
+        let line = with_item(old, GraphItem::get_line).unwrap_or_default();
         let ir = Expr::at(ExprKind::Unary { op, operand, ty }, line);
         self.stack.push_ir(old, ir);
     }
@@ -286,10 +268,9 @@ impl InsTranslateCtx<'_> {
     /// read from the old Increment/Decrement item.
     pub fn push_inc_amt_auto(&mut self, increment: bool, operand: ExprRef, old: ItemId) {
         let (integer, value_is_int) = with_item(old, |i| {
-            let any = i.as_any();
-            if let Some(item) = any.downcast_ref::<IncrementAvm2Item>() {
+            if let Some(item) = i.as_item::<IncrementAvm2Item>() {
                 (item.is_integer(), inc_value_is_int(item.get_value()))
-            } else if let Some(item) = any.downcast_ref::<DecrementAvm2Item>() {
+            } else if let Some(item) = i.as_item::<DecrementAvm2Item>() {
                 (item.is_integer(), inc_value_is_int(item.get_value()))
             } else {
                 (false, false)
@@ -307,8 +288,7 @@ fn inc_value_is_int(value: Option<ItemId>) -> bool {
         with_item(__value_id, |x| {
             let ret = x.return_type(__value_id);
             must_rc(ret)
-                .as_any()
-                .downcast_ref::<TypeItem>()
+                .as_item::<TypeItem>()
                 .is_some_and(|t| t.type_eq(&TypeItem::int()))
         })
         .unwrap_or(false)

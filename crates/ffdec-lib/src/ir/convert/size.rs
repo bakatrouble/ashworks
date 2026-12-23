@@ -63,8 +63,7 @@ impl Counter {
         self.count = self.count.saturating_add(1);
         let computed = with_item(item_id, |item| {
             item.visit_children(self);
-            item.as_any()
-                .downcast_ref::<LocalRegAvm2Item>()
+            item.as_item::<LocalRegAvm2Item>()
                 .and_then(|reg| reg.computed_value)
         })
         .unwrap_or_default();

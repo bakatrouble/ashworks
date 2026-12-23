@@ -33,7 +33,7 @@ use crate::graph::unit_arena::must_rc;
 
 fn name_string(item: ItemId) -> Option<String> {
     with_item(item, |item| {
-        if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+        if let Some(direct) = item.as_item::<DirectValueActionItem>() {
             return Some(direct.to_string_no_quotes(&LocalData::empty()));
         }
         if item.is_compile_time() {
@@ -104,8 +104,7 @@ pub(super) fn cleanup_temp(
             arena
                 .borrow()
                 .get(*id)
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
+                .as_item::<SetTemporaryItem>()
                 .map(|st| st.temp_index)
         })
     });
@@ -146,13 +145,11 @@ pub fn handle_set_member(args: HandleSetMemberArgs) {
     for increment in [true, false] {
         let operand = if increment {
             value_rc
-                .as_any()
-                .downcast_ref::<IncrementActionItem>()
+                .as_item::<IncrementActionItem>()
                 .map(|item| item.object)
         } else {
             value_rc
-                .as_any()
-                .downcast_ref::<DecrementActionItem>()
+                .as_item::<DecrementActionItem>()
                 .map(|item| item.object)
         };
         if let Some(operand) = operand

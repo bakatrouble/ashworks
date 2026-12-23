@@ -9,9 +9,7 @@
 //! Documented deviations: `spaceBeforeCallParenthesis`
 //! landed (6e-110).
 
-use std::any::Any;
-
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -66,31 +64,16 @@ macro_rules! literal_command {
             }
         }
 
-        impl GraphTargetItem for $name {
-            fn as_any(&self) -> &dyn Any {
-                self
-            }
-
-            fn as_any_mut(&mut self) -> &mut dyn Any {
-                self
-            }
-
-            fn get_through_not_compilable(
-                &self,
-                self_id: crate::graph::item_arena::ItemId,
-            ) -> Option<crate::graph::item_arena::ItemId> {
-                Some(self_id)
-            }
-
-            fn base(&self) -> &TargetBase {
+        impl $name {
+            pub(crate) fn base(&self) -> &TargetBase {
                 &self.action_item.base
             }
 
-            fn base_mut(&mut self) -> &mut TargetBase {
+            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
                 &mut self.action_item.base
             }
 
-            fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable). Java
@@ -103,22 +86,22 @@ macro_rules! literal_command {
                 ))
             }
 
-            fn has_side_effect(&self) -> bool {
+            pub(crate) fn has_side_effect(&self) -> bool {
                 $has_side
             }
 
-            fn has_return_value(&self) -> bool {
+            pub(crate) fn has_return_value(&self) -> bool {
                 $has_return
             }
 
-            fn return_type(
+            pub(crate) fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 TypeItem::unbounded_boxed()
             }
 
-            fn arena_deep_copy(
+            pub(crate) fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -126,19 +109,19 @@ macro_rules! literal_command {
                 arena.alloc(Box::new(copied))
             }
 
-            fn arena_shallow_copy(
+            pub(crate) fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                other.as_any().downcast_ref::<$name>().is_some()
+            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                other.as_item::<$name>().is_some()
             }
 
-            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                other.as_any().downcast_ref::<$name>().is_some()
+            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                other.as_item::<$name>().is_some()
             }
         }
 

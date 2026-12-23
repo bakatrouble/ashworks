@@ -19,10 +19,11 @@ use ffdec_lib::graph::fast_hasher::fast_hash_set;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 use ffdec_lib::graph::graph_source_item_pos::GraphSourceItemPos;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_arena::with_item_mut;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::and_or_items::AndItem;
 use ffdec_lib::graph::model::and_or_items::OrItem;
 use ffdec_lib::graph::model::break_item::BreakItem;
@@ -271,11 +272,13 @@ fn parenthesis_item_prints_and_delegates() {
         None,
         alloc_current(Box::new(TrueItem::new(None, None, None))),
     );
-    assert!(item.has_return_value());
+    assert!(GraphItem::from(item.arena_copy()).has_return_value());
 
     let mut ld = local_data();
     let mut generator = RecordingGenerator::default();
-    let out = item.to_source(&mut ld, &mut generator).expect("to_source");
+    let out = GraphItem::from(item.arena_copy())
+        .to_source(&mut ld, &mut generator)
+        .expect("to_source");
     assert!(out.is_empty());
     assert_eq!(generator.discard_calls, 0);
 }
@@ -284,19 +287,22 @@ fn parenthesis_item_prints_and_delegates() {
 fn get_needed_sources_walks_value_and_more_src() {
     let stub = StubItem::rc(7);
     let inner = TrueItem::new(None, Some(alloc_source_current(stub.clone())), None);
-    let mut push = PushItem::new(alloc_current(Box::new(inner)));
-    push.set_pos(3);
-    let needed = push.get_needed_sources();
+    let push = PushItem::new(alloc_current(Box::new(inner)));
+    let push_id = alloc_current(push);
+    with_item_mut(push_id, |item| item.set_pos(3));
+    let needed = must_rc(push_id).get_needed_sources();
     // src copied from value + value's own entry (pos default 0).
     assert_eq!(needed.len(), 2);
     assert_eq!(needed[0].pos, 3);
     assert_eq!(needed[0].item.get_line(), 7);
 
-    push.get_more_src().push(GraphSourceItemPos::new(
-        alloc_source_current(StubItem::rc(9)),
-        5,
-    ));
-    let needed = push.get_needed_sources();
+    with_item_mut(push_id, |item| {
+        item.get_more_src().push(GraphSourceItemPos::new(
+            alloc_source_current(StubItem::rc(9)),
+            5,
+        ));
+    });
+    let needed = must_rc(push_id).get_needed_sources();
     assert_eq!(needed.len(), 3);
     assert_eq!(needed[1].pos, 5);
     assert_eq!(needed[1].item.get_line(), 9);
@@ -309,14 +315,14 @@ struct TagVisitor {
 impl GraphTargetVisitorInterface for TagVisitor {
     fn visit(&mut self, item: ItemId) -> bool {
         let item_rc = must_rc(item);
-        let item = &**item_rc;
-        let tag = if item.as_any().downcast_ref::<PushItem>().is_some() {
+        let item = &*item_rc;
+        let tag = if item.as_item::<PushItem>().is_some() {
             "push"
-        } else if item.as_any().downcast_ref::<TrueItem>().is_some() {
+        } else if item.as_item::<TrueItem>().is_some() {
             "true"
-        } else if item.as_any().downcast_ref::<DuplicateItem>().is_some() {
+        } else if item.as_item::<DuplicateItem>().is_some() {
             "dup"
-        } else if item.as_any().downcast_ref::<ParenthesisItem>().is_some() {
+        } else if item.as_item::<ParenthesisItem>().is_some() {
             "paren"
         } else {
             "other"
@@ -337,10 +343,11 @@ fn visit_recursively_and_all_sub_items() {
         ))))),
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
-    item.visit_recursively(alloc_current(Box::new(item.arena_copy())), &mut visitor);
+    GraphItem::from(item.arena_copy())
+        .visit_recursively(alloc_current(Box::new(item.arena_copy())), &mut visitor);
     assert_eq!(visitor.tags, vec!["push", "true"]);
 
-    let subs = item.get_all_sub_items_recursively();
+    let subs = GraphItem::from(item.arena_copy()).get_all_sub_items_recursively();
     assert_eq!(subs.len(), 2);
 
     // DuplicateItem Java visit() is empty: its value is not visited.
@@ -357,7 +364,8 @@ fn visit_recursively_and_all_sub_items() {
         ))),
     );
     let mut visitor = TagVisitor { tags: Vec::new() };
-    dup.visit_recursively(alloc_current(Box::new(dup.arena_copy())), &mut visitor);
+    GraphItem::from(dup.arena_copy())
+        .visit_recursively(alloc_current(Box::new(dup.arena_copy())), &mut visitor);
     assert_eq!(visitor.tags, vec!["dup"]);
 }
 
@@ -370,7 +378,7 @@ fn to_source_ignore_return_value_discards_only_when_returning() {
     };
     let t = TrueItem::new(None, None, None);
     let t_id = alloc_current(Box::new(t.arena_copy()));
-    let out = t
+    let out = GraphItem::from(t.arena_copy())
         .to_source_ignore_return_value(t_id, &mut ld, &mut generator)
         .expect("discard");
     assert_eq!(generator.discard_calls, 1);
@@ -378,7 +386,7 @@ fn to_source_ignore_return_value_discards_only_when_returning() {
 
     let empty = EmptyCommand::new(None);
     let empty_id = alloc_current(Box::new(empty.arena_copy()));
-    let out = empty
+    let out = GraphItem::from(empty.arena_copy())
         .to_source_ignore_return_value(empty_id, &mut ld, &mut generator)
         .expect("no return value");
     assert!(out.is_empty());

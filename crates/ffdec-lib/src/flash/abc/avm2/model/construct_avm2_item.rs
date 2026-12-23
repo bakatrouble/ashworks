@@ -6,16 +6,14 @@
 //! that item; `spaceBeforeCallParenthesis` /
 //! `allowWrapHere` dropped with the plain-core writer).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -106,61 +104,47 @@ impl ConstructAvm2Item {
     }
 }
 
-impl GraphTargetItem for ConstructAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ConstructAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         for arg in &self.args {
             visitor.visit(*arg);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let object_rc = must_rc(self.object);
-        let object_any = object_rc.as_any();
         let object_expr = as3_option_expr(with_item(self.object, |item| item.tokens(local_data)));
-        if object_any.downcast_ref::<NewFunctionAvm2Item>().is_some() {
+        if object_rc.as_item::<NewFunctionAvm2Item>().is_some() {
             return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
                 callee: Box::new(object_expr),
                 args: Vec::new(),
             }));
         }
-        let object_is_call = object_any.downcast_ref::<CallAvm2Item>().is_some()
-            || object_any.downcast_ref::<CallPropertyAvm2Item>().is_some()
-            || object_any.downcast_ref::<CallMethodAvm2Item>().is_some()
-            || object_any.downcast_ref::<CallStaticAvm2Item>().is_some()
-            || object_any.downcast_ref::<CallSuperAvm2Item>().is_some();
-        let definition =
-            object_any
-                .downcast_ref::<GetPropertyAvm2Item>()
-                .and_then(|get_property| {
-                    let prop_rc = must_rc(get_property.property_name);
-                    let fm = prop_rc.as_any().downcast_ref::<FullMultinameAvm2Item>()?;
-                    get_definition_by_name_tokens(fm, local_data)
-                });
+        let object_is_call = object_rc.as_item::<CallAvm2Item>().is_some()
+            || object_rc.as_item::<CallPropertyAvm2Item>().is_some()
+            || object_rc.as_item::<CallMethodAvm2Item>().is_some()
+            || object_rc.as_item::<CallStaticAvm2Item>().is_some()
+            || object_rc.as_item::<CallSuperAvm2Item>().is_some();
+        let definition = object_rc
+            .as_item::<GetPropertyAvm2Item>()
+            .and_then(|get_property| {
+                let prop_rc = must_rc(get_property.property_name);
+                let fm = prop_rc.as_item::<FullMultinameAvm2Item>()?;
+                get_definition_by_name_tokens(fm, local_data)
+            });
         let callee: As3Expr = if let Some(definition) = definition {
             definition.expr_as3()
         } else {
-            let parenthesize = with_item(self.object, |item| item.get_precedence())
+            let parenthesize = with_item(self.object, GraphItem::get_precedence)
                 .unwrap_or_default()
                 > PRECEDENCE_PRIMARY
                 || object_is_call;
@@ -175,8 +159,8 @@ impl GraphTargetItem for ConstructAvm2Item {
         // which has no plain-core writer hook), an
         // InitVectorAVM2Item object returns without the
         // argument list.
-        if object_any
-            .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
+        if object_rc
+            .as_item::<super::init_vector_avm2_item::InitVectorAvm2Item>()
             .is_some()
         {
             return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::New {
@@ -195,27 +179,22 @@ impl GraphTargetItem for ConstructAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         with_item(self.object, |item| item.return_type(self.object))
             .unwrap_or_else(TypeItem::unbounded_boxed)
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<ConstructAvm2Item>()
+            .as_item::<ConstructAvm2Item>()
             .is_some_and(|other_item| {
                 objects_value_equals(self.object, other_item.object)
                     && self.args.len() == other_item.args.len()
@@ -232,12 +211,12 @@ impl GraphTargetItem for ConstructAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

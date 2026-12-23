@@ -27,10 +27,10 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<SetLocalAvm2Item>() {
+    if let Some(v) = any.as_item::<SetLocalAvm2Item>() {
         let value = v.get_value().map(|x| convert_expr(ctx, x));
         let compound_value = if v.compound_operator.is_some() {
             v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
@@ -53,7 +53,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<SetPropertyAvm2Item>() {
+    if let Some(v) = any.as_item::<SetPropertyAvm2Item>() {
         let target = convert_member_like(
             ctx,
             item_id,
@@ -83,7 +83,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<InitPropertyAvm2Item>() {
+    if let Some(v) = any.as_item::<InitPropertyAvm2Item>() {
         let target = convert_member_like(
             ctx,
             item_id,
@@ -119,10 +119,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Second downcast chain of [`convert_family`].
 fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<SetSlotAvm2Item>() {
+    if let Some(v) = any.as_item::<SetSlotAvm2Item>() {
         let scope = Some(convert_expr(ctx, v.scope));
         let target = Expr::new(ExprKind::Slot {
             display: Rc::from(v.get_name_as_str(ctx.ld()).as_str()),
@@ -154,7 +154,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CallPropertyAvm2Item>() {
+    if let Some(v) = any.as_item::<CallPropertyAvm2Item>() {
         // CallProperty returnType is its type_item.
         let callee = convert_member_like(
             ctx,
@@ -178,7 +178,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<IncLocalAvm2Item>() {
+    if let Some(v) = any.as_item::<IncLocalAvm2Item>() {
         return Some((
             "IncLocalAvm2Item",
             Expr::at(
@@ -202,10 +202,10 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
 /// Third downcast chain of [`convert_family`].
 fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<DecLocalAvm2Item>() {
+    if let Some(v) = any.as_item::<DecLocalAvm2Item>() {
         return Some((
             "DecLocalAvm2Item",
             Expr::at(
@@ -223,7 +223,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<PostIncrementAvm2Item>() {
+    if let Some(v) = any.as_item::<PostIncrementAvm2Item>() {
         return Some((
             "PostIncrementAvm2Item",
             Expr::at(
@@ -236,7 +236,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<PostDecrementAvm2Item>() {
+    if let Some(v) = any.as_item::<PostDecrementAvm2Item>() {
         return Some((
             "PostDecrementAvm2Item",
             Expr::at(
@@ -249,7 +249,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<ConvertAvm2Item>() {
+    if let Some(v) = any.as_item::<ConvertAvm2Item>() {
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
@@ -259,7 +259,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             Expr::at(ExprKind::Convert { value, ty }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<CoerceAvm2Item>() {
+    if let Some(v) = any.as_item::<CoerceAvm2Item>() {
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));

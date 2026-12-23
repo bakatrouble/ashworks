@@ -75,7 +75,7 @@ impl UninitializedClassFieldsDetector {
 
 fn direct_string(item: ItemId) -> Option<String> {
     with_item(item, |item| {
-        let dv = item.as_any().downcast_ref::<DirectValueActionItem>()?;
+        let dv = item.as_item::<DirectValueActionItem>()?;
         if dv.is_string() {
             dv.get_as_string()
         } else {
@@ -92,8 +92,7 @@ pub fn get_members_path(item: ItemId) -> Option<Vec<String>> {
     let mut ret: Vec<String> = Vec::new();
     let mut current = item;
     while let Some((member_name_id, object_id)) = with_item(current, |item| {
-        item.as_any()
-            .downcast_ref::<GetMemberActionItem>()
+        item.as_item::<GetMemberActionItem>()
             .map(|mem| (mem.member_name, mem.object))
     })
     .flatten()
@@ -103,11 +102,9 @@ pub fn get_members_path(item: ItemId) -> Option<Vec<String>> {
         current = object_id;
     }
     let is_this = with_item(current, |item| {
-        item.as_any()
-            .downcast_ref::<DirectValueActionItem>()
-            .is_some_and(|dv| {
-                matches!(&dv.value, PushValue::Register(rn) if rn.name.as_deref() == Some("this"))
-            })
+        item.as_item::<DirectValueActionItem>().is_some_and(
+            |dv| matches!(&dv.value, PushValue::Register(rn) if rn.name.as_deref() == Some("this")),
+        )
     })
     .unwrap_or_default();
     if is_this {
@@ -115,9 +112,7 @@ pub fn get_members_path(item: ItemId) -> Option<Vec<String>> {
         return Some(ret);
     }
     let var_name_id = with_item(current, |item| {
-        item.as_any()
-            .downcast_ref::<GetVariableActionItem>()
-            .map(|var| var.name)
+        item.as_item::<GetVariableActionItem>().map(|var| var.name)
     })
     .flatten()?;
     let var_name = direct_string(var_name_id)?;
@@ -135,18 +130,17 @@ pub fn get_full_path(item: ItemId) -> Option<Vec<String>> {
         Other,
     }
     let kind = with_item(item, |item| {
-        let any = item.as_any();
-        if any.downcast_ref::<GetMemberActionItem>().is_some() {
+        if item.as_item::<GetMemberActionItem>().is_some() {
             Kind::MembersPath
-        } else if let Some(sv) = any.downcast_ref::<SetVariableActionItem>() {
+        } else if let Some(sv) = item.as_item::<SetVariableActionItem>() {
             Kind::Name(sv.name)
-        } else if let Some(sm) = any.downcast_ref::<SetMemberActionItem>() {
+        } else if let Some(sm) = item.as_item::<SetMemberActionItem>() {
             Kind::Member(sm.object_name, Some(sm.object))
-        } else if let Some(cm) = any.downcast_ref::<CallMethodActionItem>() {
+        } else if let Some(cm) = item.as_item::<CallMethodActionItem>() {
             Kind::Member(cm.method_name, Some(cm.script_object))
-        } else if let Some(nm) = any.downcast_ref::<NewMethodActionItem>() {
+        } else if let Some(nm) = item.as_item::<NewMethodActionItem>() {
             Kind::Member(nm.method_name, Some(nm.script_object))
-        } else if let Some(d) = any.downcast_ref::<DeleteActionItem>() {
+        } else if let Some(d) = item.as_item::<DeleteActionItem>() {
             Kind::Member(d.property_name, d.object)
         } else {
             Kind::Other

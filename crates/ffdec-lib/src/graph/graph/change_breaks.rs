@@ -7,7 +7,7 @@
 use crate::graph::block::is_block_item;
 use crate::graph::block::with_block_subs_mut;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
@@ -54,7 +54,7 @@ pub(super) fn change_continue_to_break_block_ids(
         });
     }
     let mut arena = arena.borrow_mut();
-    if let Some(switch_item) = arena.get_mut(id).as_any_mut().downcast_mut::<SwitchItem>() {
+    if let Some(switch_item) = arena.get_mut(id).downcast_mut::<SwitchItem>() {
         fix_switch_end(graph, switch_item);
     }
 }
@@ -87,8 +87,7 @@ pub(super) fn change_continue_to_break_ids(
             let arena = arena.borrow();
             arena
                 .get(id)
-                .as_any()
-                .downcast_ref::<ContinueItem>()
+                .as_item::<ContinueItem>()
                 .filter(|cont| cont.loop_id == continue_loop_id)
                 .map(|cont| (cont.get_src(), cont.get_line_start_item()))
         };

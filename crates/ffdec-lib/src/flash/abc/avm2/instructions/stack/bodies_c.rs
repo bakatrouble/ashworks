@@ -82,7 +82,6 @@ pub mod push_scope_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-    use crate::graph::graph_target_item::GraphTargetItem;
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::PushScope;
     use crate::flash::abc::avm2::instructions::ins_behavior::{
@@ -106,7 +105,7 @@ pub mod push_scope_ins {
             let top = ctx.pop_required();
             // Hack for catch inside catch (Java): unregister this
             // getlocal's usages from setLocalPosToGetLocalPos.
-            if let Some(local_reg) = must_rc(top).as_any().downcast_ref::<LocalRegAvm2Item>()
+            if let Some(local_reg) = must_rc(top).as_item::<LocalRegAvm2Item>()
                 && let Some(src) = local_reg.get_src()
                 && let Some(code) = &ctx.code
                 && let Ok(get_local_ip) = code.adr2pos(src.get_address())

@@ -24,13 +24,14 @@ use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::model::temporary_item::TemporaryItem;
+use crate::graph::simple_value::SimpleValue;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::line_of;
 use super::vars::variables_put;
 use crate::flash::action::model::EnumeratedValueActionItem;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;
@@ -49,21 +50,19 @@ fn resolve_store_register(
     mut value: ItemId,
 ) -> (RegisterNumber, ItemId, bool, String) {
     let mut register = RegisterNumber::new(register_number);
-    let (reg_name, had_temporary) = match local_data.as_any_mut().downcast_mut::<ActionLocalData>()
-    {
-        Some(ld) => {
-            let name = ld.reg_names.borrow().get(&register_number).cloned();
-            let key = format!("__register{register_number}");
-            let had = ld.variables.borrow().get(&key).is_some_and(|item| {
-                must_rc(*item)
-                    .as_any()
-                    .downcast_ref::<TemporaryRegister>()
-                    .is_some()
-            });
-            (name, had)
-        }
-        None => (None, false),
-    };
+    let (reg_name, had_temporary) =
+        match local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
+            Some(ld) => {
+                let name = ld.reg_names.borrow().get(&register_number).cloned();
+                let key = format!("__register{register_number}");
+                let had =
+                    ld.variables.borrow().get(&key).is_some_and(|item| {
+                        must_rc(*item).as_item::<TemporaryRegister>().is_some()
+                    });
+                (name, had)
+            }
+            None => (None, false),
+        };
     if let Some(name) = reg_name.clone() {
         register.name = Some(name);
     }
@@ -84,8 +83,8 @@ fn resolve_store_register(
     if reg_name.is_some() {
         define = false;
     }
-    if let Some(temporary) = must_rc(value).as_any().downcast_ref::<TemporaryRegister>() {
-        value = GraphTargetItem::base(temporary).value_required();
+    if let Some(temporary) = must_rc(value).as_item::<TemporaryRegister>() {
+        value = temporary.base().value_required();
     }
     variables_put(local_data, key.clone(), value);
     (register, value, define, key)
@@ -106,8 +105,7 @@ pub fn store_register(
         resolve_store_register(local_data, register_number, src, value);
     // Same-register shortcuts.
     let same_direct_register = must_rc(value)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+        .as_item::<DirectValueActionItem>()
         .is_some_and(
             |item| matches!(&item.value, PushValue::Register(reg) if reg.number == register_number),
         );
@@ -116,8 +114,7 @@ pub fn store_register(
         return;
     }
     let same_store_register = must_rc(value)
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
+        .as_item::<StoreRegisterActionItem>()
         .is_some_and(|item| item.register.number == register_number);
     if same_store_register {
         stack.push(value);
@@ -127,13 +124,11 @@ pub fn store_register(
     for increment in [true, false] {
         let operand = if increment {
             must_rc(value)
-                .as_any()
-                .downcast_ref::<IncrementActionItem>()
+                .as_item::<IncrementActionItem>()
                 .map(|item| item.object)
         } else {
             must_rc(value)
-                .as_any()
-                .downcast_ref::<DecrementActionItem>()
+                .as_item::<DecrementActionItem>()
                 .map(|item| item.object)
         };
         if let Some(operand) = operand
@@ -156,8 +151,7 @@ pub fn store_register(
         }
     }
     if must_rc(value)
-        .as_any()
-        .downcast_ref::<EnumeratedValueActionItem>()
+        .as_item::<EnumeratedValueActionItem>()
         .is_some()
         && let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>()
     {
@@ -169,8 +163,7 @@ pub fn store_register(
     if is_compoundable_binary_op(inside)
         && let Some((left, right, operator)) = binary_op_sides(inside)
         && with_item(left, |item| {
-            item.as_any()
-                .downcast_ref::<DirectValueActionItem>()
+            item.as_item::<DirectValueActionItem>()
                 .is_some_and(|item| {
                     matches!(&item.value, PushValue::Register(reg) if reg.number == register_number)
                 })
@@ -193,7 +186,7 @@ pub fn push_duplicate(
     let src = super::src_of(action);
     let line = line_of(local_data);
     let value = pop_required(stack);
-    let simple = with_item(value, |item| item.is_simple_value()).unwrap_or_default();
+    let simple = with_item(value, SimpleValue::is_simple_value).unwrap_or_default();
     if simple {
         stack.push(value);
         stack.push(value);
@@ -249,28 +242,13 @@ pub fn stack_swap(
     let line = line_of(local_data);
     let mut o1 = pop_required(stack);
     let mut o2 = pop_required(stack);
-    let simple_branch = (with_item(o1, |item| item.is_simple_value()).unwrap_or_default()
-        && must_rc(o1)
-            .as_any()
-            .downcast_ref::<DuplicateItem>()
-            .is_none())
-        || (with_item(o2, |item| item.is_simple_value()).unwrap_or_default()
-            && must_rc(o2)
-                .as_any()
-                .downcast_ref::<DuplicateItem>()
-                .is_none());
-    let temp_branch = must_rc(o2)
-        .as_any()
-        .downcast_ref::<TemporaryItem>()
-        .is_some()
-        || must_rc(o2)
-            .as_any()
-            .downcast_ref::<DuplicateItem>()
-            .is_some()
-        || must_rc(o2)
-            .as_any()
-            .downcast_ref::<DuplicateSourceItem>()
-            .is_some();
+    let simple_branch = (with_item(o1, SimpleValue::is_simple_value).unwrap_or_default()
+        && must_rc(o1).as_item::<DuplicateItem>().is_none())
+        || (with_item(o2, SimpleValue::is_simple_value).unwrap_or_default()
+            && must_rc(o2).as_item::<DuplicateItem>().is_none());
+    let temp_branch = must_rc(o2).as_item::<TemporaryItem>().is_some()
+        || must_rc(o2).as_item::<DuplicateItem>().is_some()
+        || must_rc(o2).as_item::<DuplicateSourceItem>().is_some();
     if simple_branch || temp_branch {
         if simple_branch && let Some(src_rc) = src {
             for item in [&mut o1, &mut o2] {

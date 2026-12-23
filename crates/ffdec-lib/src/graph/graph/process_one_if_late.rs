@@ -25,15 +25,14 @@ pub(super) fn phase_invert_swap(
     // Prefer continue/return/throw/break in onTrue.
     let invert_swap = {
         let arena = arena.borrow();
-        let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+        let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
             return false;
         };
         !ifi.on_false.is_empty()
             && is_exit_or_continue_or_break(*crate::helpers::expect_last(&ifi.on_false))
             && arena
                 .get(*crate::helpers::expect_last(&ifi.on_false))
-                .as_any()
-                .downcast_ref::<ScriptEndItem>()
+                .as_item::<ScriptEndItem>()
                 .is_none()
             && (ifi.on_true.is_empty()
                 || !is_exit_or_continue_or_break(*crate::helpers::expect_last(&ifi.on_true)))
@@ -43,8 +42,7 @@ pub(super) fn phase_invert_swap(
             let expr_id = arena
                 .borrow()
                 .get(ifi_id)
-                .as_any()
-                .downcast_ref::<IfItem>()
+                .as_item::<IfItem>()
                 .map(|ifi| ifi.expression);
             match expr_id {
                 Some(expr_id) => {
@@ -57,7 +55,7 @@ pub(super) fn phase_invert_swap(
         };
         let old_on_true = {
             let mut arena = arena.borrow_mut();
-            let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() else {
+            let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() else {
                 return false;
             };
             ifi.expression = inverted_id;
@@ -82,17 +80,12 @@ pub(super) fn phase_break_swap(
     // Java guards `!onTrue.isEmpty()` before indexing its
     // last item (Graph.java:3550-3551); an earlier phase may
     // have popped onTrue's only continue.
-    let next_is_break = i < list.len()
-        && arena
-            .borrow()
-            .get(list[i])
-            .as_any()
-            .downcast_ref::<BreakItem>()
-            .is_some();
+    let next_is_break =
+        i < list.len() && arena.borrow().get(list[i]).as_item::<BreakItem>().is_some();
     if next_is_break {
         let should_swap = {
             let arena = arena.borrow();
-            let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+            let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
                 return false;
             };
             ifi.on_false.is_empty()
@@ -104,8 +97,7 @@ pub(super) fn phase_break_swap(
                 let expr_id = arena
                     .borrow()
                     .get(ifi_id)
-                    .as_any()
-                    .downcast_ref::<IfItem>()
+                    .as_item::<IfItem>()
                     .map(|ifi| ifi.expression);
                 match expr_id {
                     Some(expr_id) => {
@@ -118,7 +110,7 @@ pub(super) fn phase_break_swap(
             };
             let old_on_true = {
                 let mut arena = arena.borrow_mut();
-                let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() else {
+                let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() else {
                     return false;
                 };
                 ifi.expression = inverted_id;
@@ -129,7 +121,7 @@ pub(super) fn phase_break_swap(
             }
             let break_item = list.remove(i);
             let mut arena = arena.borrow_mut();
-            if let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() {
+            if let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() {
                 ifi.on_true.push(break_item);
             }
         }
@@ -149,15 +141,14 @@ pub(super) fn phase_last_break_swap(
     if last_is_break_exit {
         let should_swap = {
             let arena = arena.borrow();
-            let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+            let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
                 return false;
             };
             ifi.on_false.is_empty()
                 && !ifi.on_true.is_empty()
                 && arena
                     .get(*crate::helpers::expect_last(&ifi.on_true))
-                    .as_any()
-                    .downcast_ref::<ContinueItem>()
+                    .as_item::<ContinueItem>()
                     .is_some()
         };
         if should_swap {
@@ -166,8 +157,7 @@ pub(super) fn phase_last_break_swap(
                 let expr_id = arena
                     .borrow()
                     .get(ifi_id)
-                    .as_any()
-                    .downcast_ref::<IfItem>()
+                    .as_item::<IfItem>()
                     .map(|ifi| ifi.expression);
                 match expr_id {
                     Some(expr_id) => {
@@ -180,7 +170,7 @@ pub(super) fn phase_last_break_swap(
             };
             let old_on_true = {
                 let mut arena = arena.borrow_mut();
-                let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() else {
+                let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() else {
                     return false;
                 };
                 ifi.expression = inverted_id;
@@ -190,7 +180,7 @@ pub(super) fn phase_last_break_swap(
                 list.insert(i + offset, item);
             }
             let mut arena = arena.borrow_mut();
-            if let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() {
+            if let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() {
                 ifi.on_true.append(&mut on_true_items);
             }
         }
@@ -208,20 +198,15 @@ pub(super) fn phase_pop_duplicated(
     if i < list.len() {
         let pops = {
             let arena = arena.borrow();
-            let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+            let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
                 return false;
             };
             if ifi.on_false.is_empty() && !ifi.on_true.is_empty() {
                 let next_cont = arena
                     .get(list[i])
-                    .as_any()
-                    .downcast_ref::<ContinueItem>()
+                    .as_item::<ContinueItem>()
                     .map(|c| c.loop_id);
-                let next_break = arena
-                    .get(list[i])
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
-                    .map(|b| b.loop_id);
+                let next_break = arena.get(list[i]).as_item::<BreakItem>().map(|b| b.loop_id);
                 let mut n = 0;
                 let mut pos = ifi.on_true.len();
                 if next_cont.is_some() && continue_loop_id(ifi.on_true[pos - 1]) == next_cont {
@@ -243,7 +228,7 @@ pub(super) fn phase_pop_duplicated(
         };
         if pops > 0 {
             let mut arena = arena.borrow_mut();
-            if let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() {
+            if let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() {
                 for _ in 0..pops {
                     ifi.on_true.pop();
                 }

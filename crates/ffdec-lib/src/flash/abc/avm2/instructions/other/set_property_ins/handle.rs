@@ -24,7 +24,8 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 
@@ -42,10 +43,10 @@ use crate::graph::unit_arena::must_rc;
 
 pub(super) fn inc_dec(item: ItemId) -> Option<(bool, ItemId)> {
     with_item(item, |item| {
-        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+        if let Some(inc) = item.as_item::<IncrementAvm2Item>() {
             return inc.base().value.map(|value| (true, value));
         }
-        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+        if let Some(dec) = item.as_item::<DecrementAvm2Item>() {
             return dec.base().value.map(|value| (false, value));
         }
         None
@@ -60,10 +61,10 @@ pub(super) fn typed_src_line(
     Option<std::rc::Rc<Avm2Instruction>>,
 ) {
     with_item(item, |item| {
-        if let Some(inc) = item.as_any().downcast_ref::<IncrementAvm2Item>() {
+        if let Some(inc) = item.as_item::<IncrementAvm2Item>() {
             return (inc.typed_instruction(), inc.typed_line_start());
         }
-        if let Some(dec) = item.as_any().downcast_ref::<DecrementAvm2Item>() {
+        if let Some(dec) = item.as_item::<DecrementAvm2Item>() {
             return (dec.typed_instruction(), dec.typed_line_start());
         }
         (None, None)
@@ -80,8 +81,7 @@ pub(super) fn output_tail_set_temp(ctx: &InsTranslateCtx) -> Option<SetTemporary
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
+                            .as_item::<SetTemporaryItem>()
                             .map(SetTemporaryItem::arena_copy)
                     })
                 })
@@ -116,15 +116,14 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
     }
 
     if let (Some(value_local), Some(obj_local)) = (
-        must_rc(value).as_any().downcast_ref::<LocalRegAvm2Item>(),
-        must_rc(obj).as_any().downcast_ref::<LocalRegAvm2Item>(),
+        must_rc(value).as_item::<LocalRegAvm2Item>(),
+        must_rc(obj).as_item::<LocalRegAvm2Item>(),
     ) {
         let regs = LocalIncDec {
             value: value_local.reg_index,
             name: multiname.name.and_then(|name_id| {
                 with_item(name_id, |name| {
-                    name.as_any()
-                        .downcast_ref::<LocalRegAvm2Item>()
+                    name.as_item::<LocalRegAvm2Item>()
                         .map(|item| item.reg_index)
                 })
                 .unwrap_or_default()
@@ -159,7 +158,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 
     let resolution = resolve_property_type(ctx, obj, &multiname);
     let result_id = if init {
-        let mut item = InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
+        let mut item = GraphItem::from(InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
             instruction: Some(ctx.ins_rc()),
             line_start_ins: ctx.line_start_instruction.clone(),
             object: obj,
@@ -168,11 +167,11 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             type_item: Some(resolution.type_item),
             call_type: Some(resolution.call_type),
             is_static: resolution.is_static,
-        });
+        }));
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
-        alloc_current(Box::new(item))
+        alloc_current(item)
     } else {
-        let mut item = SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
+        let mut item = GraphItem::from(SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
             instruction: Some(ctx.ins_rc()),
             line_start_ins: ctx.line_start_instruction.clone(),
             object: obj,
@@ -181,9 +180,9 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
             type_item: Some(resolution.type_item),
             call_type: Some(resolution.call_type),
             is_static: resolution.is_static,
-        });
+        }));
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
-        alloc_current(Box::new(item))
+        alloc_current(item)
     };
 
     handle_result(HandleResultArgs {
@@ -202,8 +201,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2Item) {
     let Some(comma) = multiname.name.and_then(|__value_id| {
         with_item(__value_id, |name| {
-            name.as_any()
-                .downcast_ref::<CommaExpressionItem>()
+            name.as_item::<CommaExpressionItem>()
                 .map(CommaExpressionItem::arena_copy)
         })
         .unwrap_or_default()
@@ -215,12 +213,10 @@ fn comma_name_dedup(ctx: &mut InsTranslateCtx, multiname: &mut FullMultinameAvm2
     }
     let (Some(set_local), Some(local_reg)) = (
         must_rc(comma.commands[0])
-            .as_any()
-            .downcast_ref::<SetLocalAvm2Item>()
+            .as_item::<SetLocalAvm2Item>()
             .map(SetLocalAvm2Item::arena_copy),
         must_rc(comma.commands[1])
-            .as_any()
-            .downcast_ref::<LocalRegAvm2Item>()
+            .as_item::<LocalRegAvm2Item>()
             .map(LocalRegAvm2Item::arena_copy),
     ) else {
         return;

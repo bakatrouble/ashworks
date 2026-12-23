@@ -6,12 +6,10 @@
 //! Documented deviations: `startClass`/`endClass` writer
 //! hooks dropped (no plain-core equivalents).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::StatementKind as As2StatementKind;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
 use crate::graph::item_tokens::ItemTokens;
@@ -77,28 +75,16 @@ impl InterfaceActionItem {
     }
 }
 
-impl GraphTargetItem for InterfaceActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl InterfaceActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name);
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
@@ -108,8 +94,8 @@ impl GraphTargetItem for InterfaceActionItem {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name_toks = append_no_quotes_tokens(&**must_rc(self.name), local_data).render_as2();
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+        let name_toks = append_no_quotes_tokens(&must_rc(self.name), local_data).render_as2();
         let extends = if self.super_interfaces.is_empty() {
             None
         } else {
@@ -122,7 +108,7 @@ impl GraphTargetItem for InterfaceActionItem {
                     };
                     let copy = arena.borrow_mut().copy_subtree(*id);
                     let stripped = without_global(copy);
-                    append_no_quotes_tokens(&**must_rc(stripped), local_data).render_as2()
+                    append_no_quotes_tokens(&must_rc(stripped), local_data).render_as2()
                 })
                 .collect();
             Some(As2Spanned::new(As2Span::default(), items_toks.join(", ")))
@@ -137,24 +123,24 @@ impl GraphTargetItem for InterfaceActionItem {
         ))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         false
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

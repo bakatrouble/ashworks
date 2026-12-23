@@ -21,9 +21,8 @@ use ash_ast::as2::ast::{
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::UnOp;
 
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::local_data::LocalData;
 
 use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
@@ -88,7 +87,7 @@ impl Default for ActionItemBase {
 }
 
 /// AS2 item interface (Java `ActionItem`).
-pub trait ActionItem: GraphTargetItem {
+pub trait ActionItem {
     /// Shared AS2 base state.
     fn action_item_base(&self) -> &ActionItemBase;
 
@@ -99,8 +98,8 @@ pub trait ActionItem: GraphTargetItem {
 /// Whether the target is the empty string (Java
 /// `ActionItem.isEmptyString`).
 #[must_use]
-pub fn is_empty_string<T: GraphTargetItem + ?Sized>(target: &T) -> bool {
-    match target.as_any().downcast_ref::<DirectValueActionItem>() {
+pub fn is_empty_string(target: &GraphItem) -> bool {
+    match target.as_item::<DirectValueActionItem>() {
         Some(item) => matches!(&item.value, PushValue::Str(value) if value.is_empty()),
         None => false,
     }
@@ -150,11 +149,9 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 /// Appends without quotes (Java `appendToNoQuotes`:
 /// the default delegates to `appendTo`;
 /// `DirectValueActionItem` overrides it).
-pub fn append_no_quotes_tokens<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    local_data: &LocalData,
-) -> ItemTokens {
-    match target.as_any().downcast_ref::<DirectValueActionItem>() {
+#[must_use]
+pub fn append_no_quotes_tokens(target: &GraphItem, local_data: &LocalData) -> ItemTokens {
+    match target.as_item::<DirectValueActionItem>() {
         Some(item) => item.tokens_no_quotes(local_data),
         None => target.tokens(local_data),
     }
@@ -162,10 +159,7 @@ pub fn append_no_quotes_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Unquoted string form (Java `toStringNoQuotes`).
 #[must_use]
-pub fn to_string_no_quotes<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    local_data: &LocalData,
-) -> String {
+pub fn to_string_no_quotes(target: &GraphItem, local_data: &LocalData) -> String {
     append_no_quotes_tokens(target, local_data).render_as2()
 }
 
@@ -177,7 +171,7 @@ pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens
         target.tokens_try_with(target_id, local_data, "", false)
     })
     .unwrap_or_default();
-    let needs_new_line = with_item(target_id, |target| target.needs_new_line()).unwrap_or_default();
+    let needs_new_line = with_item(target_id, GraphItem::needs_new_line).unwrap_or_default();
     if !needs_new_line {
         return tokens;
     }
@@ -206,11 +200,9 @@ pub fn items_list_value_equals(a: &[ItemId], b: &[ItemId]) -> bool {
             .all(|(left, right)| objects_value_equals(*left, *right))
 }
 
-pub fn strip_quotes_tokens<T: GraphTargetItem + ?Sized>(
-    target: &T,
-    local_data: &LocalData,
-) -> ItemTokens {
-    if let Some(item) = target.as_any().downcast_ref::<DirectValueActionItem>()
+#[must_use]
+pub fn strip_quotes_tokens(target: &GraphItem, local_data: &LocalData) -> ItemTokens {
+    if let Some(item) = target.as_item::<DirectValueActionItem>()
         && item.is_string()
     {
         return ItemTokens::as2_expr(ItemTokens::as2_parsed(

@@ -43,13 +43,11 @@ pub(super) fn convert_init_object(
     for index in (0..v.values.len()).rev() {
         let name_item = &v.names[index];
         let simple_direct = must_rc(*name_item)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some_and(SimpleValue::is_simple_value);
         let name_rc = must_rc(*name_item);
         let direct = name_rc
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .filter(|_| simple_direct);
         let (name, name_paren) = if let Some(d) = direct {
             let raw = d.to_string_no_quotes(ctx.ld());
@@ -75,7 +73,7 @@ pub(super) fn convert_new_method(
     let receiver = convert_expr(ctx, v.script_object);
     let args = args(ctx, &v.arguments);
     let method_rc = must_rc(v.method_name);
-    let direct = method_rc.as_any().downcast_ref::<DirectValueActionItem>();
+    let direct = method_rc.as_item::<DirectValueActionItem>();
     let blank = direct.is_some_and(|d| {
         matches!(d.value, PushValue::Undefined)
             || matches!(&d.value, PushValue::Str(text) if text.is_empty())
@@ -131,12 +129,9 @@ pub(super) fn convert_new_method(
 
 pub(super) fn constraining_zero(item_id: ItemId) -> bool {
     with_item(item_id, |item| {
-        let literal = item
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
-            .is_some()
-            || item.as_any().downcast_ref::<TrueItem>().is_some()
-            || item.as_any().downcast_ref::<FalseItem>().is_some();
+        let literal = item.as_item::<DirectValueActionItem>().is_some()
+            || item.as_item::<TrueItem>().is_some()
+            || item.as_item::<FalseItem>().is_some();
         literal
             && item
                 .get_result()
@@ -169,21 +164,17 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
     let target = if let Some(object) = &v.object {
         if As2ClassMemberScope::can_shorten(*object, v.property_name, ctx.ld()) {
             let text = must_rc(v.property_name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .map_or_default(|d| d.to_string_no_quotes(ctx.ld()));
             name_expr(&text, line)
         } else {
-            let base = if let Some(d) = must_rc(*object)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-            {
+            let base = if let Some(d) = must_rc(*object).as_item::<DirectValueActionItem>() {
                 direct_value_expr(ctx, d, line)
             } else {
                 convert_expr(ctx, *object)
             };
             let prop_rc = must_rc(v.property_name);
-            let direct = prop_rc.as_any().downcast_ref::<DirectValueActionItem>();
+            let direct = prop_rc.as_item::<DirectValueActionItem>();
             let direct_string = direct.is_some_and(DirectValueActionItem::is_string);
             if direct_string
                 && is_valid_name(
@@ -217,8 +208,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
         let name = convert_expr(ctx, v.property_name);
         if is_valid_name(
             &must_rc(v.property_name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .map_or_else(
                     || {
                         with_item(v.property_name, |item| item.tokens(ctx.ld()).render_as2())
@@ -228,10 +218,7 @@ pub(super) fn convert_delete(ctx: &mut ConvertCtx<'_>, v: &DeleteActionItem, lin
                 ),
             &[],
         ) {
-            if let Some(d) = must_rc(v.property_name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
-            {
+            if let Some(d) = must_rc(v.property_name).as_item::<DirectValueActionItem>() {
                 name_expr(&d.to_string_no_quotes(ctx.ld()), line)
             } else {
                 name

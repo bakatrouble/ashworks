@@ -18,10 +18,7 @@ use crate::graph::model::script_end_item::ScriptEndItem;
 pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
     let mut tree_size = tree.len();
     if tree.last().is_some_and(|last| {
-        with_item(*last, |item| {
-            item.as_any().downcast_ref::<ScriptEndItem>().is_some()
-        })
-        .unwrap_or_default()
+        with_item(*last, |item| item.as_item::<ScriptEndItem>().is_some()).unwrap_or_default()
     }) {
         tree_size -= 1;
     }

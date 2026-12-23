@@ -56,7 +56,7 @@ pub fn without_global(item: ItemId) -> ItemId {
     let mut current_id = item;
     loop {
         let rc = must_rc(current_id);
-        let Some(member) = rc.as_any().downcast_ref::<GetMemberActionItem>() else {
+        let Some(member) = rc.as_item::<GetMemberActionItem>() else {
             break;
         };
         members.push(member.member_name);
@@ -66,12 +66,11 @@ pub fn without_global(item: ItemId) -> ItemId {
         return item;
     }
     let current_rc = must_rc(current_id);
-    let Some(variable) = current_rc.as_any().downcast_ref::<GetVariableActionItem>() else {
+    let Some(variable) = current_rc.as_item::<GetVariableActionItem>() else {
         return item;
     };
     let root_is_global = must_rc(variable.name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+        .as_item::<DirectValueActionItem>()
         .is_some_and(
             |name_item| matches!(&name_item.value, PushValue::Str(text) if text == "_global"),
         );

@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncr
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::push_item::PushItem;
 use crate::graph::type_item::TypeItem;
 
@@ -126,8 +126,7 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetLocalAvm2Item>()
+                            .as_item::<SetLocalAvm2Item>()
                             .map(SetLocalAvm2Item::arena_copy)
                     })
                 })
@@ -157,12 +156,7 @@ fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
                 {
                     ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
                         current_arena().is_some_and(|arena| {
-                            arena
-                                .borrow()
-                                .get(*id)
-                                .as_any()
-                                .downcast_ref::<PushItem>()
-                                .is_some()
+                            arena.borrow().get(*id).as_item::<PushItem>().is_some()
                         })
                     })
                 }
@@ -196,10 +190,9 @@ fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2I
             return false;
         };
         let arena = arena.borrow();
-        let last_any = arena.get(last_id).as_any();
-        if let Some(inc_item) = last_any.downcast_ref::<IncLocalAvm2Item>() {
+        if let Some(inc_item) = arena.get(last_id).as_item::<IncLocalAvm2Item>() {
             (true, inc_item.reg_index == reg_id, inc_item.type_item)
-        } else if let Some(dec_item) = last_any.downcast_ref::<DecLocalAvm2Item>() {
+        } else if let Some(dec_item) = arena.get(last_id).as_item::<DecLocalAvm2Item>() {
             (false, dec_item.reg_index == reg_id, dec_item.type_item)
         } else {
             return false;

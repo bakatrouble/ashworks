@@ -7,9 +7,9 @@
 //! cloned boxes) — documented idiom deviation, behavior-equal for
 //! the read-only collectors in `Graph`.
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 
@@ -44,7 +44,7 @@ pub fn collect_continues(commands: &[ItemId]) -> Vec<ContinueItem> {
     let arena = arena.borrow();
     for id in commands {
         let item = arena.get(*id);
-        if let Some(cont) = item.as_any().downcast_ref::<ContinueItem>() {
+        if let Some(cont) = item.as_item::<ContinueItem>() {
             ret.push(cont.arena_copy());
         }
         ret.extend(block_continues_id(*id));
@@ -62,7 +62,7 @@ pub fn collect_breaks(commands: &[ItemId]) -> Vec<BreakItem> {
     let arena = arena.borrow();
     for id in commands {
         let item = arena.get(*id);
-        if let Some(brk) = item.as_any().downcast_ref::<BreakItem>() {
+        if let Some(brk) = item.as_item::<BreakItem>() {
             ret.push(brk.arena_copy());
         }
         ret.extend(block_breaks_id(*id));
@@ -86,16 +86,16 @@ pub fn is_block_item(item: ItemId) -> bool {
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
     with_item(item, |item| {
-        item.as_any().downcast_ref::<WhileItem>().is_some()
-            || item.as_any().downcast_ref::<DoWhileItem>().is_some()
-            || item.as_any().downcast_ref::<ForItem>().is_some()
-            || item.as_any().downcast_ref::<IfItem>().is_some()
-            || item.as_any().downcast_ref::<SwitchItem>().is_some()
-            || item.as_any().downcast_ref::<GotoItem>().is_some()
-            || item.as_any().downcast_ref::<UniversalLoopItem>().is_some()
-            || item.as_any().downcast_ref::<ForInAvm2Item>().is_some()
-            || item.as_any().downcast_ref::<ForEachInAvm2Item>().is_some()
-            || item.as_any().downcast_ref::<TryAvm2Item>().is_some()
+        item.as_item::<WhileItem>().is_some()
+            || item.as_item::<DoWhileItem>().is_some()
+            || item.as_item::<ForItem>().is_some()
+            || item.as_item::<IfItem>().is_some()
+            || item.as_item::<SwitchItem>().is_some()
+            || item.as_item::<GotoItem>().is_some()
+            || item.as_item::<UniversalLoopItem>().is_some()
+            || item.as_item::<ForInAvm2Item>().is_some()
+            || item.as_item::<ForEachInAvm2Item>().is_some()
+            || item.as_item::<TryAvm2Item>().is_some()
     })
     .unwrap_or_default()
 }
@@ -106,10 +106,10 @@ pub fn is_block_item(item: ItemId) -> bool {
 /// types register in this match).
 #[must_use]
 pub fn block_continues_id(item: ItemId) -> Vec<ContinueItem> {
-    with_item(item, |item| block_continues_dispatch(item)).unwrap_or_default()
+    with_item(item, block_continues_dispatch).unwrap_or_default()
 }
 
-fn block_continues_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<ContinueItem> {
+fn block_continues_dispatch(item: &GraphItem) -> Vec<ContinueItem> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -120,34 +120,34 @@ fn block_continues_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<Contin
     use crate::graph::model::switch_item::SwitchItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
-    if let Some(block) = item.as_any().downcast_ref::<WhileItem>() {
+    if let Some(block) = item.as_item::<WhileItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<DoWhileItem>() {
+    if let Some(block) = item.as_item::<DoWhileItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForItem>() {
+    if let Some(block) = item.as_item::<ForItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<IfItem>() {
+    if let Some(block) = item.as_item::<IfItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<SwitchItem>() {
+    if let Some(block) = item.as_item::<SwitchItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<GotoItem>() {
+    if let Some(block) = item.as_item::<GotoItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+    if let Some(block) = item.as_item::<UniversalLoopItem>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForInAvm2Item>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForEachInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForEachInAvm2Item>() {
         return block.get_continues();
     }
-    if let Some(block) = item.as_any().downcast_ref::<TryAvm2Item>() {
+    if let Some(block) = item.as_item::<TryAvm2Item>() {
         return block.get_continues();
     }
     Vec::new()
@@ -156,10 +156,10 @@ fn block_continues_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<Contin
 /// Breaks counterpart of [`block_continues_id`].
 #[must_use]
 pub fn block_breaks_id(item: ItemId) -> Vec<BreakItem> {
-    with_item(item, |item| block_breaks_dispatch(item)).unwrap_or_default()
+    with_item(item, block_breaks_dispatch).unwrap_or_default()
 }
 
-fn block_breaks_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<BreakItem> {
+fn block_breaks_dispatch(item: &GraphItem) -> Vec<BreakItem> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -170,34 +170,34 @@ fn block_breaks_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<BreakItem
     use crate::graph::model::switch_item::SwitchItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
-    if let Some(block) = item.as_any().downcast_ref::<WhileItem>() {
+    if let Some(block) = item.as_item::<WhileItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<DoWhileItem>() {
+    if let Some(block) = item.as_item::<DoWhileItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForItem>() {
+    if let Some(block) = item.as_item::<ForItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<IfItem>() {
+    if let Some(block) = item.as_item::<IfItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<SwitchItem>() {
+    if let Some(block) = item.as_item::<SwitchItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<GotoItem>() {
+    if let Some(block) = item.as_item::<GotoItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+    if let Some(block) = item.as_item::<UniversalLoopItem>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForInAvm2Item>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForEachInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForEachInAvm2Item>() {
         return block.get_breaks();
     }
-    if let Some(block) = item.as_any().downcast_ref::<TryAvm2Item>() {
+    if let Some(block) = item.as_item::<TryAvm2Item>() {
         return block.get_breaks();
     }
     Vec::new()
@@ -209,10 +209,10 @@ fn block_breaks_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Vec<BreakItem
 /// cloned sub lists.
 #[must_use]
 pub fn block_subs(item: ItemId) -> Option<Vec<Vec<ItemId>>> {
-    with_item(item, |item| block_subs_dispatch(item)).flatten()
+    with_item(item, block_subs_dispatch).flatten()
 }
 
-fn block_subs_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Vec<Vec<ItemId>>> {
+fn block_subs_dispatch(item: &GraphItem) -> Option<Vec<Vec<ItemId>>> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
@@ -224,34 +224,34 @@ fn block_subs_dispatch<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Vec<Vec<
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
     use crate::graph::model::while_item::WhileItem;
 
-    if let Some(block) = item.as_any().downcast_ref::<WhileItem>() {
+    if let Some(block) = item.as_item::<WhileItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<DoWhileItem>() {
+    if let Some(block) = item.as_item::<DoWhileItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForItem>() {
+    if let Some(block) = item.as_item::<ForItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<IfItem>() {
+    if let Some(block) = item.as_item::<IfItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<SwitchItem>() {
+    if let Some(block) = item.as_item::<SwitchItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<GotoItem>() {
+    if let Some(block) = item.as_item::<GotoItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<UniversalLoopItem>() {
+    if let Some(block) = item.as_item::<UniversalLoopItem>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForInAvm2Item>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<ForEachInAvm2Item>() {
+    if let Some(block) = item.as_item::<ForEachInAvm2Item>() {
         return Some(block.get_subs());
     }
-    if let Some(block) = item.as_any().downcast_ref::<TryAvm2Item>() {
+    if let Some(block) = item.as_item::<TryAvm2Item>() {
         return Some(block.get_subs());
     }
     None
@@ -267,92 +267,81 @@ pub fn block_subs_ref(item: ItemId) -> Option<Vec<Vec<ItemId>>> {
 
 /// Mutable subs of a boxed block item (Java `instanceof Block`
 /// plus `getSubs()`), dispatching over the concrete block types
-/// (same enumeration as `is_block_item`). Dispatches on
-/// `TypeId` first so each arm performs a single mutable
-/// downcast borrow (sequential if-let downcasts trip NLL).
-pub fn with_block_subs_mut<T: GraphTargetItem + ?Sized, R>(
-    item: &mut T,
+/// (same enumeration as `is_block_item`).
+pub fn with_block_subs_mut<R>(
+    item: &mut GraphItem,
     f: impl FnOnce(&mut Vec<&mut Vec<ItemId>>) -> R,
 ) -> Option<R> {
     block_subs_mut_dispatch(item).map(|mut subs| f(&mut subs))
 }
 
-fn block_subs_mut_dispatch<T: GraphTargetItem + ?Sized>(
-    item: &mut T,
-) -> Option<Vec<&mut Vec<ItemId>>> {
-    use std::any::TypeId;
+fn block_subs_mut_dispatch(item: &mut GraphItem) -> Option<Vec<&mut Vec<ItemId>>> {
+    if matches!(
+        item,
+        GraphItem::WhileItem(_)
+            | GraphItem::DoWhileItem(_)
+            | GraphItem::ForItem(_)
+            | GraphItem::IfItem(_)
+            | GraphItem::SwitchItem(_)
+    ) {
+        block_subs_mut_dispatch_a(item)
+    } else {
+        block_subs_mut_dispatch_b(item)
+    }
+}
 
+fn block_subs_mut_dispatch_a(item: &mut GraphItem) -> Option<Vec<&mut Vec<ItemId>>> {
+    use crate::graph::model::dowhile_item::DoWhileItem;
+    use crate::graph::model::for_item::ForItem;
+    use crate::graph::model::if_item::IfItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    use crate::graph::model::while_item::WhileItem;
+
+    if matches!(item, GraphItem::WhileItem(_)) {
+        return item.downcast_mut::<WhileItem>().map(Block::get_subs_mut);
+    }
+    if matches!(item, GraphItem::DoWhileItem(_)) {
+        return item.downcast_mut::<DoWhileItem>().map(Block::get_subs_mut);
+    }
+    if matches!(item, GraphItem::ForItem(_)) {
+        return item.downcast_mut::<ForItem>().map(Block::get_subs_mut);
+    }
+    if matches!(item, GraphItem::IfItem(_)) {
+        return item.downcast_mut::<IfItem>().map(Block::get_subs_mut);
+    }
+    if matches!(item, GraphItem::SwitchItem(_)) {
+        return item.downcast_mut::<SwitchItem>().map(Block::get_subs_mut);
+    }
+    None
+}
+
+fn block_subs_mut_dispatch_b(item: &mut GraphItem) -> Option<Vec<&mut Vec<ItemId>>> {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
-    use crate::graph::model::dowhile_item::DoWhileItem;
-    use crate::graph::model::for_item::ForItem;
     use crate::graph::model::goto_item::GotoItem;
-    use crate::graph::model::if_item::IfItem;
-    use crate::graph::model::switch_item::SwitchItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
-    use crate::graph::model::while_item::WhileItem;
 
-    let type_id = item.as_any().type_id();
-    if type_id == TypeId::of::<WhileItem>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<WhileItem>()
-            .map(Block::get_subs_mut);
+    if matches!(item, GraphItem::GotoItem(_)) {
+        return item.downcast_mut::<GotoItem>().map(Block::get_subs_mut);
     }
-    if type_id == TypeId::of::<DoWhileItem>() {
+    if matches!(item, GraphItem::UniversalLoopItem(_)) {
         return item
-            .as_any_mut()
-            .downcast_mut::<DoWhileItem>()
-            .map(Block::get_subs_mut);
-    }
-    if type_id == TypeId::of::<ForItem>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<ForItem>()
-            .map(Block::get_subs_mut);
-    }
-    if type_id == TypeId::of::<IfItem>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<IfItem>()
-            .map(Block::get_subs_mut);
-    }
-    if type_id == TypeId::of::<SwitchItem>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<SwitchItem>()
-            .map(Block::get_subs_mut);
-    }
-    if type_id == TypeId::of::<GotoItem>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<GotoItem>()
-            .map(Block::get_subs_mut);
-    }
-    if type_id == TypeId::of::<UniversalLoopItem>() {
-        return item
-            .as_any_mut()
             .downcast_mut::<UniversalLoopItem>()
             .map(Block::get_subs_mut);
     }
-    if type_id == TypeId::of::<ForInAvm2Item>() {
+    if matches!(item, GraphItem::ForInAvm2Item(_)) {
         return item
-            .as_any_mut()
             .downcast_mut::<ForInAvm2Item>()
             .map(Block::get_subs_mut);
     }
-    if type_id == TypeId::of::<ForEachInAvm2Item>() {
+    if matches!(item, GraphItem::ForEachInAvm2Item(_)) {
         return item
-            .as_any_mut()
             .downcast_mut::<ForEachInAvm2Item>()
             .map(Block::get_subs_mut);
     }
-    if type_id == TypeId::of::<TryAvm2Item>() {
-        return item
-            .as_any_mut()
-            .downcast_mut::<TryAvm2Item>()
-            .map(Block::get_subs_mut);
+    if matches!(item, GraphItem::TryAvm2Item(_)) {
+        return item.downcast_mut::<TryAvm2Item>().map(Block::get_subs_mut);
     }
     None
 }

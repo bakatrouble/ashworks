@@ -19,7 +19,8 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
+use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use crate::graph::model::local_data::LocalData;
@@ -104,7 +105,7 @@ impl BitwiseBinaryOpActionItemBase {
 #[must_use]
 pub fn operand_bitwise_tokens(operand: ItemId, local_data: &LocalData) -> ItemTokens {
     with_item(operand, |operand| {
-        if let Some(item) = operand.as_any().downcast_ref::<DirectValueActionItem>()
+        if let Some(item) = operand.as_item::<DirectValueActionItem>()
             && matches!(
                 item.value,
                 PushValue::Float(_) | PushValue::Double(_) | PushValue::Int(_)
@@ -130,8 +131,7 @@ pub fn operand_bitwise_tokens(operand: ItemId, local_data: &LocalData) -> ItemTo
 pub fn binary_bitwise_tokens(bin: &BinaryOpItemBase, local_data: &LocalData) -> ItemTokens {
     let precedence = bin.get_precedence();
     let left_expr = operand_bitwise_tokens(bin.left_side, local_data).expr_as2();
-    let left_precedence =
-        with_item(bin.left_side, |item| item.get_precedence()).unwrap_or_default();
+    let left_precedence = with_item(bin.left_side, GraphItem::get_precedence).unwrap_or_default();
     let left = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
         As2Spanned::new(
             As2Span::default(),
@@ -140,8 +140,7 @@ pub fn binary_bitwise_tokens(bin: &BinaryOpItemBase, local_data: &LocalData) -> 
     } else {
         left_expr
     };
-    let right_precedence =
-        with_item(bin.right_side, |item| item.get_precedence()).unwrap_or_default();
+    let right_precedence = with_item(bin.right_side, GraphItem::get_precedence).unwrap_or_default();
     let right_expr = operand_bitwise_tokens(bin.right_side, local_data).expr_as2();
     let right = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
         As2Spanned::new(

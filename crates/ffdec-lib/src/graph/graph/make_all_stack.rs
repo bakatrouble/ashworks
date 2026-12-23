@@ -12,14 +12,8 @@ use crate::graph::translate_stack::TranslateStack;
 pub fn make_all_stack(commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
     let mut pcnt = 0;
     for command in commands.iter().rev() {
-        let is_push = current_arena().is_some_and(|arena| {
-            arena
-                .borrow()
-                .get(*command)
-                .as_any()
-                .downcast_ref::<PushItem>()
-                .is_some()
-        });
+        let is_push = current_arena()
+            .is_some_and(|arena| arena.borrow().get(*command).as_item::<PushItem>().is_some());
         if is_push {
             pcnt += 1;
         } else {
@@ -33,8 +27,7 @@ pub fn make_all_stack(commands: &mut Vec<ItemId>, stack: &mut TranslateStack) {
             let arena = arena.borrow();
             arena
                 .get(id)
-                .as_any()
-                .downcast_ref::<PushItem>()
+                .as_item::<PushItem>()
                 .and_then(PushItem::value)
                 .map(clone_id)
         });

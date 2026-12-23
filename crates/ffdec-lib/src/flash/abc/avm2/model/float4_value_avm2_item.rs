@@ -5,11 +5,10 @@
 //! `getResult` returns the `Float4` object — landed
 //!  via `EcmaValue::Float4`.)
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
@@ -89,28 +88,16 @@ impl Float4ValueAvm2Item {
     }
 }
 
-impl GraphTargetItem for Float4ValueAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl Float4ValueAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let args: Vec<As3Expr> = self
             .value
             .iter()
@@ -124,30 +111,27 @@ impl GraphTargetItem for Float4ValueAvm2Item {
         }))
     }
 
-    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    pub(crate) fn get_result(&self) -> crate::flash::EcmaValue {
         // Java Float4ValueAVM2Item.getResult returns the
         // Float4 object.
-        Some(crate::flash::EcmaValue::Float4(Float4 {
-            values: self.value,
-        }))
+        crate::flash::EcmaValue::Float4(Float4 { values: self.value })
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::number()))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<Float4ValueAvm2Item>()
+            .as_item::<Float4ValueAvm2Item>()
             .is_some_and(|other_item| {
                 other_item
                     .value
@@ -157,12 +141,12 @@ impl GraphTargetItem for Float4ValueAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

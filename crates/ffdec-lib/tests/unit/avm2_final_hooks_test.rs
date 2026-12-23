@@ -22,13 +22,13 @@ use ffdec_lib::graph::graph::hooks_dispatch::backup_walked_local_data;
 use ffdec_lib::graph::graph::hooks_dispatch::prepare_branch_local_data;
 use ffdec_lib::graph::graph::hooks_dispatch::restore_walked_local_data;
 use ffdec_lib::graph::graph::new_graph_context_with_hooks;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets;
 use ffdec_lib::ir::temp_reads::collect_temp_reads_list;
 
-fn local(reg: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+fn local(reg: i32) -> GraphItem {
+    GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))
 }
 
 fn avm2_graph() -> (Rc<Avm2Graph>, GraphContext) {

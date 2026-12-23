@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.FalseItem`.
 
-use std::any::Any;
-
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -11,7 +9,7 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -86,24 +84,14 @@ impl LogicalOpItem for FalseItem {
     }
 }
 
-impl GraphTargetItem for FalseItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-    fn base(&self) -> &TargetBase {
+impl FalseItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Bool(false)))
         } else {
@@ -111,34 +99,34 @@ impl GraphTargetItem for FalseItem {
         }
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
-    fn get_result(&self) -> Option<EcmaValue> {
-        Some(EcmaValue::Bool(false))
+    pub(crate) fn get_result() -> EcmaValue {
+        EcmaValue::Bool(false)
     }
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
-    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    pub(crate) fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         // Java: the LogicalOpItem invert override also serves as
         // GraphTargetItem.invert for this class.
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(other: &ItemRc) -> bool {
         // Java equals: any instance of the same class.
-        other.as_any().downcast_ref::<FalseItem>().is_some()
+        other.as_item::<FalseItem>().is_some()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

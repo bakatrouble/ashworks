@@ -7,6 +7,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemArgs;
+use crate::graph::item_enum::GraphItem;
 
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
     search_slot_name, slot_type_of,
@@ -41,10 +42,7 @@ impl InsBehavior for SetSlotIns {
         // Java mutates the shared activation item's
         // slots map; the port's through-register clone
         // loses that persistence (documented deviation).
-        if let Some(activation) = must_rc(obj_through)
-            .as_any()
-            .downcast_ref::<NewActivationAvm2Item>()
-        {
+        if let Some(activation) = must_rc(obj_through).as_item::<NewActivationAvm2Item>() {
             let _ = activation;
         }
         handle_set_slot(ctx, slot_index, obj_in_reg, value);
@@ -75,7 +73,7 @@ pub fn handle_set_slot(
     }
 
     if let Some(slot_name_index) = slot_name
-        && let Some(local_reg) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>()
+        && let Some(local_reg) = value_rc.as_item::<LocalRegAvm2Item>()
         && let Some(reg_name) = ctx.local_data.local_reg_names.get(&local_reg.reg_index)
     {
         let slot_name_string =
@@ -120,11 +118,11 @@ pub fn handle_set_slot(
 
     let not_coerced = must_with_item(value, |item| item.get_not_coerced(value));
     if is_compoundable_binary_op(not_coerced)
-        && !with_item(obj, |item| item.has_side_effect()).unwrap_or_default()
+        && !with_item(obj, GraphItem::has_side_effect).unwrap_or_default()
         && let Some((left, right, operator)) = binary_op_sides(not_coerced)
     {
         let left_nc = must_with_item(left, |item| item.get_not_coerced(left));
-        if let Some(get_slot) = must_rc(left_nc).as_any().downcast_ref::<GetSlotAvm2Item>()
+        if let Some(get_slot) = must_rc(left_nc).as_item::<GetSlotAvm2Item>()
             && objects_value_equals(
                 obj,
                 with_item(get_slot.scope, |item| {

@@ -148,7 +148,7 @@ fn translate_register_push(args: TranslateRegisterPushArgs) -> ItemId {
         return alloc_current(Box::new(direct));
     };
     let computed_rc = must_rc(computed_id);
-    let Some(temporary) = computed_rc.as_any().downcast_ref::<TemporaryRegister>() else {
+    let Some(temporary) = computed_rc.as_item::<TemporaryRegister>() else {
         return alloc_current(Box::new(direct));
     };
     let reg_id = temporary.get_reg_id();
@@ -158,7 +158,7 @@ fn translate_register_push(args: TranslateRegisterPushArgs) -> ItemId {
         && let Some(stored_id) = ld.variables.borrow().get(&key).copied()
     {
         with_item_mut(stored_id, |item| {
-            if let Some(stored_temp) = item.as_any_mut().downcast_mut::<TemporaryRegister>() {
+            if let Some(stored_temp) = item.downcast_mut::<TemporaryRegister>() {
                 stored_temp.used = true;
             }
         });
@@ -169,8 +169,7 @@ fn translate_register_push(args: TranslateRegisterPushArgs) -> ItemId {
             arena
                 .borrow()
                 .get(*id)
-                .as_any()
-                .downcast_ref::<TemporaryRegisterMark>()
+                .as_item::<TemporaryRegisterMark>()
                 .is_some_and(|mark| mark.temp_reg.get_reg_id() == reg_id)
         })
     }) {

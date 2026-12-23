@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2Execution
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
 
 /// Get-local base (Java `GetLocalTypeIns`).
 pub trait GetLocalTypeIns: InsBehavior {
@@ -61,24 +61,23 @@ pub fn is_get_local_type(code: i32) -> bool {
 /// casts); only the concrete item types the getlocal
 /// rewrites inspect are recognized.
 #[must_use]
-pub fn typed_src_of<T: GraphTargetItem + ?Sized>(item: &T) -> Option<Rc<Avm2Instruction>> {
+pub fn typed_src_of(item: &GraphItem) -> Option<Rc<Avm2Instruction>> {
     use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
     use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
     use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 
-    let any = item.as_any();
-    if let Some(item) = any.downcast_ref::<SetLocalAvm2Item>() {
+    if let Some(item) = item.as_item::<SetLocalAvm2Item>() {
         return item.typed_instruction();
     }
-    if let Some(item) = any.downcast_ref::<SetPropertyAvm2Item>() {
+    if let Some(item) = item.as_item::<SetPropertyAvm2Item>() {
         return item.typed_instruction();
     }
-    if let Some(item) = any.downcast_ref::<IncrementAvm2Item>() {
+    if let Some(item) = item.as_item::<IncrementAvm2Item>() {
         return item.typed_instruction();
     }
-    if let Some(item) = any.downcast_ref::<DecrementAvm2Item>() {
+    if let Some(item) = item.as_item::<DecrementAvm2Item>() {
         return item.typed_instruction();
     }
     None

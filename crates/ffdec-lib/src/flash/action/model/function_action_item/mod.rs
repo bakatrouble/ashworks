@@ -171,8 +171,7 @@ impl FunctionActionItem {
             .copied()
             .filter_map(|value| {
                 must_rc(value)
-                    .as_any()
-                    .downcast_ref::<FunctionActionItem>()
+                    .as_item::<FunctionActionItem>()
                     .map(|inner| alloc_current(Box::new(inner.arena_copy())))
             })
             .collect()

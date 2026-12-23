@@ -6,7 +6,6 @@
 //! the port delegates to the wrapped value, as with
 //! prior items).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
@@ -14,9 +13,8 @@ use ash_ids::Symbol;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals};
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -100,36 +98,23 @@ impl IncrementAvm2Item {
     }
 }
 
-impl GraphTargetItem for IncrementAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl IncrementAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let integer = self.is_integer();
         let value_id = self.get_value();
         let value = value_id.and_then(item_rc);
         let value_type_is_int = value.as_ref().is_some_and(|value| {
             let return_type = value.return_type(value_id.unwrap_or_default());
             must_rc(return_type)
-                .as_any()
-                .downcast_ref::<TypeItem>()
+                .as_item::<TypeItem>()
                 .is_some_and(|type_item| type_item.type_eq(&TypeItem::int()))
         });
         let core: As3Expr = match value {
@@ -156,13 +141,13 @@ impl GraphTargetItem for IncrementAvm2Item {
         }
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.get_value().is_some_and(|__value_id| {
-            with_item(__value_id, |item| GraphTargetItem::is_compile_time(item)).unwrap_or(false)
+            with_item(__value_id, GraphItem::is_compile_time).unwrap_or(false)
         })
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         let value = self.get_value().and_then(item_rc)?;
         if self.is_integer() {
             let base = value.get_result()?.to_int32();
@@ -172,11 +157,11 @@ impl GraphTargetItem for IncrementAvm2Item {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         if self.is_integer() {
             alloc_current(Box::new(TypeItem::int()))
         } else {
@@ -184,14 +169,9 @@ impl GraphTargetItem for IncrementAvm2Item {
         }
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<IncrementAvm2Item>()
+            .as_item::<IncrementAvm2Item>()
             .is_some_and(|other_item| {
                 self.is_integer() == other_item.is_integer()
                     && match (self.get_value(), other_item.get_value()) {
@@ -202,12 +182,12 @@ impl GraphTargetItem for IncrementAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

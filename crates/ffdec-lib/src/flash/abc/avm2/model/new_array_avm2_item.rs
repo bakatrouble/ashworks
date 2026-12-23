@@ -6,16 +6,16 @@
 //! 6e-108; `simplify` empty-coerce identity is the port
 //! trait default shape via `simplify` override below).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::array_type::ArrayType;
 use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+    PRECEDENCE_PRIMARY, TargetBase, objects_value_equals, simplify_something,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -95,34 +95,22 @@ impl NewArrayAvm2Item {
     }
 }
 
-impl GraphTargetItem for NewArrayAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NewArrayAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for value in &self.values {
             visitor.visit(*value);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let values: Vec<As3Expr> = self
             .values
             .iter()
@@ -136,51 +124,46 @@ impl GraphTargetItem for NewArrayAvm2Item {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Array(values)))
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.values
             .iter()
-            .all(|value| with_item(*value, |item| item.is_compile_time()).unwrap_or_default())
+            .all(|value| with_item(*value, GraphItem::is_compile_time).unwrap_or_default())
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.values
             .iter()
-            .any(|value| with_item(*value, |item| item.has_side_effect()).unwrap_or_default())
+            .any(|value| with_item(*value, GraphItem::has_side_effect).unwrap_or_default())
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
         // Java NewArrayAVM2Item.getResult (:83-93): any
         // null element result voids the whole result.
         let mut values = Vec::with_capacity(self.values.len());
         for item in &self.values {
-            values.push(with_item(*item, |i| i.get_result()).unwrap_or_default()?);
+            values.push(with_item(*item, GraphItem::get_result).unwrap_or_default()?);
         }
         Some(EcmaValue::Array(Rc::new(ArrayType::new(values))))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_chain(DottedChain::array())))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    pub(crate) fn simplify(implicit_coerce: &str, self_id: ItemId) -> ItemId {
         if implicit_coerce.is_empty() {
             return self_id;
         }
-        GraphTargetItem::simplify(self, implicit_coerce, self_id)
+        simplify_something(self_id, implicit_coerce)
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<NewArrayAvm2Item>()
+            .as_item::<NewArrayAvm2Item>()
             .is_some_and(|other_item| {
                 self.values.len() == other_item.values.len()
                     && self
@@ -191,12 +174,12 @@ impl GraphTargetItem for NewArrayAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

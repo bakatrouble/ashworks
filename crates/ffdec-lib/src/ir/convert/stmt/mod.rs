@@ -26,7 +26,7 @@ use crate::flash::action::model::set_type_action_item::SetTypeActionItem;
 use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
 use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
 use crate::flash::action::model::temporary_register_mark::TemporaryRegisterMark;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::block_item::BlockItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::comment_item::CommentItem;
@@ -61,12 +61,12 @@ pub(crate) use helpers::{convert_list, convert_trimmed};
 
 fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
+    let item = &*item_rc;
     if let Some(stmts) = helpers::carrier_stmts(item_id) {
         return stmts;
     }
-    let any = item.as_any();
-    if let Some(while_item) = any.downcast_ref::<WhileItem>() {
+    let any = item;
+    if let Some(while_item) = any.as_item::<WhileItem>() {
         return vec![Stmt::While {
             cond: opt_exprs_ids(ctx, while_item.expression.as_deref()),
             body: list_ids(ctx, while_item.commands.as_deref()),
@@ -77,13 +77,13 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: while_item.loop_base().loop_id(),
         }];
     }
-    if let Some(v) = any.downcast_ref::<WithAvm2Item>() {
+    if let Some(v) = any.as_item::<WithAvm2Item>() {
         return vec![Stmt::With {
             target: convert_expr(ctx, v.scope),
             body: convert_list(ctx, &v.items),
         }];
     }
-    if let Some(v) = any.downcast_ref::<UniversalLoopItem>() {
+    if let Some(v) = any.as_item::<UniversalLoopItem>() {
         let while_item = v.while_item();
         return vec![Stmt::UniversalLoop {
             cond: opt_exprs_ids(ctx, while_item.expression.as_deref()),
@@ -98,22 +98,22 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     if let Some(stmts) = clauses::convert_with_forin(ctx, any, item_id) {
         return stmts;
     }
-    if let Some(v) = any.downcast_ref::<TryActionItem>() {
+    if let Some(v) = any.as_item::<TryActionItem>() {
         return convert_try(ctx, v);
     }
-    if any.downcast_ref::<TemporaryRegisterMark>().is_some() {
+    if any.as_item::<TemporaryRegisterMark>().is_some() {
         return vec![Stmt::Empty];
     }
-    if let Some(v) = any.downcast_ref::<ReturnActionItem>() {
+    if let Some(v) = any.as_item::<ReturnActionItem>() {
         return vec![Stmt::Return(v.base().value.map(|id| convert_expr(ctx, id)))];
     }
-    if let Some(v) = any.downcast_ref::<ThrowActionItem>() {
+    if let Some(v) = any.as_item::<ThrowActionItem>() {
         return vec![Stmt::Throw(convert_expr(ctx, v.base().value_required()))];
     }
-    if let Some(v) = any.downcast_ref::<IfItem>() {
+    if let Some(v) = any.as_item::<IfItem>() {
         return vec![super::stmt_if::convert_if(ctx, v)];
     }
-    if let Some(v) = any.downcast_ref::<DoWhileItem>() {
+    if let Some(v) = any.as_item::<DoWhileItem>() {
         return vec![Stmt::DoWhile {
             body: list_ids(ctx, v.commands.as_deref()),
             cond: opt_exprs_ids(ctx, v.expression.as_deref()),
@@ -128,9 +128,9 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
 /// Middle of [`convert_stmt`].
 fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if let Some(v) = any.downcast_ref::<ForItem>() {
+    let item = &*item_rc;
+    let any = item;
+    if let Some(v) = any.as_item::<ForItem>() {
         let cond = convert_expr(ctx, v.expression);
         return vec![Stmt::For {
             init: opt_exprs_ids(ctx, v.first_commands.as_deref()),
@@ -142,7 +142,7 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: v.loop_base().loop_id(),
         }];
     }
-    if let Some(v) = any.downcast_ref::<ForInAvm2Item>() {
+    if let Some(v) = any.as_item::<ForInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: false,
             expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
@@ -151,7 +151,7 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: v.loop_base().loop_id(),
         }];
     }
-    if let Some(v) = any.downcast_ref::<ForEachInAvm2Item>() {
+    if let Some(v) = any.as_item::<ForEachInAvm2Item>() {
         return vec![Stmt::ForIn {
             each: true,
             expr: convert_expr(ctx, alloc_current(Box::new(v.expression.arena_copy()))),
@@ -163,7 +163,7 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     if let Some(out) = clauses::convert_switch_try(ctx, any) {
         return out;
     }
-    if let Some(v) = any.downcast_ref::<BreakItem>() {
+    if let Some(v) = any.as_item::<BreakItem>() {
         let required = v.label_required();
         return vec![Stmt::Break {
             label: required.then_some(v.loop_id),
@@ -171,46 +171,46 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: v.loop_id,
         }];
     }
-    if let Some(v) = any.downcast_ref::<ContinueItem>() {
+    if let Some(v) = any.as_item::<ContinueItem>() {
         return vec![Stmt::Continue {
             label: v.label_required().then_some(v.loop_id),
             loop_id: v.loop_id,
         }];
     }
-    if let Some(v) = any.downcast_ref::<LabelItem>() {
+    if let Some(v) = any.as_item::<LabelItem>() {
         return vec![Stmt::Label(Rc::from(v.label_name.as_str()))];
     }
-    if let Some(v) = any.downcast_ref::<GotoItem>() {
+    if let Some(v) = any.as_item::<GotoItem>() {
         return vec![Stmt::Goto {
             label: v.label_name.clone().map(|s| Rc::from(s.as_str())),
             body: v.target_commands.as_ref().map(|c| convert_list(ctx, c)),
         }];
     }
-    if let Some(v) = any.downcast_ref::<BlockItem>() {
+    if let Some(v) = any.as_item::<BlockItem>() {
         return vec![Stmt::Block(convert_list(ctx, &v.commands))];
     }
-    if let Some(v) = any.downcast_ref::<ReturnValueAvm2Item>() {
+    if let Some(v) = any.as_item::<ReturnValueAvm2Item>() {
         let value = v.get_value().map(|x| convert_expr(ctx, x));
         return vec![Stmt::Return(value)];
     }
-    if any.downcast_ref::<ReturnVoidAvm2Item>().is_some() {
+    if any.as_item::<ReturnVoidAvm2Item>().is_some() {
         return vec![Stmt::Return(None)];
     }
-    if let Some(v) = any.downcast_ref::<ThrowAvm2Item>() {
+    if let Some(v) = any.as_item::<ThrowAvm2Item>() {
         let value = v.get_value().map_or_else(
             || crate::ir::Expr::new(ExprKind::Empty),
             |x| convert_expr(ctx, x),
         );
         return vec![Stmt::Throw(value)];
     }
-    if let Some(v) = any.downcast_ref::<PushItem>() {
+    if let Some(v) = any.as_item::<PushItem>() {
         let value = v.value().map(|x| convert_expr(ctx, x));
         return vec![Stmt::Push {
             value,
             as_comment: v.as_comment,
         }];
     }
-    if let Some(v) = any.downcast_ref::<PopItem>() {
+    if let Some(v) = any.as_item::<PopItem>() {
         let value = v.resolved_value.map(|x| convert_expr(ctx, x));
         return vec![Stmt::Pop(value, v.order)];
     }
@@ -220,24 +220,24 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
 /// Tail of [`convert_stmt`].
 fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
-    if any.downcast_ref::<EmptyCommand>().is_some() {
+    let item = &*item_rc;
+    let any = item;
+    if any.as_item::<EmptyCommand>().is_some() {
         return vec![Stmt::Empty];
     }
-    if any.downcast_ref::<CommentItem>().is_some() {
+    if any.as_item::<CommentItem>().is_some() {
         let rendered = ctx.render_item(item_id);
         return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
-    if any.downcast_ref::<DocCommentItem>().is_some() {
+    if any.as_item::<DocCommentItem>().is_some() {
         let rendered = ctx.render_item(item_id);
         return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
-    if any.downcast_ref::<ScriptEndItem>().is_some() {
+    if any.as_item::<ScriptEndItem>().is_some() {
         let rendered = ctx.render_item(item_id);
         return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
     }
-    if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
+    if let Some(decl) = any.as_item::<DeclarationAvm2Item>() {
         let rendered = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         let (reads, defs) = collect_captured_temps(decl.assignment);
@@ -248,7 +248,7 @@ fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             defs: Rc::from(defs),
         }];
     }
-    if let Some(v) = any.downcast_ref::<SetTemporaryItem>() {
+    if let Some(v) = any.as_item::<SetTemporaryItem>() {
         if let Some(value_id) = v.value() {
             if v.declaration {
                 let unwrapped = unwrap_temp_chain(value_id, v.temp_index);
@@ -266,7 +266,7 @@ fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
         }
         return vec![text_stmt(ctx, item_id, "SetTemporaryItem")];
     }
-    if any.downcast_ref::<SetSlotAvm2Item>().is_some() {
+    if any.as_item::<SetSlotAvm2Item>().is_some() {
         let converted = convert_expr(ctx, item_id);
         if let ExprKind::Assign {
             target,

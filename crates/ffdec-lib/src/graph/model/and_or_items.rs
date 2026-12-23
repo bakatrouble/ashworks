@@ -5,16 +5,12 @@
 //! differing only in operator/precedence. (Mapping recorded in the
 //! port map: AndItem.java -> this file, OrItem.java -> this file.)
 
-use std::any::Any;
-
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_LOGICALAND, PRECEDENCE_LOGICALOR, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};
@@ -95,86 +91,75 @@ macro_rules! logical_item {
             }
         }
 
-        impl GraphTargetItem for $name {
-            fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-                self
-            }
+        impl $name {
 
-            fn as_any(&self) -> &dyn Any {
-                self
-            }
-
-            fn get_through_not_compilable(&self, self_id: crate::graph::item_arena::ItemId) -> Option<crate::graph::item_arena::ItemId> {
-                Some(self_id)
-            }
-
-            fn base(&self) -> &TargetBase {
+            pub(crate) fn base(&self) -> &TargetBase {
                 self.bin.base()
             }
 
-            fn base_mut(&mut self) -> &mut TargetBase {
+            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
                 self.bin.base_mut()
             }
 
-            fn visit_children(
+            pub(crate) fn visit_children(
                 &self,
                 visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
             ) {
-                <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+                self.bin.visit_children(visitor);
             }
 
-            fn get_needed_sources(
+            pub(crate) fn get_needed_sources(
                 &self,
             ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
-                self.binary_base().needed_sources(self)
+                self.binary_base().needed_sources(self.base())
             }
 
-            fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+            pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
                 self.bin.tokens_binary(local_data)
             }
 
-            fn is_compile_time(&self) -> bool {
+            pub(crate) fn is_compile_time(&self) -> bool {
                 self.bin.is_compile_time()
             }
 
-            fn is_variable_computed(&self) -> bool {
+            pub(crate) fn is_variable_computed(&self) -> bool {
                 self.bin.is_variable_computed()
             }
 
-            fn has_side_effect(&self) -> bool {
+            pub(crate) fn has_side_effect(&self) -> bool {
                 self.bin.has_side_effect()
             }
 
-            fn get_first_part(&self) -> Option<GraphPartRef> {
+            pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
                 self.bin.get_first_part()
             }
 
-            fn has_return_value(&self) -> bool {
+            pub(crate) fn has_return_value(&self) -> bool {
                 true
             }
 
-            fn return_type(&self, _self_id: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemId {
+            pub(crate) fn return_type(&self, _self_id: crate::graph::item_arena::ItemId) -> crate::graph::item_arena::ItemId {
                 crate::graph::item_arena::alloc_current(Box::new(TypeItem::boolean()))
             }
 
-            fn arena_deep_copy(&self, arena: &mut crate::graph::item_arena::ItemArena) -> crate::graph::item_arena::ItemId {
+            pub(crate) fn arena_deep_copy(&self, arena: &mut crate::graph::item_arena::ItemArena) -> crate::graph::item_arena::ItemId {
                 let copied = self.arena_copy_mapped(arena);
                 arena.alloc(Box::new(copied))
             }
 
-            fn arena_shallow_copy(&self, arena: &mut crate::graph::item_arena::ItemArena) -> crate::graph::item_arena::ItemId {
+            pub(crate) fn arena_shallow_copy(&self, arena: &mut crate::graph::item_arena::ItemArena) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                match other.as_any().downcast_ref::<$name>() {
+            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                match other.as_item::<$name>() {
                     Some(other_item) => self.bin.base_equals(&other_item.bin),
                     None => false,
                 }
             }
 
-            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
-                match other.as_any().downcast_ref::<$name>() {
+            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+                match other.as_item::<$name>() {
                     Some(other_item) => self.bin.base_value_equals(&other_item.bin),
                     None => false,
                 }

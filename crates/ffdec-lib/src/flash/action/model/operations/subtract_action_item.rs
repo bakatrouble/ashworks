@@ -4,8 +4,8 @@
 //! (`toSource` deferred with `ActionSourceGenerator`;
 //! missing-result stance, see `arithmetic` module doc).
 
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
-use std::any::Any;
 
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
@@ -15,9 +15,7 @@ use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::ecma::to_number_as2;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, PRECEDENCE_ADDITIVE, TargetBase,
-};
+use crate::graph::graph_target_item::{NOPRECEDENCE, PRECEDENCE_ADDITIVE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::binary_op::BinaryOp;
@@ -108,7 +106,7 @@ impl SubtractActionItem {
 /// string rendering as `"0"`.
 pub(crate) fn left_is_zero(left: ItemId) -> bool {
     with_item(left, |left| {
-        let Some(item) = left.as_any().downcast_ref::<DirectValueActionItem>() else {
+        let Some(item) = left.as_item::<DirectValueActionItem>() else {
             return false;
         };
         match &item.value {
@@ -121,36 +119,24 @@ pub(crate) fn left_is_zero(left: ItemId) -> bool {
     .unwrap_or_default()
 }
 
-impl GraphTargetItem for SubtractActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SubtractActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.bin.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.bin.base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        self.bin.visit_children(visitor);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        self.binary_base().needed_sources(self)
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        self.binary_base().needed_sources(self.base())
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java SubtractActionItem.appendTo (coerce
         // arguments of nested toString dropped, as in
         // the BinaryOpItemBase port): a zero left side
@@ -158,7 +144,7 @@ impl GraphTargetItem for SubtractActionItem {
         if left_is_zero(self.bin.left_side) {
             let precedence = self.bin.base().precedence;
             let right_precedence =
-                with_item(self.bin.right_side, |item| item.get_precedence()).unwrap_or_default();
+                with_item(self.bin.right_side, GraphItem::get_precedence).unwrap_or_default();
             let right_expr = with_item(self.bin.right_side, |item| item.tokens(local_data))
                 .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
             let right = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
@@ -177,58 +163,56 @@ impl GraphTargetItem for SubtractActionItem {
         self.bin.tokens_binary(local_data)
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.bin.is_compile_time()
     }
 
-    fn is_variable_computed(&self) -> bool {
+    pub(crate) fn is_variable_computed(&self) -> bool {
         self.bin.is_variable_computed()
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
-        let left = with_item(self.bin.left_side, |item| item.get_result()).unwrap_or_default()?;
-        let right = with_item(self.bin.right_side, |item| item.get_result()).unwrap_or_default()?;
+    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+        let left = with_item(self.bin.left_side, GraphItem::get_result).unwrap_or_default()?;
+        let right = with_item(self.bin.right_side, GraphItem::get_result).unwrap_or_default()?;
         Some(EcmaValue::Number(
             to_number_as2(&left) - to_number_as2(&right),
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.bin.has_side_effect()
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         self.bin.get_first_part()
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<SubtractActionItem>()
+            .as_item::<SubtractActionItem>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<SubtractActionItem>()
+            .as_item::<SubtractActionItem>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -7,11 +7,10 @@
 //! value, so the two escape items can equal each
 //! other — ported as written.)
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -88,28 +87,16 @@ impl EscapeXAttrAvm2Item {
     }
 }
 
-impl GraphTargetItem for EscapeXAttrAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl EscapeXAttrAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let value_toks: String = self.get_value().map_or_default(|__value_id| {
             with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
@@ -118,25 +105,23 @@ impl GraphTargetItem for EscapeXAttrAvm2Item {
         ))))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         // Java: `(GraphTargetItem) obj` cast, then value
         // comparison — cross-class equality included.
         let other_value = other
-            .as_any()
-            .downcast_ref::<EscapeXAttrAvm2Item>()
+            .as_item::<EscapeXAttrAvm2Item>()
             .and_then(EscapeXAttrAvm2Item::get_value)
             .or_else(|| {
                 other
-                    .as_any()
-                    .downcast_ref::<EscapeXElemAvm2Item>()
+                    .as_item::<EscapeXElemAvm2Item>()
                     .and_then(EscapeXElemAvm2Item::get_value)
             });
         match (self.get_value(), other_value) {
@@ -146,12 +131,12 @@ impl GraphTargetItem for EscapeXAttrAvm2Item {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

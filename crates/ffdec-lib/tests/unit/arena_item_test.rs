@@ -1,113 +1,43 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Arena store tests (lifecycle, sharing, copy counting).
 
-use std::fmt::Debug;
-
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
-use ffdec_lib::graph::graph_target_item::target_base::TargetBase;
-use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::{ItemArena, ItemId, copied_items, live_items};
-use ffdec_lib::graph::simple_value::SimpleValue;
+use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
+use ffdec_lib::graph::model::integer_value_type_item::IntegerValueTypeItem;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::graph::unit_arena::open_unit;
 
-#[derive(Debug)]
-struct TestItem {
-    base: TargetBase,
-    value: i32,
-}
-
-impl TestItem {
-    fn new(value: i32) -> Self {
-        Self {
-            base: TargetBase::default(),
-            value,
-        }
-    }
-}
-
-impl SimpleValue for TestItem {
-    fn is_simple_value(&self) -> bool {
-        true
-    }
-}
-
-impl GraphTargetItem for TestItem {
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-
-    fn base(&self) -> &TargetBase {
-        &self.base
-    }
-
-    fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.base
-    }
-
-    fn has_return_value(&self) -> bool {
-        true
-    }
-
-    fn return_type(&self, self_id: ItemId) -> ItemId {
-        let _ = self_id;
-        alloc_current(Box::new(Self {
-            base: self.base.clone(),
-            value: self.value,
-        }))
-    }
-
-    fn get_through_not_compilable(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
-        arena.alloc(Box::new(Self {
-            base: self.base.clone(),
-            value: self.value,
-        }))
-    }
-
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
-        arena.alloc(Box::new(Self {
-            base: self.base.clone(),
-            value: self.value,
-        }))
-    }
+fn test_item(value: i32) -> IntegerValueItem {
+    IntegerValueItem::new(None, None, None, value)
 }
 
 fn value_of(arena: &ItemArena, id: ItemId) -> i32 {
     arena
         .get(id)
-        .as_any()
-        .downcast_ref::<TestItem>()
+        .as_item::<IntegerValueItem>()
         .expect("test item")
-        .value
+        .int_value()
 }
 
 #[test]
 fn alloc_get_and_ids_restart_per_arena() {
     let mut arena = ItemArena::new();
-    let a = arena.alloc(Box::new(TestItem::new(1)));
-    let b = arena.alloc(Box::new(TestItem::new(2)));
+    let a = arena.alloc(Box::new(test_item(1)));
+    let b = arena.alloc(Box::new(test_item(2)));
     assert_eq!((a.raw(), b.raw()), (0, 1));
     assert_eq!(value_of(&arena, a), 1);
     assert_eq!(value_of(&arena, b), 2);
     assert_eq!(arena.nodes_created(), 2);
 
     let mut fresh = ItemArena::new();
-    let c = fresh.alloc(Box::new(TestItem::new(3)));
+    let c = fresh.alloc(Box::new(test_item(3)));
     assert_eq!(c.raw(), 0);
 }
 
 #[test]
 fn share_returns_same_id_without_copying() {
     let mut arena = ItemArena::new();
-    let a = arena.alloc(Box::new(TestItem::new(7)));
+    let a = arena.alloc(Box::new(test_item(7)));
     let before = copied_items();
     assert_eq!(arena.share(a), a);
     assert_eq!(arena.len(), 1);
@@ -117,7 +47,7 @@ fn share_returns_same_id_without_copying() {
 #[test]
 fn copy_subtree_allocates_fresh_counted_id() {
     let mut arena = ItemArena::new();
-    let a = arena.alloc(Box::new(TestItem::new(9)));
+    let a = arena.alloc(Box::new(test_item(9)));
     let before = copied_items();
     let copy = arena.copy_subtree(a);
     assert_ne!(copy, a);
@@ -131,8 +61,8 @@ fn live_counter_returns_to_baseline_on_drop() {
     let before = live_items();
     {
         let mut arena = ItemArena::new();
-        arena.alloc(Box::new(TestItem::new(1)));
-        arena.alloc(Box::new(TestItem::new(2)));
+        arena.alloc(Box::new(test_item(1)));
+        arena.alloc(Box::new(test_item(2)));
         assert_eq!(live_items(), before + 2);
     }
     assert_eq!(live_items(), before);
@@ -183,7 +113,7 @@ fn panic_abort_drops_unit_and_next_unit_restarts() {
         let result = std::panic::catch_unwind(|| {
             let (arena, _guard) = open_unit();
             for _ in 0..3 {
-                arena.borrow_mut().alloc(Box::new(TestItem::new(1)));
+                arena.borrow_mut().alloc(Box::new(test_item(1)));
             }
             // Same trip the print budget raises mid-unit
             // (target_base check_print_budget); the guard
@@ -193,7 +123,7 @@ fn panic_abort_drops_unit_and_next_unit_restarts() {
         assert!(result.is_err());
         assert_eq!(live_items(), before);
         let (arena, _guard) = open_unit();
-        let id = arena.borrow_mut().alloc(Box::new(TestItem::new(9)));
+        let id = arena.borrow_mut().alloc(Box::new(test_item(9)));
         assert_eq!(id.raw(), 0);
     });
     worker.join().expect("panic-safety worker");

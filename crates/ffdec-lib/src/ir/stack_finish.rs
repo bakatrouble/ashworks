@@ -85,8 +85,7 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
     let queue_last_discards = snap.queue.last().is_some_and(|node| {
         let item = must_rc(node.id());
         is_exit_item(node.id())
-            && !(snap.preserve_stack_on_script_end
-                && item.as_any().downcast_ref::<ScriptEndItem>().is_some())
+            && !(snap.preserve_stack_on_script_end && item.as_item::<ScriptEndItem>().is_some())
     });
     let items = snap
         .items
@@ -95,7 +94,7 @@ pub fn convert_snapshot(ctx: &mut ConvertCtx<'_>, snap: StackSnapshot) -> Conver
             let item_rc = must_rc(item);
             StackItemIr {
                 expr: super::convert::convert_expr(ctx, item),
-                is_pop: item_rc.as_any().downcast_ref::<PopItem>().is_some(),
+                is_pop: item_rc.as_item::<PopItem>().is_some(),
                 branch_resistant: is_branch_stack_resistant(item),
             }
         })

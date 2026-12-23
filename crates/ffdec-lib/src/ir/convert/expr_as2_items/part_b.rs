@@ -4,32 +4,32 @@
 use super::{
     CloneSpriteActionItem, ConvResult, ConvertCtx, DeleteActionItem, DirectValueActionItem,
     EnumerateActionItem, EnumeratedValueActionItem, Expr, ExprKind, GetPropertyActionItem,
-    GraphTargetItem, InitArrayActionItem, InitObjectActionItem, NewMethodActionItem,
-    NewObjectActionItem, PrintActionItem, PrintAsBitmapActionItem, PrintAsBitmapNumActionItem,
-    PrintNumActionItem, SetPropertyActionItem, StartDragActionItem, UnLoadMovieActionItem,
-    UnLoadMovieNumActionItem, args, call_name, convert_delete, convert_expr, convert_init_object,
-    convert_new_method, convert_start_drag, is_empty_string, name_expr, print_identifier,
-    property_name, unary_call,
+    InitArrayActionItem, InitObjectActionItem, NewMethodActionItem, NewObjectActionItem,
+    PrintActionItem, PrintAsBitmapActionItem, PrintAsBitmapNumActionItem, PrintNumActionItem,
+    SetPropertyActionItem, StartDragActionItem, UnLoadMovieActionItem, UnLoadMovieNumActionItem,
+    args, call_name, convert_delete, convert_expr, convert_init_object, convert_new_method,
+    convert_start_drag, is_empty_string, name_expr, print_identifier, property_name, unary_call,
 };
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::unit_arena::must_rc;
 
 fn phase_family_b_early(
     ctx: &mut ConvertCtx<'_>,
     item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    if let Some(v) = any.downcast_ref::<UnLoadMovieActionItem>() {
+    let item = &*item_rc;
+    if let Some(v) = any.as_item::<UnLoadMovieActionItem>() {
         return Some((
             "UnLoadMovieActionItem",
             unary_call(ctx, "unloadMovie", v.target_string, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<UnLoadMovieNumActionItem>() {
+    if let Some(v) = any.as_item::<UnLoadMovieNumActionItem>() {
         return Some((
             "UnLoadMovieNumActionItem",
             unary_call(ctx, "unloadMovieNum", v.num, line),
@@ -81,10 +81,10 @@ fn phase_family_b_early(
 fn phase_family_b_mid_a(
     ctx: &mut ConvertCtx<'_>,
     _item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
-    if let Some(v) = any.downcast_ref::<CloneSpriteActionItem>() {
+    if let Some(v) = any.as_item::<CloneSpriteActionItem>() {
         return Some((
             "CloneSpriteActionItem",
             call_name(
@@ -98,23 +98,22 @@ fn phase_family_b_mid_a(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<StartDragActionItem>() {
+    if let Some(v) = any.as_item::<StartDragActionItem>() {
         return Some(("StartDragActionItem", convert_start_drag(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<InitArrayActionItem>() {
+    if let Some(v) = any.as_item::<InitArrayActionItem>() {
         return Some((
             "InitArrayActionItem",
             Expr::at(ExprKind::ArrayLit(args(ctx, &v.values)), line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<InitObjectActionItem>() {
+    if let Some(v) = any.as_item::<InitObjectActionItem>() {
         return Some(("InitObjectActionItem", convert_init_object(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<NewObjectActionItem>() {
+    if let Some(v) = any.as_item::<NewObjectActionItem>() {
         let text = print_identifier(
             &must_rc(v.object_name)
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .map_or_else(
                     || {
                         with_item(v.object_name, |item| item.tokens(ctx.ld()).render_as2())
@@ -130,12 +129,12 @@ fn phase_family_b_mid_a(
             Expr::at(ExprKind::New { callee, args }, line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<NewMethodActionItem>() {
+    if let Some(v) = any.as_item::<NewMethodActionItem>() {
         return Some(("NewMethodActionItem", convert_new_method(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<GetPropertyActionItem>() {
+    if let Some(v) = any.as_item::<GetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(&**must_rc(v.target)) {
+        if is_empty_string(&must_rc(v.target)) {
             return Some(("GetPropertyActionItem", name_expr(name, line)));
         }
         return Some((
@@ -153,12 +152,12 @@ fn phase_family_b_mid_a(
 fn phase_family_b_mid_b(
     ctx: &mut ConvertCtx<'_>,
     _item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
-    if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
+    if let Some(v) = any.as_item::<SetPropertyActionItem>() {
         let name = property_name(v.property_index);
-        if is_empty_string(&**must_rc(v.target)) {
+        if is_empty_string(&must_rc(v.target)) {
             return Some((
                 "SetPropertyActionItem",
                 Expr::at(
@@ -187,16 +186,16 @@ fn phase_family_b_mid_b(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DeleteActionItem>() {
+    if let Some(v) = any.as_item::<DeleteActionItem>() {
         return Some(("DeleteActionItem", convert_delete(ctx, v, line)));
     }
-    if let Some(v) = any.downcast_ref::<EnumerateActionItem>() {
+    if let Some(v) = any.as_item::<EnumerateActionItem>() {
         return Some((
             "EnumerateActionItem",
             unary_call(ctx, "§§enumerate", v.object, line),
         ));
     }
-    if any.downcast_ref::<EnumeratedValueActionItem>().is_some() {
+    if any.as_item::<EnumeratedValueActionItem>().is_some() {
         return Some((
             "EnumeratedValueActionItem",
             call_name("§§enumeration", Vec::new(), line),
@@ -207,8 +206,8 @@ fn phase_family_b_mid_b(
 
 pub(super) fn convert_family_b(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
     let r = phase_family_b_early(ctx, item_id, any, line);
     if r.is_some() {

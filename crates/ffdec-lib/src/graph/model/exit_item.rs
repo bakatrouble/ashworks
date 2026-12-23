@@ -18,12 +18,11 @@ pub trait ExitItem {}
 #[must_use]
 pub fn is_exit_item(item_id: ItemId) -> bool {
     with_item(item_id, |item| {
-        let any = item.as_any();
-        any.downcast_ref::<ScriptEndItem>().is_some()
-            || any.downcast_ref::<ReturnValueAvm2Item>().is_some()
-            || any.downcast_ref::<ReturnVoidAvm2Item>().is_some()
-            || any.downcast_ref::<ThrowAvm2Item>().is_some()
-            || any.downcast_ref::<InvalidAvm2Item>().is_some()
+        item.as_item::<ScriptEndItem>().is_some()
+            || item.as_item::<ReturnValueAvm2Item>().is_some()
+            || item.as_item::<ReturnVoidAvm2Item>().is_some()
+            || item.as_item::<ThrowAvm2Item>().is_some()
+            || item.as_item::<InvalidAvm2Item>().is_some()
     })
     .unwrap_or_default()
 }

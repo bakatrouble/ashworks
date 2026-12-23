@@ -9,18 +9,15 @@
 //! Long` maps to `PushValue::Int` (the port's integer
 //! variant).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -130,28 +127,16 @@ impl SetMemberActionItem {
     }
 }
 
-impl GraphTargetItem for SetMemberActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl SetMemberActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.object_name);
         if let Some(value) = self.action_item.base.value {
@@ -162,12 +147,12 @@ impl GraphTargetItem for SetMemberActionItem {
         }
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         // Java: value.getFirstPart().
         self.value().get_first_part()
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -178,22 +163,19 @@ impl GraphTargetItem for SetMemberActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(with_item(self.object, |item| item.get_needed_sources()).unwrap_or_default());
-        ret.extend(
-            with_item(self.object_name, |item| item.get_needed_sources()).unwrap_or_default(),
-        );
+        ret.extend(with_item(self.object, GraphItem::get_needed_sources).unwrap_or_default());
+        ret.extend(with_item(self.object_name, GraphItem::get_needed_sources).unwrap_or_default());
         ret.extend(self.value().get_needed_sources());
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let target: As2Expr =
             if As2ClassMemberScope::can_shorten(self.object, self.object_name, local_data) {
-                strip_quotes_tokens(&**must_rc(self.object_name), local_data).expr_as2()
+                strip_quotes_tokens(&must_rc(self.object_name), local_data).expr_as2()
             } else {
                 let long_object = must_rc(self.object)
-                    .as_any()
-                    .downcast_ref::<DirectValueActionItem>()
+                    .as_item::<DirectValueActionItem>()
                     .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
                 let mut object = with_item(self.object, |item| item.tokens(local_data))
                     .map_or_else(
@@ -211,10 +193,7 @@ impl GraphTargetItem for SetMemberActionItem {
                         As2ExprKind::Parenthesis(Box::new(object)),
                     );
                 }
-                let bracket = match must_rc(self.object_name)
-                    .as_any()
-                    .downcast_ref::<DirectValueActionItem>()
-                {
+                let bracket = match must_rc(self.object_name).as_item::<DirectValueActionItem>() {
                     None => true,
                     Some(item) => {
                         !item.is_string()
@@ -233,7 +212,7 @@ impl GraphTargetItem for SetMemberActionItem {
                     )
                 } else {
                     As2Expr::string(
-                        strip_quotes_tokens(&**must_rc(self.object_name), local_data).render_as2(),
+                        strip_quotes_tokens(&must_rc(self.object_name), local_data).render_as2(),
                     )
                 };
                 As2Spanned::new(
@@ -273,20 +252,20 @@ impl GraphTargetItem for SetMemberActionItem {
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<SetMemberActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<SetMemberActionItem>() {
             Some(other_item) => {
                 with_item(self.object, |item| {
                     item.item_equals(&must_rc(other_item.object))
@@ -302,8 +281,8 @@ impl GraphTargetItem for SetMemberActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<SetMemberActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<SetMemberActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.object, other_item.object)
                     && objects_value_equals(self.object_name, other_item.object_name)
@@ -313,12 +292,12 @@ impl GraphTargetItem for SetMemberActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

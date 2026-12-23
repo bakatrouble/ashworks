@@ -24,7 +24,7 @@ fn empty_swf() -> Swf {
 #[test]
 fn dotted_chain_printable_forms() {
     use ffdec_lib::graph::dotted_chain::DottedChain;
-    use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+    use ffdec_lib::graph::item_enum::GraphItem;
     use ffdec_lib::graph::model::local_data::LocalData;
     use ffdec_lib::graph::type_item::TypeItem;
 
@@ -51,12 +51,16 @@ fn dotted_chain_printable_forms() {
 
     // TypeItem: last part only unless fully qualified.
     let type_item = TypeItem::from_chain(DottedChain::from_parts(&["com", "9bad"]));
-    let writer = type_item.tokens(&LocalData::empty()).render_as3();
+    let writer = GraphItem::from(type_item.arena_copy())
+        .tokens(&LocalData::empty())
+        .render_as3();
     assert_eq!(writer.as_str(), "§9bad§");
     let mut local_data = LocalData::empty();
     local_data
         .fully_qualified_names
         .push(DottedChain::parse_with_suffix(Some("9bad")));
-    let writer2 = type_item.tokens(&local_data).render_as3();
+    let writer2 = GraphItem::from(type_item.arena_copy())
+        .tokens(&local_data)
+        .render_as3();
     assert_eq!(writer2.as_str(), "com.§9bad§");
 }

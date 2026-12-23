@@ -9,6 +9,8 @@ use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2Execution
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::graph::item_enum::GraphItem;
+use crate::graph::simple_value::SimpleValue;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instructions::Dup;
@@ -78,7 +80,6 @@ fn dup_existing_temp(
             let mut arena = arena.borrow_mut();
             arena
                 .get_mut(ctx.output[index])
-                .as_any_mut()
                 .downcast_mut::<SetTemporaryItem>()
                 .is_some_and(|set_temp| {
                     let found = set_temp.temp_index == temp;
@@ -118,7 +119,7 @@ impl InsBehavior for DupIns {
         // (Java aliasing; clone_box only for the old
         // transitional items).
         let (value, value_ir) = ctx.pop_entry_required();
-        let dup_line = with_item(value, |item| item.get_line()).unwrap_or_default();
+        let dup_line = with_item(value, GraphItem::get_line).unwrap_or_default();
         let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
         let line_start = ctx
             .line_start_instruction
@@ -131,19 +132,13 @@ impl InsBehavior for DupIns {
         // render `§§dup(<whole subtree>)` on every dup use
         // (exponential rendering).
         let mut temp_index = 0;
-        if with_item(value, |item| item.is_simple_value()).unwrap_or_default() {
+        if with_item(value, SimpleValue::is_simple_value).unwrap_or_default() {
             ctx.stack.push_ir(value, value_ir.clone());
             ctx.stack.push_ir(value, value_ir);
             return;
         }
-        if must_rc(value)
-            .as_any()
-            .downcast_ref::<NewActivationAvm2Item>()
-            .is_some()
-            || must_rc(value)
-                .as_any()
-                .downcast_ref::<ExceptionAvm2Item>()
-                .is_some()
+        if must_rc(value).as_item::<NewActivationAvm2Item>().is_some()
+            || must_rc(value).as_item::<ExceptionAvm2Item>().is_some()
         {
             ctx.stack.push_ir(value, value_ir.clone());
         } else if let Some(temp) = temp_index_of(value) {

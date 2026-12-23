@@ -241,7 +241,7 @@ pub mod call_static_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::call_static_avm2_item::CallStaticAvm2Item;
     use crate::flash::ecma::not_compile_time::NotCompileTime;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 

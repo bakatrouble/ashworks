@@ -9,15 +9,12 @@
 //! accepts an optional value (Java null value slot).
 
 mod copy_impl;
-use std::any::Any;
 
 use ash_ast::as2::ast::StatementKind as As2StatementKind;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
@@ -33,17 +30,13 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::item_rc;
 use crate::graph::unit_arena::must_rc;
 
-fn base_needed_sources<T: GraphTargetItem + ?Sized>(
-    item: &T,
-    extra: &[ItemRc],
-) -> Vec<GraphSourceItemPos> {
+fn base_needed_sources(item: &TargetBase, extra: &[ItemRc]) -> Vec<GraphSourceItemPos> {
     let mut ret: Vec<GraphSourceItemPos> = Vec::new();
-    if let Some(src) = &item.base().src {
-        ret.push(GraphSourceItemPos::new(*src, item.get_pos()));
+    if let Some(src) = &item.src {
+        ret.push(GraphSourceItemPos::new(*src, item.pos));
     }
     ret.extend(
-        item.base()
-            .more_src
+        item.more_src
             .iter()
             .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
     );
@@ -97,41 +90,29 @@ impl ReturnActionItem {
     }
 }
 
-impl GraphTargetItem for ReturnActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ReturnActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         match self.value() {
-            Some(value) => base_needed_sources(self, &[value]),
-            None => base_needed_sources(self, &[]),
+            Some(value) => base_needed_sources(self.base(), &[value]),
+            None => base_needed_sources(self.base(), &[]),
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let args = self
             .value()
             .map_or_else(Vec::new, |value| vec![value.tokens(local_data).expr_as2()]);
@@ -141,29 +122,29 @@ impl GraphTargetItem for ReturnActionItem {
         ))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         // Return stmt fragments render their own `;`.
         false
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time() -> bool {
         true
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<ReturnActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<ReturnActionItem>() {
             Some(other_item) => match (self.value(), other_item.value()) {
                 (Some(left), Some(right)) => left.item_equals(&right),
                 (None, None) => true,
@@ -173,8 +154,8 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<ReturnActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<ReturnActionItem>() {
             Some(other_item) => match (
                 self.action_item.base.value,
                 other_item.action_item.base.value,
@@ -187,12 +168,12 @@ impl GraphTargetItem for ReturnActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -247,38 +228,26 @@ impl ThrowActionItem {
     }
 }
 
-impl GraphTargetItem for ThrowActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ThrowActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        base_needed_sources(self, &[self.value()])
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        base_needed_sources(self.base(), &[self.value()])
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let value_expr = self.value().tokens(local_data).expr_as2();
         ItemTokens::as2_stmt(As2Spanned::new(
             As2Span::default(),
@@ -286,32 +255,32 @@ impl GraphTargetItem for ThrowActionItem {
         ))
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         // Throw stmt fragments render their own `;`.
         false
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<ThrowActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<ThrowActionItem>() {
             Some(other_item) => self.value().item_equals(&other_item.value()),
             None => false,
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<ThrowActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<ThrowActionItem>() {
             Some(other_item) => match (
                 self.action_item.base.value,
                 other_item.action_item.base.value,
@@ -324,12 +293,12 @@ impl GraphTargetItem for ThrowActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -7,33 +7,33 @@ pub trait HasTempIndex {
     fn get_temp_index(&self) -> i32;
 }
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::unit_arena::must_rc;
 
 /// Temp index of an item implementing `HasTempIndex`, if any
 /// (Java `instanceof HasTempIndex` checks in the temp items).
 #[must_use]
 pub fn temp_index_of(item_id: ItemId) -> Option<i32> {
-    with_item(item_id, |item| temp_index_of_inner(item)).flatten()
+    with_item(item_id, temp_index_of_inner).flatten()
 }
 
-fn temp_index_of_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<i32> {
+fn temp_index_of_inner(item: &GraphItem) -> Option<i32> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;
     use crate::graph::model::temporary_item::TemporaryItem;
-    if let Some(item) = item.as_any().downcast_ref::<DuplicateItem>() {
+    if let Some(item) = item.as_item::<DuplicateItem>() {
         return Some(item.get_temp_index());
     }
-    if let Some(item) = item.as_any().downcast_ref::<DuplicateSourceItem>() {
+    if let Some(item) = item.as_item::<DuplicateSourceItem>() {
         return Some(item.get_temp_index());
     }
-    if let Some(item) = item.as_any().downcast_ref::<SetTemporaryItem>() {
+    if let Some(item) = item.as_item::<SetTemporaryItem>() {
         return Some(item.get_temp_index());
     }
-    if let Some(item) = item.as_any().downcast_ref::<TemporaryItem>() {
+    if let Some(item) = item.as_item::<TemporaryItem>() {
         return Some(item.get_temp_index());
     }
     None

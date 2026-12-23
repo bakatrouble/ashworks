@@ -9,7 +9,7 @@
 use ash_ast::as2::ast::Expr as As2Expr;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
@@ -79,28 +79,16 @@ impl SimpleValue for UnboundedTypeItem {
     }
 }
 
-impl GraphTargetItem for UnboundedTypeItem {
-    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl UnboundedTypeItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(
                 WILDCARD.to_string(),
@@ -110,20 +98,20 @@ impl GraphTargetItem for UnboundedTypeItem {
         }
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(self_id: ItemId) -> ItemId {
         self_id
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

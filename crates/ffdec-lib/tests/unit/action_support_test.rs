@@ -23,8 +23,8 @@ use ffdec_lib::flash::action::skip_next_action::is_skip_next_action;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::unknown_action_exception::UnknownActionException;
 use ffdec_lib::flash::action::unknown_jump_exception::UnknownJumpException;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::ir::{ExprKind, Lit, Stmt};
 
 #[test]
@@ -68,14 +68,16 @@ fn constant_pool_aware_trait_roundtrip() {
     );
     // Registry answers false for non-implementors and the
     // skip-next registry is empty until profile actions.
-    assert!(!is_constant_pool_aware(
-        TraceActionItem::new(None, None, alloc_current(dv_str("x")),).as_any()
-    ));
+    assert!(!is_constant_pool_aware(&TraceActionItem::new(
+        None,
+        None,
+        alloc_current(dv_str("x")),
+    )));
     assert!(!is_skip_next_action(list.actions[0].as_any()));
 }
 
-fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+fn dv_str(s: &str) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Str(
         s.to_string(),
     )))
 }

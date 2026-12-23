@@ -13,7 +13,8 @@ use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncr
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
@@ -51,7 +52,7 @@ pub(super) fn splice_chained(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
     else {
         return false;
     };
-    transplant_set_local_value(&mut *set_item_box, &set_local_clone);
+    transplant_set_local_value(&mut set_item_box, &set_local_clone);
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
     ctx.stack.push(alloc_current(set_item_box));
@@ -69,12 +70,12 @@ fn chained_set_local(ctx: &InsTranslateCtx, reg_id: i32) -> Option<SetLocalAvm2I
     let set_value = set_item_box.base().value?;
     let not_coerced = not_coerced_no_dup_id(set_value);
     let not_coerced_rc = must_rc(not_coerced);
-    let set_local = not_coerced_rc.as_any().downcast_ref::<SetLocalAvm2Item>()?;
+    let set_local = not_coerced_rc.as_item::<SetLocalAvm2Item>()?;
     if set_local.reg_index != reg_id {
         return None;
     }
     let set_local_clone = set_local.arena_copy();
-    let set_local_src = typed_src_of(&set_local_clone)?;
+    let set_local_src = typed_src_of(&GraphItem::from(set_local_clone.arena_copy()))?;
     let code = ctx.code.clone()?;
     let set_local_ip = code.adr2pos(set_local_src.get_address()).ok()?;
     if usages_of(ctx, set_local_ip).len() != 1 {
@@ -95,36 +96,27 @@ fn try_pre_incdec_splice(ctx: &mut InsTranslateCtx, set_local_clone: &SetLocalAv
     else {
         return false;
     };
-    if let Some(set_prop) = set_item_box.as_any().downcast_ref::<SetPropertyAvm2Item>()
+    if let Some(set_prop) = set_item_box.as_item::<SetPropertyAvm2Item>()
         && let Some(set_local_value) = set_local_clone.get_value().and_then(item_rc)
     {
-        let is_inc = set_local_value
-            .as_any()
-            .downcast_ref::<IncrementAvm2Item>()
-            .is_some();
-        let is_dec = set_local_value
-            .as_any()
-            .downcast_ref::<DecrementAvm2Item>()
-            .is_some();
+        let is_inc = set_local_value.as_item::<IncrementAvm2Item>().is_some();
+        let is_dec = set_local_value.as_item::<DecrementAvm2Item>().is_some();
         if (is_inc || is_dec)
             && let Some(get_prop) = set_local_value
                 .base()
                 .value
                 .and_then(item_rc)
                 .and_then(|rc| {
-                    rc.as_any()
-                        .downcast_ref::<GetPropertyAvm2Item>()
+                    rc.as_item::<GetPropertyAvm2Item>()
                         .map(GetPropertyAvm2Item::arena_copy)
                 })
         {
             let get_prop_clone = get_prop;
             let dup_temp = must_rc(get_prop_clone.object)
-                .as_any()
-                .downcast_ref::<DuplicateItem>()
+                .as_item::<DuplicateItem>()
                 .map(|item| item.temp_index);
             let ds_temp = must_rc(set_prop.object)
-                .as_any()
-                .downcast_ref::<DuplicateSourceItem>()
+                .as_item::<DuplicateSourceItem>()
                 .map(|item| item.temp_index);
             if let (Some(dup_temp), Some(ds_temp)) = (dup_temp, ds_temp)
                 && ds_temp == dup_temp
@@ -139,8 +131,7 @@ fn try_pre_incdec_splice(ctx: &mut InsTranslateCtx, set_local_clone: &SetLocalAv
                                         let arena = arena.borrow();
                                         arena
                                             .get(*id)
-                                            .as_any()
-                                            .downcast_ref::<SetTemporaryItem>()
+                                            .as_item::<SetTemporaryItem>()
                                             .filter(|st| st.temp_index == dup_temp)
                                             .and_then(|st| st.base().value.map(clone_id))
                                     })
@@ -173,19 +164,15 @@ fn push_pre_incdec(
     temp_object: ItemId,
 ) {
     get_prop_clone.object = temp_object;
-    let inc_src = typed_src_of(&***set_local_value);
-    let inc_line = set_local_value
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                set_local_value
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_line_start)
-            },
-            Avm2Item::typed_line_start,
-        );
+    let inc_src = typed_src_of(set_local_value);
+    let inc_line = set_local_value.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            set_local_value
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_line_start)
+        },
+        Avm2Item::typed_line_start,
+    );
     ctx.output.pop();
     ctx.output.pop();
     ctx.stack.move_to_stack(ctx.output);
@@ -216,18 +203,15 @@ fn push_pre_incdec(
 }
 
 /// Transplant the setlocal's value into the set item.
-fn transplant_set_local_value<T: GraphTargetItem + ?Sized>(
-    set_item_box: &mut T,
-    set_local_clone: &SetLocalAvm2Item,
-) {
+fn transplant_set_local_value(set_item_box: &mut GraphItem, set_local_clone: &SetLocalAvm2Item) {
     let transplant = set_local_clone.get_value().map(clone_id);
     if let Some(transplant) = transplant {
         let transplant_id = alloc_current(transplant);
         let inner = set_item_box.base_mut().value_mut();
         if let Some(inner_id) = inner
             && with_item(inner_id, |item| {
-                item.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-                    || item.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
+                item.as_item::<CoerceAvm2Item>().is_some()
+                    || item.as_item::<ConvertAvm2Item>().is_some()
             })
             .unwrap_or(false)
         {

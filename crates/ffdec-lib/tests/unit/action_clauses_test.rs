@@ -14,11 +14,11 @@ use ffdec_lib::flash::action::model::{
 };
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::graph::block::Block;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::clone_id;
 use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, open_unit};
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::local_data::LocalData;
 
@@ -29,17 +29,17 @@ fn ensure_unit() {
     }
 }
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
+fn id(boxed: GraphItem) -> ItemId {
     ensure_unit();
     id_from_box(boxed).expect("unit arena installed")
 }
 
-fn ids(boxes: Vec<Box<dyn GraphTargetItem>>) -> Vec<ItemId> {
+fn ids(boxes: Vec<GraphItem>) -> Vec<ItemId> {
     ensure_unit();
     ids_from_boxes(boxes)
 }
 
-fn render(item: &dyn GraphTargetItem) -> String {
+fn render(item: &GraphItem) -> String {
     let local_data = LocalData::new();
     let writer = item.tokens(&local_data).render_as3();
     writer.as_str().to_string()
@@ -65,8 +65,8 @@ fn variable(name: &str) -> ItemId {
     )))
 }
 
-fn trace(number: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(TraceActionItem::new(None, None, int_value(number)))
+fn trace(number: i64) -> GraphItem {
+    GraphItem::from(TraceActionItem::new(None, None, int_value(number)))
 }
 
 #[test]
@@ -77,11 +77,11 @@ fn as2_with_and_tell_target_clauses() {
         alloc_current(clone_id(variable("obj"))),
         ids(vec![trace(5)]),
     );
-    let text = render(&with);
+    let text = render(&GraphItem::from(with.arena_copy()));
     assert!(text.starts_with("with (obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
-    assert!(!with.has_return_value());
-    assert!(!with.needs_semicolon());
+    assert!(!GraphItem::from(with.arena_copy()).has_return_value());
+    assert!(!GraphItem::from(with.arena_copy()).needs_semicolon());
 
     let tell = TellTargetActionItem::new(
         None,
@@ -89,7 +89,7 @@ fn as2_with_and_tell_target_clauses() {
         id(clone_id(str_value("mc"))),
         ids(vec![trace(5)]),
     );
-    let text = render(&tell);
+    let text = render(&GraphItem::from(tell.arena_copy()));
     assert!(
         text.starts_with("tellTarget (\"mc\")"),
         "unexpected: {text}"
@@ -106,7 +106,7 @@ fn as2_if_frame_loaded_clause() {
         None,
         None,
     );
-    let text = render(&clause);
+    let text = render(&GraphItem::from(clause.arena_copy()));
     assert!(text.starts_with("ifFrameLoaded (2)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert_eq!(
@@ -118,7 +118,7 @@ fn as2_if_frame_loaded_clause() {
 
 #[test]
 fn as2_interface_clause() {
-    let global_chain: Box<dyn GraphTargetItem> = Box::new(GetMemberActionItem::new(
+    let global_chain: GraphItem = GraphItem::from(Box::new(GetMemberActionItem::new(
         None,
         None,
         alloc_current(Box::new(GetMemberActionItem::new(
@@ -128,17 +128,17 @@ fn as2_interface_clause() {
             str_value("a"),
         ))),
         str_value("b"),
-    ));
+    )));
     let interface = InterfaceActionItem::new(
         alloc_current(clone_id(str_value("IFoo"))),
         ids(vec![global_chain]),
     );
-    let text = render(&interface);
+    let text = render(&GraphItem::from(interface.arena_copy()));
     assert!(
         text.starts_with("interface IFoo extends a.b"),
         "unexpected: {text}"
     );
-    assert!(!interface.needs_semicolon());
+    assert!(!GraphItem::from(interface.arena_copy()).needs_semicolon());
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn as2_for_in_clause() {
         variable("obj"),
         ids(vec![trace(5)]),
     );
-    let text = render(&clause);
+    let text = render(&GraphItem::from(clause.arena_copy()));
     assert!(text.starts_with("for (k in obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert_eq!(clause.get_subs_ref().len(), 1);
@@ -172,7 +172,7 @@ fn as2_try_clause() {
         vec![ids(vec![trace(2)])],
         Some(ids(vec![trace(3)])),
     );
-    let text = render(&try_clause);
+    let text = render(&GraphItem::from(try_clause.arena_copy()));
     assert!(text.contains("try"), "unexpected: {text}");
     assert!(text.contains("catch (e)"), "unexpected: {text}");
     assert!(text.contains("finally"), "unexpected: {text}");
@@ -185,7 +185,7 @@ fn as2_try_clause() {
         vec![ids(vec![trace(2)])],
         None,
     );
-    let text = render(&anonymous);
+    let text = render(&GraphItem::from(anonymous.arena_copy()));
     assert!(text.contains("catch (_loc_e_)"), "unexpected: {text}");
 }
 
@@ -201,12 +201,12 @@ fn as2_class_clause() {
             (id(clone_id(str_value("field"))), None),
             (
                 id(clone_id(str_value("method"))),
-                Some(id(Box::new(method))),
+                Some(id(GraphItem::from(method))),
             ),
         ],
         vec![false, false],
     );
-    let text = render(&class);
+    let text = render(&GraphItem::from(class.arena_copy()));
     assert!(text.contains("class MyClass"), "unexpected: {text}");
     let var_pos = text.find("var field;").expect("var field line");
     let fn_pos = text.find("function method").expect("function line");

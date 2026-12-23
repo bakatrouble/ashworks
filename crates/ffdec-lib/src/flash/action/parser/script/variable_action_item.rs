@@ -12,12 +12,10 @@
 //!   with the source-generator port (the item contributes
 //!   nothing until boxed, as upstream).
 
-use std::any::Any;
-
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
 use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
@@ -209,28 +207,16 @@ impl ActionItem for VariableActionItem {
     }
 }
 
-impl GraphTargetItem for VariableActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl VariableActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(store) = &self.store_value {
             visitor.visit(*store);
         }
@@ -239,7 +225,7 @@ impl GraphTargetItem for VariableActionItem {
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut out = String::new();
         if let Some(boxed) = &self.boxed_value {
             out.push_str(
@@ -252,24 +238,24 @@ impl GraphTargetItem for VariableActionItem {
         ItemTokens::as2_expr(ItemTokens::as2_parsed(&out))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value(&self) -> bool {
         !self.definition
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon(&self) -> bool {
         self.definition
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

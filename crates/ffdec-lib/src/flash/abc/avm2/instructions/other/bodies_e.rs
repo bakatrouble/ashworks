@@ -269,7 +269,7 @@ pub mod return_value_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-    use crate::graph::graph_target_item::GraphTargetItem;
+
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::clone_id;
     use crate::graph::unit_arena::must_rc;
@@ -298,7 +298,7 @@ pub mod return_value_ins {
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             let mut value = ctx.pop_required();
             // Some local register left out (try..finally).
-            if let Some(set_local) = must_rc(value).as_any().downcast_ref::<SetLocalAvm2Item>()
+            if let Some(set_local) = must_rc(value).as_item::<SetLocalAvm2Item>()
                 && let Some(inner) = set_local.base().value.map(clone_id)
             {
                 value = alloc_current(inner);

@@ -27,11 +27,11 @@ use ffdec_lib::flash::action::skip_next_action::is_skip_next_action;
 use ffdec_lib::flash::action::stage::Stage;
 use ffdec_lib::flash::action::swf4::push::PushValue;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::with_item;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
@@ -48,18 +48,18 @@ fn local_data() -> ActionLocalData {
     )
 }
 
-fn render(item: &dyn GraphTargetItem) -> String {
+fn render(item: &GraphItem) -> String {
     let data = LocalData::new();
     let writer = item.tokens(&data).render_as3();
     writer.as_str().to_string()
 }
 
-fn int_value(number: i64) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Int(number)))
+fn int_value(number: i64) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Int(number)))
 }
 
-fn str_value(text: &str) -> Box<dyn GraphTargetItem> {
-    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+fn str_value(text: &str) -> GraphItem {
+    GraphItem::from(DirectValueActionItem::new_value(PushValue::Str(
         text.to_string(),
     )))
 }
@@ -94,16 +94,16 @@ fn cc_to_boolean_translate_prints_and_results() {
     stack.push(alloc_current(int_value(5)));
     run(&ActionToBoolean::new(), &mut data, &mut stack, &mut output);
     let top = stack.peek_ref_rc().expect("converted value");
-    assert_eq!(render(&**top), "Boolean(5)");
+    assert_eq!(render(&top), "Boolean(5)");
     assert_eq!(top.get_result(), Some(EcmaValue::Bool(true)));
-    assert!(top.as_any().downcast_ref::<ToBooleanActionItem>().is_some());
+    assert!(top.as_item::<ToBooleanActionItem>().is_some());
     // Java invert builds NotItem over the operand.
     let inverted = top.invert(None, {
         let arena = current_arena().expect("unit arena");
         let mut arena = arena.borrow_mut();
         top.arena_shallow_copy(&mut arena)
     });
-    assert_eq!(render(&**must_rc(inverted)), "!5");
+    assert_eq!(render(&must_rc(inverted)), "!5");
 }
 
 #[test]
@@ -134,18 +134,13 @@ fn cc_push_get_variable_translate() {
         &mut output,
     );
     let top = stack.peek_ref_rc().expect("variable");
-    assert!(
-        top.as_any()
-            .downcast_ref::<GetVariableActionItem>()
-            .is_some()
-    );
-    assert_eq!(render(&**top), "xyz");
+    assert!(top.as_item::<GetVariableActionItem>().is_some());
+    assert_eq!(render(&top), "xyz");
     let item = top
-        .as_any()
-        .downcast_ref::<GetVariableActionItem>()
+        .as_item::<GetVariableActionItem>()
         .expect("variable item");
     let computed = item.computed_value().expect("computed value cached");
-    assert_eq!(render(&**must_rc(computed)), "42");
+    assert_eq!(render(&must_rc(computed)), "42");
 
     let mut stack = TranslateStack::new(None);
     let mut data = local_data();
@@ -156,11 +151,7 @@ fn cc_push_get_variable_translate() {
         &mut output,
     );
     let top = stack.peek_ref_rc().expect("version");
-    assert!(
-        top.as_any()
-            .downcast_ref::<GetVersionActionItem>()
-            .is_some()
-    );
+    assert!(top.as_item::<GetVersionActionItem>().is_some());
 }
 
 #[test]
@@ -175,15 +166,9 @@ fn cc_push_get_variable2_translate() {
         &mut output,
     );
     let top = stack.pop().expect("variable on top");
-    assert_eq!(
-        with_item(top, |item| render(item)).unwrap_or_default(),
-        "xyz"
-    );
+    assert_eq!(with_item(top, render).unwrap_or_default(), "xyz");
     let under = stack.pop().expect("pushed value under");
-    assert_eq!(
-        with_item(under, |item| render(item)).unwrap_or_default(),
-        "7"
-    );
+    assert_eq!(with_item(under, render).unwrap_or_default(), "7");
 }
 
 #[test]
@@ -199,7 +184,7 @@ fn cc_push_get_member_translate_and_execute() {
         &mut output,
     );
     let top = stack.peek_ref_rc().expect("member");
-    assert_eq!(render(&**top), "\"obj\".field");
+    assert_eq!(render(&top), "\"obj\".field");
 
     let action = ActionPushGetMember::new(Some(PushValue::Str("field".to_string())));
     let mut area = lda();

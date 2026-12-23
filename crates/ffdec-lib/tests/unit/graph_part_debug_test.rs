@@ -13,11 +13,11 @@
 //! (loop back edges), so formatting never terminated.
 
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::id_from_box;
 use ffdec_lib::graph::item_arena::open_unit;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::ir::convert::expr_label;
@@ -54,7 +54,7 @@ fn ensure_unit() {
     }
 }
 
-fn id(boxed: Box<dyn GraphTargetItem>) -> ItemId {
+fn id(boxed: GraphItem) -> ItemId {
     ensure_unit();
     id_from_box(boxed).expect("unit arena installed")
 }
@@ -66,20 +66,20 @@ fn expr_label_on_if_item_with_cyclic_parts() {
         None,
         None,
         None,
-        id(Box::new(TrueItem::new(None, None, None))),
+        id(GraphItem::from(TrueItem::new(None, None, None))),
         Vec::new(),
         Vec::new(),
     );
     item.decision_part = Some(a.clone());
     item.on_true_part = Some(a.clone());
     item.on_false_part = Some(a);
-    let label = expr_label(id(Box::new(item)));
+    let label = expr_label(id(GraphItem::from(item)));
     assert_eq!(label, "IfItem");
 }
 
 #[test]
 fn expr_label_on_plain_item() {
     let item = TrueItem::new(None, None, None);
-    let label = expr_label(id(Box::new(item)));
+    let label = expr_label(id(GraphItem::from(item)));
     assert_eq!(label, "TrueItem");
 }

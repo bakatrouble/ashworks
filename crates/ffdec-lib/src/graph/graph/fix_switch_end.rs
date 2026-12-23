@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::ensure_unit;
 use crate::graph::item_arena::{ItemArena, ItemId, current_arena};
 use crate::graph::model::break_item::BreakItem;
@@ -22,19 +22,15 @@ pub fn fix_switch_end(_graph: &mut GraphContext, sw: &mut SwitchItem) {
     fix_switch_end_ids(id, sw.loop_ref().borrow().id);
     let processed = {
         let arena = arena.borrow();
-        arena
-            .get(id)
-            .as_any()
-            .downcast_ref::<SwitchItem>()
-            .map(|s| {
-                (
-                    s.case_values.clone(),
-                    s.case_commands.clone(),
-                    s.values_mapping.clone(),
-                    s.additional_default_position,
-                    s.additional_default_values.clone(),
-                )
-            })
+        arena.get(id).as_item::<SwitchItem>().map(|s| {
+            (
+                s.case_values.clone(),
+                s.case_commands.clone(),
+                s.values_mapping.clone(),
+                s.additional_default_position,
+                s.additional_default_values.clone(),
+            )
+        })
     };
     if let Some((case_values, case_commands, values_mapping, pos, defaults)) = processed {
         sw.case_values = case_values;
@@ -72,7 +68,7 @@ fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loo
     loop {
         let snapshot = {
             let arena = arena.borrow();
-            let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+            let Some(swi) = arena.get(sw_id).as_item::<SwitchItem>() else {
                 return false;
             };
             if j >= swi.case_values.len() {
@@ -80,8 +76,7 @@ fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loo
             }
             let is_default = arena
                 .get(swi.case_values[j])
-                .as_any()
-                .downcast_ref::<DefaultItem>()
+                .as_item::<DefaultItem>()
                 .is_some();
             if is_default {
                 let m = swi.values_mapping[j];
@@ -90,8 +85,7 @@ fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loo
                     if commands.len() == 1 {
                         arena
                             .get(commands[0])
-                            .as_any()
-                            .downcast_ref::<BreakItem>()
+                            .as_item::<BreakItem>()
                             .filter(|br| br.loop_id == loop_id)
                             .map(|br| br.base().dialect.clone())
                     } else {
@@ -113,11 +107,7 @@ fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loo
             .alloc(Box::new(BreakItem::new(br_dialect, None, None, loop_id)));
         let removed_default = {
             let mut arena = arena.borrow_mut();
-            let Some(swi) = arena
-                .get_mut(sw_id)
-                .as_any_mut()
-                .downcast_mut::<SwitchItem>()
-            else {
+            let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>() else {
                 return false;
             };
             swi.case_values.remove(j);
@@ -137,24 +127,20 @@ fn fix_switch_remove_defaults(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loo
         if !has_other && j > 0 {
             let needs_break = {
                 let arena = arena.borrow();
-                let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+                let Some(swi) = arena.get(sw_id).as_item::<SwitchItem>() else {
                     return false;
                 };
                 let mp = usize::try_from(swi.values_mapping[j - 1]).unwrap_or(0);
                 !swi.case_commands[mp].last().is_some_and(|last| {
                     let item = arena.get(*last);
-                    item.as_any().downcast_ref::<BreakItem>().is_some()
-                        || item.as_any().downcast_ref::<ContinueItem>().is_some()
+                    item.as_item::<BreakItem>().is_some()
+                        || item.as_item::<ContinueItem>().is_some()
                         || is_exit_item(*last)
                 })
             };
             if needs_break {
                 let mut arena = arena.borrow_mut();
-                if let Some(swi) = arena
-                    .get_mut(sw_id)
-                    .as_any_mut()
-                    .downcast_mut::<SwitchItem>()
-                {
+                if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>() {
                     let mp = usize::try_from(swi.values_mapping[j - 1]).unwrap_or(0);
                     swi.case_commands[mp].push(break_id);
                 }
@@ -171,24 +157,19 @@ fn fix_switch_pop_last_break(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loop
         let arena = arena.borrow();
         arena
             .get(sw_id)
-            .as_any()
-            .downcast_ref::<SwitchItem>()
+            .as_item::<SwitchItem>()
             .and_then(|swi| swi.case_commands.last())
             .and_then(|lastc| lastc.last().copied())
             .is_some_and(|last| {
                 arena
                     .get(last)
-                    .as_any()
-                    .downcast_ref::<BreakItem>()
+                    .as_item::<BreakItem>()
                     .is_some_and(|br| br.loop_id == loop_id)
             })
     };
     if should_pop_last {
         let mut arena = arena.borrow_mut();
-        if let Some(swi) = arena
-            .get_mut(sw_id)
-            .as_any_mut()
-            .downcast_mut::<SwitchItem>()
+        if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>()
             && let Some(lastc) = swi.case_commands.last_mut()
         {
             lastc.pop();
@@ -201,7 +182,7 @@ fn fix_switch_pop_last_break(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId, loop
 fn fix_switch_remove_last_empty_default(arena: &Rc<RefCell<ItemArena>>, sw_id: ItemId) -> bool {
     let last_empty_default: Option<usize> = {
         let arena = arena.borrow();
-        let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+        let Some(swi) = arena.get(sw_id).as_item::<SwitchItem>() else {
             return false;
         };
         if swi.case_commands.last().is_some_and(Vec::is_empty) {
@@ -213,8 +194,7 @@ fn fix_switch_remove_last_empty_default(arena: &Rc<RefCell<ItemArena>>, sw_id: I
                     **mapped == last_index
                         && arena
                             .get(swi.case_values[*idx])
-                            .as_any()
-                            .downcast_ref::<DefaultItem>()
+                            .as_item::<DefaultItem>()
                             .is_some()
                 })
                 .map(|(idx, _)| idx)
@@ -225,7 +205,7 @@ fn fix_switch_remove_last_empty_default(arena: &Rc<RefCell<ItemArena>>, sw_id: I
     if let Some(default_index) = last_empty_default {
         let (cnt2, last_index) = {
             let arena = arena.borrow();
-            let Some(swi) = arena.get(sw_id).as_any().downcast_ref::<SwitchItem>() else {
+            let Some(swi) = arena.get(sw_id).as_item::<SwitchItem>() else {
                 return false;
             };
             let last_index = i32::try_from(swi.case_commands.len() - 1).unwrap_or(i32::MAX);
@@ -238,11 +218,7 @@ fn fix_switch_remove_last_empty_default(arena: &Rc<RefCell<ItemArena>>, sw_id: I
         };
         let _ = last_index;
         let mut arena = arena.borrow_mut();
-        if let Some(swi) = arena
-            .get_mut(sw_id)
-            .as_any_mut()
-            .downcast_mut::<SwitchItem>()
-        {
+        if let Some(swi) = arena.get_mut(sw_id).downcast_mut::<SwitchItem>() {
             swi.case_values.remove(default_index);
             swi.values_mapping.remove(default_index);
             if cnt2 == 1 {

@@ -15,12 +15,13 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
+use crate::graph::item_enum::GraphItem;
 
 /// Assignment interface (Java `AssignmentAVM2Item`).
-pub trait AssignmentAvm2Item: GraphTargetItem {
+pub trait AssignmentAvm2Item {
     /// Gets object (Java `getObject`).
     fn get_object(&self) -> ItemId;
 }
@@ -29,21 +30,20 @@ pub trait AssignmentAvm2Item: GraphTargetItem {
 /// `instanceof AssignmentAVM2Item`).
 #[must_use]
 pub fn is_assignment_item(item_id: ItemId) -> bool {
-    with_item(item_id, |item| is_assignment_item_inner(item)).unwrap_or_default()
+    with_item(item_id, is_assignment_item_inner).unwrap_or_default()
 }
 
-fn is_assignment_item_inner<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
+fn is_assignment_item_inner(item: &GraphItem) -> bool {
     use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
     use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 
-    let any = item.as_any();
-    any.downcast_ref::<InitPropertyAvm2Item>().is_some()
-        || any.downcast_ref::<SetLocalAvm2Item>().is_some()
-        || any.downcast_ref::<SetPropertyAvm2Item>().is_some()
-        || any.downcast_ref::<SetSlotAvm2Item>().is_some()
-        || any.downcast_ref::<SetSuperAvm2Item>().is_some()
-        || any.downcast_ref::<PostIncrementAvm2Item>().is_some()
-        || any.downcast_ref::<PostDecrementAvm2Item>().is_some()
-        || any.downcast_ref::<PreIncrementAvm2Item>().is_some()
-        || any.downcast_ref::<PreDecrementAvm2Item>().is_some()
+    item.as_item::<InitPropertyAvm2Item>().is_some()
+        || item.as_item::<SetLocalAvm2Item>().is_some()
+        || item.as_item::<SetPropertyAvm2Item>().is_some()
+        || item.as_item::<SetSlotAvm2Item>().is_some()
+        || item.as_item::<SetSuperAvm2Item>().is_some()
+        || item.as_item::<PostIncrementAvm2Item>().is_some()
+        || item.as_item::<PostDecrementAvm2Item>().is_some()
+        || item.as_item::<PreIncrementAvm2Item>().is_some()
+        || item.as_item::<PreDecrementAvm2Item>().is_some()
 }

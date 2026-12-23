@@ -6,11 +6,10 @@
 //! Documented deviations: identifier printing uses
 //! the identity stand-in.
 
-use std::any::Any;
-
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind, ObjectKey};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
@@ -98,33 +97,21 @@ impl InitObjectActionItem {
     }
 }
 
-impl GraphTargetItem for InitObjectActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl InitObjectActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit_all(&self.names);
         visitor.visit_all(&self.values);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -136,27 +123,26 @@ impl GraphTargetItem for InitObjectActionItem {
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
         for name in &self.names {
-            ret.extend(with_item(*name, |item| item.get_needed_sources()).unwrap_or_default());
+            ret.extend(with_item(*name, GraphItem::get_needed_sources).unwrap_or_default());
         }
         for value in &self.values {
-            ret.extend(with_item(*value, |item| item.get_needed_sources()).unwrap_or_default());
+            ret.extend(with_item(*value, GraphItem::get_needed_sources).unwrap_or_default());
         }
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java iterates values in reverse (stack order).
         let fields: Vec<(ObjectKey, As2Expr)> = (0..self.values.len())
             .rev()
             .map(|index| {
                 let name = &self.names[index];
                 let simple_direct = must_rc(*name)
-                    .as_any()
-                    .downcast_ref::<DirectValueActionItem>()
+                    .as_item::<DirectValueActionItem>()
                     .is_some_and(SimpleValue::is_simple_value);
                 let key = if simple_direct {
                     let printed =
-                        print_identifier(&to_string_no_quotes(&**must_rc(*name), local_data));
+                        print_identifier(&to_string_no_quotes(&must_rc(*name), local_data));
                     ObjectKey::Name(printed)
                 } else {
                     let name_expr = with_item(*name, |item| item.tokens(local_data)).map_or_else(
@@ -175,11 +161,7 @@ impl GraphTargetItem for InitObjectActionItem {
                     || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
                     ItemTokens::expr_as2,
                 );
-                if must_rc(*value_item)
-                    .as_any()
-                    .downcast_ref::<TernarOpItem>()
-                    .is_some()
-                {
+                if must_rc(*value_item).as_item::<TernarOpItem>().is_some() {
                     value = As2Spanned::new(
                         As2Span::default(),
                         As2ExprKind::Parenthesis(Box::new(value)),
@@ -194,26 +176,26 @@ impl GraphTargetItem for InitObjectActionItem {
         ))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.names
             .iter()
-            .any(|name| with_item(*name, |item| item.has_side_effect()).unwrap_or_default())
+            .any(|name| with_item(*name, GraphItem::has_side_effect).unwrap_or_default())
             || self
                 .values
                 .iter()
-                .any(|value| with_item(*value, |item| item.has_side_effect()).unwrap_or_default())
+                .any(|value| with_item(*value, GraphItem::has_side_effect).unwrap_or_default())
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<InitObjectActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<InitObjectActionItem>() {
             Some(other_item) => {
                 items_list_equals(&self.names, &other_item.names)
                     && items_list_equals(&self.values, &other_item.values)
@@ -222,8 +204,8 @@ impl GraphTargetItem for InitObjectActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<InitObjectActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<InitObjectActionItem>() {
             Some(other_item) => {
                 items_list_value_equals(&self.names, &other_item.names)
                     && items_list_value_equals(&self.values, &other_item.values)
@@ -232,12 +214,12 @@ impl GraphTargetItem for InitObjectActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -173,7 +173,7 @@ impl<'a> GetSetWalk<'a> {
                 .stack
                 .peek_rc()
                 .as_ref()
-                .and_then(|item| item.as_any().downcast_ref::<LocalRegAvm2Item>())
+                .and_then(|item| item.as_item::<LocalRegAvm2Item>())
                 .is_some_and(|local| local.reg_index == reg_id);
             if !self.stack.is_empty() && top_is_same_reg {
                 self.stack.pop();

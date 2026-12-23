@@ -7,13 +7,10 @@
 //! preserved here: any item whose base value equals
 //! this item's base value compares equal.
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
 use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -84,28 +81,16 @@ impl ReturnValueAvm2Item {
     }
 }
 
-impl GraphTargetItem for ReturnValueAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl ReturnValueAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let expr = self
             .get_value()
             .and_then(|__value_id| with_item(__value_id, |value| value.tokens(local_data)))
@@ -116,24 +101,24 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         }))
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect() -> bool {
         true
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         false
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn needs_semicolon(&self) -> bool {
+    pub(crate) fn needs_semicolon() -> bool {
         // Stmt fragments render their own `;`.
         false
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         match (self.get_value(), other.base().value) {
             (None, None) => true,
             (Some(a), Some(b)) => objects_value_equals(a, b),
@@ -141,12 +126,12 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

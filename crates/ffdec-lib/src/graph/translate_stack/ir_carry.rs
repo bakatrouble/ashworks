@@ -2,7 +2,6 @@
 //! Dual-carry IR helpers for `TranslateStack` (
 //! S3 foundation; split of `translate_stack::mod`).
 
-use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 use crate::ir::convert::{ConvertCtx, convert_expr};
 use crate::ir::{Dialect, ExprRef};

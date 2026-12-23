@@ -8,16 +8,13 @@
 //! identifier printing/validation use the documented
 //! stand-ins in `action_item`.
 
-use std::any::Any;
-
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
-use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
-};
+use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -106,33 +103,21 @@ impl GetMemberActionItem {
     }
 }
 
-impl GraphTargetItem for GetMemberActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl GetMemberActionItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.member_name);
     }
 
-    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -143,22 +128,20 @@ impl GraphTargetItem for GetMemberActionItem {
                 .iter()
                 .map(|pos| GraphSourceItemPos::new(pos.item, pos.pos)),
         );
-        ret.extend(with_item(self.object, |item| item.get_needed_sources()).unwrap_or_default());
-        ret.extend(
-            with_item(self.member_name, |item| item.get_needed_sources()).unwrap_or_default(),
-        );
+        ret.extend(with_item(self.object, GraphItem::get_needed_sources).unwrap_or_default());
+        ret.extend(with_item(self.member_name, GraphItem::get_needed_sources).unwrap_or_default());
         ret
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if As2ClassMemberScope::can_shorten(self.object, self.member_name, local_data) {
-            return strip_quotes_tokens(&**must_rc(self.member_name), local_data);
+            return strip_quotes_tokens(&must_rc(self.member_name), local_data);
         }
         let object_expr = as2_option_expr(with_item(self.object, |item| item.tokens(local_data)));
         let member_rc = must_rc(self.member_name);
-        let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
+        let direct = member_rc.as_item::<DirectValueActionItem>();
         let field_expr = if direct.is_some() && self.print_obfuscated_member_name {
-            let inner = strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
+            let inner = strip_quotes_tokens(&must_rc(self.member_name), local_data).render_as2();
             As2Expr::string(print_identifier(&inner))
         } else {
             let bracket = match direct {
@@ -173,7 +156,7 @@ impl GraphTargetItem for GetMemberActionItem {
                 as2_option_expr(with_item(self.member_name, |item| item.tokens(local_data)))
             } else {
                 let name_text =
-                    strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
+                    strip_quotes_tokens(&must_rc(self.member_name), local_data).render_as2();
                 As2Expr::string(name_text)
             }
         };
@@ -183,16 +166,16 @@ impl GraphTargetItem for GetMemberActionItem {
         ))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<GetMemberActionItem>() {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<GetMemberActionItem>() {
             Some(other_item) => {
                 with_item(self.object, |item| {
                     item.item_equals(&must_rc(other_item.object))
@@ -207,8 +190,8 @@ impl GraphTargetItem for GetMemberActionItem {
         }
     }
 
-    fn value_equals(&self, other: &ItemRc) -> bool {
-        match other.as_any().downcast_ref::<GetMemberActionItem>() {
+    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+        match other.as_item::<GetMemberActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.object, other_item.object)
                     && objects_value_equals(self.member_name, other_item.member_name)
@@ -217,12 +200,12 @@ impl GraphTargetItem for GetMemberActionItem {
         }
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

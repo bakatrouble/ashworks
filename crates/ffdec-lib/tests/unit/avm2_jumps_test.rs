@@ -11,15 +11,15 @@ use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::item_enum::GraphItem;
 
 use crate::avm2_property_fixture::{InsFixture as Fixture, make_abc};
 use ffdec_lib::flash::abc::avm2::instructions::jumps::if_eq_ins::IfEqIns;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::item_arena::alloc_current;
 
-fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
-    Box::new(IntegerValueAvm2Item::new(None, None, value))
+fn int_item(value: i32) -> GraphItem {
+    GraphItem::from(IntegerValueAvm2Item::new(None, None, value))
 }
 
 fn execute(code: i32, operands: Vec<EcmaValue>) -> Option<i64> {

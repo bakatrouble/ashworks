@@ -23,7 +23,7 @@ fn phase_hoist_false_continue(
     let branch_lasts_match = {
         let (on_true_empty, on_false_empty, true_last, false_last) = {
             let arena = arena.borrow();
-            let ifi = arena.get(ifi_id).as_any().downcast_ref::<IfItem>();
+            let ifi = arena.get(ifi_id).as_item::<IfItem>();
             match ifi {
                 Some(ifi) => (
                     ifi.on_true.is_empty(),
@@ -49,7 +49,6 @@ fn phase_hoist_false_continue(
             let mut arena = arena.borrow_mut();
             arena
                 .get_mut(ifi_id)
-                .as_any_mut()
                 .downcast_mut::<IfItem>()
                 .map(|ifi| ifi.on_false.remove(ifi.on_false.len() - 1))
         };
@@ -72,8 +71,7 @@ fn phase_drop_next_continue(
         let arena = arena.borrow();
         arena
             .get(list[i])
-            .as_any()
-            .downcast_ref::<ContinueItem>()
+            .as_item::<ContinueItem>()
             .map(|c| c.loop_id)
     } else {
         None
@@ -81,7 +79,7 @@ fn phase_drop_next_continue(
     if let Some(next_id) = next_continue {
         let should_pop = {
             let arena = arena.borrow();
-            let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+            let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
                 return false;
             };
             ifi.on_false.is_empty()
@@ -90,7 +88,7 @@ fn phase_drop_next_continue(
         };
         if should_pop {
             let mut arena = arena.borrow_mut();
-            if let Some(ifi) = arena.get_mut(ifi_id).as_any_mut().downcast_mut::<IfItem>() {
+            if let Some(ifi) = arena.get_mut(ifi_id).downcast_mut::<IfItem>() {
                 ifi.on_true.pop();
             }
         }
@@ -108,7 +106,7 @@ fn phase_hoist_true_continue(
     // hoist the continue after the if.
     let hoist_true_continue = {
         let arena = arena.borrow();
-        let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+        let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
             return false;
         };
         !ifi.on_true.is_empty()
@@ -116,8 +114,7 @@ fn phase_hoist_true_continue(
             && is_break_or_exit(*crate::helpers::expect_last(&ifi.on_false))
             && arena
                 .get(*crate::helpers::expect_last(&ifi.on_true))
-                .as_any()
-                .downcast_ref::<ContinueItem>()
+                .as_item::<ContinueItem>()
                 .is_some()
     };
     if hoist_true_continue {
@@ -125,7 +122,6 @@ fn phase_hoist_true_continue(
             let mut arena = arena.borrow_mut();
             arena
                 .get_mut(ifi_id)
-                .as_any_mut()
                 .downcast_mut::<IfItem>()
                 .map(|ifi| ifi.on_true.remove(ifi.on_true.len() - 1))
         };
@@ -145,7 +141,7 @@ fn phase_move_false_after(
     // onTrue ends exit/continue/break: move onFalse after.
     let move_false_after = {
         let arena = arena.borrow();
-        let Some(ifi) = arena.get(ifi_id).as_any().downcast_ref::<IfItem>() else {
+        let Some(ifi) = arena.get(ifi_id).as_item::<IfItem>() else {
             return false;
         };
         !ifi.on_true.is_empty()
@@ -157,7 +153,6 @@ fn phase_move_false_after(
             let mut arena = arena.borrow_mut();
             arena
                 .get_mut(ifi_id)
-                .as_any_mut()
                 .downcast_mut::<IfItem>()
                 .map_or_else(Vec::new, |ifi| std::mem::take(&mut ifi.on_false))
         };

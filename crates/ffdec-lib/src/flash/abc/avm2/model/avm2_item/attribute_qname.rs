@@ -9,7 +9,7 @@ use ash_ast::as3::ast::{
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::{ItemId, with_item};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;

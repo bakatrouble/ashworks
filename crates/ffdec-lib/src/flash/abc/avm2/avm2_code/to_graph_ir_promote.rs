@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::local_data::LocalData;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 

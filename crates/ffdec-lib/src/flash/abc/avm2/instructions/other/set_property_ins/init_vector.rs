@@ -25,24 +25,20 @@ use crate::graph::unit_arena::must_rc;
 pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value: ItemId) -> bool {
     let through = must_with_item(obj, |item| item.get_through_duplicate(obj));
     let Some(mut construct) = must_rc(through)
-        .as_any()
-        .downcast_ref::<ConstructAvm2Item>()
+        .as_item::<ConstructAvm2Item>()
         .map(ConstructAvm2Item::arena_copy)
     else {
         return false;
     };
     let is_apply_type = must_rc(construct.object)
-        .as_any()
-        .downcast_ref::<ApplyTypeAvm2Item>()
+        .as_item::<ApplyTypeAvm2Item>()
         .is_some();
     let is_init_vector = must_rc(construct.object)
-        .as_any()
-        .downcast_ref::<InitVectorAvm2Item>()
+        .as_item::<InitVectorAvm2Item>()
         .is_some();
     if is_apply_type
         && let Some(at) = must_rc(construct.object)
-            .as_any()
-            .downcast_ref::<ApplyTypeAvm2Item>()
+            .as_item::<ApplyTypeAvm2Item>()
             .map(ApplyTypeAvm2Item::arena_copy)
     {
         construct.args.clear();
@@ -61,7 +57,6 @@ pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value:
     if is_init_vector {
         with_item_mut(construct.object, |item| {
             if let Some(mut iv) = item
-                .as_any_mut()
                 .downcast_mut::<InitVectorAvm2Item>()
                 .map(|v| v.arena_copy())
             {
@@ -77,16 +72,14 @@ pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value:
 
 fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
     let obj_rc = must_rc(obj);
-    if obj_rc.as_any().downcast_ref::<DuplicateItem>().is_none() {
+    if obj_rc.as_item::<DuplicateItem>().is_none() {
         return;
     }
     let peek_is_dup_source = ctx
         .stack
         .with_peek(|peek_id| {
             must_with_item(peek_id, |peek| {
-                peek.as_any()
-                    .downcast_ref::<DuplicateSourceItem>()
-                    .is_some()
+                peek.as_item::<DuplicateSourceItem>().is_some()
                     && objects_value_equals(
                         peek.get_through_duplicate(peek_id),
                         must_with_item(obj, |item| item.get_through_duplicate(obj)),
@@ -101,7 +94,7 @@ fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
         .stack
         .peek_rc()
         .as_ref()
-        .and_then(|peek| peek.as_any().downcast_ref::<DuplicateSourceItem>())
+        .and_then(|peek| peek.as_item::<DuplicateSourceItem>())
         .map(|ds| ds.temp_index);
     if let Some(set_temp) = output_tail_set_temp(ctx)
         && Some(set_temp.temp_index) == ds_temp

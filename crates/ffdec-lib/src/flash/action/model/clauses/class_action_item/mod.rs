@@ -114,8 +114,7 @@ impl ClassActionItem {
                     let arena = arena.borrow();
                     arena
                         .get(*value_id)
-                        .as_any()
-                        .downcast_ref::<FunctionActionItem>()
+                        .as_item::<FunctionActionItem>()
                         .map_or_else(Vec::new, |function| function.actions.clone())
                 }
                 _ => Vec::new(),
@@ -128,7 +127,7 @@ impl ClassActionItem {
         }
         let mut uninitialized_vars: HashSet<String> = all_usages
             .iter()
-            .map(|item| to_string_no_quotes(&**must_rc(*item), &empty))
+            .map(|item| to_string_no_quotes(&must_rc(*item), &empty))
             .collect();
         for (key, _) in &traits {
             if let Some(arena) = current_arena() {

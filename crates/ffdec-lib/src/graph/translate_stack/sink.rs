@@ -3,10 +3,10 @@
 //! output list or the IR node queue (split from
 //! `output` for the layout limit).
 
-use crate::graph::item_arena::ItemBox;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::current_arena;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::model::exit_item::is_exit_item;
@@ -30,7 +30,7 @@ impl OutputSink<'_> {
     pub(crate) fn get(&self, i: usize) -> ItemRc {
         match self {
             Self::Boxes(v) => current_arena().map_or_else(
-                || std::rc::Rc::new(Box::new(PopItem::fresh_for_stack()) as ItemBox),
+                || std::rc::Rc::new(GraphItem::from(PopItem::fresh_for_stack())),
                 |arena| arena.borrow().get_rc(v[i]),
             ),
             Self::Nodes(v) => v[i].slot_rc(),
@@ -38,10 +38,7 @@ impl OutputSink<'_> {
     }
 
     pub(crate) fn is_script_end(&self, i: usize) -> bool {
-        self.get(i)
-            .as_any()
-            .downcast_ref::<ScriptEndItem>()
-            .is_some()
+        self.get(i).as_item::<ScriptEndItem>().is_some()
     }
 
     pub(crate) fn is_exit(&self, i: usize) -> bool {
@@ -52,14 +49,11 @@ impl OutputSink<'_> {
     }
 
     pub(crate) fn is_break(&self, i: usize) -> bool {
-        self.get(i).as_any().downcast_ref::<BreakItem>().is_some()
+        self.get(i).as_item::<BreakItem>().is_some()
     }
 
     pub(crate) fn is_continue(&self, i: usize) -> bool {
-        self.get(i)
-            .as_any()
-            .downcast_ref::<ContinueItem>()
-            .is_some()
+        self.get(i).as_item::<ContinueItem>().is_some()
     }
 
     pub(crate) fn take_queue(&mut self, queue: &mut Vec<Node>) {

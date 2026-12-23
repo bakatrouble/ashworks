@@ -26,6 +26,7 @@ pub(super) mod substitution_guard;
 pub use driver::remove_obfuscation_ifs;
 
 use crate::flash::abc::avm2::deobfuscation::simple_old::driver::RemoveObfuscationIfsArgs;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::local_data::CreateArgs;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -45,7 +46,7 @@ use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
@@ -176,8 +177,8 @@ pub fn make_push(abc: &Abc, item_id: ItemId) -> Option<Avm2Instruction> {
     with_item(item_id, |item| make_push_inner(abc, item)).flatten()
 }
 
-fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<Avm2Instruction> {
-    if let Some(int_item) = item.as_any().downcast_ref::<IntegerValueAvm2Item>() {
+fn make_push_inner(abc: &Abc, item: &GraphItem) -> Option<Avm2Instruction> {
+    if let Some(int_item) = item.as_item::<IntegerValueAvm2Item>() {
         let value = int_item.value;
         if (-128..=127).contains(&value) {
             return Some(Avm2Instruction::new_with_code(0, op::PushByte, vec![value]));
@@ -200,7 +201,7 @@ fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<A
             vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
-    if let Some(double_item) = item.as_any().downcast_ref::<DoubleValueAvm2Item>() {
+    if let Some(double_item) = item.as_item::<DoubleValueAvm2Item>() {
         let index = abc
             .pool
             .doubles
@@ -212,7 +213,7 @@ fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<A
             vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
-    if let Some(string_item) = item.as_any().downcast_ref::<StringAvm2Item>() {
+    if let Some(string_item) = item.as_item::<StringAvm2Item>() {
         let index = abc
             .pool
             .strings
@@ -224,16 +225,16 @@ fn make_push_inner<T: GraphTargetItem + ?Sized>(abc: &Abc, item: &T) -> Option<A
             vec![i32::try_from(index).unwrap_or(i32::MAX)],
         ));
     }
-    if item.as_any().downcast_ref::<TrueItem>().is_some() {
+    if item.as_item::<TrueItem>().is_some() {
         return Some(Avm2Instruction::new_with_code(0, op::PushTrue, Vec::new()));
     }
-    if item.as_any().downcast_ref::<FalseItem>().is_some() {
+    if item.as_item::<FalseItem>().is_some() {
         return Some(Avm2Instruction::new_with_code(0, op::PushFalse, Vec::new()));
     }
-    if item.as_any().downcast_ref::<NullAvm2Item>().is_some() {
+    if item.as_item::<NullAvm2Item>().is_some() {
         return Some(Avm2Instruction::new_with_code(0, op::PushNull, Vec::new()));
     }
-    if item.as_any().downcast_ref::<UndefinedAvm2Item>().is_some() {
+    if item.as_item::<UndefinedAvm2Item>().is_some() {
         return Some(Avm2Instruction::new_with_code(
             0,
             op::PushUndefined,

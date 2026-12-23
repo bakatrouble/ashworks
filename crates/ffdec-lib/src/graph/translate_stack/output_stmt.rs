@@ -127,7 +127,7 @@ impl TranslateStack {
                 let item = arena.get(id);
                 (
                     make_branch && is_branch_stack_resistant(id),
-                    item.as_any().downcast_ref::<PopItem>().is_none(),
+                    item.as_item::<PopItem>().is_none(),
                 )
             };
             if resistant {
@@ -181,11 +181,8 @@ impl TranslateStack {
     ) -> Vec<Stmt> {
         let peek_is_avm2_special = !self.items.is_empty()
             && self.peek_ref_rc().is_some_and(|top| {
-                top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
-                    || top
-                        .as_any()
-                        .downcast_ref::<NewActivationAvm2Item>()
-                        .is_some()
+                top.as_item::<ExceptionAvm2Item>().is_some()
+                    || top.as_item::<NewActivationAvm2Item>().is_some()
             });
         if self.items.is_empty() || peek_is_avm2_special {
             return vec![Stmt::ScriptEnd(Rc::from("return;"))];

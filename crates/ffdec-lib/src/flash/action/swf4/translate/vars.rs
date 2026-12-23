@@ -24,11 +24,12 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::pop_required;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
@@ -41,7 +42,7 @@ use crate::graph::unit_arena::must_rc;
 
 fn name_string(item: ItemId) -> Option<String> {
     with_item(item, |item| {
-        if let Some(direct) = item.as_any().downcast_ref::<DirectValueActionItem>() {
+        if let Some(direct) = item.as_item::<DirectValueActionItem>() {
             return Some(direct.to_string_no_quotes(&LocalData::empty()));
         }
         if item.is_compile_time() {
@@ -65,10 +66,10 @@ pub(crate) fn variables_put(local_data: &mut dyn BaseLocalData, name: String, va
 
 pub(crate) fn mark_obfuscated(item: ItemId) {
     with_item_mut(item, |item| {
-        if let Some(variable) = item.as_any_mut().downcast_mut::<GetVariableActionItem>() {
+        if let Some(variable) = item.downcast_mut::<GetVariableActionItem>() {
             variable.print_obfuscated_name = true;
         }
-        if let Some(property) = item.as_any_mut().downcast_mut::<GetPropertyActionItem>() {
+        if let Some(property) = item.downcast_mut::<GetPropertyActionItem>() {
             property.use_get_property_function = false;
         }
     });
@@ -91,8 +92,7 @@ pub fn translate_get_variable(
         None => None,
     };
     let is_version = must_rc(name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
+        .as_item::<DirectValueActionItem>()
         .is_some_and(|item| matches!(&item.value, PushValue::Str(text) if text == "/:$version"));
     if is_version {
         stack.push(alloc_current(Box::new(GetVersionActionItem::new(
@@ -100,14 +100,8 @@ pub fn translate_get_variable(
         ))));
         return;
     }
-    let direct_or_get_variable = must_rc(name)
-        .as_any()
-        .downcast_ref::<DirectValueActionItem>()
-        .is_some()
-        || must_rc(name)
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
-            .is_some();
+    let direct_or_get_variable = must_rc(name).as_item::<DirectValueActionItem>().is_some()
+        || must_rc(name).as_item::<GetVariableActionItem>().is_some();
     if !direct_or_get_variable {
         stack.push(alloc_current(Box::new(EvalActionItem::new(
             src, line, name,
@@ -148,13 +142,11 @@ fn try_post_var(
     let value_rc = must_rc(value);
     let object = if increment {
         value_rc
-            .as_any()
-            .downcast_ref::<IncrementActionItem>()
+            .as_item::<IncrementActionItem>()
             .map(|item| item.object)
     } else {
         value_rc
-            .as_any()
-            .downcast_ref::<DecrementActionItem>()
+            .as_item::<DecrementActionItem>()
             .map(|item| item.object)
     };
     let Some(object) = object else {
@@ -184,7 +176,7 @@ fn try_post_var(
     }
     // Branch 2: object is a GetVariable over name.
     let object_rc = must_rc(object);
-    let Some(get_var) = object_rc.as_any().downcast_ref::<GetVariableActionItem>() else {
+    let Some(get_var) = object_rc.as_item::<GetVariableActionItem>() else {
         return false;
     };
     if !with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default() {
@@ -224,18 +216,12 @@ pub fn translate_set_variable(
     if let Some(text) = &name_str {
         variables_put(local_data, text.clone(), value);
     }
-    if must_rc(value)
-        .as_any()
-        .downcast_ref::<IncrementActionItem>()
-        .is_some()
+    if must_rc(value).as_item::<IncrementActionItem>().is_some()
         && try_post_var(value, name, src.as_ref(), line.as_ref(), stack, true)
     {
         return;
     }
-    if must_rc(value)
-        .as_any()
-        .downcast_ref::<DecrementActionItem>()
-        .is_some()
+    if must_rc(value).as_item::<DecrementActionItem>().is_some()
         && try_post_var(value, name, src.as_ref(), line.as_ref(), stack, false)
     {
         return;
@@ -244,23 +230,19 @@ pub fn translate_set_variable(
     // Compound-assignment detection.
 
     let mut inside = must_with_item(value, |item| item.get_not_coerced_no_dup(value));
-    if let Some(register) = must_rc(inside)
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
-    {
-        inside = GraphTargetItem::base(register).value_required();
+    if let Some(register) = must_rc(inside).as_item::<StoreRegisterActionItem>() {
+        inside = register.base().value_required();
     }
     if is_compoundable_binary_op(inside)
-        && !with_item(name, |item| item.has_side_effect()).unwrap_or_default()
+        && !with_item(name, GraphItem::has_side_effect).unwrap_or_default()
         && let Some((left, right, operator)) = binary_op_sides(inside)
     {
         let left_rc = must_rc(left);
-        let matches =
-            if let Some(get_var) = left_rc.as_any().downcast_ref::<GetVariableActionItem>() {
-                objects_value_equals(name, get_var.name)
-            } else {
-                false
-            };
+        let matches = if let Some(get_var) = left_rc.as_item::<GetVariableActionItem>() {
+            objects_value_equals(name, get_var.name)
+        } else {
+            false
+        };
         if matches {
             set_var.set_compound_value(Some(right));
             set_var.set_compound_operator(Some(operator));
@@ -289,21 +271,18 @@ fn translate_set_variable_register(
 ) -> Result<(), Box<SetVariableActionItem>> {
     let value_rc = must_rc(value);
     let Some(register) = value_rc
-        .as_any()
-        .downcast_ref::<StoreRegisterActionItem>()
+        .as_item::<StoreRegisterActionItem>()
         .filter(|register| register.define)
     else {
         return Err(Box::new(set_var));
     };
     let register_number = register.register.number;
     let inner_value = register.value();
-    let inner_value_id = GraphTargetItem::base(register).value_required();
+    let inner_value_id = register.base().value_required();
     set_var.set_value(inner_value_id);
     let mut replacement: Option<ItemId> = None;
-    if let Some(increment) = inner_value.as_any().downcast_ref::<IncrementActionItem>()
-        && let Some(get_var) = must_rc(increment.object)
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
+    if let Some(increment) = inner_value.as_item::<IncrementActionItem>()
+        && let Some(get_var) = must_rc(increment.object).as_item::<GetVariableActionItem>()
         && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
     {
         mark_obfuscated(increment.object);
@@ -312,10 +291,8 @@ fn translate_set_variable_register(
             line,
             increment.object,
         ))));
-    } else if let Some(decrement) = inner_value.as_any().downcast_ref::<DecrementActionItem>()
-        && let Some(get_var) = must_rc(decrement.object)
-            .as_any()
-            .downcast_ref::<GetVariableActionItem>()
+    } else if let Some(decrement) = inner_value.as_item::<DecrementActionItem>()
+        && let Some(get_var) = must_rc(decrement.object).as_item::<GetVariableActionItem>()
         && with_item(get_var.name, |item| item.value_equals(&must_rc(name))).unwrap_or_default()
     {
         mark_obfuscated(decrement.object);
@@ -327,7 +304,7 @@ fn translate_set_variable_register(
     } else {
         let owned_register = alloc_current(clone_id(value));
         with_item_mut(owned_register, |item| {
-            if let Some(item) = item.as_any_mut().downcast_mut::<StoreRegisterActionItem>() {
+            if let Some(item) = item.downcast_mut::<StoreRegisterActionItem>() {
                 item.temporary = true;
             }
         });

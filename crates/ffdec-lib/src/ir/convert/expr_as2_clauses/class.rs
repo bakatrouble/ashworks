@@ -33,7 +33,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
                 let name = no_quotes_name(ctx, *key);
                 static_members.insert(name.clone());
                 if let Some(function) =
-                    value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
+                    value.and_then(|id| arena.get(id).as_item::<FunctionActionItem>())
                     && ((function.is_getter && name.starts_with("__get__"))
                         || (function.is_setter && name.starts_with("__set__")))
                 {
@@ -62,8 +62,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
                 arena
                     .borrow()
                     .get(id)
-                    .as_any()
-                    .downcast_ref::<FunctionActionItem>()
+                    .as_item::<FunctionActionItem>()
                     .is_some()
             });
             if (pass == 1 && is_function) || (pass == 2 && !is_function) {

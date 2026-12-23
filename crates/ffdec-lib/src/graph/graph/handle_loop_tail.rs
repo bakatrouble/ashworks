@@ -34,8 +34,6 @@ pub(crate) fn write_back_commands(ret: &StmtList, commands: Vec<Stmt>) {
 /// Legacy-item version retained for not-yet-flipped
 /// consumers (deleted in S4).
 pub(crate) fn is_logical_op_item(item_id: ItemId) -> bool {
-    use std::any::TypeId;
-
     use crate::graph::model::and_or_items::AndItem;
     use crate::graph::model::and_or_items::OrItem;
     use crate::graph::model::false_item::FalseItem;
@@ -43,12 +41,11 @@ pub(crate) fn is_logical_op_item(item_id: ItemId) -> bool {
     use crate::graph::model::true_item::TrueItem;
 
     with_item(item_id, |item| {
-        let type_id = item.as_any().type_id();
-        type_id == TypeId::of::<TrueItem>()
-            || type_id == TypeId::of::<FalseItem>()
-            || type_id == TypeId::of::<NotItem>()
-            || type_id == TypeId::of::<AndItem>()
-            || type_id == TypeId::of::<OrItem>()
+        item.as_item::<TrueItem>().is_some()
+            || item.as_item::<FalseItem>().is_some()
+            || item.as_item::<NotItem>().is_some()
+            || item.as_item::<AndItem>().is_some()
+            || item.as_item::<OrItem>().is_some()
     })
     .unwrap_or_default()
 }

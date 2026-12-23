@@ -67,7 +67,7 @@ use crate::flash::action::model::unload_items::{
 };
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::ecma::to_number_as2;
-use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;
 
@@ -97,7 +97,7 @@ fn unary_call(ctx: &mut ConvertCtx<'_>, name: &str, value: ItemId, line: i32) ->
 
 macro_rules! unary_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             return Some((
                 $label,
                 unary_call($ctx, $name, v.base().value_required(), $item.get_line()),
@@ -108,7 +108,7 @@ macro_rules! unary_as2 {
 
 macro_rules! call_like_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             return Some((
                 $label,
                 unary_call($ctx, $name, v.base().value_required(), $item.get_line()),
@@ -119,7 +119,7 @@ macro_rules! call_like_as2 {
 
 macro_rules! literal_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr) => {
-        if $any.downcast_ref::<$ty>().is_some() {
+        if $any.as_item::<$ty>().is_some() {
             return Some(($label, call_name($name, Vec::new(), $item.get_line())));
         }
     };
@@ -127,7 +127,7 @@ macro_rules! literal_as2 {
 
 macro_rules! two_operand_as2 {
     ($ctx:expr, $item:expr, $any:expr, $ty:ty, $name:expr, $label:expr, $a:ident, $b:ident) => {
-        if let Some(v) = $any.downcast_ref::<$ty>() {
+        if let Some(v) = $any.as_item::<$ty>() {
             return Some((
                 $label,
                 call_name(
@@ -152,8 +152,8 @@ mod part_c;
 
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     unary_as2!(
         ctx,
         item,
@@ -248,10 +248,10 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
 /// Family dispatch tail: temps, calls, literals.
 pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    let any = item.as_any();
+    let item = &*item_rc;
+    let any = item;
     let line = item.get_line();
-    if let Some(v) = any.downcast_ref::<TemporaryRegister>() {
+    if let Some(v) = any.as_item::<TemporaryRegister>() {
         return Some((
             "TemporaryRegister",
             convert_expr(ctx, v.base().value_required()),
@@ -268,10 +268,10 @@ pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
         "removeMovieClip",
         "RemoveSpriteActionItem"
     );
-    if any.downcast_ref::<GetTimeActionItem>().is_some() {
+    if any.as_item::<GetTimeActionItem>().is_some() {
         return Some(("GetTimeActionItem", call_name("getTimer", Vec::new(), line)));
     }
-    if any.downcast_ref::<GetVersionActionItem>().is_some() {
+    if any.as_item::<GetVersionActionItem>().is_some() {
         return Some((
             "GetVersionActionItem",
             call_name("getVersion", Vec::new(), line),

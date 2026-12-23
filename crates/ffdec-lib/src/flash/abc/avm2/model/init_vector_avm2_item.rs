@@ -3,11 +3,10 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.InitVectorAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, TypeRef};
 
@@ -158,35 +157,23 @@ impl InitVectorAvm2Item {
     }
 }
 
-impl GraphTargetItem for InitVectorAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl InitVectorAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.subtype);
         for argument in &self.arguments {
             visitor.visit(*argument);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let subtype_toks = with_item(self.subtype, |item| {
             item.tokens_try_with(self.subtype, local_data, "", false)
                 .render_as3()
@@ -214,11 +201,11 @@ impl GraphTargetItem for InitVectorAvm2Item {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Vector { ty, items: args }))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(
             super::apply_type_avm2_item::ApplyTypeAvm2Item::new(
                 None,
@@ -229,10 +216,9 @@ impl GraphTargetItem for InitVectorAvm2Item {
         ))
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<InitVectorAvm2Item>()
+            .as_item::<InitVectorAvm2Item>()
             .is_some_and(|other_item| {
                 objects_value_equals(self.subtype, other_item.subtype)
                     && self.arguments.len() == other_item.arguments.len()
@@ -244,12 +230,12 @@ impl GraphTargetItem for InitVectorAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

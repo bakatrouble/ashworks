@@ -144,12 +144,7 @@ impl Avm2Graph {
             if part_eq(&handler_part, handler_start)
                 && target_output.last().is_some_and(|id| {
                     current_arena().is_some_and(|arena| {
-                        arena
-                            .borrow()
-                            .get(*id)
-                            .as_any()
-                            .downcast_ref::<ThrowAvm2Item>()
-                            .is_some()
+                        arena.borrow().get(*id).as_item::<ThrowAvm2Item>().is_some()
                     })
                 })
             {

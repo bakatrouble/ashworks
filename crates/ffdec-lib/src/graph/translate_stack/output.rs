@@ -5,7 +5,8 @@
 
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
-use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::item_enum::GraphItem;
+
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::exit_item::is_exit_item;
 use crate::graph::model::has_temp_index::HasTempIndex;
@@ -97,7 +98,7 @@ impl TranslateStack {
                 let item = arena.get(id);
                 (
                     item.is_shared_carrier(),
-                    item.as_any().downcast_ref::<PushItem>().is_some(),
+                    item.as_item::<PushItem>().is_some(),
                 )
             };
             if !(is_shared || is_push) {
@@ -115,8 +116,7 @@ impl TranslateStack {
                 let item = arena.get(id);
                 (
                     item.is_shared_carrier(),
-                    item.as_any()
-                        .downcast_ref::<PushItem>()
+                    item.as_item::<PushItem>()
                         .and_then(|push_item| push_item.base().value)
                         .and_then(item_rc),
                 )
@@ -146,11 +146,8 @@ impl TranslateStack {
         // Java peek()'s fallback-item creation).
         let peek_is_avm2_special = !self.items.is_empty()
             && self.peek_ref_rc().is_some_and(|top| {
-                top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
-                    || top
-                        .as_any()
-                        .downcast_ref::<NewActivationAvm2Item>()
-                        .is_some()
+                top.as_item::<ExceptionAvm2Item>().is_some()
+                    || top.as_item::<NewActivationAvm2Item>().is_some()
             });
         if self.items.is_empty() || peek_is_avm2_special {
             match &mut self.connected_output {
@@ -234,7 +231,7 @@ impl TranslateStack {
                 let item = arena.get(id);
                 (
                     make_branch && is_branch_stack_resistant(id),
-                    item.as_any().downcast_ref::<PopItem>().is_none(),
+                    item.as_item::<PopItem>().is_none(),
                 )
             };
             if resistant {
@@ -246,7 +243,7 @@ impl TranslateStack {
                 let wrapped_box = if is_exit {
                     item
                 } else {
-                    Box::new(PushItem::new(alloc_current(item)))
+                    GraphItem::from(PushItem::new(alloc_current(item)))
                 };
                 wrapped.push(self.arena.borrow_mut().alloc(wrapped_box));
             }
@@ -259,8 +256,7 @@ impl TranslateStack {
     pub(super) fn discards_stack(&self, item: ItemId) -> bool {
         let item_rc = must_rc(item);
         is_exit_item(item)
-            && !(self.preserve_stack_on_script_end
-                && item_rc.as_any().downcast_ref::<ScriptEndItem>().is_some())
+            && !(self.preserve_stack_on_script_end && item_rc.as_item::<ScriptEndItem>().is_some())
     }
 
     /// Java `allowSwap(List)` (active path only).
@@ -274,25 +270,20 @@ impl TranslateStack {
         let len = output.len();
         let (temp_value, temp_index_ok) = {
             let arena = self.arena.borrow();
-            let Some(last_push) = arena
-                .get(output[len - 1])
-                .as_any()
-                .downcast_ref::<PushItem>()
-            else {
+            let Some(last_push) = arena.get(output[len - 1]).as_item::<PushItem>() else {
                 return;
             };
             let Some(last_value) = last_push.value().and_then(item_rc) else {
                 return;
             };
-            let Some(temp_item) = last_value.as_any().downcast_ref::<TemporaryItem>() else {
+            let Some(temp_item) = last_value.as_item::<TemporaryItem>() else {
                 return;
             };
             let temp_value = temp_item.value();
             let temp_index = temp_item.get_temp_index();
             let set_temp_ok = arena
                 .get(output[len - 3])
-                .as_any()
-                .downcast_ref::<SetTemporaryItem>()
+                .as_item::<SetTemporaryItem>()
                 .is_some_and(|set_temp| {
                     set_temp.suffix() == "swap" && set_temp.get_temp_index() == temp_index
                 });
@@ -305,8 +296,7 @@ impl TranslateStack {
             let arena = self.arena.borrow();
             arena
                 .get(output[len - 2])
-                .as_any()
-                .downcast_ref::<PushItem>()
+                .as_item::<PushItem>()
                 .and_then(PushItem::value)
         };
         output.truncate(len - 3);

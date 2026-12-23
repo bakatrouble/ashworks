@@ -21,15 +21,13 @@
 //!   feeding the `LogicalOpItem`/`Inverted` trait impls
 //!   (Java uses one method for both interfaces).
 
-use std::any::Any;
-
 use ash_ast::as2::ast::BinaryOperator;
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::{ecma_equals, ecma_strict_equals, to_float_point};
 use crate::graph::equals_type_item::EqualsTypeItem;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_EQUALITY, TargetBase};
+use crate::graph::graph_target_item::{PRECEDENCE_EQUALITY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::binary_op::BinaryOp;
 use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs};

@@ -13,8 +13,8 @@ use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction
 use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
 use ffdec_lib::graph::fast_hasher::FastHashMap;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
-use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::graph::translate_stack::TranslateStack;
@@ -114,7 +114,7 @@ pub fn make_local_data(abc_rc: &Rc<Abc>) -> LocalData {
     local_data
 }
 
-pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
+pub fn render(item: &GraphItem, local_data: &LocalData) -> String {
     let writer = item.tokens(local_data).render_as3();
     writer.as_str().to_string()
 }
@@ -180,6 +180,6 @@ impl InsFixture {
         let Some(item) = self.stack.pop() else {
             panic!("stack item present");
         };
-        render(&**must_rc(item), &self.local_data)
+        render(&must_rc(item), &self.local_data)
     }
 }

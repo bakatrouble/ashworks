@@ -5,16 +5,16 @@
 //! `getResult` ECMA object construction landed in
 //! 6e-108.)
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::object_type::ObjectType;
 use crate::graph::graph_target_item::{
-    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+    PRECEDENCE_PRIMARY, TargetBase, objects_value_equals, simplify_something,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
 
 use crate::graph::item_tokens::ItemTokens;
@@ -91,8 +91,7 @@ impl NewObjectAvm2Item {
         let pairs_hash: i32 = self.pairs.iter().fold(1, |acc, pair| {
             31 * acc
                 + with_item(*pair, |item| {
-                    item.as_any()
-                        .downcast_ref::<NameValuePair>()
+                    item.as_item::<NameValuePair>()
                         .map_or(0, NameValuePair::java_hash_code)
                 })
                 .unwrap_or_default()
@@ -101,34 +100,22 @@ impl NewObjectAvm2Item {
     }
 }
 
-impl GraphTargetItem for NewObjectAvm2Item {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl NewObjectAvm2Item {
+    pub(crate) fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for pair in &self.pairs {
             visitor.visit(*pair);
         }
     }
 
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
+    pub(crate) fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // No new line before, as it may break return
         // clause (upstream #593).
         let fields: Vec<(ObjectKey, As3Expr)> = self
@@ -137,35 +124,33 @@ impl GraphTargetItem for NewObjectAvm2Item {
             .filter_map(|pair| {
                 let pair_rc = must_rc(*pair);
                 pair_rc
-                    .as_any()
-                    .downcast_ref::<NameValuePair>()
+                    .as_item::<NameValuePair>()
                     .map(|pair| pair.key_value(local_data))
             })
             .collect();
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Object(fields)))
     }
 
-    fn is_compile_time(&self) -> bool {
+    pub(crate) fn is_compile_time(&self) -> bool {
         self.pairs.iter().all(|pair| {
             let pair_rc = must_rc(*pair);
-            let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
+            let Some(pair) = pair_rc.as_item::<NameValuePair>() else {
                 return false;
             };
-            with_item(pair.name, |item| item.is_compile_time()).unwrap_or_default()
+            with_item(pair.name, GraphItem::is_compile_time).unwrap_or_default()
                 && pair.get_value().is_some_and(|__value_id| {
-                    with_item(__value_id, |item| GraphTargetItem::is_compile_time(item))
-                        .unwrap_or(false)
+                    with_item(__value_id, GraphItem::is_compile_time).unwrap_or(false)
                 })
         })
     }
 
-    fn has_side_effect(&self) -> bool {
+    pub(crate) fn has_side_effect(&self) -> bool {
         self.pairs
             .iter()
-            .any(|pair| with_item(*pair, |item| item.has_side_effect()).unwrap_or_default())
+            .any(|pair| with_item(*pair, GraphItem::has_side_effect).unwrap_or_default())
     }
 
-    fn get_result(&self) -> Option<EcmaValue> {
+    pub(crate) fn get_result(&self) -> EcmaValue {
         // Java NewObjectAVM2Item.getResult (:106-112):
         // attributes keyed by EcmaScript.toString(name
         // result) (null name -> "null"); a null value
@@ -173,47 +158,41 @@ impl GraphTargetItem for NewObjectAvm2Item {
         let mut attributes = std::collections::HashMap::new();
         for pair in &self.pairs {
             let pair_rc = must_rc(*pair);
-            let Some(pair) = pair_rc.as_any().downcast_ref::<NameValuePair>() else {
+            let Some(pair) = pair_rc.as_item::<NameValuePair>() else {
                 continue;
             };
-            let key = with_item(pair.name, |item| item.get_result())
+            let key = with_item(pair.name, GraphItem::get_result)
                 .unwrap_or_default()
                 .map_or_else(|| "null".to_string(), |value| value.to_string_value());
             let value = pair
                 .get_value()
                 .and_then(|__value_id| {
-                    with_item(__value_id, |item| GraphTargetItem::get_result(item))
-                        .unwrap_or_default()
+                    with_item(__value_id, GraphItem::get_result).unwrap_or_default()
                 })
                 .unwrap_or(EcmaValue::Null);
             attributes.insert(key, value);
         }
-        Some(EcmaValue::Object(Rc::new(ObjectType::new(attributes))))
+        EcmaValue::Object(Rc::new(ObjectType::new(attributes)))
     }
 
-    fn has_return_value(&self) -> bool {
+    pub(crate) fn has_return_value() -> bool {
         true
     }
 
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_chain(DottedChain::object())))
     }
 
-    fn needs_semicolon(&self) -> bool {
-        true
-    }
-
-    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    pub(crate) fn simplify(implicit_coerce: &str, self_id: ItemId) -> ItemId {
         if implicit_coerce.is_empty() {
             return self_id;
         }
-        GraphTargetItem::simplify(self, implicit_coerce, self_id)
+        simplify_something(self_id, implicit_coerce)
     }
 
-    fn item_equals(&self, other: &ItemRc) -> bool {
+    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
         other
-            .as_any()
-            .downcast_ref::<NewObjectAvm2Item>()
+            .as_item::<NewObjectAvm2Item>()
             .is_some_and(|other_item| {
                 self.pairs.len() == other_item.pairs.len()
                     && self
@@ -224,12 +203,12 @@ impl GraphTargetItem for NewObjectAvm2Item {
             })
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

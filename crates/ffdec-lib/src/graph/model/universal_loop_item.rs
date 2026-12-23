@@ -3,13 +3,12 @@
 //! a `WhileItem` with a constant-true expression, implementing
 //! `Block` (Java extends `WhileItem`).
 
-use std::any::Any;
 use std::rc::Rc;
 
 use crate::graph::block::Block;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
-use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -140,54 +139,42 @@ impl Block for UniversalLoopItem {
     }
 }
 
-impl GraphTargetItem for UniversalLoopItem {
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
+impl UniversalLoopItem {
+    pub(crate) fn base(&self) -> &TargetBase {
         self.while_item.base()
     }
 
-    fn base_mut(&mut self) -> &mut TargetBase {
+    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
         self.while_item.base_mut()
     }
 
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.while_item.visit_children(visitor);
     }
 
-    fn needs_semicolon(&self) -> bool {
-        self.while_item.needs_semicolon()
+    pub(crate) fn needs_semicolon() -> bool {
+        WhileItem::needs_semicolon()
     }
 
-    fn has_return_value(&self) -> bool {
-        self.while_item.has_return_value()
+    pub(crate) fn has_return_value() -> bool {
+        WhileItem::has_return_value()
     }
 
-    fn return_type(&self, self_id: ItemId) -> ItemId {
+    pub(crate) fn return_type(&self, self_id: ItemId) -> ItemId {
         let while_id = alloc_current(Box::new(self.while_item.arena_copy()));
         with_item(while_id, |item| item.return_type(while_id)).unwrap_or(self_id)
     }
 
-    fn get_first_part(&self) -> Option<GraphPartRef> {
+    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
         self.while_item.get_first_part()
     }
 
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -17,7 +17,7 @@ use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ASSIGNMENT};
+use crate::graph::graph_target_item::PRECEDENCE_ASSIGNMENT;
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::simple_value::SimpleValue;
 
@@ -157,11 +157,8 @@ impl SetLocalAvm2Item {
             self.avm2.line_start_ins.clone(),
             self.reg_index,
             None,
-            self.get_value().and_then(|__value_id| {
-                with_item(__value_id, |item| {
-                    GraphTargetItem::return_type(item, __value_id)
-                })
-            }),
+            self.get_value()
+                .and_then(|__value_id| with_item(__value_id, |item| item.return_type(__value_id))),
         )))
     }
 

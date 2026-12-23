@@ -41,8 +41,8 @@ pub(super) fn frame_loaded_store_size(item: ItemId) -> Option<i32> {
 
 pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
-    if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>()
+    let item = &*item_rc;
+    if let Some(d) = item.as_item::<DirectValueActionItem>()
         && d.is_string()
     {
         return crate::ir::Expr::at(
@@ -59,26 +59,25 @@ pub(super) fn strip_quotes_expr(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Ex
 
 pub(super) fn set_type_object(item_id: ItemId) -> Option<ItemId> {
     with_item(item_id, |item| {
-        let any = item.as_any();
-        if let Some(v) = any.downcast_ref::<StoreRegisterActionItem>() {
+        if let Some(v) = item.as_item::<StoreRegisterActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<SetVariableActionItem>() {
+        if let Some(v) = item.as_item::<SetVariableActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<SetMemberActionItem>() {
+        if let Some(v) = item.as_item::<SetMemberActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<SetPropertyActionItem>() {
+        if let Some(v) = item.as_item::<SetPropertyActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<DefineLocalActionItem>() {
+        if let Some(v) = item.as_item::<DefineLocalActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
+        if let Some(v) = item.as_item::<PostIncrementActionItem>() {
             return Some(v.get_object());
         }
-        if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
+        if let Some(v) = item.as_item::<PostDecrementActionItem>() {
             return Some(v.get_object());
         }
         None
@@ -101,20 +100,18 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
     let mut catches = Vec::new();
     for index in 0..v.catch_exception_names.len() {
         let name_rc = arena.borrow().get_rc(v.catch_exception_names[index]);
-        let name_item = &**name_rc;
+        let name_item = &*name_rc;
         let name_text = no_quotes_name(ctx, v.catch_exception_names[index]);
         let var = if name_text.is_empty() {
             TryActionItem::DEFAULT_EXCEPTION_NAME.to_string()
         } else if !is_valid_name(&name_text, &[]) {
             print_identifier(&name_text)
         } else if name_item
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
+            .as_item::<DirectValueActionItem>()
             .is_some_and(DirectValueActionItem::is_string)
         {
             name_item
-                .as_any()
-                .downcast_ref::<DirectValueActionItem>()
+                .as_item::<DirectValueActionItem>()
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default()
         } else {
@@ -183,7 +180,7 @@ pub(super) fn opt_exprs_ids(ctx: &mut ConvertCtx<'_>, items: Option<&[ItemId]>) 
 /// Counted captured-text statement fallback.
 pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> Stmt {
     let item_rc = must_rc(item_id);
-    let item = &**item_rc;
+    let item = &*item_rc;
     let rendered = ctx.render_item(item_id);
     ctx.report.fallback_renders += 1;
     if has_children(item_id) {
@@ -208,17 +205,17 @@ pub(crate) fn convert_list(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<St
     let mut i = 0;
     while i < items.len() {
         let item_rc = must_rc(items[i]);
-        let item = &**item_rc;
-        if let Some(with_item) = item.as_any().downcast_ref::<WithAvm2Item>() {
+        let item = &*item_rc;
+        if let Some(with_item) = item.as_item::<WithAvm2Item>() {
             let mut body: Vec<ItemId> = Vec::new();
             let mut depth = 1usize;
             let mut j = i + 1;
             while j < items.len() {
                 let next_rc = must_rc(items[j]);
-                let next = &**next_rc;
-                if next.as_any().downcast_ref::<WithAvm2Item>().is_some() {
+                let next = &*next_rc;
+                if next.as_item::<WithAvm2Item>().is_some() {
                     depth += 1;
-                } else if next.as_any().downcast_ref::<WithEndAvm2Item>().is_some() {
+                } else if next.as_item::<WithEndAvm2Item>().is_some() {
                     depth -= 1;
                     if depth == 0 {
                         break;
@@ -238,7 +235,7 @@ pub(crate) fn convert_list(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<St
             i = if j < items.len() { j + 1 } else { j };
             continue;
         }
-        if item.as_any().downcast_ref::<WithEndAvm2Item>().is_some() {
+        if item.as_item::<WithEndAvm2Item>().is_some() {
             i += 1;
             continue;
         }
@@ -255,12 +252,10 @@ pub(crate) fn convert_list(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<St
 /// `ScriptEndItem` excluded).
 pub(crate) fn convert_trimmed(ctx: &mut ConvertCtx<'_>, items: &[ItemId]) -> Vec<Stmt> {
     let mut len = items.len();
-    if items.last().is_some_and(|last| {
-        must_rc(*last)
-            .as_any()
-            .downcast_ref::<ScriptEndItem>()
-            .is_some()
-    }) {
+    if items
+        .last()
+        .is_some_and(|last| must_rc(*last).as_item::<ScriptEndItem>().is_some())
+    {
         len -= 1;
     }
     convert_list(ctx, &items[..len])
@@ -279,8 +274,8 @@ pub(in crate::ir::convert) fn collect_captured_temps(item: ItemId) -> (Vec<i32>,
         fn visit(&mut self, visited: ItemId) -> bool {
             let visited_rc = must_rc(visited);
             let temp_idx = temp_index_of(visited);
-            let visited = &**visited_rc;
-            if let Some(st) = visited.as_any().downcast_ref::<SetTemporaryItem>() {
+            let visited = &*visited_rc;
+            if let Some(st) = visited.as_item::<SetTemporaryItem>() {
                 if !self.defs.contains(&st.temp_index) {
                     self.defs.push(st.temp_index);
                 }
@@ -304,8 +299,7 @@ pub(in crate::ir::convert) fn collect_captured_temps(item: ItemId) -> (Vec<i32>,
 /// (step-7 flip bridge; see `convert_stmt`).
 pub(crate) fn carrier_stmts(item: ItemId) -> Option<Vec<Stmt>> {
     with_item(item, |item| {
-        item.as_any()
-            .downcast_ref::<IrOnlyItem>()
+        item.as_item::<IrOnlyItem>()
             .and_then(|carrier| carrier.recorded_stmts.clone())
     })
     .flatten()

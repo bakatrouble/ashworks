@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
+use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
 use crate::graph::model::push_item::PushItem;
@@ -47,11 +47,11 @@ pub fn fold_postfix_property_update(
     // ASC saves the old value on the stack and writes
     // the updated value through a local register.
     let obj_rc = must_rc(obj);
-    let Some(obj_local) = obj_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let Some(obj_local) = obj_rc.as_item::<LocalRegAvm2Item>() else {
         return false;
     };
     let value_rc = must_rc(value);
-    let Some(loaded) = value_rc.as_any().downcast_ref::<LocalRegAvm2Item>() else {
+    let Some(loaded) = value_rc.as_item::<LocalRegAvm2Item>() else {
         return false;
     };
     if !ctx.stack.is_empty()
@@ -109,9 +109,7 @@ pub fn fold_postfix_property_update(
             old_value_expression,
         )
         || with_item(property.object, |item| {
-            item.as_any()
-                .downcast_ref::<FindPropertyAvm2Item>()
-                .is_none()
+            item.as_item::<FindPropertyAvm2Item>().is_none()
         })
         .unwrap_or_default()
         || !object_matches
@@ -155,8 +153,7 @@ fn fold_postfix_tail(
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetTemporaryItem>()
+                            .as_item::<SetTemporaryItem>()
                             .map(SetTemporaryItem::arena_copy)
                     })
                 })
@@ -171,8 +168,7 @@ fn fold_postfix_tail(
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<PushItem>()
+                            .as_item::<PushItem>()
                             .and_then(|push| push.base().value)
                     })
                 })
@@ -181,8 +177,7 @@ fn fold_postfix_tail(
     };
     let old_value = old_box.and_then(|old_id| {
         must_rc(old_id)
-            .as_any()
-            .downcast_ref::<DuplicateSourceItem>()
+            .as_item::<DuplicateSourceItem>()
             .map(DuplicateSourceItem::arena_copy)
     })?;
     let saved = ({
@@ -193,8 +188,7 @@ fn fold_postfix_tail(
                         arena
                             .borrow()
                             .get(*id)
-                            .as_any()
-                            .downcast_ref::<SetLocalAvm2Item>()
+                            .as_item::<SetLocalAvm2Item>()
                             .map(SetLocalAvm2Item::arena_copy)
                     })
                 })
@@ -234,14 +228,13 @@ fn fold_postfix_property(original: &SetTemporaryItem, update: ItemId) -> Option<
     let (is_increment, inner) = inc_dec_inner(update)?;
     let inner_rc = must_rc(inner);
     let duplicate = inner_rc
-        .as_any()
-        .downcast_ref::<DuplicateItem>()
+        .as_item::<DuplicateItem>()
         .map(DuplicateItem::arena_copy)?;
     let old_value_expression = original.base().value?;
     let mut property_expression = old_value_expression;
     {
         let pe_rc = must_rc(property_expression);
-        if pe_rc.as_any().downcast_ref::<ConvertAvm2Item>().is_some()
+        if pe_rc.as_item::<ConvertAvm2Item>().is_some()
             && type_is(
                 must_with_item(property_expression, |item| {
                     item.return_type(property_expression)
@@ -255,8 +248,7 @@ fn fold_postfix_property(original: &SetTemporaryItem, update: ItemId) -> Option<
     }
     let pe_rc = must_rc(property_expression);
     let property = pe_rc
-        .as_any()
-        .downcast_ref::<GetPropertyAvm2Item>()
+        .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)?;
     Some(FoldPropertyInner {
         is_increment,
@@ -281,30 +273,22 @@ fn fold_postfix_emit(
         ctx.output.pop();
     }
     ctx.stack.move_to_stack(ctx.output);
-    let update_source = update_rc
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                update_rc
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_instruction)
-            },
-            Avm2Item::typed_instruction,
-        );
-    let update_line = update_rc
-        .as_any()
-        .downcast_ref::<IncrementAvm2Item>()
-        .map_or_else(
-            || {
-                update_rc
-                    .as_any()
-                    .downcast_ref::<DecrementAvm2Item>()
-                    .and_then(Avm2Item::typed_line_start)
-            },
-            Avm2Item::typed_line_start,
-        );
+    let update_source = update_rc.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            update_rc
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_instruction)
+        },
+        Avm2Item::typed_instruction,
+    );
+    let update_line = update_rc.as_item::<IncrementAvm2Item>().map_or_else(
+        || {
+            update_rc
+                .as_item::<DecrementAvm2Item>()
+                .and_then(Avm2Item::typed_line_start)
+        },
+        Avm2Item::typed_line_start,
+    );
     if is_increment {
         ctx.stack
             .push(alloc_current(Box::new(PostIncrementAvm2Item::new(

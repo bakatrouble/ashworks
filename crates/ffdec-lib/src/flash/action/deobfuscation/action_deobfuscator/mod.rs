@@ -133,14 +133,11 @@ impl ActionDeobfuscator {
     pub fn action_tree_created(&self, tree: &mut Vec<ItemId>) {
         let is_false_push = tree.first().is_some_and(|&first| {
             with_item(first, |item| {
-                item.as_any()
-                    .downcast_ref::<PushItem>()
+                item.as_item::<PushItem>()
                     .and_then(PushItem::value)
                     .is_some_and(|vid| {
-                        with_item(vid, |inner| {
-                            inner.as_any().downcast_ref::<FalseItem>().is_some()
-                        })
-                        .unwrap_or(false)
+                        with_item(vid, |inner| inner.as_item::<FalseItem>().is_some())
+                            .unwrap_or(false)
                     })
             })
             .unwrap_or(false)
