@@ -43,6 +43,7 @@ use crate::flash::action::swf5::ActionInitArray;
 use crate::flash::action::swf5::ActionInitObject;
 use crate::flash::action::swf5::ActionPushDuplicate;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i32;
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).
@@ -175,15 +176,11 @@ fn execute_end(lda: &mut LocalDataArea) -> bool {
 /// `ActionInitArray.execute`: pops a count, then
 /// that many values into a fresh array (pop
 /// order preserved, as upstream).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float-to-int cast saturates (Rust `as` semantics)"
-)]
 fn execute_init_array(lda: &mut LocalDataArea) -> bool {
     if lda.stack_is_empty() {
         return false;
     }
-    let num = value_to_number_as2(&lda.pop()) as i32;
+    let num = sat_i32(value_to_number_as2(&lda.pop()));
     if num > MAX_UNKNOWN_ARGUMENTS && num > i32::try_from(lda.stack.size()).unwrap_or(i32::MAX) {
         return false;
     }
@@ -203,15 +200,11 @@ fn execute_init_array(lda: &mut LocalDataArea) -> bool {
 
 /// `ActionInitObject.execute`: pops a pair count,
 /// then name/value pairs into a fresh object.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float-to-int cast saturates (Rust `as` semantics)"
-)]
 fn execute_init_object(lda: &mut LocalDataArea) -> bool {
     if lda.stack_is_empty() {
         return false;
     }
-    let num = value_to_number_as2(&lda.pop()) as i32;
+    let num = sat_i32(value_to_number_as2(&lda.pop()));
     if num > MAX_UNKNOWN_ARGUMENTS && num > i32::try_from(lda.stack.size()).unwrap_or(i32::MAX) / 2
     {
         return false;
@@ -236,13 +229,9 @@ fn execute_init_object(lda: &mut LocalDataArea) -> bool {
 /// the stage (upstream `callFunction` is a TODO
 /// stub returning `undefined`); unknown names
 /// return `true` without pushing, as upstream.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float-to-int cast saturates (Rust `as` semantics)"
-)]
 fn execute_call_function(lda: &mut LocalDataArea) -> bool {
     let function_name = lda.pop_as_string();
-    let num_args = lda.pop_as_number() as i32;
+    let num_args = sat_i32(lda.pop_as_number());
     let mut args: Vec<ScriptValue> = Vec::new();
     let mut i = 0;
     while i < num_args {

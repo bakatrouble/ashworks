@@ -7,6 +7,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::tag::Tag;
+use crate::numconv::wrap_i32;
 
 /// FileAttributes tag (Java `FileAttributesTag`).
 #[expect(
@@ -94,11 +95,7 @@ impl FileAttributesTag {
             if bit_count > available_bits {
                 bit_count = available_bits;
             }
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "(int) cast of the UB long reserved field"
-            )]
-            let reserved_c = sis.read_ub(i32::try_from(bit_count).unwrap_or(0))? as i32;
+            let reserved_c = wrap_i32(sis.read_ub(i32::try_from(bit_count).unwrap_or(0))?);
             (broker_product_manager, broker_local_connection, reserved_c)
         } else {
             (false, false, 0)

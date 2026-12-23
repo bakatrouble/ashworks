@@ -18,6 +18,7 @@ use crate::flash::types::morph_line_style2::MorphLineStyle2;
 use crate::flash::types::shape::Shape;
 
 use super::SwfInputStream;
+use crate::numconv::wrap_i32;
 
 impl SwfInputStream<'_> {
     /// Reads one MORPHGRADRECORD (Java
@@ -218,10 +219,6 @@ impl SwfInputStream<'_> {
 
     /// UB field as int (Java `(int) readUB`).
     fn read_ub_field_morph(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the small UB long (always fits)"
-        )]
-        Ok(self.read_ub(n_bits)? as i32)
+        Ok(wrap_i32(self.read_ub(n_bits)?))
     }
 }

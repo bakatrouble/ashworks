@@ -29,6 +29,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceId;
 use crate::graph::unit_arena::must_rc;
+use crate::numconv::wrap_i32;
 
 /// `java.util.Random` 48-bit LCG (Java `Random.nextInt`).
 struct JavaRandom {
@@ -45,13 +46,9 @@ impl JavaRandom {
         (self.seed >> (48 - bits)) as u32
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "int arithmetic wraps deliberately (seed scramble)"
-    )]
     fn next_int(&mut self, bound: i32) -> i32 {
         if bound.isolate_lowest_one() == bound {
-            return ((i64::from(bound) * i64::from(self.next_bits(31))) >> 31) as i32;
+            return wrap_i32((i64::from(bound) * i64::from(self.next_bits(31))) >> 31);
         }
         loop {
             let bits = self.next_bits(31).cast_signed();

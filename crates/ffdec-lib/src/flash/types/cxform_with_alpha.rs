@@ -14,6 +14,7 @@ use super::color_transform::{ColorTransform, color_transform_hash, format_color_
 use super::cxform::Cxform;
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::rgba::Rgba;
+use crate::numconv::sat_i32;
 
 /// CXFORMWITHALPHA color transform (Java
 /// `CXFORMWITHALPHA`).
@@ -283,11 +284,10 @@ impl CxformWithAlpha {
     #[must_use]
     #[expect(
         clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
         reason = "merge float multiplication (lossy by design)"
     )]
     pub fn merge_with(&self, other: &Self) -> Self {
-        let combine_mult = |a: i32, b: i32| ((a as f32 / 256.0) * b as f32) as i32;
+        let combine_mult = |a: i32, b: i32| sat_i32(f64::from((a as f32 / 256.0) * b as f32));
         let red_add = self.get_red_add() + other.get_red_add();
         let green_add = self.get_green_add() + other.get_green_add();
         let blue_add = self.get_blue_add() + other.get_blue_add();

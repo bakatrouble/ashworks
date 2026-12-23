@@ -11,6 +11,7 @@ use super::eval_ctx::EvalCtx;
 use super::ops::BinOp;
 use crate::flash::ecma::ecma_script::{to_number, to_primitive};
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i32;
 
 /// Comparison arm group of [`eval_binary`].
 pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
@@ -119,7 +120,7 @@ pub(super) fn eval_binary(
             }
         }
         BinOp::LShift => EcmaValue::Number(f64::from(
-            (left_v.to_number() as i32).wrapping_shl(right_v.to_number() as u32),
+            (sat_i32(left_v.to_number())).wrapping_shl(right_v.to_number() as u32),
         )),
         BinOp::RShift => EcmaValue::Number(count_f64_i64(
             (left_v.to_number() as i64).wrapping_shr(right_v.to_number() as u32),

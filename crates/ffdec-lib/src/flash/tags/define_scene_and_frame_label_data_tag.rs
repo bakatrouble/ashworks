@@ -7,6 +7,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::tag::Tag;
+use crate::numconv::wrap_i32;
 
 /// DefineSceneAndFrameLabelData tag (Java
 /// `DefineSceneAndFrameLabelDataTag`).
@@ -50,22 +51,14 @@ impl DefineSceneAndFrameLabelDataTag {
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the EncodedU32 count"
-        )]
-        let scene_count = sis.read_encoded_u32()? as i32;
+        let scene_count = wrap_i32(sis.read_encoded_u32()?);
         let mut scene_offsets: Vec<i64> = Vec::new();
         let mut scene_names: Vec<String> = Vec::new();
         for _ in 0..scene_count {
             scene_offsets.push(sis.read_encoded_u32()?);
             scene_names.push(sis.read_string()?);
         }
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the EncodedU32 count"
-        )]
-        let frame_label_count = sis.read_encoded_u32()? as i32;
+        let frame_label_count = wrap_i32(sis.read_encoded_u32()?);
         let mut frame_nums: Vec<i64> = Vec::new();
         let mut frame_names: Vec<String> = Vec::new();
         for _ in 0..frame_label_count {

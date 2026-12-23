@@ -2,6 +2,8 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.types.text.format.TextTextFormatRecord`.
 
+use crate::numconv::wrap_i32_usize;
+
 /// Text text-format record (Java
 /// `TextTextFormatRecord`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -17,13 +19,6 @@ impl TextTextFormatRecord {
     /// divergence documented).
     #[must_use]
     pub fn get_format_record_id(&self) -> i32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_possible_wrap,
-            reason = "int length cast; text lengths fit i32 in practice"
-        )]
-        {
-            self.text.chars().count() as i32
-        }
+        wrap_i32_usize(self.text.chars().count())
     }
 }

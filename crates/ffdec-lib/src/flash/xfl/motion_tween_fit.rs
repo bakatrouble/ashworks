@@ -13,6 +13,7 @@ use crate::flash::xfl::motion_tween_segments::Segment;
 use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 use crate::numconv::round_to_i32;
+use crate::numconv::sat_i32;
 
 pub(crate) const POSITION_TOLERANCE: f64 = 0.051;
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
@@ -156,10 +157,6 @@ pub fn matches_position(actual: f64, predicted: f64, map: Option<&NativeTimeMap>
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "quadratic strength intersection"
-)]
 pub fn fit_quadratic(
     samples: &[Sample],
     start: usize,
@@ -213,7 +210,7 @@ pub fn fit_quadratic(
         return Ok(None);
     }
     let strength = round_to_i32(residual_sum / basis_sq_sum);
-    Ok(Some(strength.clamp(minimum as i32, maximum as i32)))
+    Ok(Some(strength.clamp(sat_i32(minimum), sat_i32(maximum))))
 }
 
 /// Dual-quadratic strength fit (Java
@@ -221,10 +218,6 @@ pub fn fit_quadratic(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "dual-quadratic intersection"
-)]
 pub fn fit_dual_quadratic(
     samples: &[Sample],
     start: usize,
@@ -279,7 +272,7 @@ pub fn fit_dual_quadratic(
         return Ok(None);
     }
     let strength = round_to_i32(residual_sum / basis_sq_sum);
-    let strength = strength.clamp(lower as i32, upper as i32);
+    let strength = strength.clamp(sat_i32(lower), sat_i32(upper));
     let curve = [
         begin,
         begin + (finish - begin) / 3.0,

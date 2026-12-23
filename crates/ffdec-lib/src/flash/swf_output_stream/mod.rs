@@ -34,6 +34,7 @@ use std::fmt;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::value_too_large_exception::ValueTooLargeException;
+use crate::numconv::{sat_i32, wrap_i32};
 
 /// Write failure (Java `IOException` from write
 /// methods, plus `ValueTooLargeException`).
@@ -240,10 +241,10 @@ impl SwfOutputStream {
         if value > 0xffff_ffff {
             return Err(ValueTooLargeException::new("UI32", value).into());
         }
-        self.write((value & 0xff) as i32);
-        self.write(((value >> 8) & 0xff) as i32);
-        self.write(((value >> 16) & 0xff) as i32);
-        self.write(((value >> 24) & 0xff) as i32);
+        self.write(wrap_i32(value & 0xff));
+        self.write(wrap_i32((value >> 8) & 0xff));
+        self.write(wrap_i32((value >> 16) & 0xff));
+        self.write(wrap_i32((value >> 24) & 0xff));
         Ok(())
     }
 
@@ -297,22 +298,14 @@ impl SwfOutputStream {
     /// Writes FIXED8 8.8 (Java `writeFIXED8`,
     /// line 386).
     pub fn write_fixed8(&mut self, value: f32) -> SwfOutputResult<()> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int)(value * 256); cast truncates toward zero"
-        )]
-        let value_int = (value * 256.0) as i32;
+        let value_int = sat_i32(f64::from(value * 256.0));
         self.write_si16(value_int)
     }
 
     /// Writes UFIXED8 8.8 (Java `writeUFIXED8`,
     /// line 397).
     pub fn write_ufixed8(&mut self, value: f32) -> SwfOutputResult<()> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int)(value * 256); cast truncates toward zero"
-        )]
-        let value_int = (value * 256.0) as i32;
+        let value_int = sat_i32(f64::from(value * 256.0));
         self.write_ui16(value_int)
     }
 
@@ -321,7 +314,7 @@ impl SwfOutputStream {
     pub fn write_encoded_u32(&mut self, value: i64) {
         let mut value = value & 0xffff_ffff;
         loop {
-            let mut ret = (value & 0x7f) as i32;
+            let mut ret = wrap_i32(value & 0x7f);
             let last = value < 0x80;
             if value > 0x7f {
                 ret += 0x80;

@@ -9,6 +9,7 @@ use std::collections::HashSet;
 
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
+use crate::numconv::wrap_i32_usize;
 
 const MAX_INDEXED_STARTS: i32 = 1 << 16;
 const PAGE_SHIFT: u32 = 8;
@@ -99,12 +100,7 @@ impl VisitedGraphParts {
         if regular {
             let page_index = (start.cast_unsigned() >> PAGE_SHIFT) as usize;
             if self.end_by_start[page_index].is_none() {
-                #[expect(
-                    clippy::cast_possible_wrap,
-                    clippy::cast_possible_truncation,
-                    reason = "page_index bounded by indexed_starts <= 1<<16 pages"
-                )]
-                let remaining = self.indexed_starts - ((page_index as i32) << PAGE_SHIFT);
+                let remaining = self.indexed_starts - ((wrap_i32_usize(page_index)) << PAGE_SHIFT);
                 let page_len = usize::try_from(remaining.clamp(0, PAGE_SIZE)).unwrap_or(0);
                 self.end_by_start[page_index] = Some(vec![0; page_len]);
             }

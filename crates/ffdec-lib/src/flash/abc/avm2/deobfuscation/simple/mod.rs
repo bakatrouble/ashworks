@@ -45,6 +45,7 @@ use super::simple_old::local_reserved_count;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::ecma::not_compile_time::NotCompileTime;
+use crate::numconv::sat_i32;
 
 /// Maximum instructions per execute pass (Java
 /// `executionLimit`, AVM2DeobfuscatorSimple.java:97).
@@ -123,11 +124,7 @@ pub(crate) fn make_push_ecma(abc: &Abc, value: &EcmaValue) -> Option<Avm2Instruc
                 && *number >= f64::from(i32::MIN)
                 && *number <= f64::from(i32::MAX)
             {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "integral f64 range-checked to i32 above"
-                )]
-                let value = *number as i32;
+                let value = sat_i32(*number);
                 if (-128..=127).contains(&value) {
                     return Some(Avm2Instruction::new_with_code(0, op::PushByte, vec![value]));
                 }

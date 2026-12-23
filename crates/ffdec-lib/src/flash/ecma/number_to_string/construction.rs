@@ -12,6 +12,7 @@ use super::{
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
 use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
+use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize};
 
 impl EcmaNumberToString {
     /// Java constructor (EcmaNumberToString.java:157-298
@@ -22,7 +23,7 @@ impl EcmaNumberToString {
         // Double as bits.
         let mut bits = value.to_bits();
         let upper = (bits >> 32) as u32;
-        let is_negative = (upper as i32) < 0;
+        let is_negative = (wrap_i32_u32(upper)) < 0;
         let mut exponent =
             i32::try_from((upper >> (EXP_SHIFT - 32)) & EXP_MASK as u32).unwrap_or(i32::MAX);
         bits &= FRACT_MASK;
@@ -177,7 +178,7 @@ impl EcmaNumberToString {
     ) -> Option<Self> {
         let n_tiny_bits = std::cmp::max(0, n_fract_bits - exponent - 1);
         if !(MIN_SMALL_BIN_EXP..=MAX_SMALL_BIN_EXP).contains(&exponent)
-            || n_tiny_bits >= POWERS_OF_5.len() as i32
+            || n_tiny_bits >= wrap_i32_usize(POWERS_OF_5.len())
             || (n_fract_bits + super::N_BITS_POWER_OF_5[n_tiny_bits as usize]) >= 64
             || n_tiny_bits != 0
         {
@@ -211,18 +212,18 @@ impl EcmaNumberToString {
         }
         let mut digits0 = [0u8; 26];
         let mut digitno: i32 = 19;
-        let mut c = (bits % 10) as i32;
+        let mut c = wrap_i32_u64(bits % 10);
         bits /= 10;
         while c == 0 {
             dec_exp += 1;
-            c = (bits % 10) as i32;
+            c = wrap_i32_u64(bits % 10);
             bits /= 10;
         }
         while bits != 0 {
             digits0[digitno as usize] = (c + i32::from(b'0')) as u8;
             digitno -= 1;
             dec_exp += 1;
-            c = (bits % 10) as i32;
+            c = wrap_i32_u64(bits % 10);
             bits /= 10;
         }
         digits0[digitno as usize] = (c + i32::from(b'0')) as u8;
@@ -248,14 +249,15 @@ impl EcmaNumberToString {
     ) -> HardLongLoopArgs {
         let d2 = f64::from_bits(EXP_ONE | (bits & !FRACT_HOB));
         #[expect(
-            clippy::cast_possible_truncation,
             clippy::approx_constant,
             reason = "(int) Math.floor(...) narrowing; the log10(2) estimate literal bits are load-bearing for exact digit generation"
         )]
-        let dec_exponent = ((d2 - 1.5) * 0.289_529_654
-            + 0.176_091_259
-            + f64::from(exponent) * 0.301_029_995_663_981)
-            .floor() as i32;
+        let dec_exponent = sat_i32(
+            ((d2 - 1.5) * 0.289_529_654
+                + 0.176_091_259
+                + f64::from(exponent) * 0.301_029_995_663_981)
+                .floor(),
+        );
 
         let b5 = std::cmp::max(0, -dec_exponent);
         let mut b2 = b5 + n_tiny_bits + exponent;
@@ -341,7 +343,7 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
     // Unrolled first iteration.
     let mut digits0 = vec![0u8; 32];
     let mut ndigit = 0usize;
-    let mut q = (b / s) as i32;
+    let mut q = wrap_i32(b / s);
     b = 10i64.wrapping_mul(b % s);
     m = m.wrapping_mul(10);
     let mut low = b < m;
@@ -360,7 +362,7 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
     }
 
     while !low && !high {
-        q = (b / s) as i32;
+        q = wrap_i32(b / s);
         b = 10i64.wrapping_mul(b % s);
         m = m.wrapping_mul(10);
 

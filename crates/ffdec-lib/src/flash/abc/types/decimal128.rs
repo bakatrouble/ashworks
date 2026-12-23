@@ -15,6 +15,7 @@
 use num_bigint::BigUint;
 
 use super::decimal128_dpd_table::dpd2_bin;
+use crate::numconv::wrap_i32_u32;
 
 /// Java `DEC_NAN` (Decimal128.java:27).
 pub(super) const DEC_NAN: u8 = 0x01;
@@ -84,10 +85,6 @@ impl IeeeRep {
 }
 
 impl IeeeRep {
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "12-bit fields cast to i32 cannot wrap; int arithmetic replicated"
-    )]
     fn new(rep: &[u8; 16]) -> Self {
         let mut data = [0u32; 4];
         for (word, chunk) in data.iter_mut().zip(rep.chunks(4)) {
@@ -116,7 +113,7 @@ impl IeeeRep {
                 top_digit = (combo & 0x7) as u16;
                 combo >> 3
             };
-            exponent = (((data[0] >> 14) & 0xFFF) as i32) | ((exp_msb as i32) << 12);
+            exponent = (wrap_i32_u32((data[0] >> 14) & 0xFFF)) | ((wrap_i32_u32(exp_msb)) << 12);
         }
         Self {
             data,

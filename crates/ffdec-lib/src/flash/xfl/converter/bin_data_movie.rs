@@ -4,6 +4,7 @@
 
 use crate::flash::xfl::bin_data_output_stream::BinDataOutputStream;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i32;
 
 struct FlvTag {
     kind: u8,
@@ -56,10 +57,6 @@ fn amf_string(data: &[u8], pos: &mut usize) -> Option<String> {
     Some(value)
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) double casts of metadata dimensions"
-)]
 fn metadata_dimensions(data: &[u8]) -> Option<(i32, i32)> {
     // onMetaData script data: string name, then
     // ECMA array (type 8) of number values.
@@ -111,9 +108,9 @@ fn metadata_dimensions(data: &[u8]) -> Option<(i32, i32)> {
             ]);
             pos += 8;
             if key == "width" {
-                width = value as i32;
+                width = sat_i32(value);
             } else if key == "height" {
-                height = value as i32;
+                height = sat_i32(value);
             }
         } else {
             // Unsupported value type: bail out

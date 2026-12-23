@@ -10,6 +10,7 @@ use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionB
 
 use super::classic_tween_detector::Sample;
 use crate::numconv::count_f64;
+use crate::numconv::sat_i32;
 use std::f64::consts::PI;
 
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
@@ -52,11 +53,7 @@ pub fn fit(
     if ease < minimum_ease - 1e-7 || ease > maximum_ease + 1e-7 {
         return Ok(None);
     }
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "ease bounded by [-100, 100]"
-    )]
-    let ease_i = ease as i32;
+    let ease_i = sat_i32(ease);
     if !verify_tween(samples, start, end, budget, (first, last, width), ease)? {
         return Ok(None);
     }

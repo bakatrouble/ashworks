@@ -9,6 +9,7 @@ use crate::flash::types::glyph_entry::GlyphEntry;
 use crate::flash::types::text_record::TextRecord;
 
 use super::SwfInputStream;
+use crate::numconv::wrap_i32;
 
 impl SwfInputStream<'_> {
     /// Reads one GLYPHENTRY (Java `readGLYPHENTRY`).
@@ -17,16 +18,8 @@ impl SwfInputStream<'_> {
         glyph_bits: i32,
         advance_bits: i32,
     ) -> Result<GlyphEntry, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB glyph index long"
-        )]
-        let glyph_index = self.read_ub(glyph_bits)? as i32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the SB glyph advance long"
-        )]
-        let glyph_advance = self.read_sb(advance_bits)? as i32;
+        let glyph_index = wrap_i32(self.read_ub(glyph_bits)?);
+        let glyph_advance = wrap_i32(self.read_sb(advance_bits)?);
         Ok(GlyphEntry {
             glyph_index,
             glyph_advance,

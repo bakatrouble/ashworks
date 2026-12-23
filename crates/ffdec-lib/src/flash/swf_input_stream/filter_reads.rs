@@ -18,6 +18,7 @@ use crate::flash::types::filters::gradient_glow_filter::GradientGlowFilter;
 use crate::flash::types::rgba::Rgba;
 
 use super::SwfInputStream;
+use crate::numconv::wrap_i32;
 
 impl SwfInputStream<'_> {
     /// Reads a FILTERLIST (Java `readFILTERLIST`):
@@ -205,10 +206,6 @@ impl SwfInputStream<'_> {
 
     /// UB count cast to int (Java `(int) readUB`).
     fn read_ub_filter_count(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the small UB long (always fits)"
-        )]
-        Ok(self.read_ub(n_bits)? as i32)
+        Ok(wrap_i32(self.read_ub(n_bits)?))
     }
 }

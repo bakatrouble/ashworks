@@ -12,6 +12,7 @@ use write_fonts::tables::glyf::Bbox;
 
 use crate::flash::types::shape::Shape;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
+use crate::numconv::sat_i32;
 
 /// One raw glyph contour point `(x, y, on_curve)`
 /// in unscaled tag coordinates.
@@ -83,11 +84,7 @@ pub(super) fn clamp_u16(value: f64) -> u16 {
 /// the `i16` font-unit range.
 pub(super) fn java_round_div(value: i32, divider: f64) -> i16 {
     let rounded = (f64::from(value) / divider).round();
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "rounded value clamped to i16 range below via clamp_i16 path"
-    )]
-    let as_i32 = rounded.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32;
+    let as_i32 = sat_i32(rounded.clamp(f64::from(i32::MIN), f64::from(i32::MAX)));
     clamp_i16(as_i32)
 }
 
@@ -97,13 +94,9 @@ pub(super) fn java_round_div(value: i32, divider: f64) -> i16 {
 pub(super) fn transform_point(point: RawPoint, divider: f64) -> CurvePoint {
     let x = (f64::from(point.0) / divider).ceil();
     let y = -(f64::from(point.1) / divider).ceil();
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "coordinates clamped to i16 range"
-    )]
     let (xi, yi) = (
-        x.clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i32,
-        y.clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i32,
+        sat_i32(x.clamp(f64::from(i16::MIN), f64::from(i16::MAX))),
+        sat_i32(y.clamp(f64::from(i16::MIN), f64::from(i16::MAX))),
     );
     CurvePoint {
         x: clamp_i16(xi),

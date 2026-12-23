@@ -6,6 +6,7 @@
 use crate::flash::value_too_large_exception::ValueTooLargeException;
 
 use super::{SwfOutputResult, SwfOutputStream};
+use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32};
 
 impl SwfOutputStream {
     /// Writes UB[nBits] (Java `writeUB`, line 563).
@@ -44,7 +45,7 @@ impl SwfOutputStream {
         // into tempByte; private fields are reached
         // through the in-crate methods below.
         for bit in 0..n_bits {
-            let nb = ((value >> (n_bits - 1 - bit)) & 1) as i32;
+            let nb = wrap_i32((value >> (n_bits - 1 - bit)) & 1);
             self.push_bit(nb);
         }
     }
@@ -160,12 +161,8 @@ impl SwfOutputStream {
     /// Bits needed for a fixed-point value (Java
     /// static `getNeededBitsF`, line 806).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "int value cast truncates toward zero"
-    )]
     pub fn get_needed_bits_f(value: f32) -> i32 {
-        let k = value as i32;
+        let k = sat_i32(f64::from(value));
         Self::get_needed_bits_s_single(k) + 16
     }
 
@@ -256,15 +253,11 @@ impl SwfOutputStream {
     /// Float to raw half bits (Java static
     /// `floatToRawInt16Bits`, line 457).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "int bit assembly; wrapped halves are the format"
-    )]
     pub fn float_to_raw_int16_bits(value: f32) -> i32 {
         let bits = value.to_bits();
-        let sign = ((bits >> 16) & 0x8000) as i32;
-        let exponent = ((bits >> 23) & 0xff) as i32;
-        let mut mantissa = (bits & 0x7f_ffff) as i32;
+        let sign = wrap_i32_u32((bits >> 16) & 0x8000);
+        let exponent = wrap_i32_u32((bits >> 23) & 0xff);
+        let mut mantissa = wrap_i32_u32(bits & 0x7f_ffff);
         if exponent == 0xff {
             if mantissa == 0 {
                 sign | 0x7c00

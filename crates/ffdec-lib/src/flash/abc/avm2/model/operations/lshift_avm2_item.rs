@@ -31,6 +31,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
+use crate::numconv::sat_i32;
 
 /// LShiftAvm2Item (Java `LShiftAVM2Item`).
 #[derive(Debug)]
@@ -149,7 +150,7 @@ impl GraphTargetItem for LShiftAvm2Item {
         let right = with_item(self.binary_base().right_side, |item| item.get_result())
             .unwrap_or_default()?;
         Some(EcmaValue::Number(f64::from(
-            (left.to_number() as i32).wrapping_shl(right.to_number() as u32),
+            (sat_i32(left.to_number())).wrapping_shl(right.to_number() as u32),
         )))
     }
 

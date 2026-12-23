@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_part_edge::GraphPartEdge;
+use crate::numconv::wrap_i32;
 
 /// Shared loop reference (Java `Loop` object identity).
 pub type LoopRef = Rc<RefCell<Loop>>;
@@ -87,12 +88,8 @@ impl Loop {
 
     /// Java `hashCode()`: `53 * 3 + (id ^ (id >>> 32))`.
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast truncates the folded id to its low 32 bits"
-    )]
     pub fn hash_code(&self) -> i32 {
-        let folded = (self.id ^ (self.id >> 32)) as i32;
+        let folded = wrap_i32(self.id ^ (self.id >> 32));
         53 * 3 + folded
     }
 

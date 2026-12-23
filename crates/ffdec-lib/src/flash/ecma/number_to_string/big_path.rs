@@ -13,6 +13,7 @@ use std::cmp::Ordering;
 use num_bigint::BigUint;
 
 use super::{N_BITS_POWER_OF_5, POWERS_OF_5};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize};
 
 thread_local! {
     /// Java `powerOf5Cache` (EcmaNumberToString.java:601).
@@ -31,7 +32,7 @@ pub fn big_power_of_5(power: i32) -> BigUint {
                 return value.clone();
             }
         }
-        let value = if power < POWERS_OF_5.len() as i32 {
+        let value = if power < wrap_i32_usize(POWERS_OF_5.len()) {
             BigUint::from(POWERS_OF_5[power_u])
         } else {
             // 5^p = 5^q * 5^r with q = p/2, r = p-q.
@@ -155,11 +156,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
     let mut mval = construct_power_of_5_and_2(m5, m2);
 
     // Normalize so BigInteger division works better.
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "int arithmetic (leading zeros - 4)"
-    )]
-    let shift_bias = bits.leading_zeros() as i32 - 4;
+    let shift_bias = wrap_i32_u32(bits.leading_zeros()) - 4;
     bval = shift_big_integer_left(&bval, shift_bias);
     mval = shift_big_integer_left(&mval, shift_bias);
     sval = shift_big_integer_left(&sval, shift_bias);
@@ -229,7 +226,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
 /// `nBitsPowerOf5[p]`, or `3p` past the table.
 #[must_use]
 pub fn n_bits_power_of_5(power5: i32) -> i32 {
-    if power5 < N_BITS_POWER_OF_5.len() as i32 {
+    if power5 < wrap_i32_usize(N_BITS_POWER_OF_5.len()) {
         N_BITS_POWER_OF_5[power5 as usize]
     } else {
         power5 * 3

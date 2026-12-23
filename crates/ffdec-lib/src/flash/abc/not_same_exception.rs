@@ -5,6 +5,8 @@
 //! `Helper.formatHex` (Helper.java:571-579:
 //! unsigned lowercase hex, zero-padded to width).
 
+use crate::numconv::wrap_i32;
+
 /// Stream-position mismatch (Java `NotSameException`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotSameException {
@@ -17,13 +19,9 @@ pub struct NotSameException {
 impl NotSameException {
     /// Constructs at a position (Java constructor).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "casts the long position to int before hex formatting"
-    )]
     pub fn new(pos: i64) -> Self {
         // Java casts to int first: Helper.formatHex((int) pos, 8).
-        let value = pos as i32;
+        let value = wrap_i32(pos);
         #[expect(
             clippy::cast_sign_loss,
             reason = "two's-complement unsigned hex rendering by design"

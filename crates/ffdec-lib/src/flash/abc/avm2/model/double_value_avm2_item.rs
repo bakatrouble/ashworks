@@ -22,6 +22,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
+use crate::numconv::wrap_i32_u64;
 
 /// Double value item (Java `DoubleValueAVM2Item`).
 #[derive(Debug)]
@@ -79,13 +80,9 @@ impl DoubleValueAvm2Item {
 
 /// Java `Double.hashCode` (64-bit bits folded).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "64 hash bits folded to the low 32 bits"
-)]
 pub fn java_double_hash(value: f64) -> i32 {
     let bits = value.to_bits();
-    (bits ^ (bits >> 32)) as i32
+    wrap_i32_u64(bits ^ (bits >> 32))
 }
 
 impl GraphTargetItem for DoubleValueAvm2Item {

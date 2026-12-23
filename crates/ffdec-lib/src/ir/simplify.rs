@@ -20,6 +20,7 @@ use super::{Expr, ExprKind, ExprRef, Lit};
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
 use crate::graph::model::local_data::LocalData;
+use crate::numconv::sat_i32;
 
 /// Java `valToItem` (AVM2 dialect) as an IR literal.
 #[must_use]
@@ -33,8 +34,7 @@ pub fn lit_from_value(value: &EcmaValue) -> Option<ExprRef> {
                 && *number >= f64::from(i32::MIN)
                 && *number <= f64::from(i32::MAX)
             {
-                #[expect(clippy::cast_possible_truncation, reason = "range-checked above")]
-                let int = *number as i32;
+                let int = sat_i32(*number);
                 let int_item = IntegerValueAvm2Item::new(None, None, int);
                 let formatted = int_item.tokens(&LocalData::new()).render_as3();
                 let multiplicative =

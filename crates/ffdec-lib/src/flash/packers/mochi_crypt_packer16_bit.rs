@@ -9,6 +9,7 @@ use std::io::{Read, Write};
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 
 use super::packer::Packer;
+use crate::numconv::wrap_i32_usize;
 
 /// MochiCrypt 16-bit packer (Java class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -22,7 +23,6 @@ const KEY_LEN: usize = 16;
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     reason = "int table indices are masked to 0..255; variable names are the local names"
 )]
 fn handle_xor(payload: &mut [u8]) -> bool {
@@ -31,7 +31,7 @@ fn handle_xor(payload: &mut [u8]) -> bool {
     }
     let mut sum_val = [0i32; 256];
     for (outer_idx, slot) in sum_val.iter_mut().enumerate() {
-        *slot = outer_idx as i32;
+        *slot = wrap_i32_usize(outer_idx);
     }
     let term_count = payload.len() - KEY_LEN;
     let mut inner_idx = 0i32;

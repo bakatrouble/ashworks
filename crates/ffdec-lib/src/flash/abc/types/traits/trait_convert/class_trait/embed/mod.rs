@@ -42,6 +42,7 @@ use crate::flash::exporters::sound_exporter::sound_format;
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::numconv::sat_i32;
 
 /// Synthesized `[SWF(width=...,height=...,...)]`
 /// document-class line (Java
@@ -63,11 +64,7 @@ pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
     };
     let width = (f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0).round();
     let height = (f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0).round();
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) Math.round(...) narrowing"
-    )]
-    let (width, height) = (width as i32, height as i32);
+    let (width, height) = (sat_i32(width), sat_i32(height));
     let mut line = format!("[SWF(width=\"{width}\",height=\"{height}\"");
     for tag in &swf.tags {
         if let ResolvedTag::SetBackgroundColor(tag) = tag {

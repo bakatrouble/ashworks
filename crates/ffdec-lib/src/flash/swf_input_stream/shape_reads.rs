@@ -25,6 +25,7 @@ use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 
 use super::SwfInputStream;
+use crate::numconv::wrap_i32;
 
 impl SwfInputStream<'_> {
     /// Reads one GRADRECORD (Java `readGRADRECORD`).
@@ -366,19 +367,11 @@ impl SwfInputStream<'_> {
 
     /// UB field as int (Java `(int) readUB`).
     fn read_ub_field(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the small UB long (always fits)"
-        )]
-        Ok(self.read_ub(n_bits)? as i32)
+        Ok(wrap_i32(self.read_ub(n_bits)?))
     }
 
     /// SB field as int (Java `(int) readSB`).
     fn read_sb_field(&mut self, n_bits: i32) -> Result<i32, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the SB long (32-bit edge truncates toward zero)"
-        )]
-        Ok(self.read_sb(n_bits)? as i32)
+        Ok(wrap_i32(self.read_sb(n_bits)?))
     }
 }

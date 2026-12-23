@@ -19,7 +19,7 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;
-use crate::numconv::count_f64_i64;
+use crate::numconv::{count_f64_i64, wrap_i32_u32};
 
 /// Java `EcmaScript.toNumber` (EcmaScript.java:40-85)
 /// over the port domain. The string arm is the Java
@@ -128,12 +128,8 @@ pub fn to_uint32(value: &EcmaValue) -> u32 {
 
 /// Java `EcmaScript.toInt32` (:552-554).
 #[must_use]
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "(int) narrowing of the uint32 result, by design"
-)]
 pub fn to_int32(value: &EcmaValue) -> i32 {
-    to_uint32(value) as i32
+    wrap_i32_u32(to_uint32(value))
 }
 
 /// Java `EcmaScript.typeString` (:225-267). The port

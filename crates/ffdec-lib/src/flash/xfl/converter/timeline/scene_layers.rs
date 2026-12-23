@@ -15,6 +15,7 @@ use crate::flash::timeline::sound_stream_range::SoundStreamFrameRange;
 use crate::flash::xfl::converter::character::character_id;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::media::sound_usage_attrs;
+use crate::numconv::wrap_i32_usize;
 
 pub(super) fn convert_sound_layers(
     converter: &mut Converter<'_>,
@@ -76,7 +77,6 @@ enum SoundLayerSource<'a> {
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::cast_possible_wrap,
     reason = "convertSoundLayer with int frame indices"
 )]
 fn convert_one_sound_layer(
@@ -89,8 +89,8 @@ fn convert_one_sound_layer(
     match source {
         SoundLayerSource::Stream(range) => {
             let stream_start = range.start_frame;
-            if stream_start < scene_start as i32
-                || stream_start >= (scene_start + frame_count) as i32
+            if stream_start < wrap_i32_usize(scene_start)
+                || stream_start >= wrap_i32_usize(scene_start + frame_count)
             {
                 return None;
             }

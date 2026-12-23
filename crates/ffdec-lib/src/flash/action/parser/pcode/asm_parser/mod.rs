@@ -42,6 +42,7 @@ pub mod dispatch;
 pub mod field_ctors;
 pub mod swf_profile;
 
+use crate::numconv::wrap_i32;
 use dispatch::{JumpKind, parse_jump_kind, set_parsed_jump_offset};
 
 pub use swf_profile::SwfProfile;
@@ -307,11 +308,7 @@ impl ASMParser {
                     if identifier_name != &label.name {
                         continue;
                     }
-                    #[expect(
-                        clippy::cast_possible_truncation,
-                        reason = "(int) cast of the label offset"
-                    )]
-                    let offset = (label.address - (link_address + i64::from(total_length))) as i32;
+                    let offset = wrap_i32(label.address - (link_address + i64::from(total_length)));
                     if !(-0x8000..=0x7FFF).contains(&offset) {
                         let kind_name = if kind == JumpKind::Jump {
                             "ActionJump"

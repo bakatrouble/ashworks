@@ -22,6 +22,7 @@ use super::curve::Curve;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
+use crate::numconv::sat_i32;
 
 /// 2x3 affine transform (Java
 /// `AffineTransform` adapter: `x' = m00*x +
@@ -218,10 +219,6 @@ impl BezierArea {
 
     /// Integer bounds (Java `getBounds`).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "getBounds narrows double bounds to ints"
-    )]
     pub fn get_bounds(&self) -> IntRect {
         let r = self.get_cached_bounds();
         let x = r.x.floor();
@@ -229,10 +226,10 @@ impl BezierArea {
         let x2 = (r.x + r.width).ceil();
         let y2 = (r.y + r.height).ceil();
         IntRect {
-            x: x as i32,
-            y: y as i32,
-            width: (x2 - x) as i32,
-            height: (y2 - y) as i32,
+            x: sat_i32(x),
+            y: sat_i32(y),
+            width: sat_i32(x2 - x),
+            height: sat_i32(y2 - y),
         }
     }
 

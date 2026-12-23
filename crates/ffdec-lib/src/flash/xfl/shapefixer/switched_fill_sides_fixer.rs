@@ -21,6 +21,7 @@ use crate::flash::math::point2d::{Point2d, Rect2d};
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::flash::xfl::shapefixer::path_area::{Orientation, orientation_single_closed};
 use crate::numconv::count_f64;
+use crate::numconv::sat_i32;
 
 /// Shoelace area of an edge loop (Java static
 /// `polygonArea`).
@@ -245,20 +246,12 @@ impl GridIndex {
         (i64::from(gx) << 32) ^ i64::from(gy.cast_unsigned())
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the floored cell coordinate"
-    )]
     fn gx(&self, x: f64) -> i32 {
-        ((x - self.min_x) / self.cell_size).floor() as i32
+        sat_i32(((x - self.min_x) / self.cell_size).floor())
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the floored cell coordinate"
-    )]
     fn gy(&self, y: f64) -> i32 {
-        ((y - self.min_y) / self.cell_size).floor() as i32
+        sat_i32(((y - self.min_y) / self.cell_size).floor())
     }
 
     fn for_each_cell(&self, r: &Rect2d, cc: &mut dyn FnMut(i32, i32)) {

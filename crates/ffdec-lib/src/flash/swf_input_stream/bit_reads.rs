@@ -16,6 +16,7 @@ use crate::flash::types::zone_data::ZoneData;
 use crate::flash::types::zone_record::ZoneRecord;
 
 use super::SwfInputStream;
+use crate::numconv::wrap_i32;
 
 impl SwfInputStream<'_> {
     /// Reads UB[nBits] (Java `readUB`).
@@ -60,11 +61,7 @@ impl SwfInputStream<'_> {
     /// Java `readSBInternal` (sign extension by
     /// shift; oversized shifts mask like Java `int`).
     fn read_sb_internal(&mut self, n_bits: i32) -> Result<i64, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UB long before sign extension"
-        )]
-        let uval = self.read_ub_internal(n_bits)? as i32;
+        let uval = wrap_i32(self.read_ub_internal(n_bits)?);
         let shift = 32 - n_bits;
         Ok(i64::from(
             uval.wrapping_shl(shift.cast_unsigned())
@@ -92,15 +89,11 @@ impl SwfInputStream<'_> {
             nbits: n_bits,
             ..Rect::default()
         };
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of SB values (sign-extended UB of <=31 bits; 32-bit edge truncates toward zero)"
-        )]
         {
-            ret.x_min = self.read_sb(n_bits)? as i32;
-            ret.x_max = self.read_sb(n_bits)? as i32;
-            ret.y_min = self.read_sb(n_bits)? as i32;
-            ret.y_max = self.read_sb(n_bits)? as i32;
+            ret.x_min = wrap_i32(self.read_sb(n_bits)?);
+            ret.x_max = wrap_i32(self.read_sb(n_bits)?);
+            ret.y_min = wrap_i32(self.read_sb(n_bits)?);
+            ret.y_max = wrap_i32(self.read_sb(n_bits)?);
         }
         self.align_byte();
         Ok(ret)
@@ -296,10 +289,6 @@ impl SwfInputStream<'_> {
     /// One signed CXFORM term (Java `(int)
     /// readSB(Nbits)` casts).
     fn read_cxform_term(&mut self, nbits: i32) -> Result<i32, EndOfStreamException> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the SB long (32-bit edge truncates toward zero)"
-        )]
-        Ok(self.read_sb(nbits)? as i32)
+        Ok(wrap_i32(self.read_sb(nbits)?))
     }
 }

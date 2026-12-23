@@ -26,6 +26,7 @@ use crate::ir::eval::eval_const;
 use crate::ir::eval::is_compile_time;
 use crate::ir::eval::result_as_boolean;
 use crate::ir::query::has_side_effect;
+use crate::numconv::sat_i32;
 
 pub(super) enum BranchOutcome {
     FoldedReturn,
@@ -152,7 +153,6 @@ pub(super) fn handle_branch(mut args: HandleBranchArgs) -> BranchOutcome {
 
 /// LookupSwitch target resolution of [`handle_branch`].
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "lookupswitch index conversion truncates toward zero; integral check is exact"
 )]
@@ -167,7 +167,7 @@ fn branch_switch_address(
     let Some(EcmaValue::Number(number)) = eval_const(top_ir, &mut stack.ir_eval) else {
         return None;
     };
-    let index = number as i32;
+    let index = sat_i32(number);
     if number != f64::from(index) {
         return None;
     }

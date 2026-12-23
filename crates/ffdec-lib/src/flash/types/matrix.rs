@@ -8,6 +8,7 @@
 use std::fmt;
 
 use super::rect::Rect;
+use crate::numconv::sat_i32;
 
 /// 2x3 transformation matrix (Java `MATRIX`).
 #[derive(Debug, Clone, Default)]
@@ -78,13 +79,7 @@ impl Matrix {
     /// `fromFloat`: `(int) (f * (1 << 16))` in
     /// double arithmetic).
     fn from_float(f: f64) -> i32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the scaled double; truncates toward zero"
-        )]
-        {
-            (f * 65536.0) as i32
-        }
+        sat_i32(f * 65536.0)
     }
 
     /// Applies the matrix to a point (Java
@@ -92,7 +87,6 @@ impl Matrix {
     /// `java.awt.Point` adaptation).
     #[must_use]
     #[expect(
-        clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
         reason = "float arithmetic then (int) cast truncates toward zero"
     )]
@@ -111,8 +105,8 @@ impl Matrix {
         };
         let sy = if self.has_scale { self.scale_y } else { 1.0 };
         (
-            (px * sx + py * r1 + self.translate_x as f32) as i32,
-            (px * r0 + py * sy + self.translate_y as f32) as i32,
+            sat_i32(f64::from(px * sx + py * r1 + self.translate_x as f32)),
+            sat_i32(f64::from(px * r0 + py * sy + self.translate_y as f32)),
         )
     }
 

@@ -24,6 +24,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
+use crate::numconv::wrap_i32_u32;
 
 /// Float4 value item (Java `Float4ValueAVM2Item`).
 #[derive(Debug)]
@@ -78,14 +79,10 @@ impl Float4ValueAvm2Item {
     /// hashCode is not ported, stand-in).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        #[expect(
-            clippy::cast_possible_wrap,
-            reason = "float bits reinterpreted as signed ints (hash codes)"
-        )]
         let combined = self
             .value
             .iter()
-            .fold(1, |acc, part| acc * 31 + part.to_bits() as i32);
+            .fold(1, |acc, part| acc * 31 + wrap_i32_u32(part.to_bits()));
         53 * 7 + combined
     }
 }

@@ -41,6 +41,7 @@ use crate::flash::action::swf7::try_action::ActionTry;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
+use crate::numconv::wrap_i32;
 
 /// `ActionTry` container impl (split for the <400-line
 /// layout limit; mapping in the port map).
@@ -143,12 +144,8 @@ fn header_size_of(base: &ActionBase, content_length: i32) -> i64 {
 /// `IllegalArgumentException("Index must be 0.")`).
 fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), String> {
     if index == 0 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the long size"
-        )]
         {
-            *code_size = size as i32;
+            *code_size = wrap_i32(size);
         }
         Ok(())
     } else {
@@ -159,12 +156,8 @@ fn set_single_size(index: i32, size: i64, code_size: &mut i32) -> Result<(), Str
 /// Single-part `parseDivision` shared body (Java:
 /// `codeSize = (int) (size - getHeaderSize()); return false`).
 fn parse_single_division(size: i64, header: i64, code_size: &mut i32) -> bool {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) cast of the size difference"
-    )]
     {
-        *code_size = (size - header) as i32;
+        *code_size = wrap_i32(size - header);
     }
     false
 }

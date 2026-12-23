@@ -8,6 +8,7 @@
 //! variable-length forms ported as written.
 
 use crate::flash::swf_output_stream::{SwfOutputResult, SwfOutputStream};
+use crate::numconv::wrap_i32;
 
 /// GFx output stream (Java `GFxOutputStream`).
 pub struct GfxOutputStream<'a> {
@@ -151,10 +152,10 @@ impl<'a> GfxOutputStream<'a> {
     /// Writes UI32 little-endian (Java
     /// `writeUI32`).
     pub fn write_ui32(&mut self, value: i64) {
-        self.write((value & 0xff) as i32);
-        self.write(((value >> 8) & 0xff) as i32);
-        self.write(((value >> 16) & 0xff) as i32);
-        self.write(((value >> 24) & 0xff) as i32);
+        self.write(wrap_i32(value & 0xff));
+        self.write(wrap_i32((value >> 8) & 0xff));
+        self.write(wrap_i32((value >> 16) & 0xff));
+        self.write(wrap_i32((value >> 24) & 0xff));
     }
 
     /// Writes SI32 (Java `writeSI32` delegates to

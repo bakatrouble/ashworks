@@ -80,6 +80,28 @@ pub const fn wrap_i32_usize(value: usize) -> i32 {
     value as i32
 }
 
+/// Wrapping narrowing of a `u64` bit pattern to
+/// `i32` (low 32 bits).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low 32 bits of the hash/bit pattern"
+)]
+pub const fn wrap_i32_u64(value: u64) -> i32 {
+    value as i32
+}
+
+/// Wrapping reinterpretation of a `u32` bit pattern
+/// as `i32`.
+#[must_use]
+#[expect(
+    clippy::cast_possible_wrap,
+    reason = "bit pattern is reinterpreted signed; the sign bit is data"
+)]
+pub const fn wrap_i32_u32(value: u32) -> i32 {
+    value as i32
+}
+
 /// Wrapping reinterpretation of an `i32` bit pattern
 /// as `u32`.
 #[must_use]
@@ -124,6 +146,13 @@ pub const fn wrap_u32_i64(value: i64) -> u32 {
 )]
 pub const fn wrap_usize_i64(value: i64) -> usize {
     value as usize
+}
+
+/// `Ordering` widened to its `i32` discriminant
+/// (-1/0/1).
+#[must_use]
+pub const fn ordering_i32(value: std::cmp::Ordering) -> i32 {
+    value as i32
 }
 
 /// Count/index `usize` widened to `f64` (values above

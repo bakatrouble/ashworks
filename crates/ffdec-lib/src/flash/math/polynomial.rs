@@ -16,7 +16,7 @@
 )]
 
 use super::polynomial_quartic::quartic_roots;
-use crate::numconv::count_f64;
+use crate::numconv::{count_f64, wrap_i32_usize};
 
 /// Polynomial with ascending coefficients
 /// (Java `coefs[0]` is the constant term; the
@@ -61,13 +61,7 @@ impl Polynomial {
     /// Degree (Java `getDegree`).
     #[must_use]
     pub fn get_degree(&self) -> i32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_possible_wrap,
-            reason = "coefficient count fits i32 by construction"
-        )]
-        let degree = self.coefs.len() as i32 - 1;
-        degree
+        wrap_i32_usize(self.coefs.len()) - 1
     }
 
     fn get_linear_root(&self) -> Vec<f64> {

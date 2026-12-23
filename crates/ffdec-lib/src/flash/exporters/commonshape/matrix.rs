@@ -16,6 +16,7 @@ use crate::flash::types::matrix::Matrix as SwfMatrix;
 use super::super::shape::svg_helpers::java_double;
 use super::export_rectangle::ExportRectangle;
 use super::point::Point;
+use crate::numconv::sat_i32;
 use std::f64::consts::PI;
 
 /// Double affine transform (Java commonshape `Matrix`).
@@ -366,8 +367,8 @@ impl Matrix {
             scale_y: self.scale_y as f32,
             rotate_skew0: self.rotate_skew0 as f32,
             rotate_skew1: self.rotate_skew1 as f32,
-            translate_x: self.translate_x as i32,
-            translate_y: self.translate_y as i32,
+            translate_x: sat_i32(self.translate_x),
+            translate_y: sat_i32(self.translate_y),
             n_translate_bits: 0,
             n_rotate_bits: 0,
             n_scale_bits: 0,

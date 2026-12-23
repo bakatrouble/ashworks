@@ -35,6 +35,7 @@ use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
+use crate::numconv::sat_i32;
 
 /// AVM2 dialect (Java `AVM2GraphTargetDialect`, singleton
 /// `INSTANCE`).
@@ -58,10 +59,6 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         "AVM2".to_string()
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "range-checked against i32 bounds above"
-    )]
     fn val_to_item(&self, value: &EcmaValue) -> ItemId {
         alloc_current(match value {
             EcmaValue::Bool(true) => Box::new(TrueItem::new(Some(Self::dialect_ref()), None, None)),
@@ -75,7 +72,7 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                     && *number >= f64::from(i32::MIN)
                     && *number <= f64::from(i32::MAX)
                 {
-                    Box::new(IntegerValueAvm2Item::new(None, None, *number as i32))
+                    Box::new(IntegerValueAvm2Item::new(None, None, sat_i32(*number)))
                 } else {
                     Box::new(DoubleValueAvm2Item::new(None, None, *number))
                 }

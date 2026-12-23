@@ -13,6 +13,7 @@ use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};
 use crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN;
 use crate::numconv::count_f64;
+use crate::numconv::ordering_i32;
 use crate::numconv::round_to_i32;
 
 struct Match {
@@ -123,7 +124,7 @@ fn find_tween<S: std::hash::BuildHasher>(
             break;
         };
         let previous = &samples[&indices[end]];
-        let change = next.ratio.cmp(&previous.ratio) as i32;
+        let change = ordering_i32(next.ratio.cmp(&previous.ratio));
         if next.character_id != first.character_id
             || next.tx != first.tx
             || next.ty != first.ty

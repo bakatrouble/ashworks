@@ -14,6 +14,7 @@ pub mod number_to_string;
 pub mod object_type;
 
 use crate::flash::EcmaValue;
+use crate::numconv::sat_i32;
 
 pub use self::ecma_type::EcmaType;
 
@@ -28,11 +29,7 @@ pub fn number_to_string(value: f64) -> String {
     let dn = value;
     // Java `(int) dn` saturates (NaN -> 0); Rust `as i32`
     // saturates identically.
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int) narrowing cast replicated"
-    )]
-    let as_int = dn as i32;
+    let as_int = sat_i32(dn);
     #[expect(
         clippy::float_cmp,
         reason = "`(int) dn == dn` exact comparison (integral-value check)"

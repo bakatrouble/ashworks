@@ -30,6 +30,7 @@ use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::model::function_action_item::FunctionActionItem;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::must_source_rc;
+use crate::numconv::wrap_i32;
 
 pub use super::define_function2_flags::DefineFunction2Flags;
 
@@ -67,15 +68,11 @@ pub struct ActionDefineFunction2 {
 /// Reads one UB field as `i32` (Java `(int) readUB`
 /// casts); the cast lints are noted at each site via
 /// the helper's allow.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) cast of the UB long (small bit widths)"
-)]
 pub(super) fn ub_i32(
     sis: &mut SwfInputStream<'_>,
     n_bits: i32,
 ) -> Result<i32, EndOfStreamException> {
-    Ok(sis.read_ub(n_bits)? as i32)
+    Ok(wrap_i32(sis.read_ub(n_bits)?))
 }
 
 impl ActionDefineFunction2 {

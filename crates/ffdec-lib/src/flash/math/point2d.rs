@@ -6,6 +6,7 @@
 //! this pair is the decompiler-internal stand-in
 //! the math ports operate on).
 
+use crate::numconv::{sat_i32, wrap_i32_u64};
 use std::hash::{Hash, Hasher};
 
 /// 2D point with double coordinates (Java
@@ -42,17 +43,13 @@ impl Point2d {
 
     /// Java `Point2D.hashCode`.
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "long bits narrowed to int with wrap (low 32 bits)"
-    )]
     pub fn java_hash_code(&self) -> i32 {
         let bits_x = self.x.to_bits();
-        let mut hash = (bits_x ^ (bits_x >> 32)) as i32;
+        let mut hash = wrap_i32_u64(bits_x ^ (bits_x >> 32));
         let bits_y = self.y.to_bits();
         hash = 31_i32
             .wrapping_mul(hash)
-            .wrapping_add((bits_y ^ (bits_y >> 32)) as i32);
+            .wrapping_add(wrap_i32_u64(bits_y ^ (bits_y >> 32)));
         hash
     }
 }
@@ -84,12 +81,8 @@ pub fn java_round(value: f64) -> f64 {
 /// cast in Rust; values reaching here are in
 /// `i32` range by construction).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) Math.round cast; value is integral after rounding"
-)]
 pub fn java_round_i32(value: f64) -> i32 {
-    java_round(value) as i32
+    sat_i32(java_round(value))
 }
 
 /// Axis-aligned rectangle (Java

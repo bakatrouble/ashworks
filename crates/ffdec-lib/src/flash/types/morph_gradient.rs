@@ -6,6 +6,7 @@ use crate::flash::types::rgba::Rgba;
 
 use super::gradient::Gradient;
 use super::morph_grad_record::MorphGradRecord;
+use crate::numconv::sat_i32;
 
 /// Morph gradient (Java `MORPHGRADIENT`).
 #[derive(Debug, Clone, Default)]
@@ -25,7 +26,6 @@ impl MorphGradient {
     /// upstream), truncated, clamped to 255 above.
     #[must_use]
     #[expect(
-        clippy::cast_possible_truncation,
         clippy::cast_precision_loss,
         reason = "(int) casts of the lerped channel doubles truncate toward zero"
     )]
@@ -34,19 +34,19 @@ impl MorphGradient {
             if value > 255 { 255 } else { value }
         }
         let ratio_d = f64::from(ratio);
-        let red = clamp_channel(
-            (f64::from(c1.red) + f64::from(c2.red - c1.red) * ratio_d / 65535.0 + 0.5) as i32,
-        );
-        let green = clamp_channel(
-            (f64::from(c1.green) + f64::from(c2.green - c1.green) * ratio_d / 65535.0 + 0.5) as i32,
-        );
-        let blue = clamp_channel(
-            (f64::from(c1.blue) + f64::from(c2.blue - c1.blue) * ratio_d / 65535.0 + 0.5) as i32,
-        );
+        let red = clamp_channel(sat_i32(
+            f64::from(c1.red) + f64::from(c2.red - c1.red) * ratio_d / 65535.0 + 0.5,
+        ));
+        let green = clamp_channel(sat_i32(
+            f64::from(c1.green) + f64::from(c2.green - c1.green) * ratio_d / 65535.0 + 0.5,
+        ));
+        let blue = clamp_channel(sat_i32(
+            f64::from(c1.blue) + f64::from(c2.blue - c1.blue) * ratio_d / 65535.0 + 0.5,
+        ));
         // Java alpha uses float division (65535.0f).
         let alpha_f =
             c1.alpha as f32 + ((c2.alpha - c1.alpha) as f32 * ratio as f32) / 65535.0 + 0.5;
-        let alpha = clamp_channel(alpha_f as i32);
+        let alpha = clamp_channel(sat_i32(f64::from(alpha_f)));
         Rgba::new(red, green, blue, alpha)
     }
 

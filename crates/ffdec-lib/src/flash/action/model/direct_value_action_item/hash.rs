@@ -5,7 +5,7 @@
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
-use crate::numconv::count_f64_i64;
+use crate::numconv::{count_f64_i64, wrap_i32, wrap_i32_u64};
 
 /// Converts a push value to the port ECMA domain (Java
 /// `getResult()` arms; register/constant handled by
@@ -39,10 +39,6 @@ pub(super) fn push_value_to_number(value: &PushValue) -> f64 {
 /// Java `Objects.hashCode(value)` for the push-value
 /// domain (identity-hash cases documented in the
 /// module doc).
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "64-bit hash folded to int (low 32 bits)"
-)]
 pub(super) fn java_value_hash(value: &PushValue) -> i32 {
     match value {
         PushValue::Str(text) => {
@@ -65,9 +61,9 @@ pub(super) fn java_value_hash(value: &PushValue) -> i32 {
         }
         PushValue::Double(number) => {
             let bits = number.to_bits();
-            ((bits >> 32) ^ bits) as i32
+            wrap_i32_u64((bits >> 32) ^ bits)
         }
-        PushValue::Int(number) => (*number ^ (*number >> 32)) as i32,
+        PushValue::Int(number) => wrap_i32(*number ^ (*number >> 32)),
     }
 }
 

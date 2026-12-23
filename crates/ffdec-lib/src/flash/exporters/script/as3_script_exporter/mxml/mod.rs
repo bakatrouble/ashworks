@@ -44,6 +44,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::ecma::number_to_string;
+use crate::numconv::sat_i32;
 use xml_pretty::pretty_format_xml;
 
 /// Insertion-ordered namespace map (Java
@@ -73,12 +74,11 @@ pub(super) fn ns_key_for_value<'a>(namespaces: &'a Namespaces, value: &str) -> O
 /// semantics here.
 #[expect(
     clippy::float_cmp,
-    clippy::cast_possible_truncation,
     reason = "(int) dn == dn check; truncation is the semantics"
 )]
 fn java_int_value(d: f64) -> Option<i32> {
     if d == d.trunc() && d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) {
-        Some(d as i32)
+        Some(sat_i32(d))
     } else {
         None
     }

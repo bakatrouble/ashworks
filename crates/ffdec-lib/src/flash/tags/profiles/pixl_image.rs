@@ -24,6 +24,7 @@ use crate::flash::tags::base::character_id_tag::CharacterIdTag;
 use crate::flash::tags::base::image_tag::ImageTag;
 use crate::flash::tags::tag::Tag;
 use crate::flash::types::rect::Rect;
+use crate::numconv::wrap_i32;
 
 fn le_u32(data: &[u8], offset: usize) -> i64 {
     i64::from(u32::from_le_bytes([
@@ -161,10 +162,10 @@ impl PixlImage {
 
         let character_id = sis.read_ui16()?;
         let reserved = sis.read_ui16()?;
-        let x_min = sis.read_si32()? as i32;
-        let x_max = sis.read_si32()? as i32;
-        let y_min = sis.read_si32()? as i32;
-        let y_max = sis.read_si32()? as i32;
+        let x_min = wrap_i32(sis.read_si32()?);
+        let x_max = wrap_i32(sis.read_si32()?);
+        let y_min = wrap_i32(sis.read_si32()?);
+        let y_max = wrap_i32(sis.read_si32()?);
         let bounds = Rect {
             x_min,
             x_max,

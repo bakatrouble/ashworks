@@ -13,18 +13,17 @@
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
 )]
 pub mod big_path;
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
 )]
 pub mod construction;
 
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize};
 use std::fmt;
 
 /// IEEE-754 constants (EcmaNumberToString.java:56-63).
@@ -108,13 +107,9 @@ pub struct EcmaNumberToString {
 impl EcmaNumberToString {
     /// Java `countSignificantBits`
     /// (EcmaNumberToString.java:590-597).
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "leading/trailing zero counts are <= 64 by construction"
-    )]
     pub(super) fn count_significant_bits(bits: u64) -> i32 {
         if bits != 0 {
-            64 - bits.leading_zeros() as i32 - bits.trailing_zeros() as i32
+            64 - wrap_i32_u32(bits.leading_zeros()) - wrap_i32_u32(bits.trailing_zeros())
         } else {
             0
         }
@@ -149,7 +144,6 @@ impl EcmaNumberToString {
     #[expect(
         clippy::cast_sign_loss,
         clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
         reason = "decimalExponent/digit values are range-checked by the branch conditions by design in"
     )]
     fn render(&self) -> String {
@@ -160,7 +154,7 @@ impl EcmaNumberToString {
         if self.is_nan {
             sb.push_str(std::str::from_utf8(&self.digits[..self.n_digits]).unwrap_or_default());
         } else if self.decimal_exponent > 0 && self.decimal_exponent <= 21 {
-            let char_length = std::cmp::min(self.n_digits as i32, self.decimal_exponent);
+            let char_length = std::cmp::min(wrap_i32_usize(self.n_digits), self.decimal_exponent);
             sb.push_str(
                 std::str::from_utf8(&self.digits[..char_length as usize]).unwrap_or_default(),
             );

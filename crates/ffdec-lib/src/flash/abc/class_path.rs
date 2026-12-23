@@ -8,6 +8,7 @@
 //! here, as elsewhere in the port).
 
 use crate::graph::dotted_chain::DottedChain;
+use crate::numconv::wrap_i32_u64;
 use std::collections::hash_map::DefaultHasher;
 
 /// Class path (Java `ClassPath`).
@@ -57,14 +58,10 @@ impl ClassPath {
     pub fn java_hash_code(&self) -> i32 {
         use std::hash::{Hash, Hasher};
 
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "64-bit hash wrapped to 32 bits"
-        )]
         fn field_hash<T: Hash>(value: &T) -> i32 {
             let mut hasher = DefaultHasher::new();
             value.hash(&mut hasher);
-            hasher.finish() as i32
+            wrap_i32_u64(hasher.finish())
         }
         let mut hash = 3_i32;
         hash = 31_i32
