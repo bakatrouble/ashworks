@@ -44,7 +44,6 @@ bigstruct|flash/action/action_graph/second_pass.rs|1|pending lifetime merge in f
 bigstruct|flash/action/action_graph_source/mod.rs|2|pending lifetime merge in flash/action/action_graph_source/mod.rs
 bigstruct|flash/action/action_local_data.rs|1|pending lifetime merge in flash/action/action_local_data.rs
 bigstruct|flash/action/deobfuscation/action_deobfuscator/execute.rs|1|pending lifetime merge in flash/action/deobfuscation/action_deobfuscator/execute.rs
-bigstruct|flash/action/deobfuscation/action_deobfuscator/execute_walk.rs|1|pending lifetime merge in flash/action/deobfuscation/action_deobfuscator/execute_walk.rs
 bigstruct|flash/action/model/function_action_item/mod.rs|1|pending lifetime merge in flash/action/model/function_action_item/mod.rs
 bigstruct|flash/action/model/start_drag_action_item.rs|1|pending lifetime merge in flash/action/model/start_drag_action_item.rs
 bigstruct|flash/action/parser/pcode/asm_parser/mod.rs|1|pending lifetime merge in flash/action/parser/pcode/asm_parser/mod.rs

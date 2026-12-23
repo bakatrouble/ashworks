@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Walk-state helpers of `execute_actions` (split
-//! for the layout limit).
+//! Execution-state helpers of `execute_actions`
+//! (split for the layout limit): the executor's
+//! owned state is one plain struct; each phase is
+//! a free function taking only the borrowed
+//! inputs it actually needs.
 
 use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasher;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::fastactionlist::FastActionList;
@@ -22,114 +26,123 @@ use super::results::{ExecutionResult, capture_execution_result};
 use super::whitelist::is_whitelist_action;
 use super::{AS12_DEOBFUSCATOR_EXECUTION_LIMIT, is_fake_name};
 
-/// Shared state of [`execute_actions`].
-pub(super) struct ExecuteWalk<'a, S1, S2> {
-    pub(super) fast: &'a FastActionList,
-    pub(super) local_data: &'a mut LocalDataArea,
-    pub(super) result: &'a mut ExecutionResult,
-    pub(super) fake_functions: Option<&'a HashMap<String, ScriptValue, S1>>,
-    pub(super) use_variables: bool,
-    pub(super) starts_at_entry: bool,
-    pub(super) loop_headers: &'a HashSet<usize, S2>,
+/// Phase-flag bits of [`ActionExecutionState`].
+pub(super) const FLAG_SKIPPED_UNKNOWN: u8 = 1;
+pub(super) const FLAG_JUMPED_HERE: u8 = 2;
+pub(super) const FLAG_JUMP_FOUND: u8 = 4;
+pub(super) const FLAG_PUSH_DUPLICATE_BEFORE: u8 = 8;
+
+/// Owned state of [`execute_actions`]: progress
+/// counters, captured constant pool, loop-entry
+/// bookkeeping, phase flags (bit word), and the
+/// two caller configuration switches.
+pub(super) struct ActionExecutionState {
     pub(super) instructions_processed: i32,
     pub(super) skipped_instructions: i32,
     pub(super) last_constant_pool: Option<Vec<String>>,
-    pub(super) flags: u8,
     pub(super) entered_loops: HashSet<usize>,
+    pub(super) flags: u8,
+    pub(super) use_variables: bool,
+    pub(super) starts_at_entry: bool,
 }
 
-impl<S1, S2> ExecuteWalk<'_, S1, S2> {
+impl ActionExecutionState {
     fn skipped_unknown(&self) -> bool {
-        self.flags & 1 != 0
+        self.flags & FLAG_SKIPPED_UNKNOWN != 0
     }
 
     fn set_skipped_unknown(&mut self) {
-        self.flags |= 1;
+        self.flags |= FLAG_SKIPPED_UNKNOWN;
     }
 
     pub(super) fn jumped_here(&self) -> bool {
-        self.flags & 2 != 0
+        self.flags & FLAG_JUMPED_HERE != 0
     }
 
     fn set_jumped_here(&mut self, value: bool) {
         if value {
-            self.flags |= 2;
+            self.flags |= FLAG_JUMPED_HERE;
         } else {
-            self.flags &= !2;
+            self.flags &= !FLAG_JUMPED_HERE;
         }
     }
 
     fn jump_found(&self) -> bool {
-        self.flags & 4 != 0
+        self.flags & FLAG_JUMP_FOUND != 0
     }
 
     pub(super) fn set_jump_found(&mut self) {
-        self.flags |= 4;
+        self.flags |= FLAG_JUMP_FOUND;
     }
 
     fn push_duplicate_before(&self) -> bool {
-        self.flags & 8 != 0
+        self.flags & FLAG_PUSH_DUPLICATE_BEFORE != 0
     }
 
     pub(super) fn set_push_duplicate_before(&mut self, value: bool) {
         if value {
-            self.flags |= 8;
+            self.flags |= FLAG_PUSH_DUPLICATE_BEFORE;
         } else {
-            self.flags &= !8;
+            self.flags &= !FLAG_PUSH_DUPLICATE_BEFORE;
         }
+    }
+}
+
+fn skipped_bound(state: &ActionExecutionState) -> i32 {
+    if state.skipped_unknown() {
+        i32::MAX
+    } else {
+        state.skipped_instructions
     }
 }
 
 /// Loop-entry phase of [`execute_actions`]; `true`
 /// breaks the loop.
-pub(super) fn execute_loop_entry<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<S1, S2>,
+pub(super) fn execute_loop_entry<S2: BuildHasher>(
+    state: &mut ActionExecutionState,
+    fast: &FastActionList,
+    local_data: &mut LocalDataArea,
+    result: &mut ExecutionResult,
+    loop_headers: &HashSet<usize, S2>,
     item: usize,
 ) -> bool {
-    if walk.fast.item(item).is_excluded() {
+    if fast.item(item).is_excluded() {
         return true;
     }
-    if walk.instructions_processed > AS12_DEOBFUSCATOR_EXECUTION_LIMIT {
+    if state.instructions_processed > AS12_DEOBFUSCATOR_EXECUTION_LIMIT {
         return true;
     }
-    if walk.loop_headers.contains(&item)
-        && walk.local_data.stack.all_items_fixed()
-        && walk.entered_loops.insert(item)
+    if loop_headers.contains(&item)
+        && local_data.stack.all_items_fixed()
+        && state.entered_loops.insert(item)
     {
         let mut entry = ExecutionResult {
-            defines: walk.result.defines.clone(),
+            defines: result.defines.clone(),
             ..Default::default()
         };
         capture_execution_result(
             item,
-            walk.local_data,
+            local_data,
             &mut entry,
-            walk.instructions_processed,
-            walk.skipped_instructions,
-            if walk.skipped_unknown() {
-                i32::MAX
-            } else {
-                walk.skipped_instructions
-            },
-            walk.last_constant_pool.as_deref(),
+            state.instructions_processed,
+            state.skipped_instructions,
+            skipped_bound(state),
+            state.last_constant_pool.as_deref(),
         );
-        walk.result.loop_entries.push(entry);
+        result.loop_entries.push(entry);
     }
     false
 }
 
 /// Push-unresolved probe of [`execute_actions`].
-pub(super) fn execute_push_unresolved<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &ExecuteWalk<S1, S2>,
-    any: &dyn std::any::Any,
-) -> bool {
+pub(super) fn execute_push_unresolved(local_data: &LocalDataArea, any: &dyn std::any::Any) -> bool {
     if let Some(push) = any.downcast_ref::<ActionPush>() {
         let mut unresolved = false;
         for value in push.values.iter() {
             match value {
                 PushValue::Register(_) => unresolved = true,
                 PushValue::Constant(index) => {
-                    let out_of_range = match &walk.local_data.constant_pool {
+                    let out_of_range = match &local_data.constant_pool {
                         None => true,
                         Some(pool) => {
                             i64::from(index.index) >= i64::try_from(pool.len()).unwrap_or(i64::MAX)
@@ -149,14 +162,16 @@ pub(super) fn execute_push_unresolved<S1: std::hash::BuildHasher, S2: std::hash:
 
 /// Whitelist phase of [`execute_actions`]; `true`
 /// breaks the loop.
-pub(super) fn execute_whitelist<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<S1, S2>,
+pub(super) fn execute_whitelist(
+    state: &mut ActionExecutionState,
+    local_data: &mut LocalDataArea,
+    result: &mut ExecutionResult,
     item: usize,
     action: &dyn Action,
     any: &dyn std::any::Any,
     is_pop: bool,
 ) -> bool {
-    if !walk.use_variables
+    if !state.use_variables
         && (any.downcast_ref::<ActionDefineLocal>().is_some()
             || any.downcast_ref::<ActionGetVariable>().is_some()
             || any.downcast_ref::<ActionSetVariable>().is_some()
@@ -168,47 +183,43 @@ pub(super) fn execute_whitelist<S1: std::hash::BuildHasher, S2: std::hash::Build
         return true;
     }
 
-    let whitelisted = is_whitelist_action(action) || (is_pop && walk.push_duplicate_before());
+    let whitelisted = is_whitelist_action(action) || (is_pop && state.push_duplicate_before());
     if !whitelisted {
-        if walk.starts_at_entry && walk.jump_found() && !is_pop && walk.instructions_processed > 0 {
+        if state.starts_at_entry
+            && state.jump_found()
+            && !is_pop
+            && state.instructions_processed > 0
+        {
             // At the script entry the entire stack
             // is known; keep a trailing fallback
             // capture (Java comment).
-            if walk.result.item.is_some() {
+            if result.item.is_some() {
                 let trailing = ExecutionResult {
-                    defines: walk.result.defines.clone(),
+                    defines: result.defines.clone(),
                     ..Default::default()
                 };
-                walk.result.trailing_result = Some(Box::new(trailing));
+                result.trailing_result = Some(Box::new(trailing));
             }
-            let capture_args = (
-                walk.instructions_processed,
-                walk.skipped_instructions,
-                if walk.skipped_unknown() {
-                    i32::MAX
-                } else {
-                    walk.skipped_instructions
-                },
-            );
-            if let Some(trailing) = walk.result.trailing_result.as_deref_mut() {
+            let bound = skipped_bound(state);
+            if let Some(trailing) = result.trailing_result.as_deref_mut() {
                 capture_execution_result(
                     item,
-                    walk.local_data,
+                    local_data,
                     trailing,
-                    capture_args.0,
-                    capture_args.1,
-                    capture_args.2,
-                    walk.last_constant_pool.as_deref(),
+                    state.instructions_processed,
+                    state.skipped_instructions,
+                    bound,
+                    state.last_constant_pool.as_deref(),
                 );
             } else {
                 capture_execution_result(
                     item,
-                    walk.local_data,
-                    walk.result,
-                    capture_args.0,
-                    capture_args.1,
-                    capture_args.2,
-                    walk.last_constant_pool.as_deref(),
+                    local_data,
+                    result,
+                    state.instructions_processed,
+                    state.skipped_instructions,
+                    bound,
+                    state.last_constant_pool.as_deref(),
                 );
             }
         }
@@ -219,56 +230,56 @@ pub(super) fn execute_whitelist<S1: std::hash::BuildHasher, S2: std::hash::Build
 
 /// Pre-action phase of [`execute_actions`]; `true`
 /// breaks the loop.
-pub(super) fn execute_pre_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<S1, S2>,
+pub(super) fn execute_pre_actions<S1: BuildHasher>(
+    state: &mut ActionExecutionState,
+    local_data: &mut LocalDataArea,
+    result: &mut ExecutionResult,
+    fake_functions: Option<&HashMap<String, ScriptValue, S1>>,
     action: &dyn Action,
     any: &dyn std::any::Any,
 ) -> bool {
     if let Some(pool_action) = any.downcast_ref::<ActionConstantPool>() {
-        walk.last_constant_pool = Some(pool_action.constant_pool.clone());
+        state.last_constant_pool = Some(pool_action.constant_pool.clone());
     } else if any.downcast_ref::<ActionDefineLocal>().is_some() {
-        if walk.local_data.stack.size() < 2 {
+        if local_data.stack.size() < 2 {
             return true;
         }
-        let variable_name = match walk.local_data.stack.peek_at(2) {
+        let variable_name = match local_data.stack.peek_at(2) {
             Some(value) => value_to_string(value),
             None => return true,
         };
-        walk.result.defines.insert(variable_name);
+        result.defines.insert(variable_name);
     } else if any.downcast_ref::<ActionGetVariable>().is_some() {
-        if walk.local_data.stack.is_empty() {
+        if local_data.stack.is_empty() {
             return true;
         }
-        let top = walk.local_data.peek();
+        let top = local_data.peek();
         let variable_name = value_to_string(&top);
-        if !walk.local_data.has_local_variable(&variable_name)
-            && (!walk.starts_at_entry || !is_fake_name(&variable_name))
+        if !local_data.has_local_variable(&variable_name)
+            && (!state.starts_at_entry || !is_fake_name(&variable_name))
         {
             return true;
         }
     }
 
     if any.downcast_ref::<ActionCallFunction>().is_some() {
-        if walk.local_data.stack.size() < 2 {
+        if local_data.stack.size() < 2 {
             return true;
         }
-        let function_name = value_to_string(&walk.local_data.pop());
-        let num_args = value_to_uint32(&walk.local_data.pop());
+        let function_name = value_to_string(&local_data.pop());
+        let num_args = value_to_uint32(&local_data.pop());
         if num_args == 0 {
-            match walk
-                .fake_functions
-                .and_then(|fakes| fakes.get(&function_name))
-            {
+            match fake_functions.and_then(|fakes| fakes.get(&function_name)) {
                 Some(value) => {
                     let value = value.clone();
-                    walk.local_data.push(value);
+                    local_data.push(value);
                 }
                 None => return true,
             }
         } else {
             return true;
         }
-    } else if !action.action_execute(walk.local_data) {
+    } else if !action.action_execute(local_data) {
         return true;
     }
     false
@@ -276,8 +287,10 @@ pub(super) fn execute_pre_actions<S1: std::hash::BuildHasher, S2: std::hash::Bui
 
 /// Advance phase of [`execute_actions`]; `true` breaks
 /// the loop.
-pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<S1, S2>,
+pub(super) fn execute_advance(
+    state: &mut ActionExecutionState,
+    fast: &FastActionList,
+    local_data: &mut LocalDataArea,
     item: &mut usize,
     any: &dyn std::any::Any,
     is_end: bool,
@@ -286,12 +299,12 @@ pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
         return false;
     }
     let prev_item = *item;
-    let prev_jumped_here = walk.jumped_here();
-    if walk.local_data.jump.take().is_some() {
-        match walk.fast.item(prev_item).get_jump_target() {
+    let prev_jumped_here = state.jumped_here();
+    if local_data.jump.take().is_some() {
+        match fast.item(prev_item).get_jump_target() {
             Some(next_item) => {
                 *item = next_item;
-                walk.set_jumped_here(true);
+                state.set_jumped_here(true);
             }
             // Java would dereference null here
             // (caught by the reader catch-all);
@@ -300,31 +313,30 @@ pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
         }
     } else {
         if is_skip_next_action(any) {
-            *item = walk.fast.item(*item).next;
+            *item = fast.item(*item).next;
         }
-        *item = walk.fast.item(*item).next;
-        walk.set_jumped_here(false);
+        *item = fast.item(*item).next;
+        state.set_jumped_here(false);
     }
-    walk.instructions_processed += 1;
-    if !walk.skipped_unknown() {
-        let mut is_jump_target = walk.fast.item(prev_item).is_jump_target()
-            || walk
-                .fast
-                .item(walk.fast.item(prev_item).prev)
+    state.instructions_processed += 1;
+    if !state.skipped_unknown() {
+        let mut is_jump_target = fast.item(prev_item).is_jump_target()
+            || fast
+                .item(fast.item(prev_item).prev)
                 .is_container_last_action();
-        if is_jump_target && prev_jumped_here && walk.fast.item(prev_item).jumps_here_size() == 1 {
+        if is_jump_target && prev_jumped_here && fast.item(prev_item).jumps_here_size() == 1 {
             is_jump_target = false;
         }
         if is_jump_target {
-            walk.set_skipped_unknown();
+            state.set_skipped_unknown();
         } else {
-            walk.skipped_instructions += 1;
+            state.skipped_instructions += 1;
             if any.downcast_ref::<ActionIf>().is_some() {
-                walk.set_skipped_unknown();
+                state.set_skipped_unknown();
             }
         }
-        if walk.jumped_here() {
-            walk.set_skipped_unknown();
+        if state.jumped_here() {
+            state.set_skipped_unknown();
         }
     }
     false
@@ -332,32 +344,30 @@ pub(super) fn execute_advance<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
 
 /// Capture phase of [`execute_actions`]; `true` breaks
 /// the loop.
-pub(super) fn execute_capture<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
-    walk: &mut ExecuteWalk<S1, S2>,
+pub(super) fn execute_capture(
+    state: &mut ActionExecutionState,
+    local_data: &mut LocalDataArea,
+    result: &mut ExecutionResult,
     item: usize,
     any: &dyn std::any::Any,
     is_end: bool,
     is_pop: bool,
 ) -> bool {
     let capture_now = is_end
-        || (walk.local_data.stack.all_items_fixed()
+        || (local_data.stack.all_items_fixed()
             && (is_pop
                 || any.downcast_ref::<ActionIf>().is_some()
-                || (walk.jump_found() && any.downcast_ref::<ActionJump>().is_some())
+                || (state.jump_found() && any.downcast_ref::<ActionJump>().is_some())
                 || any.downcast_ref::<ActionSetVariable>().is_some()));
     if capture_now {
         capture_execution_result(
             item,
-            walk.local_data,
-            walk.result,
-            walk.instructions_processed,
-            walk.skipped_instructions,
-            if walk.skipped_unknown() {
-                i32::MAX
-            } else {
-                walk.skipped_instructions
-            },
-            walk.last_constant_pool.as_deref(),
+            local_data,
+            result,
+            state.instructions_processed,
+            state.skipped_instructions,
+            skipped_bound(state),
+            state.last_constant_pool.as_deref(),
         );
         if is_end {
             return true;

@@ -29,8 +29,8 @@ use crate::flash::action::swf5::register::ActionReturn;
 
 use super::can_skip_container_boundary_at_entry;
 use super::execute_walk::{
-    ExecuteWalk, execute_advance, execute_capture, execute_loop_entry, execute_pre_actions,
-    execute_push_unresolved, execute_whitelist,
+    ActionExecutionState, FLAG_JUMPED_HERE, execute_advance, execute_capture, execute_loop_entry,
+    execute_pre_actions, execute_push_unresolved, execute_whitelist,
 };
 use super::results::ExecutionResult;
 use crate::flash::action::swf4::ActionNot;
@@ -73,72 +73,66 @@ pub(super) fn execute_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
         return item;
     }
     local_data.constant_pool = constant_pool.map(|pool| pool.constant_pool.clone());
-    let mut walk = ExecuteWalk {
-        fast,
-        local_data,
-        result,
-        fake_functions,
-        use_variables,
-        starts_at_entry,
-        loop_headers,
+    let mut state = ActionExecutionState {
         instructions_processed: 0,
         skipped_instructions: 0,
         last_constant_pool: None,
-        flags: 2,
         entered_loops: HashSet::new(),
+        flags: FLAG_JUMPED_HERE,
+        use_variables,
+        starts_at_entry,
     };
 
     loop {
-        if execute_loop_entry(&mut walk, item) {
+        if execute_loop_entry(&mut state, fast, local_data, result, loop_headers, item) {
             break;
         }
 
-        let action = walk.fast.item(item).action.as_ref();
+        let action = fast.item(item).action.as_ref();
         let any = action.as_any();
-        if execute_push_unresolved(&walk, any) {
+        if execute_push_unresolved(local_data, any) {
             return item;
         }
 
         let is_pop = any.downcast_ref::<ActionPop>().is_some();
-        if execute_whitelist(&mut walk, item, action, any, is_pop) {
+        if execute_whitelist(&mut state, local_data, result, item, action, any, is_pop) {
             break;
         }
 
-        if execute_pre_actions(&mut walk, action, any) {
+        if execute_pre_actions(&mut state, local_data, result, fake_functions, action, any) {
             break;
         }
 
         if let Some(push) = any.downcast_ref::<ActionPush>() {
-            walk.instructions_processed += i32::try_from(push.values.len()).unwrap_or(i32::MAX) - 1;
+            state.instructions_processed +=
+                i32::try_from(push.values.len()).unwrap_or(i32::MAX) - 1;
         }
         if any.downcast_ref::<ActionPushDuplicate>().is_some() {
-            walk.set_push_duplicate_before(true);
+            state.set_push_duplicate_before(true);
         } else if any.downcast_ref::<ActionIf>().is_none()
             && any.downcast_ref::<ActionJump>().is_none()
             && any.downcast_ref::<ActionNot>().is_none()
         {
-            walk.set_push_duplicate_before(false);
+            state.set_push_duplicate_before(false);
         }
 
         let is_end = any.downcast_ref::<ActionEnd>().is_some();
-        if execute_advance(&mut walk, &mut item, any, is_end) {
+        if execute_advance(&mut state, fast, local_data, &mut item, any, is_end) {
             break;
         }
 
-        if execute_capture(&mut walk, item, any, is_end, is_pop) {
+        if execute_capture(&mut state, local_data, result, item, any, is_end, is_pop) {
             break;
         }
 
-        if walk.jumped_here() {
-            let prev = walk.fast.item(item).prev;
-            let prev_item = walk.fast.item(prev);
+        if state.jumped_here() {
+            let prev = fast.item(item).prev;
+            let prev_item = fast.item(prev);
             if prev_item.is_container_last_action() {
                 let containers: Vec<usize> = prev_item.last_action_of.clone();
-                let blocked = !walk.starts_at_entry
+                let blocked = !state.starts_at_entry
                     || containers.iter().any(|container| {
-                        !can_skip_container_boundary_at_entry(
-                            walk.fast.item(*container).action.as_ref(),
-                        )
+                        !can_skip_container_boundary_at_entry(fast.item(*container).action.as_ref())
                     });
                 if blocked {
                     break;
@@ -147,13 +141,11 @@ pub(super) fn execute_actions<S1: std::hash::BuildHasher, S2: std::hash::BuildHa
         }
 
         if any.downcast_ref::<ActionReturn>().is_some() {
-            walk.result
-                .result_value
-                .clone_from(&walk.local_data.return_value);
+            result.result_value.clone_from(&local_data.return_value);
             break;
         }
         if any.downcast_ref::<ActionJump>().is_some() {
-            walk.set_jump_found();
+            state.set_jump_found();
         }
     }
     item
