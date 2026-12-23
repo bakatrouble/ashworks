@@ -6,8 +6,8 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
-use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph::avm2_model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::graph::avm2_model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::ir::convert::PROD_CONVERSION_BUDGET;
 use crate::graph::ir::convert::size::COMPUTED_LIMIT;

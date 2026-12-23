@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::graph::avm2_model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;

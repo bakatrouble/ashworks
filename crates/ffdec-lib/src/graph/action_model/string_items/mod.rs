@@ -16,7 +16,7 @@ pub(crate) use string_command_macro::string_command;
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::graph::avm2_model::string_avm2_item::escape_action_script_string;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::item_tokens::ItemTokens;

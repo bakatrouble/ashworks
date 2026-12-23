@@ -6,23 +6,23 @@
 use ash_ast::as2::ast::BinaryOperator;
 
 use super::binary_op::BinaryOp;
-use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
-use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
-use crate::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
-use crate::flash::abc::avm2::model::operations::bit_or_avm2_item::BitOrAvm2Item;
-use crate::flash::abc::avm2::model::operations::bit_xor_avm2_item::BitXorAvm2Item;
-use crate::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
-use crate::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
-use crate::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
-use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
-use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
-use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
-use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
 use crate::graph::action_model::operations::{
     AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
     DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
     RShiftActionItem, SubtractActionItem, URShiftActionItem,
 };
+use crate::graph::avm2_model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
+use crate::graph::avm2_model::operations::add_avm2_item::AddAvm2Item;
+use crate::graph::avm2_model::operations::bit_and_avm2_item::BitAndAvm2Item;
+use crate::graph::avm2_model::operations::bit_or_avm2_item::BitOrAvm2Item;
+use crate::graph::avm2_model::operations::bit_xor_avm2_item::BitXorAvm2Item;
+use crate::graph::avm2_model::operations::divide_avm2_item::DivideAvm2Item;
+use crate::graph::avm2_model::operations::lshift_avm2_item::LShiftAvm2Item;
+use crate::graph::avm2_model::operations::modulo_avm2_item::ModuloAvm2Item;
+use crate::graph::avm2_model::operations::multiply_avm2_item::MultiplyAvm2Item;
+use crate::graph::avm2_model::operations::rshift_avm2_item::RShiftAvm2Item;
+use crate::graph::avm2_model::operations::subtract_avm2_item::SubtractAvm2Item;
+use crate::graph::avm2_model::operations::urshift_avm2_item::URShiftAvm2Item;
 use crate::graph::item_enum::GraphItem;
 
 use crate::graph::item_arena::ItemId;

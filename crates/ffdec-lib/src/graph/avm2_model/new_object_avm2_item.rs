@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.NewObjectAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! `getResult` ECMA object construction landed in
+//! 6e-108.)
+
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::ecma::object_type::ObjectType;
+use crate::graph::eval_value::EcmaValue;
+use crate::graph::graph_target_item::{
+    PRECEDENCE_PRIMARY, TargetBase, objects_value_equals, simplify_something,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_enum::GraphItem;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
+
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::model::local_data::{RenderState, SharedContext};
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use super::name_value_pair::NameValuePair;
+use crate::dotted_chain::DottedChain;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_arena::alloc_current;
+use crate::graph::item_arena::with_item;
+use crate::graph::unit_arena::must_rc;
+
+/// New-object item (Java `NewObjectAVM2Item`).
+#[derive(Debug)]
+pub struct NewObjectAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Name-value pairs (Java `pairs`).
+    pub pairs: Vec<ItemId>,
+}
+
+impl NewObjectAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            pairs: self
+                .pairs
+                .iter()
+                .map(|id| arena.copy_subtree(*id))
+                .collect(),
+        }
+    }
+}
+
+impl NewObjectAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            pairs: self.pairs.clone(),
+        }
+    }
+}
+
+impl NewObjectAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        pairs: Vec<ItemId>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            pairs,
+        }
+    }
+
+    /// Java `hashCode()` (`67`-based over the pairs list
+    /// hash; child hashes via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let pairs_hash: i32 = self.pairs.iter().fold(1, |acc, pair| {
+            31 * acc
+                + with_item(*pair, |item| {
+                    item.as_item::<NameValuePair>()
+                        .map_or(0, NameValuePair::java_hash_code)
+                })
+                .unwrap_or_default()
+        });
+        67 * 3 + pairs_hash
+    }
+}
+
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for NewObjectAvm2Item {
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        for pair in &self.pairs {
+            visitor.visit(*pair);
+        }
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        // No new line before, as it may break return
+        // clause (upstream #593).
+        let fields: Vec<(ObjectKey, As3Expr)> = self
+            .pairs
+            .iter()
+            .filter_map(|pair| {
+                let pair_rc = must_rc(*pair);
+                pair_rc
+                    .as_item::<NameValuePair>()
+                    .map(|pair| pair.key_value(shared, state))
+            })
+            .collect();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Object(fields)))
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.pairs.iter().all(|pair| {
+            let pair_rc = must_rc(*pair);
+            let Some(pair) = pair_rc.as_item::<NameValuePair>() else {
+                return false;
+            };
+            with_item(pair.name, GraphItem::is_compile_time).unwrap_or_default()
+                && pair.get_value().is_some_and(|__value_id| {
+                    with_item(__value_id, GraphItem::is_compile_time).unwrap_or(false)
+                })
+        })
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.pairs
+            .iter()
+            .any(|pair| with_item(*pair, GraphItem::has_side_effect).unwrap_or_default())
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java NewObjectAVM2Item.getResult (:106-112):
+            // attributes keyed by EcmaScript.toString(name
+            // result) (null name -> "null"); a null value
+            // result stores Null (Java HashMap null value).
+            let mut attributes = std::collections::HashMap::new();
+            for pair in &self.pairs {
+                let pair_rc = must_rc(*pair);
+                let Some(pair) = pair_rc.as_item::<NameValuePair>() else {
+                    continue;
+                };
+                let key = with_item(pair.name, GraphItem::get_result)
+                    .unwrap_or_default()
+                    .map_or_else(|| "null".to_string(), |value| value.to_string_value());
+                let value = pair
+                    .get_value()
+                    .and_then(|__value_id| {
+                        with_item(__value_id, GraphItem::get_result).unwrap_or_default()
+                    })
+                    .unwrap_or(EcmaValue::Null);
+                attributes.insert(key, value);
+            }
+            EcmaValue::Object(Rc::new(ObjectType::new(attributes)))
+        })
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        alloc_current(Box::new(TypeItem::from_chain(DottedChain::object())))
+    }
+
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
+        if implicit_coerce.is_empty() {
+            return self_id;
+        }
+        simplify_something(self_id, implicit_coerce)
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<NewObjectAvm2Item>()
+            .is_some_and(|other_item| {
+                self.pairs.len() == other_item.pairs.len()
+                    && self
+                        .pairs
+                        .iter()
+                        .zip(other_item.pairs.iter())
+                        .all(|(pair, other_pair)| objects_value_equals(*pair, *other_pair))
+            })
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl Avm2Item for NewObjectAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for NewObjectAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

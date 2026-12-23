@@ -5,15 +5,6 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
-use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
-use crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
-use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
-use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
-use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
-use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
 use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
 use crate::graph::action_model::clauses::try_action_item::TryActionItem;
 use crate::graph::action_model::define_local_action_item::DefineLocalActionItem;
@@ -28,6 +19,15 @@ use crate::graph::action_model::set_type_action_item::SetTypeActionItem;
 use crate::graph::action_model::set_variable_action_item::SetVariableActionItem;
 use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
 use crate::graph::action_model::temporary_register_mark::TemporaryRegisterMark;
+use crate::graph::avm2_model::clauses::declaration_avm2_item::DeclarationAvm2Item;
+use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+use crate::graph::avm2_model::return_value_avm2_item::ReturnValueAvm2Item;
+use crate::graph::avm2_model::return_void_avm2_item::ReturnVoidAvm2Item;
+use crate::graph::avm2_model::set_slot_avm2_item::SetSlotAvm2Item;
+use crate::graph::avm2_model::throw_avm2_item::ThrowAvm2Item;
+use crate::graph::avm2_model::with_avm2_item::WithAvm2Item;
+use crate::graph::avm2_model::with_end_avm2_item::WithEndAvm2Item;
 
 use crate::graph::model::block_item::BlockItem;
 use crate::graph::model::break_item::BreakItem;

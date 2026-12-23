@@ -4,12 +4,12 @@
 
 use ash_ast::as3::ast::UnOp as AshUnOp;
 
-use crate::flash::abc::avm2::model::operations::bit_not_avm2_item::BitNotAvm2Item;
-use crate::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
-use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
-use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
-use crate::flash::abc::avm2::model::operations::type_of_avm2_item::TypeOfAvm2Item;
-use crate::flash::abc::avm2::model::operations::un_plus_avm2_item::UnPlusAvm2Item;
+use crate::graph::avm2_model::operations::bit_not_avm2_item::BitNotAvm2Item;
+use crate::graph::avm2_model::operations::neg_avm2_item::NegAvm2Item;
+use crate::graph::avm2_model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
+use crate::graph::avm2_model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
+use crate::graph::avm2_model::operations::type_of_avm2_item::TypeOfAvm2Item;
+use crate::graph::avm2_model::operations::un_plus_avm2_item::UnPlusAvm2Item;
 use crate::graph::model::not_item::NotItem;
 use crate::graph::model::unary_op::UnaryOp;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;

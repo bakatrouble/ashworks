@@ -18,7 +18,7 @@ use crate::graph::eval_value::EcmaValue;
 use super::eval::{self, EvalCtx};
 use super::query;
 use super::{Expr, ExprKind, ExprRef, Lit};
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::graph::avm2_model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::numconv::sat_i32;

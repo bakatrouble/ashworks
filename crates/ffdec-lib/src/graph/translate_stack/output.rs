@@ -3,8 +3,8 @@
 //! `TranslateStack.java`): `push`/`pop`, `popFromOutput`,
 //! `moveToStack`, `addToOutput`, `finishBlock`, `allowSwap`.
 
-use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
-use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
+use crate::graph::avm2_model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::graph::avm2_model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 

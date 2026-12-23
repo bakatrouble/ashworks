@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::graph::avm2_model::find_property_avm2_item::FindPropertyAvm2Item;
+use crate::graph::avm2_model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::graph::avm2_model::get_property_avm2_item::GetPropertyAvm2Item;
+use crate::graph::avm2_model::local_reg_avm2_item::LocalRegAvm2Item;
 
 use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
 use crate::graph::graph_target_item::objects_value_equals;

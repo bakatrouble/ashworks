@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.PreIncrementAVM2Item.java`
+//! Java implements the clauses `AssignmentAVM2Item`
+//! interface; ported as the inherent `get_object`.
+//! `toSource` via `AssignableAVM2Item` deferred with
+//! the parser/script slice.
+
+use ash_ast::as3::ast::UnOp;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_model::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::item_arena::ItemArena;
+use crate::graph::item_arena::ItemId;
+use crate::graph::item_arena::ItemRc;
+use crate::graph::item_tokens::ItemTokens;
+use crate::graph::model::local_data::{RenderState, SharedContext};
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+use crate::graph::unit_arena::alloc_source_current;
+
+/// PreIncrementAvm2Item (Java `PreIncrementAVM2Item`).
+#[derive(Debug)]
+pub struct PreIncrementAvm2Item {
+    unary: UnaryOpItemBase,
+    /// Declared type (Java `type`).
+    pub type_item: Option<ItemId>,
+}
+
+impl PreIncrementAvm2Item {
+    /// Field-wise mapped copy (sub-item ids remapped
+    /// via `ItemArena::copy_subtree`; engine of
+    /// `GraphTargetItem::arena_deep_copy`).
+    #[must_use]
+    pub fn arena_copy_mapped(&self, arena: &mut ItemArena) -> Self {
+        Self {
+            unary: self.unary.arena_copy_mapped(arena),
+            type_item: self.type_item.map(|id| arena.copy_subtree(id)),
+        }
+    }
+}
+
+impl PreIncrementAvm2Item {
+    /// Field-wise copy (explicit arena copy primitive;
+    /// replaces the deleted `Clone` derive).
+    #[must_use]
+    pub fn arena_copy(&self) -> Self {
+        Self {
+            unary: self.unary.arena_copy(),
+            type_item: self.type_item,
+        }
+    }
+}
+
+impl PreIncrementAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: ItemId,
+        type_item: Option<ItemId>,
+    ) -> Self {
+        Self {
+            unary: UnaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| alloc_source_current(ins)),
+                line_start_ins.map(|ins| alloc_source_current(ins)),
+                PRECEDENCE_UNARY,
+                Some(value),
+                UnOp::PreInc,
+                None,
+            ),
+            type_item,
+        }
+    }
+
+    /// Shared unary-operation state.
+    #[must_use]
+    pub fn unary_base(&self) -> &UnaryOpItemBase {
+        &self.unary
+    }
+
+    /// Mutable shared unary-operation state.
+    pub fn unary_base_mut(&mut self) -> &mut UnaryOpItemBase {
+        &mut self.unary
+    }
+
+    /// The incremented object (Java `getObject`).
+    #[must_use]
+    pub fn get_object(&self) -> Option<ItemId> {
+        self.unary.get_value()
+    }
+}
+
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for PreIncrementAvm2Item {
+    fn base(&self) -> &TargetBase {
+        self.unary.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.unary.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        self.unary.visit_children(visitor);
+    }
+
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+        self.unary.tokens_unary(shared, state)
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
+        match &self.type_item {
+            Some(type_item) => *type_item,
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn item_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<PreIncrementAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
+    }
+
+    fn value_equals(&self, other: &ItemRc) -> bool {
+        other
+            .as_item::<PreIncrementAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+    }
+
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+        let copied = self.arena_copy_mapped(arena);
+        arena.alloc(Box::new(copied))
+    }
+
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+        arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl UnaryOp for PreIncrementAvm2Item {
+    fn get_value(&self) -> Option<ItemId> {
+        self.unary.get_value()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <UnaryOpItemBase as UnaryOp>::get_precedence(&self.unary)
+    }
+}
+
+impl SimpleValue for PreIncrementAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl AssignmentAvm2Item for PreIncrementAvm2Item {
+    fn get_object(&self) -> ItemId {
+        match self.get_object() {
+            Some(object) => object,
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+}

@@ -15,6 +15,9 @@ pub mod exceptions;
 pub mod graph;
 pub mod instructions;
 pub mod local_data_area;
-pub mod model;
+/// AVM2 item model (defined in `graph::avm2_model`, the
+/// graph-layer item data); re-exported here for the existing
+/// `avm2::model` path.
+pub use crate::graph::avm2_model as model;
 pub mod number_context;
 pub mod parser;

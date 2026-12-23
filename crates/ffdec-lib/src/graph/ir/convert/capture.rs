@@ -5,7 +5,7 @@
 use super::{
     ConvertCtx, EcmaValue, Expr, ExprKind, ExprRef, Rc, TypeExpr, UnboundedTypeItem, eval,
 };
-use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::graph::avm2_model::avm2_item::render_item_empty;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::ir::query::canonical_type_key_from_item;
 use crate::graph::item_arena::ItemId;

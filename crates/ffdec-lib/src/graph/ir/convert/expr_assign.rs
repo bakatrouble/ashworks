@@ -2,21 +2,21 @@
 //! Converter: assignments/coerce/objects/AS2.
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
-use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-use crate::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
-use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
-use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
-use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
-use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
+use crate::graph::avm2_model::call_property_avm2_item::CallPropertyAvm2Item;
+use crate::graph::avm2_model::coerce_avm2_item::CoerceAvm2Item;
+use crate::graph::avm2_model::convert_avm2_item::ConvertAvm2Item;
+use crate::graph::avm2_model::dec_local_avm2_item::DecLocalAvm2Item;
+use crate::graph::avm2_model::inc_local_avm2_item::IncLocalAvm2Item;
+use crate::graph::avm2_model::init_property_avm2_item::InitPropertyAvm2Item;
+use crate::graph::avm2_model::post_decrement_avm2_item::PostDecrementAvm2Item;
+use crate::graph::avm2_model::post_increment_avm2_item::PostIncrementAvm2Item;
+use crate::graph::avm2_model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::graph::avm2_model::set_property_avm2_item::SetPropertyAvm2Item;
+use crate::graph::avm2_model::set_slot_avm2_item::SetSlotAvm2Item;
 
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty, convert_ty_opt};
-use crate::flash::abc::avm2::model::coerce_avm2_item::downcast::is_downcast;
+use crate::graph::avm2_model::coerce_avm2_item::downcast::is_downcast;
 use crate::graph::ir::expr::ExprKind;
 use crate::graph::ir::ops::UnOp;
 use crate::graph::ir::{Expr, ExprRef};

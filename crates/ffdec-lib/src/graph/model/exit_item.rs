@@ -3,10 +3,10 @@
 //! interface for commands like return, throw, etc.
 
 /// Exit item interface (Java `ExitItem`).
-use crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item;
-use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
-use crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
-use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
+use crate::graph::avm2_model::invalid_avm2_item::InvalidAvm2Item;
+use crate::graph::avm2_model::return_value_avm2_item::ReturnValueAvm2Item;
+use crate::graph::avm2_model::return_void_avm2_item::ReturnVoidAvm2Item;
+use crate::graph::avm2_model::throw_avm2_item::ThrowAvm2Item;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::model::script_end_item::ScriptEndItem;

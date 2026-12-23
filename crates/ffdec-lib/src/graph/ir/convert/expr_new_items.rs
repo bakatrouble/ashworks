@@ -2,10 +2,10 @@
 //! `convert_family` tail branches split from
 //! `expr_assign` for the layout limit.
 
-use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
-use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
-use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
-use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
+use crate::graph::avm2_model::decrement_avm2_item::DecrementAvm2Item;
+use crate::graph::avm2_model::increment_avm2_item::IncrementAvm2Item;
+use crate::graph::avm2_model::new_array_avm2_item::NewArrayAvm2Item;
+use crate::graph::avm2_model::new_object_avm2_item::NewObjectAvm2Item;
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::model::default_item::DefaultItem;
@@ -17,7 +17,7 @@ use crate::graph::model::swap_item::SwapItem;
 use crate::graph::type_item::TypeItem;
 
 use super::{ConvertCtx, convert_expr};
-use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
+use crate::graph::avm2_model::name_value_pair::NameValuePair;
 use crate::graph::ir::expr::ExprKind;
 use crate::graph::ir::{Expr, ExprRef};
 use crate::graph::item_arena::ItemId;

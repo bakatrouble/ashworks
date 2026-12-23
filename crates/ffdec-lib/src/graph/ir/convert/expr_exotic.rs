@@ -4,18 +4,18 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::apply_type_avm2_item::ApplyTypeAvm2Item;
-use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
-use crate::flash::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
-use crate::flash::abc::avm2::model::get_descendants_avm2_item::GetDescendantsAvm2Item;
-use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
-use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
-use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
-use crate::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+use crate::graph::avm2_model::apply_type_avm2_item::ApplyTypeAvm2Item;
+use crate::graph::avm2_model::convert_avm2_item::ConvertAvm2Item;
+use crate::graph::avm2_model::double_value_avm2_item::DoubleValueAvm2Item;
+use crate::graph::avm2_model::filtered_check_avm2_item::FilteredCheckAvm2Item;
+use crate::graph::avm2_model::get_descendants_avm2_item::GetDescendantsAvm2Item;
+use crate::graph::avm2_model::has_next_avm2_item::HasNextAvm2Item;
+use crate::graph::avm2_model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::graph::avm2_model::name_value_pair::NameValuePair;
+use crate::graph::avm2_model::next_name_avm2_item::NextNameAvm2Item;
+use crate::graph::avm2_model::next_value_avm2_item::NextValueAvm2Item;
+use crate::graph::avm2_model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
+use crate::graph::avm2_model::string_avm2_item::StringAvm2Item;
 use crate::graph::item_enum::GraphItem;
 
 use crate::graph::ir::expr::ObjectPair;
@@ -158,7 +158,7 @@ fn convert_exception(
     item_id: ItemId,
     line: i32,
 ) -> Option<(&'static str, ExprRef)> {
-    use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+    use crate::graph::avm2_model::clauses::exception_avm2_item::ExceptionAvm2Item;
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let v = item.as_item::<ExceptionAvm2Item>()?;
@@ -211,11 +211,11 @@ fn record_src_addr_item(
     expr_addrs: &mut std::collections::HashMap<usize, i32>,
     expr_positions: &mut std::collections::HashMap<usize, i32>,
 ) {
-    use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
-    use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-    use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
     use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
     use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
+    use crate::graph::avm2_model::has_next_avm2_item::HasNextAvm2Item;
+    use crate::graph::avm2_model::local_reg_avm2_item::LocalRegAvm2Item;
+    use crate::graph::avm2_model::set_local_avm2_item::SetLocalAvm2Item;
     let is_as2_key_item = item.as_item::<StoreRegisterActionItem>().is_some()
         || item.as_item::<DirectValueActionItem>().is_some();
     if item.as_item::<LocalRegAvm2Item>().is_none()

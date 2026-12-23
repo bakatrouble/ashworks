@@ -13,7 +13,7 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 use super::action_item::{is_valid_name, print_identifier, to_string_no_quotes};
 
 use super::function_action_item::FunctionActionItem;
-use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::graph::avm2_model::avm2_item::render_item_empty;
 use crate::graph::item_tokens::ItemTokens;
 
 impl FunctionActionItem {

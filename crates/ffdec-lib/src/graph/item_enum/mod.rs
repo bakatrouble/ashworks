@@ -12,9 +12,9 @@ use std::any::Any;
 
 use enum_dispatch::enum_dispatch;
 
-use crate::flash::abc::avm2::model as avm2_model;
 use crate::graph;
 use crate::graph::action_model;
+use crate::graph::avm2_model;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;

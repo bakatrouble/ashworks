@@ -10,7 +10,7 @@
 
 use std::collections::HashSet;
 
-use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+use crate::graph::avm2_model::convert_avm2_item::ConvertAvm2Item;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_target_item::target_base::TargetBase;
 use crate::graph::item_enum::GraphItem;

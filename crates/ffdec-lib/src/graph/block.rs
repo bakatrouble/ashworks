@@ -75,9 +75,9 @@ pub fn collect_breaks(commands: &[ItemId]) -> Vec<BreakItem> {
 /// (same list as the `*_via_dyn` dispatchers below).
 #[must_use]
 pub fn is_block_item(item: ItemId) -> bool {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::goto_item::GotoItem;
@@ -110,9 +110,9 @@ pub fn block_continues_id(item: ItemId) -> Vec<ContinueItem> {
 }
 
 fn block_continues_dispatch(item: &GraphItem) -> Vec<ContinueItem> {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::goto_item::GotoItem;
@@ -160,9 +160,9 @@ pub fn block_breaks_id(item: ItemId) -> Vec<BreakItem> {
 }
 
 fn block_breaks_dispatch(item: &GraphItem) -> Vec<BreakItem> {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::goto_item::GotoItem;
@@ -213,9 +213,9 @@ pub fn block_subs(item: ItemId) -> Option<Vec<Vec<ItemId>>> {
 }
 
 fn block_subs_dispatch(item: &GraphItem) -> Option<Vec<Vec<ItemId>>> {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::goto_item::GotoItem;
@@ -316,9 +316,9 @@ fn block_subs_mut_dispatch_a(item: &mut GraphItem) -> Option<Vec<&mut Vec<ItemId
 }
 
 fn block_subs_mut_dispatch_b(item: &mut GraphItem) -> Option<Vec<&mut Vec<ItemId>>> {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::model::goto_item::GotoItem;
     use crate::graph::model::universal_loop_item::UniversalLoopItem;
 

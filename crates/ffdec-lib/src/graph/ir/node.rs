@@ -175,9 +175,9 @@ fn classify_legacy(item_id: ItemId) -> NodeKind {
 }
 
 fn classify_legacy_item(item: &GraphItem) -> NodeKind {
-    use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
-    use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+    use crate::graph::avm2_model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
+    use crate::graph::avm2_model::clauses::for_in_avm2_item::ForInAvm2Item;
+    use crate::graph::avm2_model::clauses::try_avm2_item::TryAvm2Item;
     use crate::graph::mark_item::MarkItem;
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;

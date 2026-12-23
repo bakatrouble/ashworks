@@ -4,25 +4,25 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::model::call_avm2_item::CallAvm2Item;
-use crate::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
-use crate::flash::abc::avm2::model::call_static_avm2_item::CallStaticAvm2Item;
-use crate::flash::abc::avm2::model::call_super_avm2_item::CallSuperAvm2Item;
-use crate::flash::abc::avm2::model::construct_avm2_item::ConstructAvm2Item;
-use crate::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
-use crate::flash::abc::avm2::model::construct_super_avm2_item::ConstructSuperAvm2Item;
-use crate::flash::abc::avm2::model::find_def_avm2_item::FindDefAvm2Item;
-use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
-use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
-use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
-use crate::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2Item;
+use crate::graph::avm2_model::call_avm2_item::CallAvm2Item;
+use crate::graph::avm2_model::call_method_avm2_item::CallMethodAvm2Item;
+use crate::graph::avm2_model::call_static_avm2_item::CallStaticAvm2Item;
+use crate::graph::avm2_model::call_super_avm2_item::CallSuperAvm2Item;
+use crate::graph::avm2_model::construct_avm2_item::ConstructAvm2Item;
+use crate::graph::avm2_model::construct_prop_avm2_item::ConstructPropAvm2Item;
+use crate::graph::avm2_model::construct_super_avm2_item::ConstructSuperAvm2Item;
+use crate::graph::avm2_model::find_def_avm2_item::FindDefAvm2Item;
+use crate::graph::avm2_model::find_property_avm2_item::FindPropertyAvm2Item;
+use crate::graph::avm2_model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::graph::avm2_model::get_property_avm2_item::GetPropertyAvm2Item;
+use crate::graph::avm2_model::get_super_avm2_item::GetSuperAvm2Item;
+use crate::graph::avm2_model::new_function_avm2_item::NewFunctionAvm2Item;
+use crate::graph::avm2_model::set_super_avm2_item::SetSuperAvm2Item;
 
 use super::expr::{lit, super_prefix, try_getdef};
 use super::member::convert_member_like;
 use super::{ConvertCtx, convert_expr, convert_ty_opt, opaque};
-use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
+use crate::graph::avm2_model::avm2_item::render_item_empty;
 use crate::graph::ir::expr::ExprKind;
 use crate::graph::ir::{Expr, ExprRef};
 use crate::graph::item_arena::ItemId;
