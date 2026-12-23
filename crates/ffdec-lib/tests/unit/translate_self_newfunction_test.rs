@@ -3,13 +3,13 @@
 //! its own `newfunction` item must terminate (seenMethods
 //! threaded into the translate LocalData).
 
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphInputs;
+use ffdec_lib::flash::abc::avm2::graph::TranslateViaGraphInputs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
+use ffdec_lib::flash::abc::avm2::graph::translate_via_graph;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::graph::scope_stack::ScopeStack;

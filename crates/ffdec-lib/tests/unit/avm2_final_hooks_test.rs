@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
+use ffdec_lib::flash::abc::avm2::graph::Avm2Graph;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalData;

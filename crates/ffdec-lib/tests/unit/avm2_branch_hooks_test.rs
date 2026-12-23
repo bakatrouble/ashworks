@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
+use ffdec_lib::flash::abc::avm2::graph::Avm2Graph;
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;

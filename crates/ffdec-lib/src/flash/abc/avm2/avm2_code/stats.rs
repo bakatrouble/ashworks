@@ -14,7 +14,7 @@ use std::collections::VecDeque;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::code_stats::CodeStats;
-use crate::flash::abc::avm2::graph::avm2_graph::finally_switch_search::{
+use crate::flash::abc::avm2::graph::finally_switch_search::{
     get_local_register_id, is_set_local_ins, set_local_register_id,
 };
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

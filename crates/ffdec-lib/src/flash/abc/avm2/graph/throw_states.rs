@@ -4,7 +4,7 @@
 //! `searchFirstPartOutSideTryCatch`. Out-of-range
 //! accesses Java would throw on are guarded.
 
-use crate::flash::abc::avm2::graph::avm2_graph::catch_walks::WalkCatchPartsInputs;
+use crate::flash::abc::avm2::graph::catch_walks::WalkCatchPartsInputs;
 use ash_abc_core::structured::{Exception, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;

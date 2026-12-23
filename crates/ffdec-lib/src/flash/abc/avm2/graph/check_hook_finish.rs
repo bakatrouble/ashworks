@@ -2,7 +2,7 @@
 //! Collect/linear/finish phases of `check_impl`
 //! (split for the layout limit).
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesInputs;
+use crate::flash::abc::avm2::graph::check_collect::CollectCaseBodiesInputs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::graph_hooks_base::part_is_loop_cont_bre_pre;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Simple `AVM2Graph` hook overrides.
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_hook::CheckImplInputs;
-use crate::flash::abc::avm2::graph::avm2_graph::selector_saves::CheckPartOutputHookInputs;
+use crate::flash::abc::avm2::graph::check_hook::CheckImplInputs;
+use crate::flash::abc::avm2::graph::selector_saves::CheckPartOutputHookInputs;
 use std::any::Any;
 use std::rc::Rc;
 

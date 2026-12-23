@@ -2,7 +2,7 @@
 //! Stack-based finally-switch scan split of
 //! `getIgnoredSwitches` (the `foundIps` loop).
 
-use crate::flash::abc::avm2::graph::avm2_graph::local_regs_usage::{
+use crate::flash::abc::avm2::graph::local_regs_usage::{
     WalkLocalRegsUsageInputs, WalkLocalRegsUsageOutputs,
 };
 use std::collections::HashSet;

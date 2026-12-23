@@ -6,7 +6,7 @@ use ash_abc_core::structured::Exception;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_try_assembly::{
+use crate::flash::abc::avm2::graph::check_try_assembly::{
     AssembleTryItemInputs, assemble_try_item,
 };
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;

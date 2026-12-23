@@ -3,8 +3,8 @@
 //! `AVM2Graph` (Java `removeFinallySelectorSaves` /
 //! `isFinallySelectorRestore`).
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_try::CheckTryDetectInputs;
-use crate::flash::abc::avm2::graph::avm2_graph::check_try_catch::CheckTryCatchInputs;
+use crate::flash::abc::avm2::graph::check_try::CheckTryDetectInputs;
+use crate::flash::abc::avm2::graph::check_try_catch::CheckTryCatchInputs;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_block_stmt};

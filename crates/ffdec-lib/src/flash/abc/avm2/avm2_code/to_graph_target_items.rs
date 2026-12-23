@@ -4,14 +4,14 @@
 //! Cutover: the legacy graph list converts to IR right
 //! after `translateViaGraph` (see `to_graph_ir_*`).
 
-use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphInputs;
+use crate::flash::abc::avm2::graph::TranslateViaGraphInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::{DeclaredReg, DeclaredRegisters};
 use crate::flash::abc::avm2::avm2_code::inject_ir::{InjectState, inject_declarations_ir};
 use crate::flash::abc::avm2::avm2_code::inject_ir_begin::unite_locals_declaration_types_ir;
-use crate::flash::abc::avm2::graph::avm2_graph::translate_via_graph;
+use crate::flash::abc::avm2::graph::translate_via_graph;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
