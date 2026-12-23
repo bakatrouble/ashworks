@@ -180,10 +180,10 @@ pub(super) fn common_dir_prefix(a: &str, b: &str) -> usize {
 const EXPECTED_MEGA: usize = 102;
 
 /// Borrowed-bundle offenders permitted now.
-const EXPECTED_BORROWED: usize = 83;
+const EXPECTED_BORROWED: usize = 82;
 
 /// Mechanical-name offenders permitted now.
-const EXPECTED_MECH: usize = 817;
+const EXPECTED_MECH: usize = 816;
 
 fn allowlist_path() -> PathBuf {
     lib_src()

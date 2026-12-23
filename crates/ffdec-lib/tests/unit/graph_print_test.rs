@@ -5,7 +5,7 @@
 //! stub source in `graph_test` (split for the <400-line layout
 //! gate).
 
-use ffdec_lib::graph::graph::handle_switch::HandleSwitchArgs;
+use ffdec_lib::graph::graph::handle_switch::SwitchInputs;
 use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataArgs;
 use ffdec_lib::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::cell::RefCell;
@@ -293,18 +293,20 @@ fn handle_switch_independent_terminal_cases() {
 
     let (switch_stmt, _next, _ti) = {
         let mut cx = storage.cx(&local_data, &all_parts);
-        handle_switch(HandleSwitchArgs {
-            graph: &mut graph,
-            cx: &mut cx,
-            switched_object: true_expr,
-            stack: &mut stack,
-            stop_part: &[],
-            stop_part_kind: &[],
-            case_values_map: &case_values_map,
-            default_part: &default_part,
-            case_body_parts_in: &[case1.clone(), case2.clone(), default_part.clone()],
-            recursion_level: 0,
-        })
+        handle_switch(
+            &mut graph,
+            &mut cx,
+            true_expr,
+            &mut stack,
+            &SwitchInputs {
+                stop_part: &[],
+                stop_part_kind: &[],
+                case_values_map: &case_values_map,
+                default_part: &default_part,
+                case_body_parts_in: &[case1.clone(), case2.clone(), default_part.clone()],
+                recursion_level: 0,
+            },
+        )
     };
     // fixSwitchEnd drops the empty default clause (Java).
     let Stmt::Switch { cases, .. } = &switch_stmt else {

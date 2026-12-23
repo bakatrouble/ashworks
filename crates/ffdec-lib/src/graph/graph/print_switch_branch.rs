@@ -11,7 +11,7 @@
 //! true/false chain unwinding; the case-expression maps
 //! stay empty and case values are the positional integers.
 
-use crate::graph::graph::handle_switch::HandleSwitchArgs;
+use crate::graph::graph::handle_switch::SwitchInputs;
 use std::rc::Rc;
 
 use super::handle_switch::handle_switch;
@@ -173,18 +173,20 @@ pub fn handle_switch_branch(args: HandleSwitchBranchArgs) {
         pos += 1;
     }
     make_all_commands_cmd(graph, cx, current_ret, stack);
-    let (mut switch_stmt, next, ti) = handle_switch(HandleSwitchArgs {
+    let (mut switch_stmt, next, ti) = handle_switch(
         graph,
         cx,
-        switched_object: original_switched,
+        original_switched,
         stack,
-        stop_part,
-        stop_part_kind,
-        case_values_map: &case_values,
-        default_part: &default_part,
-        case_body_parts_in: &case_body_parts,
-        recursion_level,
-    });
+        &SwitchInputs {
+            stop_part,
+            stop_part_kind,
+            case_values_map: &case_values,
+            default_part: &default_part,
+            case_body_parts_in: &case_body_parts,
+            recursion_level,
+        },
+    );
     if let Stmt::Switch {
         additional_default_position: pos_field,
         additional_default_values: values_field,

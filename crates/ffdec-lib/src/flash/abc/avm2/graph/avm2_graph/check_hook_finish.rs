@@ -5,7 +5,7 @@
 use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesArgs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::handle_switch::{HandleSwitchArgs, handle_switch};
+use crate::graph::graph::handle_switch::{SwitchInputs, handle_switch};
 use crate::graph::graph::hooks::make_all_commands_stmt;
 use crate::graph::graph::print_graph::print_graph_inner;
 use crate::graph::graph::print_graph_args::PrintGraphInnerArgs;
@@ -262,10 +262,10 @@ impl Avm2Graph {
             make_all_commands_stmt(graph, cx, &mut items, stack);
             sl_extend_plain(output, items);
         }
-        let (switch_stmt, next_ref, ti_ref) = handle_switch(HandleSwitchArgs {
+        let (switch_stmt, next_ref, ti_ref) = handle_switch(
             graph,
             cx,
-            switched_object: switched_object.unwrap_or_else(|| {
+            switched_object.unwrap_or_else(|| {
                 Expr::new(ExprKind::Opaque {
                     name: std::rc::Rc::from("AnyItem"),
                     rendered: std::rc::Rc::from(""),
@@ -273,13 +273,15 @@ impl Avm2Graph {
                 })
             }),
             stack,
-            stop_part,
-            stop_part_kind,
-            case_values_map,
-            default_part: &default_part,
-            case_body_parts_in: case_body_parts,
-            recursion_level: 0,
-        });
+            &SwitchInputs {
+                stop_part,
+                stop_part_kind,
+                case_values_map,
+                default_part: &default_part,
+                case_body_parts_in: case_body_parts,
+                recursion_level: 0,
+            },
+        );
         let mut ret_items: Vec<Stmt> = sl_snapshot(output);
         ret_items.push(switch_stmt);
         if let Some(next_part) = next_ref {

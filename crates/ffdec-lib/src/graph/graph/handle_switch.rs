@@ -157,12 +157,8 @@ fn phase_switch_setup(
     })
 }
 
-/// Arguments for [`handle_switch`].
-pub struct HandleSwitchArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub switched_object: ExprRef,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`handle_switch`].
+pub struct SwitchInputs<'a> {
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
     pub case_values_map: &'a [ExprRef],
@@ -172,19 +168,19 @@ pub struct HandleSwitchArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn handle_switch(args: HandleSwitchArgs) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
-    let HandleSwitchArgs {
-        graph,
-        cx,
-        switched_object,
-        stack,
-        stop_part,
-        stop_part_kind,
-        case_values_map,
-        default_part,
-        case_body_parts_in,
-        recursion_level,
-    } = args;
+pub fn handle_switch(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    switched_object: ExprRef,
+    stack: &mut TranslateStack,
+    inputs: &SwitchInputs<'_>,
+) -> (Stmt, Option<GraphPartRef>, Option<Stmt>) {
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let case_values_map = inputs.case_values_map;
+    let default_part = inputs.default_part;
+    let case_body_parts_in = inputs.case_body_parts_in;
+    let recursion_level = inputs.recursion_level;
     let Some(setup) =
         phase_switch_setup(graph, cx, case_body_parts_in, case_values_map, default_part)
     else {

@@ -12,7 +12,7 @@
 //! `handleSwitch` is 0 (the port bundles it in the
 //! print context and the ported body ignores it).
 
-use crate::graph::graph::handle_switch::HandleSwitchArgs;
+use crate::graph::graph::handle_switch::SwitchInputs;
 use crate::graph::graph::print_stack_ref::PrintGraphArgs;
 use std::rc::Rc;
 
@@ -143,18 +143,20 @@ pub(super) fn check_impl(args: CheckImplArgs) -> Option<Vec<Stmt>> {
     let mut items = sl_take_items(output);
     make_all_commands_stmt(graph, cx, &mut items, stack);
     sl_extend_plain(output, items);
-    let (mut switch_stmt, next, ti) = handle_switch(HandleSwitchArgs {
+    let (mut switch_stmt, next, ti) = handle_switch(
         graph,
         cx,
         switched_object,
         stack,
-        stop_part,
-        stop_part_kind,
-        case_values_map: &scan.case_values,
-        default_part: &default_part,
-        case_body_parts_in: &scan.case_body_parts,
-        recursion_level: 0,
-    });
+        &SwitchInputs {
+            stop_part,
+            stop_part_kind,
+            case_values_map: &scan.case_values,
+            default_part: &default_part,
+            case_body_parts_in: &scan.case_body_parts,
+            recursion_level: 0,
+        },
+    );
     // Legacy runs fixSwitchEnd a second time here (the
     // first run is inside handleSwitch).
     if let Stmt::Switch { cases, loop_id, .. } = &mut switch_stmt {

@@ -44,7 +44,6 @@ borrowed-bundle|graph/graph/finalize.rs|1|pending dissolution in graph/graph/fin
 borrowed-bundle|graph/graph/form_if.rs|1|pending dissolution in graph/graph/form_if.rs
 borrowed-bundle|graph/graph/get_loops_args.rs|2|pending dissolution in graph/graph/get_loops_args.rs
 borrowed-bundle|graph/graph/get_loops_try.rs|1|pending dissolution in graph/graph/get_loops_try.rs
-borrowed-bundle|graph/graph/handle_switch.rs|1|pending dissolution in graph/graph/handle_switch.rs
 borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
@@ -348,7 +347,7 @@ mech-name|graph/graph/get_loops_args.rs|3|pending dissolution in graph/graph/get
 mech-name|graph/graph/get_loops_try.rs|1|pending dissolution in graph/graph/get_loops_try.rs
 mech-name|graph/graph/graphreach_memo.rs|1|pending dissolution in graph/graph/graphreach_memo.rs
 mech-name|graph/graph/handle_loop_tail.rs|1|pending dissolution in graph/graph/handle_loop_tail.rs
-mech-name|graph/graph/handle_switch.rs|2|pending dissolution in graph/graph/handle_switch.rs
+mech-name|graph/graph/handle_switch.rs|1|pending dissolution in graph/graph/handle_switch.rs
 mech-name|graph/graph/handle_switch_cases.rs|2|pending dissolution in graph/graph/handle_switch_cases.rs
 mech-name|graph/graph/handle_switch_parts.rs|2|pending dissolution in graph/graph/handle_switch_parts.rs
 mech-name|graph/graph/hooks.rs|3|pending dissolution in graph/graph/hooks.rs

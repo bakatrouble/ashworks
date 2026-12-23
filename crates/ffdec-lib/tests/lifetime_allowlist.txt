@@ -86,7 +86,6 @@ bigstruct|graph/graph/finalize.rs|1|pending lifetime merge in graph/graph/finali
 bigstruct|graph/graph/form_if.rs|1|pending lifetime merge in graph/graph/form_if.rs
 bigstruct|graph/graph/get_loops_args.rs|2|pending lifetime merge in graph/graph/get_loops_args.rs
 bigstruct|graph/graph/get_loops_try.rs|1|pending lifetime merge in graph/graph/get_loops_try.rs
-bigstruct|graph/graph/handle_switch.rs|1|pending lifetime merge in graph/graph/handle_switch.rs
 bigstruct|graph/graph/handle_switch_cases.rs|1|pending lifetime merge in graph/graph/handle_switch_cases.rs
 bigstruct|graph/graph/handle_switch_parts.rs|1|pending lifetime merge in graph/graph/handle_switch_parts.rs
 bigstruct|graph/graph/loop_local_data.rs|1|pending lifetime merge in graph/graph/loop_local_data.rs
