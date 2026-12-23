@@ -14,7 +14,7 @@ use write_fonts::tables::loca::{Loca, LocaFormat};
 
 use super::FontTagRef;
 use super::outlines::{clamp_u16, mapped_codes, points_bbox, raw_contours, transform_point};
-use crate::flash::swf::Swf;
+use crate::swf::Swf;
 use write_fonts::tables::glyf::Glyf;
 
 /// Built glyph tables + aggregate metrics,

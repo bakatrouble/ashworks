@@ -9,8 +9,8 @@
 //! (Flex `embedAsCFF="true"` consumes it
 //! directly); no OTF wrapping.
 
-use crate::flash::exporters::exported_file::{character_export_file_name, make_file_name};
-use crate::flash::tags::define_font4_tag::DefineFont4Tag;
+use crate::exporters::exported_file::{character_export_file_name, make_file_name};
+use crate::tags::define_font4_tag::DefineFont4Tag;
 
 /// Export file name for a Font4 tag (Java
 /// `Font4Exporter.java:83`: character export

@@ -10,8 +10,8 @@ use write_fonts::tables::os2::Os2;
 
 use super::FontTagRef;
 use super::outlines::clamp_u16;
-use crate::flash::exporters::exported_file::make_file_name;
-use crate::flash::swf::Swf;
+use crate::exporters::exported_file::make_file_name;
+use crate::swf::Swf;
 
 /// Windows name records (family/subfamily/full/
 /// version/PostScript), sorted by name id.

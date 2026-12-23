@@ -19,7 +19,7 @@
 
 use std::io::Read;
 
-use crate::flash::helpers::jpeg_fixer::fix_jpeg;
+use crate::helpers::jpeg_fixer::fix_jpeg;
 use crate::numconv::{wrap_u8_u16, wrap_u32};
 use image::{DynamicImage, GenericImageView, RgbaImage};
 

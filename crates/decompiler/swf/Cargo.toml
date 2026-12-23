@@ -21,6 +21,10 @@ num-bigint = { workspace = true }
 rayon = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
+write-fonts = "0.56"
+read-fonts = "0.47"
+font-types = "0.12"
 
 [lints]
 workspace = true

@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement/expression shape helpers shared by the
-//! initializer analysis scans (split of `mod.rs` for
-//! the layout limit).
+//! initializer analysis scans and the script
+//! exporters.
 
 use crate::ir::{ExprKind, ExprRef};
 
 /// Assignment parts of a statement: `(target, value,
 /// init_property)` for assign statement/expression forms.
 #[must_use]
-pub(crate) fn stmt_assign_parts(
-    stmt: &crate::ir::Stmt,
-) -> Option<(ExprRef, Option<ExprRef>, bool)> {
+pub fn stmt_assign_parts(stmt: &crate::ir::Stmt) -> Option<(ExprRef, Option<ExprRef>, bool)> {
     match stmt {
         crate::ir::Stmt::Assign { target, value, .. } => {
             Some((target.clone(), value.clone(), false))
@@ -35,7 +33,7 @@ pub(crate) fn stmt_assign_parts(
 /// Set-local parts of a statement: `(reg, value)` for
 /// set-local statement/expression forms.
 #[must_use]
-pub(crate) fn stmt_set_local_parts(stmt: &crate::ir::Stmt) -> Option<(i32, Option<ExprRef>)> {
+pub fn stmt_set_local_parts(stmt: &crate::ir::Stmt) -> Option<(i32, Option<ExprRef>)> {
     match stmt {
         crate::ir::Stmt::AssignLocal { reg, value, .. } => Some((*reg, value.clone())),
         crate::ir::Stmt::Expr(e) => {
@@ -52,7 +50,7 @@ pub(crate) fn stmt_set_local_parts(stmt: &crate::ir::Stmt) -> Option<(i32, Optio
 /// Uncoerced view of an expression (Java
 /// `get_not_coerced`).
 #[must_use]
-pub(crate) fn uncoerced(expr: &ExprRef) -> &ExprRef {
+pub fn uncoerced(expr: &ExprRef) -> &ExprRef {
     match &expr.kind {
         ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } => uncoerced(value),
         _ => expr,

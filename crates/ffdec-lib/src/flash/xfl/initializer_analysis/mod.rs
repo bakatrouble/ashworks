@@ -44,8 +44,7 @@
 
 /// Per-class analysis (Java `analyze`).
 pub mod analyze;
-pub(crate) mod helpers;
-pub(crate) use helpers::{stmt_assign_parts, stmt_set_local_parts, uncoerced};
+pub(crate) use crate::ir::query_stmt::{stmt_assign_parts, stmt_set_local_parts, uncoerced};
 /// Single-initializer recognition (Java
 /// `readInitializer`).
 pub mod read_initializer;

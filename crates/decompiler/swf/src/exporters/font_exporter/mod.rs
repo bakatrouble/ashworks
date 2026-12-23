@@ -37,13 +37,13 @@ use write_fonts::tables::loca::LocaFormat;
 use write_fonts::tables::maxp::Maxp;
 use write_fonts::tables::post::Post;
 
-use crate::flash::exporters::exported_file::{character_export_file_name, make_file_name};
-use crate::flash::swf::Swf;
-use crate::flash::tags::define_font_tag::DefineFontTag;
-use crate::flash::tags::define_font2_tag::DefineFont2Tag;
-use crate::flash::tags::define_font3_tag::DefineFont3Tag;
-use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::flash::types::shape::Shape;
+use crate::exporters::exported_file::{character_export_file_name, make_file_name};
+use crate::swf::Swf;
+use crate::tags::define_font_tag::DefineFontTag;
+use crate::tags::define_font2_tag::DefineFont2Tag;
+use crate::tags::define_font3_tag::DefineFont3Tag;
+use crate::tags::resolved_tag::ResolvedTag;
+use crate::types::shape::Shape;
 
 mod glyphs;
 mod outlines;

@@ -20,18 +20,18 @@
 
 use image::RgbaImage;
 
-use crate::flash::tags::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
-use crate::flash::tags::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
-use crate::flash::tags::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
-use crate::flash::tags::define_bits_lossless_tag::DefineBitsLosslessTag;
-use crate::flash::tags::define_bits_lossless2_tag::DefineBitsLossless2Tag;
-use crate::flash::tags::define_bits_tag::DefineBitsTag;
+use crate::tags::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
+use crate::tags::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
+use crate::tags::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
+use crate::tags::define_bits_lossless_tag::DefineBitsLosslessTag;
+use crate::tags::define_bits_lossless2_tag::DefineBitsLossless2Tag;
+use crate::tags::define_bits_tag::DefineBitsTag;
 
 use super::exported_file::{ExportedFile, character_export_file_name, make_file_name};
-use super::image_formats::{ImageFormat, encode_image, sniff_jpeg};
 use super::image_pixel_data::{self, ImagePixelError};
 use super::modes::image_export_mode::ImageExportMode;
-use crate::flash::helpers::jpeg_fixer::fix_jpeg;
+use crate::helpers::jpeg_fixer::fix_jpeg;
+use crate::types::image_format::{ImageFormat, encode_image, sniff_jpeg};
 
 /// An exportable image tag (Java `ImageTag` implementors
 /// covered here; profile images are separate seams).

@@ -19,7 +19,7 @@
 //! `writeTag`, `flash/flv/FLVOutputStream.java:157-186`, and
 //! `AUDIODATA.getBytes`, `flash/flv/AUDIODATA.java:153-166`).
 
-use crate::flash::tags::define_sound_tag::DefineSoundTag;
+use crate::tags::define_sound_tag::DefineSoundTag;
 
 use super::modes::sound_export_mode::SoundExportMode;
 use crate::numconv::{wrap_u8_i32, wrap_u8_u32, wrap_u8_usize, wrap_u32, wrap_u32_usize};
@@ -27,12 +27,12 @@ use crate::numconv::{wrap_u8_i32, wrap_u8_u32, wrap_u8_usize, wrap_u32, wrap_u32
 /// Sound format ids (defined in
 /// `ffdec-swf::types::sound_format`); re-exported here
 /// for the existing path.
-pub use ffdec_swf::types::sound_format;
+pub use crate::types::sound_format;
 
 /// Export-format routing (defined in
 /// `types::sound::export_format`, the leaf below this
 /// exporter); re-exported here for the existing path.
-pub use crate::flash::types::sound::export_format::{
+pub use crate::types::sound::export_format::{
     SoundExportFormat, native_export_format, sound_rate_hz,
 };
 

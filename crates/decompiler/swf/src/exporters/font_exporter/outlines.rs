@@ -10,9 +10,9 @@ use std::collections::HashSet;
 use read_fonts::tables::glyf::CurvePoint;
 use write_fonts::tables::glyf::Bbox;
 
-use crate::flash::types::shape::Shape;
-use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use crate::numconv::{sat_i32, sat_u16};
+use crate::types::shape::Shape;
+use crate::types::shaperecords::shape_record::ShapeRecord;
 
 /// One raw glyph contour point `(x, y, on_curve)`
 /// in unscaled tag coordinates.

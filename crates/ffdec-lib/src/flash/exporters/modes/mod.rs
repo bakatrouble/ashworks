@@ -8,12 +8,18 @@ pub mod exe_export_mode;
 pub mod font4_export_mode;
 pub mod font_export_mode;
 pub mod frame_export_mode;
-pub mod image_export_mode;
+/// Image export mode (defined in
+/// `ffdec-swf::exporters::modes`); re-exported here for
+/// the existing path.
+pub use ffdec_swf::exporters::modes::image_export_mode;
 pub mod morph_shape_export_mode;
 pub mod movie_export_mode;
 pub mod script_export_mode;
 pub mod shape_export_mode;
-pub mod sound_export_mode;
+/// Sound export mode (defined in
+/// `ffdec-swf::exporters::modes`); re-exported here for
+/// the existing path.
+pub use ffdec_swf::exporters::modes::sound_export_mode;
 pub mod sprite_export_mode;
 pub mod symbol_class_export_mode;
 pub mod text_export_mode;

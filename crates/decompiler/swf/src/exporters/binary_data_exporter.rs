@@ -12,7 +12,7 @@
 //! flag is a parameter. Jar/zip-style binary data falls under
 //! the same `.bin` rule in Java.
 
-use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
+use crate::tags::define_binary_data_tag::DefineBinaryDataTag;
 
 use super::exported_file::{ExportedFile, character_export_file_name, make_file_name};
 

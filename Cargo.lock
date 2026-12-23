@@ -1575,11 +1575,15 @@ version = "0.1.0"
 dependencies = [
  "ash-abc-core",
  "flate2",
+ "font-types",
+ "image",
  "lzma-rust2",
  "num-bigint",
  "rayon",
+ "read-fonts",
  "sha2",
  "thiserror",
+ "write-fonts",
 ]
 
 [[package]]

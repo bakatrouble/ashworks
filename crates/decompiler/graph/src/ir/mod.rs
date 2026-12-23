@@ -51,6 +51,7 @@ pub mod propagate_breaks;
 pub mod propagate_loops;
 pub mod query;
 pub mod query_call;
+pub mod query_stmt;
 pub mod query_type;
 pub mod resolve_pops;
 pub mod resolve_pops_assign;
