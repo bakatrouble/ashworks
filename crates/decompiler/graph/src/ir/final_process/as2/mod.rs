@@ -31,7 +31,7 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 
 /// Context threaded through the AS2 final-process
 /// segments (captured data + boundary services).
-pub struct As2FinalCtx<'a> {
+pub struct As2FinalCtx<'a, S = std::hash::RandomState> {
     /// SWF version (frame-loaded boolean semantics).
     pub version: i32,
     /// Loop count from captured data (new-loop id
@@ -47,19 +47,19 @@ pub struct As2FinalCtx<'a> {
     /// matching), from captured data.
     pub register_reads: &'a [(i64, Vec<(i64, i32)>)],
     /// Source addresses by converted-expr pointer.
-    pub expr_addrs: &'a HashMap<usize, i32>,
+    pub expr_addrs: &'a HashMap<usize, i32, S>,
     /// Source positions by converted-expr pointer.
-    pub expr_positions: &'a HashMap<usize, i32>,
+    pub expr_positions: &'a HashMap<usize, i32, S>,
 }
 
-impl<'a> As2FinalCtx<'a> {
+impl<'a, S: std::hash::BuildHasher> As2FinalCtx<'a, S> {
     /// Builds the context from captured final data.
     #[must_use]
     pub fn new(
         version: i32,
         data: &'a FinalProcessLocalData,
-        expr_addrs: &'a HashMap<usize, i32>,
-        expr_positions: &'a HashMap<usize, i32>,
+        expr_addrs: &'a HashMap<usize, i32, S>,
+        expr_positions: &'a HashMap<usize, i32, S>,
     ) -> Self {
         Self {
             version,
@@ -157,17 +157,22 @@ pub fn final_process_all_as2(stmts: &mut Vec<Stmt>, ctx: &mut As2FinalCtx<'_>) {
 /// Boundary entry (Java `Graph.finalProcessAll`
 /// with the ActionGraph overrides; first-pass
 /// bodies skip it, as legacy did).
-pub fn run_boundary(
+pub fn run_boundary<S: std::hash::BuildHasher>(
     stmts: &mut Vec<Stmt>,
     captured: &FinalProcessLocalData,
     version: i32,
-    expr_addrs: &HashMap<usize, i32>,
-    expr_positions: &HashMap<usize, i32>,
+    expr_addrs: &HashMap<usize, i32, S>,
+    expr_positions: &HashMap<usize, i32, S>,
 ) {
     if captured.do_not_process_ifs {
         return;
     }
-    let mut ctx = As2FinalCtx::new(version, captured, expr_addrs, expr_positions);
+    // The walk context is concrete over the default
+    // hasher; re-key the harvested maps once here.
+    let expr_addrs: HashMap<usize, i32> = expr_addrs.iter().map(|(k, v)| (*k, *v)).collect();
+    let expr_positions: HashMap<usize, i32> =
+        expr_positions.iter().map(|(k, v)| (*k, *v)).collect();
+    let mut ctx = As2FinalCtx::new(version, captured, &expr_addrs, &expr_positions);
     final_process_all_as2(stmts, &mut ctx);
 }
 

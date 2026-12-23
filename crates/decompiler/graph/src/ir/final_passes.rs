@@ -89,6 +89,7 @@ fn has_label_entry(stmt: &Stmt) -> bool {
 
 /// Whether the statement unconditionally transfers control
 /// (Java `isUnconditionalTransfer`, `Graph.java:1561`).
+#[must_use]
 pub fn is_unconditional_transfer(stmt: &Stmt, dialect: Dialect) -> bool {
     match stmt {
         Stmt::Break { .. } | Stmt::Continue { .. } | Stmt::ScriptEnd(_) => true,

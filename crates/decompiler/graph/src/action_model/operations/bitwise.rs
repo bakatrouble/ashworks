@@ -29,10 +29,12 @@ use super::bitwise_binary_op_action_item::{
 use crate::action_wire::swf5::ActionBitAnd;
 use crate::action_wire::swf5::ActionBitOr;
 
+#[must_use]
 pub fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
 }
 
+#[must_use]
 pub fn bit_or_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() | right.to_int32()))
 }

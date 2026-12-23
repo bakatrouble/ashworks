@@ -79,6 +79,7 @@ impl AbcIndexing {
 
     /// Type name of a class record (Java
     /// instance name with namespace).
+    #[must_use]
     pub fn class_type_name(&self, rec: &ClassIndexRec) -> String {
         let Some(abc) = self.abcs.get(rec.abc_pos) else {
             return String::new();
@@ -96,6 +97,7 @@ impl AbcIndexing {
     /// record (Java `ciParent.abc.instance_info
     /// .get(ciParent.index).getName(...).
     /// getNameWithNamespace(..., true)`).
+    #[must_use]
     pub fn parent_class_name(&self, parent_abc_pos: usize, parent_index: usize) -> String {
         let parent_rec = ClassIndexRec {
             index: parent_index,

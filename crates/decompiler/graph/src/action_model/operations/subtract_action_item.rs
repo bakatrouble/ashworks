@@ -106,6 +106,7 @@ impl SubtractActionItem {
 /// Zero-left check (Java `SubtractActionItem.appendTo`
 /// first branch): a direct numeric zero, or a direct
 /// string rendering as `"0"`.
+#[must_use]
 pub fn left_is_zero(left: ItemId) -> bool {
     with_item(left, |left| {
         let Some(item) = left.as_item::<DirectValueActionItem>() else {

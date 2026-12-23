@@ -98,6 +98,7 @@ fn index_by_address(actions: &[ActionBox], address: i64) -> Option<usize> {
 
 /// Container last-action indices per container
 /// (Java `getContainerLastActions`).
+#[must_use]
 pub fn get_container_lasts(actions: &[ActionBox]) -> Lasts {
     let mut ret = Vec::new();
     for (index, action) in actions.iter().enumerate() {
@@ -119,6 +120,7 @@ pub fn get_container_lasts(actions: &[ActionBox]) -> Lasts {
 }
 
 /// Jump/store targets by index (Java `getJumps`).
+#[must_use]
 pub fn get_jumps(actions: &[ActionBox]) -> Vec<Option<usize>> {
     let mut first_at: HashMap<i64, usize> = HashMap::new();
     for (index, action) in actions.iter().enumerate() {

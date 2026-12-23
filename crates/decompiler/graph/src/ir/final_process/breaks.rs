@@ -41,13 +41,13 @@ pub fn remove_trailing_continues(list: &mut [Stmt]) {
 
 /// Eliminates redundant labeled breaks (Java
 /// `eliminateRedundantLabeledBreaks`).
-pub fn eliminate_redundant_labeled_breaks(
+pub fn eliminate_redundant_labeled_breaks<S: std::hash::BuildHasher + Clone>(
     commands: &mut [Stmt],
-    end_targets: &HashSet<i64>,
+    end_targets: &HashSet<i64, S>,
     loop_id: Option<i64>,
-    exit_targets: &HashSet<i64>,
+    exit_targets: &HashSet<i64, S>,
 ) {
-    let mut continuation_targets: HashSet<i64> = end_targets.clone();
+    let mut continuation_targets: HashSet<i64, S> = end_targets.clone();
     let mut index = i32::try_from(commands.len()).unwrap_or(i32::MAX) - 1;
     while index >= 0 {
         let i = usize::try_from(index).unwrap_or(0);
@@ -65,7 +65,8 @@ pub fn eliminate_redundant_labeled_breaks(
                 *label = None;
             }
             let break_loop_id = *br_loop_id;
-            continuation_targets = HashSet::from([break_loop_id]);
+            continuation_targets.clear();
+            continuation_targets.insert(break_loop_id);
             if loop_id == Some(break_loop_id) {
                 continuation_targets.extend(exit_targets.iter().copied());
             }
@@ -80,7 +81,8 @@ pub fn eliminate_redundant_labeled_breaks(
                 _ => unreachable!("checked above"),
             };
             for c in 0..case_count {
-                let mut case_end_targets = HashSet::new();
+                let mut case_end_targets: HashSet<i64, S> =
+                    HashSet::with_hasher(continuation_targets.hasher().clone());
                 if c + 1 == case_count {
                     case_end_targets.insert(switch_loop_id);
                     case_end_targets.extend(switch_exit_targets.iter().copied());
@@ -132,7 +134,7 @@ pub fn eliminate_redundant_labeled_breaks(
                 );
             }
         }
-        continuation_targets = HashSet::new();
+        continuation_targets.clear();
         index -= 1;
     }
 }

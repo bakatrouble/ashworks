@@ -59,7 +59,7 @@ fn translate_iteration(
     match translate_and_check(
         graph,
         cx,
-        stack_ref.as_mut(),
+        stack_ref.as_stack_mut(),
         current_ret,
         last_translated_part,
         inputs,
@@ -165,7 +165,7 @@ pub fn print_graph_with_cx<'a>(
             session.graph,
             session.cx,
             &mut session.state,
-            stack_ref.as_mut(),
+            stack_ref.as_stack_mut(),
             &part,
             &PhaseTailInputs {
                 recursion_level: session.recursion_level,

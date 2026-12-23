@@ -6,6 +6,7 @@ use super::query;
 use super::{ExprKind, ExprRef, Lit, TypeExpr};
 
 /// Uncoerced inner expression (coerce/convert layers).
+#[must_use]
 pub fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
     while let ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } = &expr.kind {
         expr = value;
@@ -14,6 +15,7 @@ pub fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
 }
 
 /// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
+#[must_use]
 pub fn resolve_set_coerce_value<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {
     let inner = match (&value.kind, ty) {
         (
@@ -51,6 +53,7 @@ pub fn resolve_set_coerce_value<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -
     inner.unwrap_or(value)
 }
 
+#[must_use]
 pub fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bool {
     if implicit_coerce.is_empty() || !ctx.has_abc {
         return false;
@@ -72,6 +75,7 @@ pub fn needs_coerce(ctx: &PrintCtx, expr: &ExprRef, implicit_coerce: &str) -> bo
 
 /// Convert/Coerce display decision (convert_avm2_item.rs
 /// appendTo; coerce default arm is the downcast flag).
+#[must_use]
 pub fn display_convert(ty: &str, value: &ExprRef, is_coerce: bool, downcast: bool) -> bool {
     let ret = query::return_type_name(value);
     let ret_is =

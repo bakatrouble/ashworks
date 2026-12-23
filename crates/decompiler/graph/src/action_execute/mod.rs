@@ -46,6 +46,7 @@ use ffdec_swf::numconv::{count_f64_i64, sat_i32};
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).
+#[must_use]
 pub fn literal_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
         PushValue::Str(text) => EcmaValue::Str(text.clone()),

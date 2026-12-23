@@ -26,6 +26,7 @@ use ffdec_swf::dotted_chain::DottedChain;
 /// local ABC position first, then the null-ABC name
 /// scan (Java `findClass(valueType, null, null)` keys
 /// on type+package only).
+#[must_use]
 pub fn is_downcast(
     abc_index: Option<&AbcIndexing>,
     value: ItemId,

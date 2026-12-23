@@ -180,6 +180,7 @@ macro_rules! unary_value_item {
     };
 }
 
+#[must_use]
 pub fn ascii_to_char_result(value: &EcmaValue) -> EcmaValue {
     let code = value.to_int32() & 0xffff;
     if code == 0 {

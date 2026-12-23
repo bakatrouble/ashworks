@@ -13,6 +13,7 @@ impl Lower<'_> {
     /// Lower an IR expression to a spanless AS2 expression.
     /// Constructs without a structural mapping render through
     /// the token printer into raw text.
+    #[must_use]
     pub fn expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Lit(lit) => values::lit_expr(lit),

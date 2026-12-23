@@ -58,6 +58,7 @@ use ffdec_swf::identifiers::valid::is_valid_name;
 /// (Java `IdentifiersDeobfuscation.isValidName(true,
 /// localName)`, FullMultinameAVM2Item.java:290;
 /// delegated since 6e-93).
+#[must_use]
 pub fn is_valid_as3_name(name: &str) -> bool {
     is_valid_name(true, name, &[])
 }

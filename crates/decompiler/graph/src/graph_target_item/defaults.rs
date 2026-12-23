@@ -110,6 +110,7 @@ fn apply_tokens(
 
 /// Token-tree `appendTry` funnel (mirror of
 /// [`append_try_with`] over [`GraphTargetItem::tokens`]).
+#[must_use]
 pub fn try_with_tokens(
     target_id: ItemId,
     shared: &SharedContext,
@@ -148,6 +149,7 @@ pub fn try_with_tokens(
 
 /// Invert default (Java `invert`, wrap in
 /// `NotItem`).
+#[must_use]
 pub fn invert(item: ItemId, src: Option<SourceId>) -> ItemId {
     let rc = must_rc(item);
     alloc_current(Box::new(NotItem::new(

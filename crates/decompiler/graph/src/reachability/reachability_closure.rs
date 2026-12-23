@@ -97,6 +97,7 @@ pub struct BuildClosureRegionInputs<'a> {
     pub blocked_override: Option<&'a [usize]>,
 }
 
+#[must_use]
 pub fn build_closure_region(args: BuildClosureRegionInputs) -> Option<ClosureData> {
     let BuildClosureRegionInputs {
         graph,

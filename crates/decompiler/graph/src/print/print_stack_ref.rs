@@ -26,7 +26,7 @@ pub enum StackRef<'x> {
 }
 
 impl StackRef<'_> {
-    pub fn as_mut(&mut self) -> &mut TranslateStack {
+    pub fn as_stack_mut(&mut self) -> &mut TranslateStack {
         match self {
             StackRef::Borrowed(stack) => stack,
             StackRef::Owned(stack) => stack,

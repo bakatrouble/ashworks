@@ -20,6 +20,7 @@ pub enum OutputSink<'a> {
 }
 
 impl OutputSink<'_> {
+    #[must_use]
     pub fn len(&self) -> usize {
         match self {
             Self::Boxes(v) => v.len(),
@@ -27,6 +28,12 @@ impl OutputSink<'_> {
         }
     }
 
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    #[must_use]
     pub fn get(&self, i: usize) -> ItemRc {
         match self {
             Self::Boxes(v) => current_arena().map_or_else(
@@ -37,10 +44,12 @@ impl OutputSink<'_> {
         }
     }
 
+    #[must_use]
     pub fn is_script_end(&self, i: usize) -> bool {
         self.get(i).as_item::<ScriptEndItem>().is_some()
     }
 
+    #[must_use]
     pub fn is_exit(&self, i: usize) -> bool {
         match self {
             Self::Boxes(v) => v.get(i).is_some_and(|id| is_exit_item(*id)),
@@ -48,10 +57,12 @@ impl OutputSink<'_> {
         }
     }
 
+    #[must_use]
     pub fn is_break(&self, i: usize) -> bool {
         self.get(i).as_item::<BreakItem>().is_some()
     }
 
+    #[must_use]
     pub fn is_continue(&self, i: usize) -> bool {
         self.get(i).as_item::<ContinueItem>().is_some()
     }

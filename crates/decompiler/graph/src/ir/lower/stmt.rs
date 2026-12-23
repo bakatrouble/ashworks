@@ -31,6 +31,7 @@ impl Lower<'_> {
     /// Lower a statement list: empty-rendering statements are
     /// dropped and label-less `goto` bodies spliced in, both
     /// exactly as the token printer lists them.
+    #[must_use]
     pub fn stmts(&self, stmts: &[Stmt]) -> Vec<ast::Stmt> {
         let mut out: Vec<ast::Stmt> = Vec::new();
         for stmt in stmts {

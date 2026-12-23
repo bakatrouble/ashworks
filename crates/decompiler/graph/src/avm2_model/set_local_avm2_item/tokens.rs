@@ -131,6 +131,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
 }
 
 impl SetLocalAvm2Item {
+    #[must_use]
     pub fn get_precedence(&self) -> i32 {
         if self.hide_value {
             PRECEDENCE_PRIMARY

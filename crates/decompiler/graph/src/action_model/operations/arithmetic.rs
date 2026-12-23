@@ -46,6 +46,7 @@ use crate::simple_value::SimpleValue;
 use crate::type_item::TypeItem;
 use ffdec_swf::numconv::{count_f64_u64, sat_i64, wrap_u32_i64, wrap_u64_i64};
 
+#[must_use]
 pub fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
@@ -61,6 +62,7 @@ pub fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(left_num / right_num)
 }
 
+#[must_use]
 pub fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
@@ -70,6 +72,7 @@ pub fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(left_num % right_num)
 }
 
+#[must_use]
 pub fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_masked = (sat_i64(to_number_as2(left))) & 0xffff_ffff;
     let right_shift = (sat_i64(to_number_as2(right))) & 0x1f;

@@ -19,6 +19,7 @@ use ffdec_swf::dotted_chain::DottedChain;
 /// `None` when the form does not apply (returns whether
 /// the form was printed in the writer version). A missing
 /// runtime name item (Java NPE) prints nothing extra.
+#[must_use]
 pub fn get_definition_by_name_tokens(
     fm: &FullMultinameAvm2Item,
     shared: &SharedContext,

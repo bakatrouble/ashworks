@@ -50,6 +50,7 @@ use crate::item_arena::alloc_current;
 use crate::unit_arena::alloc_source_box_current;
 use ffdec_swf::numconv::exact_eq;
 
+#[must_use]
 pub fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
         EcmaValue::Bool(ecma_equals(left, right))

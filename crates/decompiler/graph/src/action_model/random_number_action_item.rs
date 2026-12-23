@@ -74,6 +74,7 @@ thread_local! {
 /// from the shared generator (Java
 /// `Random.nextInt(bound)`; used by the random
 /// renaming passes).
+#[must_use]
 pub fn java_random_next_int(bound: i32) -> i32 {
     RANDOM.with(|random| random.borrow_mut().next_int(bound))
 }

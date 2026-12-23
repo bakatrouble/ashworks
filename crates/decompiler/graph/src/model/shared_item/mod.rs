@@ -57,6 +57,7 @@ impl SharedItem {
 
     /// The effective item (materialized spare when a
     /// mutation diverged this carrier, else the pointee).
+    #[must_use]
     pub fn effective(&self) -> &GraphItem {
         if let Some(spare) = &self.spare {
             spare

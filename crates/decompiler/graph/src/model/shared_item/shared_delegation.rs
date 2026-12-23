@@ -27,10 +27,12 @@ use crate::source_generator::SourceGenerator;
 use crate::source_generator_local_data::SourceGeneratorLocalData;
 
 impl SharedItem {
+    #[must_use]
     pub fn is_shared_carrier() -> bool {
         true
     }
 
+    #[must_use]
     pub fn shared_inner_rc(&self) -> Option<ItemRc> {
         if self.spare.is_none() {
             Some(self.inner.clone())
@@ -39,26 +41,32 @@ impl SharedItem {
         }
     }
 
+    #[must_use]
     pub fn get_precedence(&self) -> i32 {
         self.effective().get_precedence()
     }
 
+    #[must_use]
     pub fn needs_new_line(&self) -> bool {
         self.effective().needs_new_line()
     }
 
+    #[must_use]
     pub fn has_single_new_line_around(&self) -> bool {
         self.effective().has_single_new_line_around()
     }
 
+    #[must_use]
     pub fn get_src(&self) -> Option<SourceId> {
         self.effective().get_src()
     }
 
+    #[must_use]
     pub fn get_line_start_item(&self) -> Option<SourceId> {
         self.effective().get_line_start_item()
     }
 
+    #[must_use]
     pub fn get_pos(&self) -> i32 {
         self.effective().get_pos()
     }
@@ -71,18 +79,22 @@ impl SharedItem {
         self.effective_mut().get_more_src()
     }
 
+    #[must_use]
     pub fn get_line(&self) -> i32 {
         self.effective().get_line()
     }
 
+    #[must_use]
     pub fn get_file(&self) -> Option<String> {
         self.effective().get_file()
     }
 
+    #[must_use]
     pub fn tokens_no_parenthesis(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.effective().tokens_no_parenthesis(shared, state)
     }
 
+    #[must_use]
     pub fn tokens_bool(
         &self,
         self_id: ItemId,
@@ -113,10 +125,12 @@ impl SharedItem {
             .visit_recursively_no_block(self_id, visitor);
     }
 
+    #[must_use]
     pub fn get_all_sub_items(&self) -> Vec<ItemId> {
         self.effective().get_all_sub_items()
     }
 
+    #[must_use]
     pub fn get_all_sub_items_recursively(&self) -> Vec<ItemId> {
         self.effective().get_all_sub_items_recursively()
     }

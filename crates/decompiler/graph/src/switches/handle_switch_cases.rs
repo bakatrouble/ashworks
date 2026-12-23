@@ -302,6 +302,7 @@ pub struct SwitchCaseLeadsToInputs<'a> {
     pub throw_states: &'a [ThrowState],
 }
 
+#[must_use]
 pub fn switch_case_leads_to(args: SwitchCaseLeadsToInputs) -> bool {
     let SwitchCaseLeadsToInputs {
         graph,

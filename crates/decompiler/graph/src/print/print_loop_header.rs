@@ -29,11 +29,11 @@ pub fn loop_header_stmt(
     ret_local: &StmtList,
     current_ret: &mut StmtList,
 ) -> LoopHeaderOutcome {
-    *stack_ref = StackRef::Owned(Box::new(stack_ref.as_mut().clone()));
+    *stack_ref = StackRef::Owned(Box::new(stack_ref.as_stack_mut().clone()));
     // Java: clear the cloned stack except a
     // branch-stack-resistant top (no ported
     // implementors yet — see print_helpers note).
-    stack_ref.as_mut().clear();
+    stack_ref.as_stack_mut().clear();
     let Some(loop_ref) = state.current_loop.clone() else {
         // is_loop without a current loop cannot happen
         // (set together above); skip item creation.
@@ -95,7 +95,7 @@ pub fn loop_entry(
     let stop_part_kind = &mut *outputs.stop_part_kind;
     // Java aliases currentRet = ret here.
     *current_ret = ret_local.clone();
-    state.s_pre_loop = Some(stack_ref.as_mut().clone());
+    state.s_pre_loop = Some(stack_ref.as_stack_mut().clone());
     if !state.is_loop {
         return LoopEntryOutcome::Header;
     }
@@ -165,7 +165,7 @@ pub fn iteration_entry(
         graph,
         cx,
         state,
-        stack_ref.as_mut(),
+        stack_ref.as_stack_mut(),
         &EntryChecksInputs {
             ret_local,
             parent,

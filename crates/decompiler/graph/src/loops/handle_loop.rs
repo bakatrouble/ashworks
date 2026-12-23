@@ -33,6 +33,7 @@ use crate::print::print_state::PrintCx;
 use crate::structure::continue_search::count_continues_commands_stmt;
 use crate::translate_stack::TranslateStack;
 
+#[must_use]
 pub fn single_break_id(items: &[Stmt]) -> Option<i64> {
     if items.len() == 1 {
         match &items[0] {
@@ -44,6 +45,7 @@ pub fn single_break_id(items: &[Stmt]) -> Option<i64> {
     }
 }
 
+#[must_use]
 pub fn single_continue_id(items: &[Stmt]) -> Option<i64> {
     if items.len() == 1 {
         match &items[0] {
@@ -63,6 +65,7 @@ pub fn single_continue_id(items: &[Stmt]) -> Option<i64> {
 /// keeps it: `!(a == b)` renders as `a != b`
 /// (semantically exact; dual-run classification
 ///  step 7 vs Java `NotItem` wrap).
+#[must_use]
 pub fn invert_cond(expr: &ExprRef) -> ExprRef {
     if let ExprKind::Lit(Lit::Bool(value)) = &expr.kind {
         return Expr::at(ExprKind::Lit(Lit::Bool(!value)), expr.line);
@@ -72,6 +75,7 @@ pub fn invert_cond(expr: &ExprRef) -> ExprRef {
 
 /// Whether the expression is a logical-op item (Java
 /// `instanceof LogicalOpItem`: true/false/not/and/or).
+#[must_use]
 pub fn is_logical_op_expr(expr: &ExprRef) -> bool {
     match &expr.kind {
         ExprKind::Lit(Lit::Bool(_)) => true,
@@ -86,6 +90,7 @@ pub fn is_logical_op_expr(expr: &ExprRef) -> bool {
 /// Statement in condition/step position as an
 /// expression (mirrors the boundary converter's
 /// `convert_expr` over the legacy items).
+#[must_use]
 pub fn stmt_cond_expr(stmt: &Stmt) -> ExprRef {
     match stmt {
         Stmt::Expr(expr) => expr.clone(),

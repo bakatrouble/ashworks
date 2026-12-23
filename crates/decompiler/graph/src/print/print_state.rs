@@ -111,6 +111,7 @@ pub struct PrintState {
 }
 
 impl PrintState {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             precontinue_commands: empty_stmt_list(),
@@ -139,6 +140,7 @@ pub fn format_address(address: i64) -> String {
 
 /// Exit-item predicate over IR statements (mirrors
 /// `ir::resolve_pops::is_exit_stmt`).
+#[must_use]
 pub fn is_exit_stmt(stmt: &Stmt) -> bool {
     use crate::ir::ExprKind;
 
@@ -152,6 +154,7 @@ pub fn is_exit_stmt(stmt: &Stmt) -> bool {
 
 /// Whether a statement is a block (Java `Block` family;
 /// mirrors `NodeKind::is_block` plus AS2 clauses).
+#[must_use]
 pub fn is_block_stmt(stmt: &Stmt) -> bool {
     matches!(
         stmt,
@@ -176,6 +179,7 @@ pub fn is_block_stmt(stmt: &Stmt) -> bool {
 /// Through-duplicate unwrap over IR (Java
 /// `getThroughDuplicate`: duplicate reads resolve to
 /// their source value).
+#[must_use]
 pub fn through_duplicate(expr: &ExprRef) -> ExprRef {
     match &expr.kind {
         ExprKind::Temp {
@@ -194,6 +198,7 @@ pub fn through_duplicate(expr: &ExprRef) -> ExprRef {
 
 /// Temp index carried by an expression (Java
 /// `tempIndexOf` over duplicate/temporary items).
+#[must_use]
 pub fn temp_index_of_expr(expr: &ExprRef) -> Option<i32> {
     match &expr.kind {
         ExprKind::Temp { index, .. } => Some(*index),

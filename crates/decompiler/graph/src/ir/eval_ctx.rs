@@ -33,6 +33,7 @@ impl EvalCtx {
 
     /// Cached value for this exact allocation, if live
     /// (outer `None` = miss; inner is the cached result).
+    #[must_use]
     pub fn lookup(&self, expr: &ExprRef) -> Option<&Option<EcmaValue>> {
         let key = key_of(expr);
         self.cache.get(&key).and_then(|(stored, hit)| {

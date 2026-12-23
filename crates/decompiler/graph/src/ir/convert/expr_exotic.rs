@@ -194,22 +194,22 @@ pub(super) fn record_src_addr(ctx: &mut ConvertCtx<'_>, item: ItemId, expr: &Exp
 /// Map-target form of `record_src_addr` (step-7 flip:
 /// print-time recorded-IR hits record into the stack
 /// harvest with the same key rules).
-pub fn record_src_addr_to(
+pub fn record_src_addr_to<S: std::hash::BuildHasher>(
     item_id: ItemId,
     expr: &ExprRef,
-    expr_addrs: &mut std::collections::HashMap<usize, i32>,
-    expr_positions: &mut std::collections::HashMap<usize, i32>,
+    expr_addrs: &mut std::collections::HashMap<usize, i32, S>,
+    expr_positions: &mut std::collections::HashMap<usize, i32, S>,
 ) {
     with_item(item_id, |item| {
         record_src_addr_item(item, expr, expr_addrs, expr_positions);
     });
 }
 
-fn record_src_addr_item(
+fn record_src_addr_item<S: std::hash::BuildHasher>(
     item: &GraphItem,
     expr: &ExprRef,
-    expr_addrs: &mut std::collections::HashMap<usize, i32>,
-    expr_positions: &mut std::collections::HashMap<usize, i32>,
+    expr_addrs: &mut std::collections::HashMap<usize, i32, S>,
+    expr_positions: &mut std::collections::HashMap<usize, i32, S>,
 ) {
     use crate::action_model::direct_value_action_item::DirectValueActionItem;
     use crate::action_model::store_register_action_item::StoreRegisterActionItem;

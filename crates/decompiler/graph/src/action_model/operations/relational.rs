@@ -30,6 +30,7 @@ use crate::item_arena::SourceId;
 use crate::item_arena::alloc_current;
 use crate::unit_arena::alloc_source_box_current;
 
+#[must_use]
 pub fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
         return match ecma_compare(left, right) {

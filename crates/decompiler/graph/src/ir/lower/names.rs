@@ -109,6 +109,7 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
 
 /// `[inner]` computed-name part as an expression (structured when
 /// the inner text parses as a name, raw text otherwise).
+#[must_use]
 pub fn computed_name_expr(text: &str) -> Option<Expr> {
     let inner = text.strip_prefix('[')?.strip_suffix(']')?;
     Some(name_expr(inner).unwrap_or_else(|| {

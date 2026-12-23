@@ -111,6 +111,7 @@ pub fn multiname_to_type<S: std::hash::BuildHasher>(
 /// A cyclic declared type maps Java's `null` return
 /// to `Unbounded` (documented adaptation; the
 /// non-null Java type slots are preserved).
+#[must_use]
 pub fn trait_return_type(pool: &Avm2ConstantPool, abc: &Abc, trait_: &Trait) -> TypeRef {
     let empty = HashSet::new();
     let method_type = |index: u32| {
@@ -151,6 +152,7 @@ pub fn trait_return_type(pool: &Avm2ConstantPool, abc: &Abc, trait_: &Trait) -> 
 
 /// Trait call return type (Java
 /// `getTraitCallReturnType`, AbcIndexing.java:1081-1102).
+#[must_use]
 pub fn trait_call_return_type(pool: &Avm2ConstantPool, abc: &Abc, trait_: &Trait) -> TypeRef {
     let empty = HashSet::new();
     let method_ret = |trait_: &Trait| {

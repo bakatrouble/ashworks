@@ -8,6 +8,7 @@ use super::Avm2Code;
 /// type lives in `graph::avm2_code`).
 pub trait Avm2CodeDupExt {
     /// Field-wise value copy (bytecode duplication).
+    #[must_use]
     fn dup(&self) -> Self;
 }
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

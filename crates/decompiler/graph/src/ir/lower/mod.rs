@@ -181,6 +181,7 @@ impl<'a> Lower<'a> {
 
     /// Top-level statement list to a program (see
     /// [`lower_program`]).
+    #[must_use]
     pub fn program(&self, stmts: &[Stmt]) -> ast::Program {
         let mut packages: Vec<ast::Package> = Vec::new();
         let mut statements: Vec<ast::Stmt> = Vec::new();

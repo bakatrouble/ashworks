@@ -189,6 +189,7 @@ impl GraphTargetItem for FunctionActionItem {
 }
 
 impl FunctionActionItem {
+    #[must_use]
     pub fn needs_new_line() -> bool {
         true
     }

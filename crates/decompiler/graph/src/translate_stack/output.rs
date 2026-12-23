@@ -311,6 +311,7 @@ impl TranslateStack {
     }
 }
 
+#[must_use]
 pub fn is_branch_stack_resistant(item: ItemId) -> bool {
     // Java: `p instanceof BranchStackResistant`. No ported item
     // implements the marker yet (AS1/2 for..in items land with the

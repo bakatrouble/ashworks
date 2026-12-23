@@ -283,6 +283,7 @@ pub struct ClassIndexRec {
 /// Type name for a multiname index (Java
 /// `multinameToType(...).fullTypeName`;
 /// `"*"` for index 0 / unbounded).
+#[must_use]
 pub fn type_name_of(pool: &Avm2ConstantPool, name_index: u32) -> String {
     if name_index == 0 {
         return String::from("*");

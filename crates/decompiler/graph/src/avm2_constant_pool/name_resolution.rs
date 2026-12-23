@@ -382,6 +382,7 @@ impl Avm2ConstantPool {
         0
     }
 
+    #[must_use]
     pub fn namespace_name_by_name_index(&self, name_index: i32) -> DottedChain {
         if name_index == 0 {
             DottedChain::empty()

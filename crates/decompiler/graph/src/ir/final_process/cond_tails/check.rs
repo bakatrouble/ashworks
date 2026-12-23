@@ -20,6 +20,7 @@ pub(super) fn stmt_addr(stmt: &Stmt) -> usize {
 
 /// Whether the statement is a block kind (Java
 /// `instanceof Block`): has structural sublists.
+#[must_use]
 pub fn is_block_stmt(stmt: &Stmt) -> bool {
     matches!(
         stmt,

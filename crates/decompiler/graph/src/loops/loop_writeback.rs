@@ -33,6 +33,7 @@ pub fn write_back_commands(ret: &StmtList, commands: Vec<Stmt>) {
 /// LogicalOpItem`; concrete implementors enumerated).
 /// Legacy-item version retained for not-yet-flipped
 /// consumers (deleted in S4).
+#[must_use]
 pub fn is_logical_op_item(item_id: ItemId) -> bool {
     use crate::model::and_or_items::AndItem;
     use crate::model::and_or_items::OrItem;

@@ -283,6 +283,7 @@ fn sinit_stmt(
 }
 
 /// Print context for a script pack (both print paths).
+#[must_use]
 pub fn pack_print_ctx(pack: &ScriptPack, abc_index: &AbcIndexing, swf_version: i32) -> PrintCtx {
     PrintCtx {
         reg_names: std::collections::HashMap::new(),

@@ -35,6 +35,7 @@ pub struct CheckLoopBoundariesInputs<'a, 'b> {
     pub local_line_start: Option<&'a SourceId>,
 }
 
+#[must_use]
 pub fn check_loop_boundaries(args: CheckLoopBoundariesInputs) -> bool {
     let mut args = args;
     let _ = args.local_line_start;
