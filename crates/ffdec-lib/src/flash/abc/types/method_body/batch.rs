@@ -4,14 +4,13 @@
 //! NOT a Java port — Java FFDec decompiles bodies
 //! sequentially here).
 //!
-//! Deviation (documented, user direction 2026-12-17): Java has
-//! no batch body API; per-body work mirrors the sample probe
-//! (decode + debug names + fresh `ConvertData`/`ScopeStack`,
-//! then `toGraphTargetItems` and IR-token rendering with a
-//! shared `LocalData`). Only the *scheduling* differs: bodies
-//! run on a rayon pool, results collected in index order,
-//! panics become failure entries (same mapping as the probe) —
-//! seq/par identical.
+//! Deviation (documented, user direction 2026-12-17): Java has no
+//! batch body API; per-body work mirrors the sample probe (decode +
+//! debug names + fresh `ConvertData`/`ScopeStack`, then
+//! `toGraphTargetItems` and IR-token rendering with a shared
+//! `LocalData`). Only the *scheduling* differs: bodies run on a rayon
+//! pool, results collected in index order, panics become failure
+//! entries (same mapping as the probe) — seq/par identical.
 //!
 //! The decode now runs Java's unconditional convert prelude
 //! (`convert_prelude`: `markVirtualAddresses`,
@@ -31,7 +30,9 @@
 //! its own `Rc<Abc>` per chunk and returns only `Send` data:
 //! item count + rendered text, or the failure message.
 
-use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -265,30 +266,34 @@ fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
         .get_local_reg_names_from_debug(abc, i32::try_from(converted_body.max_locals).unwrap_or(0));
     let mut convert_data = ConvertData::new();
     let mut seen_methods: HashSet<i32> = HashSet::new();
-    let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-        used_deobfuscations: HashSet::new(),
-        swf_version: 10,
-        call_stack: Vec::new(),
-        abc_index: None,
-        this_has_default_to_primitive: true,
-        convert_data: &mut convert_data,
-        path: BATCH_PATH,
-        method_index: i32::try_from(body.method).unwrap_or(0),
-        is_static: false,
-        script_index: 0,
-        class_index: -1,
-        abc: abc.clone(),
-        body: Some(Rc::new(converted_body)),
-        local_reg_names,
-        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-        initializer_type: 0,
-        fully_qualified_names: Vec::new(),
-        init_traits: None,
-        static_operation: 0,
-        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-        init_trait_classes: Vec::new(),
-        seen_methods: &mut seen_methods,
-    });
+    let body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            call_stack: Vec::new(),
+            abc_index: None,
+            this_has_default_to_primitive: true,
+            path: BATCH_PATH,
+            method_index: i32::try_from(body.method).unwrap_or(0),
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            abc: abc.clone(),
+            body: Some(Rc::new(converted_body)),
+            local_reg_names,
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type: 0,
+            fully_qualified_names: Vec::new(),
+            init_traits: None,
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
     let count = body_ir.stmts.len();
     let local_data = LocalDataParts::new();
     let print_ctx = PrintCtx::from_local_data(

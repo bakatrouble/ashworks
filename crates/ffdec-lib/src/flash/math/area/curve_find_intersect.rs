@@ -9,7 +9,7 @@ use crate::numconv::exact_eq;
 pub const TMIN: f64 = 1e-3;
 
 /// Arguments for [`find_intersect`].
-pub struct FindIntersectArgs<'a1, 'a2> {
+pub struct FindIntersectState<'a1, 'a2> {
     pub that: &'a1 Curve,
     pub yrange: &'a2 mut [f64; 2],
     pub ymin: f64,
@@ -33,7 +33,7 @@ impl Curve {
     /// Subdivision intersection search (Java
     /// `findIntersect`); no-progress stalls return
     /// false (see module deviation note).
-    pub fn find_intersect(&self, args: FindIntersectArgs<'_, '_>) -> bool {
+    pub fn find_intersect(&self, args: FindIntersectState<'_, '_>) -> bool {
         let mut args = args;
         let _ = (args.slevel, args.tlevel, args.ymin);
         if args.ys0 > args.yt1 || args.yt0 > args.ys1 {
@@ -95,7 +95,7 @@ impl Curve {
     /// branch of [`Self::find_intersect`].
     fn intersect_quadrants_a(
         &self,
-        args: &mut FindIntersectArgs<'_, '_>,
+        args: &mut FindIntersectState<'_, '_>,
         s_mid: (f64, f64, f64),
         t_mid: (f64, f64, f64),
     ) -> bool {
@@ -122,7 +122,7 @@ impl Curve {
         let yrange = &mut *args.yrange;
         if ys >= yt0
             && yt >= ys0
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -145,7 +145,7 @@ impl Curve {
             return true;
         }
         if ys >= yt
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -173,7 +173,7 @@ impl Curve {
     /// S-split-only checks of [`Self::find_intersect`].
     fn intersect_s_split(
         &self,
-        args: &mut FindIntersectArgs<'_, '_>,
+        args: &mut FindIntersectState<'_, '_>,
         s_mid: (f64, f64, f64),
     ) -> bool {
         let (s, xs, ys) = s_mid;
@@ -197,7 +197,7 @@ impl Curve {
         );
         let yrange = &mut *args.yrange;
         if ys >= yt0
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -220,7 +220,7 @@ impl Curve {
             return true;
         }
         if yt1 >= ys
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,

@@ -5,7 +5,7 @@
 //! append a trailing End, apply `fixActionList` and
 //! insert the entry deobfuscate-jump when needed.
 
-use crate::flash::action::reader::list::ReadAtPosArgs;
+use crate::flash::action::reader::list::{ReadAtPosInputs, ReadAtPosOutputs};
 use std::collections::{BTreeMap, HashMap};
 
 use crate::flash::action::action::Action;
@@ -59,19 +59,23 @@ pub fn read_action_list_with_mode(
     let mut next_offsets: HashMap<i64, i64> = HashMap::new();
     let mut visited: Vec<i64> = Vec::new();
     let mut boolean_context = (deobfuscation_mode == 1).then(BooleanReadContext::new);
-    let mut entry = read_at_pos(ReadAtPosArgs {
-        sis,
-        version,
-        actions: &mut actions,
-        next_offsets: &mut next_offsets,
-        ip_in: start_ip,
-        start_ip,
-        end_ip,
-        visited_containers: &mut visited,
-        outer_queue: None,
-        cpool_in: None,
-        boolean: boolean_context.as_mut(),
-    });
+    let mut entry = read_at_pos(
+        ReadAtPosInputs {
+            sis,
+            version,
+            ip_in: start_ip,
+            start_ip,
+            end_ip,
+        },
+        ReadAtPosOutputs {
+            actions: &mut actions,
+            next_offsets: &mut next_offsets,
+            visited_containers: &mut visited,
+            outer_queue: None,
+            cpool_in: None,
+            boolean: boolean_context.as_mut(),
+        },
+    );
     if boolean_context.as_ref().is_some_and(|ctx| ctx.unsupported) {
         // Frame-loading guards and profile-specific
         // skipping instructions need their implicit
@@ -80,19 +84,23 @@ pub fn read_action_list_with_mode(
         actions.clear();
         next_offsets.clear();
         visited.clear();
-        entry = read_at_pos(ReadAtPosArgs {
-            sis,
-            version,
-            actions: &mut actions,
-            next_offsets: &mut next_offsets,
-            ip_in: start_ip,
-            start_ip,
-            end_ip,
-            visited_containers: &mut visited,
-            outer_queue: None,
-            cpool_in: None,
-            boolean: None,
-        });
+        entry = read_at_pos(
+            ReadAtPosInputs {
+                sis,
+                version,
+                ip_in: start_ip,
+                start_ip,
+                end_ip,
+            },
+            ReadAtPosOutputs {
+                actions: &mut actions,
+                next_offsets: &mut next_offsets,
+                visited_containers: &mut visited,
+                outer_queue: None,
+                cpool_in: None,
+                boolean: None,
+            },
+        );
     }
     if actions.is_empty() {
         return ActionList::new(UTF8_CHARSET, version);
@@ -190,19 +198,23 @@ pub fn get_original_actions(
     let mut actions: BTreeMap<i64, ActionBox> = BTreeMap::new();
     let mut next_offsets: HashMap<i64, i64> = HashMap::new();
     let mut visited: Vec<i64> = Vec::new();
-    read_at_pos(ReadAtPosArgs {
-        sis,
-        version,
-        actions: &mut actions,
-        next_offsets: &mut next_offsets,
-        ip_in: start_ip,
-        start_ip,
-        end_ip: end_ip + 1,
-        visited_containers: &mut visited,
-        outer_queue: None,
-        cpool_in: None,
-        boolean: None,
-    });
+    read_at_pos(
+        ReadAtPosInputs {
+            sis,
+            version,
+            ip_in: start_ip,
+            start_ip,
+            end_ip: end_ip + 1,
+        },
+        ReadAtPosOutputs {
+            actions: &mut actions,
+            next_offsets: &mut next_offsets,
+            visited_containers: &mut visited,
+            outer_queue: None,
+            cpool_in: None,
+            boolean: None,
+        },
+    );
     actions.into_values().collect()
 }
 

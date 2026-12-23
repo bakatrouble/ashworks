@@ -13,7 +13,9 @@
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
 //! - Java returns `null` on interruption; port panics (sample probe).
 
-use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
@@ -159,30 +161,34 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
         local_reg_names.extend(extra);
     }
     let cached_local_reg_names = local_reg_names.clone();
-    let mut body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-        used_deobfuscations: used_deobfuscations.iter().cloned().collect(),
-        swf_version,
-        call_stack,
-        abc_index: Some(Rc::new(abc_index.clone()) as Rc<dyn std::any::Any>),
-        this_has_default_to_primitive: convert_data.this_has_default_to_primitive,
-        convert_data,
-        path,
-        method_index: i32::try_from(body.method).unwrap_or(i32::MAX),
-        is_static,
-        script_index,
-        class_index,
-        abc: abc.clone(),
-        body: Some(Rc::new(converted_body.clone())),
-        local_reg_names,
-        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-        initializer_type,
-        fully_qualified_names: fully_qualified_names.to_vec(),
-        init_traits,
-        static_operation: 0,
-        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-        init_trait_classes: Vec::new(),
-        seen_methods,
-    });
+    let mut body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: used_deobfuscations.iter().cloned().collect(),
+            swf_version,
+            call_stack,
+            abc_index: Some(Rc::new(abc_index.clone()) as Rc<dyn std::any::Any>),
+            this_has_default_to_primitive: convert_data.this_has_default_to_primitive,
+            path,
+            method_index: i32::try_from(body.method).unwrap_or(i32::MAX),
+            is_static,
+            script_index,
+            class_index,
+            abc: abc.clone(),
+            body: Some(Rc::new(converted_body.clone())),
+            local_reg_names,
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type,
+            fully_qualified_names: fully_qualified_names.to_vec(),
+            init_traits,
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data,
+            seen_methods,
+        },
+    );
     convert_data.remove_ignored_method_calls(abc, class_index, &mut body_ir.stmts);
     if let Some(filter) = &convert_data.restored_statement_filter {
         filter(body, &mut body_ir.stmts);

@@ -7,7 +7,9 @@
 //! an external baseline export compare. Skipped silently
 //! when the sample SWF is absent.
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use ffdec_lib::graph::model::local_data::CreateInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -248,30 +250,34 @@ fn ir_tokens_match_old_printer_for_all_sample_bodies() {
                 );
                 let mut convert_data = ConvertData::new();
                 let mut seen_methods: HashSet<i32> = HashSet::new();
-                let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-                    used_deobfuscations: HashSet::new(),
-                    swf_version: 10,
-                    call_stack: Vec::new(),
-                    abc_index: None,
-                    this_has_default_to_primitive: true,
-                    convert_data: &mut convert_data,
-                    path: "sdt-ir-tokens",
-                    method_index: i32::try_from(body_ref.method).unwrap_or(0),
-                    is_static: false,
-                    script_index: 0,
-                    class_index: -1,
-                    abc: abc_ref.clone(),
-                    body: Some(Rc::new(body_ref.clone())),
-                    local_reg_names: local_reg_names.clone(),
-                    scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-                    initializer_type: 0,
-                    fully_qualified_names: Vec::new(),
-                    init_traits: None,
-                    static_operation: 0,
-                    local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-                    init_trait_classes: Vec::new(),
-                    seen_methods: &mut seen_methods,
-                });
+                let body_ir = code.to_graph_target_items(
+                    &ToGraphTargetItemsInputs {
+                        used_deobfuscations: HashSet::new(),
+                        swf_version: 10,
+                        call_stack: Vec::new(),
+                        abc_index: None,
+                        this_has_default_to_primitive: true,
+                        path: "sdt-ir-tokens",
+                        method_index: i32::try_from(body_ref.method).unwrap_or(0),
+                        is_static: false,
+                        script_index: 0,
+                        class_index: -1,
+                        abc: abc_ref.clone(),
+                        body: Some(Rc::new(body_ref.clone())),
+                        local_reg_names: local_reg_names.clone(),
+                        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+                        initializer_type: 0,
+                        fully_qualified_names: Vec::new(),
+                        init_traits: None,
+                        static_operation: 0,
+                        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+                        init_trait_classes: Vec::new(),
+                    },
+                    &mut ToGraphTargetItemsOutputs {
+                        convert_data: &mut convert_data,
+                        seen_methods: &mut seen_methods,
+                    },
+                );
                 let ld = LocalDataParts::create(
                     -1,
                     &CreateInputs {

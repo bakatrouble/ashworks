@@ -8,7 +8,9 @@
 //! compare. Skipped silently when the sample SWF is
 //! absent. `FFDEC_SDT_ONLY=3,17` restricts bodies.
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use ffdec_lib::graph::model::local_data::CreateInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -79,6 +81,61 @@ fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     blocks
 }
 
+fn render_one_body(
+    abc_ref: &Rc<ash_abc_core::structured::Abc>,
+    body_ref: &ash_abc_core::structured::MethodBody,
+) -> String {
+    let mut code = Avm2Code::from_code_bytes(&body_ref.code, Some(body_ref));
+    code.mark_offsets();
+    let local_reg_names = code
+        .get_local_reg_names_from_debug(abc_ref, i32::try_from(body_ref.max_locals).unwrap_or(0));
+    let mut convert_data = ConvertData::new();
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            call_stack: Vec::new(),
+            abc_index: None,
+            this_has_default_to_primitive: true,
+            path: "sdt-ir-dual",
+            method_index: i32::try_from(body_ref.method).unwrap_or(0),
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            abc: abc_ref.clone(),
+            body: Some(Rc::new(body_ref.clone())),
+            local_reg_names: local_reg_names.clone(),
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type: 0,
+            fully_qualified_names: Vec::new(),
+            init_traits: None,
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
+    let ld = LocalDataParts::create(
+        -1,
+        &CreateInputs {
+            call_stack: vec![Rc::new(body_ref.clone())],
+            abc: abc_ref,
+            local_reg_names,
+            fully_qualified_names: Vec::new(),
+            seen_methods,
+            swf_version: 0,
+            used_deobfuscations: HashSet::new(),
+            class_index: 0,
+        },
+    );
+    let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
+    body_source(&print_ctx, &body_ir)
+}
+
 /// Sample end-to-end pipeline render (direct form).
 #[test]
 fn ir_dual_render_sample_bodies() {
@@ -116,55 +173,7 @@ fn ir_dual_render_sample_bodies() {
             total_bodies += 1;
             let abc_ref = abc.clone();
             let body_ref = body.clone();
-            let result = catch_unwind(AssertUnwindSafe(|| {
-                let mut code = Avm2Code::from_code_bytes(&body_ref.code, Some(&body_ref));
-                code.mark_offsets();
-                let local_reg_names = code.get_local_reg_names_from_debug(
-                    &abc_ref,
-                    i32::try_from(body_ref.max_locals).unwrap_or(0),
-                );
-                let mut convert_data = ConvertData::new();
-                let mut seen_methods: HashSet<i32> = HashSet::new();
-                let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-                    used_deobfuscations: HashSet::new(),
-                    swf_version: 10,
-                    call_stack: Vec::new(),
-                    abc_index: None,
-                    this_has_default_to_primitive: true,
-                    convert_data: &mut convert_data,
-                    path: "sdt-ir-dual",
-                    method_index: i32::try_from(body_ref.method).unwrap_or(0),
-                    is_static: false,
-                    script_index: 0,
-                    class_index: -1,
-                    abc: abc_ref.clone(),
-                    body: Some(Rc::new(body_ref.clone())),
-                    local_reg_names: local_reg_names.clone(),
-                    scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-                    initializer_type: 0,
-                    fully_qualified_names: Vec::new(),
-                    init_traits: None,
-                    static_operation: 0,
-                    local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-                    init_trait_classes: Vec::new(),
-                    seen_methods: &mut seen_methods,
-                });
-                let ld = LocalDataParts::create(
-                    -1,
-                    &CreateInputs {
-                        call_stack: vec![Rc::new(body_ref.clone())],
-                        abc: &abc_ref,
-                        local_reg_names,
-                        fully_qualified_names: Vec::new(),
-                        seen_methods,
-                        swf_version: 0,
-                        used_deobfuscations: HashSet::new(),
-                        class_index: 0,
-                    },
-                );
-                let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
-                body_source(&print_ctx, &body_ir)
-            }));
+            let result = catch_unwind(AssertUnwindSafe(|| render_one_body(&abc_ref, &body_ref)));
             match result {
                 Ok(_text) => rendered += 1,
                 Err(payload) => {

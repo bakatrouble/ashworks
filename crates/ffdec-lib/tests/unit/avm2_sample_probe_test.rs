@@ -5,7 +5,9 @@
 //! failures. Skipped silently when the SWF is absent
 //! (override path via `FFDEC_SDT_SWF`).
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -123,30 +125,34 @@ fn sample_swf_decompiles_cleanly() {
                 );
                 let mut convert_data = ConvertData::new();
                 let mut seen_methods: HashSet<i32> = HashSet::new();
-                let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-                    used_deobfuscations: HashSet::new(),
-                    swf_version: 10,
-                    call_stack: Vec::new(),
-                    abc_index: None,
-                    this_has_default_to_primitive: true,
-                    convert_data: &mut convert_data,
-                    path: "sdt-probe",
-                    method_index: i32::try_from(body_ref.method).unwrap_or(0),
-                    is_static: false,
-                    script_index: 0,
-                    class_index: -1,
-                    abc: abc_ref.clone(),
-                    body: Some(Rc::new(body_ref.clone())),
-                    local_reg_names,
-                    scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-                    initializer_type: 0,
-                    fully_qualified_names: Vec::new(),
-                    init_traits: None,
-                    static_operation: 0,
-                    local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-                    init_trait_classes: Vec::new(),
-                    seen_methods: &mut seen_methods,
-                });
+                let body_ir = code.to_graph_target_items(
+                    &ToGraphTargetItemsInputs {
+                        used_deobfuscations: HashSet::new(),
+                        swf_version: 10,
+                        call_stack: Vec::new(),
+                        abc_index: None,
+                        this_has_default_to_primitive: true,
+                        path: "sdt-probe",
+                        method_index: i32::try_from(body_ref.method).unwrap_or(0),
+                        is_static: false,
+                        script_index: 0,
+                        class_index: -1,
+                        abc: abc_ref.clone(),
+                        body: Some(Rc::new(body_ref.clone())),
+                        local_reg_names,
+                        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+                        initializer_type: 0,
+                        fully_qualified_names: Vec::new(),
+                        init_traits: None,
+                        static_operation: 0,
+                        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+                        init_trait_classes: Vec::new(),
+                    },
+                    &mut ToGraphTargetItemsOutputs {
+                        convert_data: &mut convert_data,
+                        seen_methods: &mut seen_methods,
+                    },
+                );
                 let count = body_ir.stmts.len();
                 let local_data = LocalDataParts::new();
                 let print_ctx = PrintCtx::from_local_data(

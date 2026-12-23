@@ -14,15 +14,14 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::scope_stack::ScopeStack;
 
-/// Arguments for
+/// Read-only inputs of
 /// [`super::to_graph_target_items::Avm2Code::to_graph_target_items`].
-pub struct ToGraphTargetItemsArgs<'a> {
+pub struct ToGraphTargetItemsInputs<'a> {
     pub used_deobfuscations: HashSet<String>,
     pub swf_version: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub abc_index: Option<Rc<dyn std::any::Any>>,
     pub this_has_default_to_primitive: bool,
-    pub convert_data: &'a mut ConvertData,
     pub path: &'a str,
     pub method_index: i32,
     pub is_static: bool,
@@ -38,6 +37,12 @@ pub struct ToGraphTargetItemsArgs<'a> {
     pub static_operation: i32,
     pub local_reg_assignment_ips: Rc<RefCell<FastHashMap<i32, i32>>>,
     pub init_trait_classes: Vec<i32>,
+}
+
+/// Mutable outputs of
+/// [`super::to_graph_target_items::Avm2Code::to_graph_target_items`].
+pub struct ToGraphTargetItemsOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub seen_methods: &'a mut HashSet<i32>,
 }
 

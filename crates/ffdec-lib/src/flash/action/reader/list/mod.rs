@@ -124,15 +124,20 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
     }
 }
 
-/// Arguments for [`read_at_pos`].
-pub(crate) struct ReadAtPosArgs<'a, 'b> {
+/// Read-only-bounds inputs of [`read_at_pos`]; the
+/// stream itself is advanced in place.
+pub(crate) struct ReadAtPosInputs<'a, 'b> {
     pub sis: &'a mut SwfInputStream<'b>,
     pub version: i32,
-    pub actions: &'a mut BTreeMap<i64, ActionBox>,
-    pub next_offsets: &'a mut HashMap<i64, i64>,
     pub ip_in: i64,
     pub start_ip: i64,
     pub end_ip: i64,
+}
+
+/// Mutable outputs of [`read_at_pos`].
+pub(crate) struct ReadAtPosOutputs<'a> {
+    pub actions: &'a mut BTreeMap<i64, ActionBox>,
+    pub next_offsets: &'a mut HashMap<i64, i64>,
     pub visited_containers: &'a mut Vec<i64>,
     pub outer_queue: Option<&'a mut VecDeque<PendingRead>>,
     pub cpool_in: Option<Vec<String>>,
@@ -143,20 +148,22 @@ pub(crate) struct ReadAtPosArgs<'a, 'b> {
 /// with the boolean-context variant when
 /// `boolean` is present). Returns the entry
 /// action address.
-pub(crate) fn read_at_pos(args: ReadAtPosArgs) -> Option<i64> {
-    let ReadAtPosArgs {
+pub(crate) fn read_at_pos(inputs: ReadAtPosInputs, outputs: ReadAtPosOutputs) -> Option<i64> {
+    let ReadAtPosInputs {
         sis,
         version,
-        actions,
-        next_offsets,
         ip_in,
         start_ip,
         end_ip,
+    } = inputs;
+    let ReadAtPosOutputs {
+        actions,
+        next_offsets,
         visited_containers,
         outer_queue,
         cpool_in,
         mut boolean,
-    } = args;
+    } = outputs;
     if visited_containers.contains(&ip_in) {
         return None;
     }

@@ -2,7 +2,7 @@
 //! Setup/walk phases of `get_reachable_parts_stop`
 //! (split of `reachable_walk.rs` for the layout
 //! limit): key mirrors, loop snapshots, and the
-//! stack walk over shared `ReachSetup`.
+//! stack walk over shared `ReachWalkState`.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -28,7 +28,7 @@ pub(super) struct LoopSnap {
 
 /// Key mirrors and loop snapshots threaded through
 /// the reachable-parts walk phases.
-pub(super) struct ReachSetup {
+pub(super) struct ReachWalkState {
     pub(super) code_size: i32,
     pub(super) start_part: GraphPartRef,
     pub(super) ret_keys: HashSet<(i32, i32)>,
@@ -47,7 +47,7 @@ pub(super) fn phase_build_reach_setup(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     stop_parts: &[GraphPartRef],
-) -> ReachSetup {
+) -> ReachWalkState {
     let code_size = graph.code.as_ref().map_or(0, |code| code.size());
     let start_part = part.clone();
     // Java `ret`/`stopParts`/`throwingParts` are hash
@@ -126,7 +126,7 @@ pub(super) fn phase_build_reach_setup(
         .filter(|(_, snap)| snap.mark != 0)
         .map(|(idx, _)| idx)
         .collect();
-    ReachSetup {
+    ReachWalkState {
         code_size,
         start_part,
         ret_keys,
@@ -145,7 +145,7 @@ pub(super) fn phase_reach_walk(
     local_data: &dyn BaseLocalData,
     part: &GraphPartRef,
     ret: &mut Vec<GraphPartRef>,
-    st: &mut ReachSetup,
+    st: &mut ReachWalkState,
 ) {
     let mut queue = GraphPartQueue::new();
     queue.push_back(part.clone());
@@ -217,7 +217,7 @@ struct ReachWalk<'a> {
     graph: &'a mut GraphContext,
     local_data: &'a dyn BaseLocalData,
     ret: &'a mut Vec<GraphPartRef>,
-    st: &'a mut ReachSetup,
+    st: &'a mut ReachWalkState,
     stack: Vec<GraphPartQueue>,
 }
 

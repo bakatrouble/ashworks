@@ -12,11 +12,11 @@
 //! dropped.
 
 use super::curve::Curve;
-use crate::flash::math::area::curve_find_intersect::FindIntersectArgs;
+use crate::flash::math::area::curve_find_intersect::FindIntersectState;
 use crate::numconv::exact_eq;
 
 /// Setup results of `compare_to_generic`.
-struct CompareSetup {
+struct ComparePhaseResult {
     y0: f64,
     y1: f64,
     s0: f64,
@@ -113,7 +113,11 @@ impl Curve {
 
     /// Setup phase of [`Self::compare_to_generic`]:
     /// y-clamp, x-range early exits, and t-refinement.
-    fn compare_setup(&self, that: &Curve, yrange: &mut [f64; 2]) -> Result<CompareSetup, i32> {
+    fn compare_setup(
+        &self,
+        that: &Curve,
+        yrange: &mut [f64; 2],
+    ) -> Result<ComparePhaseResult, i32> {
         let y0 = yrange[0];
         let y1 = yrange[1].min(self.get_y_bot()).min(that.get_y_bot());
         assert!(y1 > yrange[0], "backstepping from {} to {}", yrange[0], y1);
@@ -151,7 +155,7 @@ impl Curve {
         let xt0 = that.x_for_t(t0);
         let scale = y0.abs().max(y1.abs());
         let ymin = (scale * 1e-14).max(1e-300);
-        Ok(CompareSetup {
+        Ok(ComparePhaseResult {
             y0,
             y1,
             s0,
@@ -169,7 +173,12 @@ impl Curve {
     /// Bump-search phase of [`Self::compare_to_generic`]:
     /// when the start points are fairly close, probes
     /// nearby y values for a close pair.
-    fn bump_search_close(&self, that: &Curve, yrange: &mut [f64; 2], setup: &CompareSetup) -> bool {
+    fn bump_search_close(
+        &self,
+        that: &Curve,
+        yrange: &mut [f64; 2],
+        setup: &ComparePhaseResult,
+    ) -> bool {
         let (y0, y1, xs0, xt0, ymin) = (setup.y0, setup.y1, setup.xs0, setup.xt0, setup.ymin);
         if !self.fairly_close(xs0, xt0) {
             return false;
@@ -219,7 +228,7 @@ impl Curve {
         if self.bump_search_close(that, yrange, &setup) {
             return 0;
         }
-        let CompareSetup {
+        let ComparePhaseResult {
             y0: _,
             y1: _,
             mut s0,
@@ -239,7 +248,7 @@ impl Curve {
             let th = that.next_vertical(t0, t1);
             let xth = that.x_for_t(th);
             let yth = that.y_for_t(th);
-            if self.find_intersect(FindIntersectArgs {
+            if self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,

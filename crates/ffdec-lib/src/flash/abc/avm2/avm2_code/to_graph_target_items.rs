@@ -32,7 +32,9 @@ use crate::ir::resolve_pops::promote_unpopped_pushes;
 use crate::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use crate::ir::resolve_pops_tree::resolve_pops_tree;
 
-use super::to_graph_target_items_args::{InjectIrDeclarationsArgs, ToGraphTargetItemsArgs};
+use super::to_graph_target_items_args::{
+    InjectIrDeclarationsArgs, ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use super::to_graph_target_items_phases::{
     BoundaryOut, post_translate_boundary, promote_and_finish_traits, run_final_process_phase,
     structure_and_passes,
@@ -42,7 +44,12 @@ impl Avm2Code {
     /// Java `toGraphTargetItems`, returning the
     /// structured IR body (the cutover happens inside this fn).
     #[must_use]
-    pub fn to_graph_target_items(&mut self, mut args: ToGraphTargetItemsArgs) -> Body {
+    pub fn to_graph_target_items(
+        &mut self,
+        inputs: &ToGraphTargetItemsInputs,
+        outputs: &mut ToGraphTargetItemsOutputs,
+    ) -> Body {
+        let args = inputs;
         let (constants, local_regs, local_reg_types) =
             super::to_graph_target_items_init::init_local_regs(
                 self,
@@ -56,15 +63,20 @@ impl Avm2Code {
         // maps to both attempts; share the cells here.
         let local_regs_cell = Rc::new(RefCell::new(local_regs));
         let local_reg_types_cell = Rc::new(RefCell::new(local_reg_types));
-        let (items, final_data) =
-            Self::translate_items(&args, &code_cell, &local_regs_cell, &local_reg_types_cell);
+        let (items, final_data) = Self::translate_items(
+            args,
+            outputs,
+            &code_cell,
+            &local_regs_cell,
+            &local_reg_types_cell,
+        );
         let BoundaryOut {
             mut stmts,
             mut final_data,
             local_data,
             conversion_dup_reads,
             conversion_expr_addrs,
-        } = post_translate_boundary(&args, &constants, items, final_data);
+        } = post_translate_boundary(args, outputs, &constants, items, final_data);
         resolve_pops_after_exit_ifs(&mut stmts);
         resolve_pops_tree(&mut stmts);
         promote_unpopped_pushes(&mut stmts, false);
@@ -79,7 +91,8 @@ impl Avm2Code {
         let (pre_visible_reads, temp_declarations) = structure_and_passes(&mut stmts);
         let mut stmts = promote_and_finish_traits(
             stmts,
-            &mut args,
+            args,
+            outputs,
             &constants,
             &local_data.shared,
             &local_data.state,
@@ -129,7 +142,8 @@ impl Avm2Code {
 
     /// Runs graph translation with the second-pass retry.
     fn translate_items(
-        args: &ToGraphTargetItemsArgs,
+        args: &ToGraphTargetItemsInputs,
+        outputs: &ToGraphTargetItemsOutputs,
         code_cell: &Rc<RefCell<Avm2Code>>,
         local_regs_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
         local_reg_types_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
@@ -156,7 +170,7 @@ impl Avm2Code {
                 static_operation: args.static_operation,
                 local_reg_assignment_ips: args.local_reg_assignment_ips.clone(),
                 this_has_default_to_primitive: args.this_has_default_to_primitive,
-                seen_methods: args.seen_methods.clone(),
+                seen_methods: outputs.seen_methods.clone(),
             })
         };
         let (items, final_data) = match translate(None) {

@@ -13,7 +13,7 @@ use super::super::boolean_context::{
 };
 use super::super::fix::store_size;
 use super::super::read_action;
-use super::{ActionBox, Classified, ReadAtPosArgs, classify, read_at_pos};
+use super::{ActionBox, Classified, ReadAtPosInputs, ReadAtPosOutputs, classify, read_at_pos};
 
 /// Outcome of [`read_at_pos_inner`].
 #[derive(PartialEq)]
@@ -214,34 +214,42 @@ fn read_at_pos_classify(
                     let inner_end = ip + *current_len + size;
                     if try_outer {
                         let mut sub_queue: VecDeque<PendingRead> = VecDeque::new();
-                        read_at_pos(ReadAtPosArgs {
-                            sis: &mut *inputs.sis,
-                            version: inputs.version,
-                            actions: &mut *outputs.actions,
-                            next_offsets: &mut *outputs.next_offsets,
-                            ip_in: inner_start,
-                            start_ip: inputs.start_ip,
-                            end_ip: inner_end,
-                            visited_containers: &mut *outputs.visited_containers,
-                            outer_queue: Some(&mut sub_queue),
-                            cpool_in: outputs.cpool.clone(),
-                            boolean: outputs.boolean.as_deref_mut(),
-                        });
+                        read_at_pos(
+                            ReadAtPosInputs {
+                                sis: &mut *inputs.sis,
+                                version: inputs.version,
+                                ip_in: inner_start,
+                                start_ip: inputs.start_ip,
+                                end_ip: inner_end,
+                            },
+                            ReadAtPosOutputs {
+                                actions: &mut *outputs.actions,
+                                next_offsets: &mut *outputs.next_offsets,
+                                visited_containers: &mut *outputs.visited_containers,
+                                outer_queue: Some(&mut sub_queue),
+                                cpool_in: outputs.cpool.clone(),
+                                boolean: outputs.boolean.as_deref_mut(),
+                            },
+                        );
                         outputs.jump_queue.extend(sub_queue);
                     } else {
-                        read_at_pos(ReadAtPosArgs {
-                            sis: &mut *inputs.sis,
-                            version: inputs.version,
-                            actions: &mut *outputs.actions,
-                            next_offsets: &mut *outputs.next_offsets,
-                            ip_in: inner_start,
-                            start_ip: inputs.start_ip,
-                            end_ip: inner_end,
-                            visited_containers: &mut *outputs.visited_containers,
-                            outer_queue: None,
-                            cpool_in: outputs.cpool.clone(),
-                            boolean: outputs.boolean.as_deref_mut(),
-                        });
+                        read_at_pos(
+                            ReadAtPosInputs {
+                                sis: &mut *inputs.sis,
+                                version: inputs.version,
+                                ip_in: inner_start,
+                                start_ip: inputs.start_ip,
+                                end_ip: inner_end,
+                            },
+                            ReadAtPosOutputs {
+                                actions: &mut *outputs.actions,
+                                next_offsets: &mut *outputs.next_offsets,
+                                visited_containers: &mut *outputs.visited_containers,
+                                outer_queue: None,
+                                cpool_in: outputs.cpool.clone(),
+                                boolean: outputs.boolean.as_deref_mut(),
+                            },
+                        );
                     }
                     if outputs.boolean.as_ref().is_some_and(|ctx| ctx.unsupported) {
                         return Err(ReadInnerOutcome::ReturnEntry);

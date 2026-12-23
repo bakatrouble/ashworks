@@ -4,7 +4,7 @@
 //! (split for the layout limit).
 
 use super::curve::Curve;
-use super::curve_find_intersect::FindIntersectArgs;
+use super::curve_find_intersect::FindIntersectState;
 use crate::numconv::exact_eq;
 
 impl Curve {
@@ -12,7 +12,7 @@ impl Curve {
     /// branch of [`Self::find_intersect`].
     pub(super) fn intersect_quadrants_b(
         &self,
-        args: &mut FindIntersectArgs<'_, '_>,
+        args: &mut FindIntersectState<'_, '_>,
         s_mid: (f64, f64, f64),
         t_mid: (f64, f64, f64),
     ) -> bool {
@@ -38,7 +38,7 @@ impl Curve {
         );
         let yrange = &mut *args.yrange;
         if yt >= ys
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -62,7 +62,7 @@ impl Curve {
         }
         if ys1 >= yt
             && yt1 >= ys
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -88,7 +88,7 @@ impl Curve {
     }
 
     /// T-split-only branch of [`Self::find_intersect`].
-    pub(super) fn intersect_t_split(&self, args: &mut FindIntersectArgs<'_, '_>) -> bool {
+    pub(super) fn intersect_t_split(&self, args: &mut FindIntersectState<'_, '_>) -> bool {
         let (that, ymin, slevel, tlevel, s0, xs0, ys0, s1, xs1, ys1, t0, xt0, yt0, t1, xt1, yt1) = (
             args.that,
             args.ymin,
@@ -115,7 +115,7 @@ impl Curve {
             return false;
         }
         if yt >= ys0
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,
@@ -138,7 +138,7 @@ impl Curve {
             return true;
         }
         if ys1 >= yt
-            && self.find_intersect(FindIntersectArgs {
+            && self.find_intersect(FindIntersectState {
                 that,
                 yrange,
                 ymin,

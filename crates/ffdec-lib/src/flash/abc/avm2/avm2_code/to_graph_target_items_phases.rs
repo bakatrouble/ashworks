@@ -21,7 +21,7 @@ use super::Avm2Code;
 use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_ir_tail::apply_trailing_trims_ir;
-use super::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use super::to_graph_target_items_args::{ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs};
 use crate::ir::cond_tails::structure_shared_conditional_tails;
 use crate::ir::convert::BODY_CONVERSION_BUDGET;
 use crate::ir::convert::size::COMPUTED_LIMIT;
@@ -42,7 +42,8 @@ pub(super) struct BoundaryOut {
 
 /// Boundary conversion of translated items (step-7 flip).
 pub(super) fn post_translate_boundary(
-    args: &ToGraphTargetItemsArgs,
+    args: &ToGraphTargetItemsInputs,
+    outputs: &ToGraphTargetItemsOutputs,
     constants: &Avm2ConstantPool,
     items: Vec<Stmt>,
     mut final_data: Option<FinalProcessLocalData>,
@@ -72,14 +73,14 @@ pub(super) fn post_translate_boundary(
             abc: &args.abc,
             local_reg_names: args.local_reg_names.clone(),
             fully_qualified_names: fqn2,
-            seen_methods: args.seen_methods.clone(),
+            seen_methods: outputs.seen_methods.clone(),
             swf_version: args.swf_version,
             used_deobfuscations: args.used_deobfuscations.clone(),
             class_index: args.class_index,
         },
     );
-    local_data.shared.heuristic_local_names = args.convert_data.heuristic_local_names;
-    local_data.shared.deobfuscation_mode = args.convert_data.deobfuscation_mode;
+    local_data.shared.heuristic_local_names = outputs.convert_data.heuristic_local_names;
+    local_data.shared.deobfuscation_mode = outputs.convert_data.deobfuscation_mode;
     let mut ctx =
         crate::ir::convert::ConvertCtx::new(&local_data.shared, &local_data.state, Dialect::As3);
     ctx.budget = Some(BODY_CONVERSION_BUDGET);
@@ -161,7 +162,8 @@ pub(super) fn structure_and_passes(
 /// Trait-initializer promotion and trait-list finish.
 pub fn promote_and_finish_traits(
     mut stmts: Vec<Stmt>,
-    args: &mut ToGraphTargetItemsArgs,
+    args: &ToGraphTargetItemsInputs,
+    outputs: &mut ToGraphTargetItemsOutputs,
     constants: &Avm2ConstantPool,
     shared: &SharedContext,
     state: &RenderState,
@@ -186,7 +188,7 @@ pub fn promote_and_finish_traits(
             },
             &mut PromoteTraitInitializersIrOutputs {
                 list: &mut stmts,
-                assigned: &mut args.convert_data.assigned_values,
+                assigned: &mut outputs.convert_data.assigned_values,
                 script_local_initializers: &mut script_local_initializers,
             },
         );
@@ -205,7 +207,7 @@ pub fn promote_and_finish_traits(
             class_index: args.class_index,
             method_index: args.method_index,
             abc: &args.abc,
-            assigned_snapshot: &args.convert_data.assigned_values,
+            assigned_snapshot: &outputs.convert_data.assigned_values,
         },
     );
     stmts

@@ -2,7 +2,9 @@
 //! `AVM2Code.toGraphTargetItems`
 //! straight line + slot-collection helpers.
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -49,30 +51,34 @@ fn to_graph_target_items_straight_line() {
     let mut code = straight_code();
     let mut convert_data = ConvertData::new();
     let mut seen_methods: HashSet<i32> = HashSet::new();
-    let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-        used_deobfuscations: HashSet::new(),
-        swf_version: 10,
-        call_stack: Vec::new(),
-        abc_index: None,
-        this_has_default_to_primitive: false,
-        convert_data: &mut convert_data,
-        path: "test",
-        method_index: 0,
-        is_static: false,
-        script_index: 0,
-        class_index: -1,
-        abc: Rc::new(make_abc()),
-        body: Some(body()),
-        local_reg_names: HashMap::new(),
-        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-        initializer_type: 0,
-        fully_qualified_names: Vec::new(),
-        init_traits: None,
-        static_operation: 0,
-        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-        init_trait_classes: Vec::new(),
-        seen_methods: &mut seen_methods,
-    });
+    let body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            call_stack: Vec::new(),
+            abc_index: None,
+            this_has_default_to_primitive: false,
+            path: "test",
+            method_index: 0,
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            abc: Rc::new(make_abc()),
+            body: Some(body()),
+            local_reg_names: HashMap::new(),
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type: 0,
+            fully_qualified_names: Vec::new(),
+            init_traits: None,
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
     assert!(!body_ir.stmts.is_empty(), "graph items produced");
     assert!(
         body_ir.stmts.iter().any(|stmt| {
@@ -106,30 +112,34 @@ fn to_graph_target_items_with_init_traits_no_match() {
         metadata: None,
     }];
     let mut seen_methods2: HashSet<i32> = HashSet::new();
-    let body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-        used_deobfuscations: HashSet::new(),
-        swf_version: 10,
-        call_stack: Vec::new(),
-        abc_index: None,
-        this_has_default_to_primitive: false,
-        convert_data: &mut convert_data,
-        path: "test",
-        method_index: 0,
-        is_static: false,
-        script_index: 0,
-        class_index: 0,
-        abc: Rc::new(make_abc()),
-        body: Some(body()),
-        local_reg_names: HashMap::new(),
-        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
-        initializer_type: -1,
-        fully_qualified_names: Vec::new(),
-        init_traits: Some(traits),
-        static_operation: 0,
-        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
-        init_trait_classes: Vec::new(),
-        seen_methods: &mut seen_methods2,
-    });
+    let body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            call_stack: Vec::new(),
+            abc_index: None,
+            this_has_default_to_primitive: false,
+            path: "test",
+            method_index: 0,
+            is_static: false,
+            script_index: 0,
+            class_index: 0,
+            abc: Rc::new(make_abc()),
+            body: Some(body()),
+            local_reg_names: HashMap::new(),
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type: -1,
+            fully_qualified_names: Vec::new(),
+            init_traits: Some(traits),
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods2,
+        },
+    );
     assert!(!body_ir.stmts.is_empty(), "items produced with init traits");
     assert!(
         convert_data.assigned_values.is_empty(),
