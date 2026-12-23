@@ -6,7 +6,6 @@ use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::dotted_chain::DottedChain;
 use crate::flash::abc::types::method_body::method_body_source_full;
-use crate::flash::abc::types::method_body::source::MethodBodySourceFullInputs;
 use crate::flash::abc::types::traits::trait_convert::script_pack::find_body_rc;
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::avm2_code::method_asm::param_str_text;
@@ -15,6 +14,7 @@ use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_arena::{ItemArena, ItemId, ItemRc, alloc_current};
 use crate::graph::item_tokens::ItemTokens;
+use crate::graph::method_body::source::MethodBodySourceFullInputs;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 

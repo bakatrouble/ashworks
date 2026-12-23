@@ -22,7 +22,7 @@
 mod arena_copy;
 mod impl_extra;
 mod params;
-use crate::flash::abc::types::method_body::to_source::{
+use crate::graph::method_body::to_source::{
     ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
 };
 use std::cell::RefCell;

@@ -79,6 +79,7 @@ pub mod loop_;
 pub mod loop_detector;
 pub mod loops;
 pub mod mark_item;
+pub mod method_body;
 pub mod method_cache;
 pub mod model;
 pub mod namespace_item;

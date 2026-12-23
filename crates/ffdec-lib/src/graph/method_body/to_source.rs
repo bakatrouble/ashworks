@@ -13,7 +13,7 @@
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
 //! - Java returns `null` on interruption; port panics (sample probe).
 
-use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
+use crate::graph::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use std::cell::RefCell;
@@ -24,9 +24,9 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::ConvertData;
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::convert_data::ConvertData;
+use crate::graph::deobfuscation_level::DeobfuscationLevel;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 
@@ -194,9 +194,10 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
         filter(body, &mut body_ir.stmts);
     }
     for warning in warnings.iter().rev() {
-        body_ir
-            .stmts
-            .insert(0, crate::ir::Stmt::Comment(Rc::from(warning.clone())));
+        body_ir.stmts.insert(
+            0,
+            crate::graph::ir::Stmt::Comment(Rc::from(warning.clone())),
+        );
     }
     (body_ir, cached_local_reg_names)
 }

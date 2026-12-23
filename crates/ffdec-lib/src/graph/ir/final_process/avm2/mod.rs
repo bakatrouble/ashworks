@@ -27,7 +27,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
-use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::graph::avm2_code::Avm2Code;
 use crate::graph::final_process_local_data::FinalProcessLocalData;
 
 use crate::graph::fast_hasher::FastHashSet;

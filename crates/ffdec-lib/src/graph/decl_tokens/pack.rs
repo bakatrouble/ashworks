@@ -2,13 +2,13 @@
 //! Script pack declaration conversion to IR statements
 //! (Java `ScriptPack.appendTo` output).
 
-use crate::flash::abc::types::method_body::to_source::{
-    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
-};
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
     BuildImportsInputs, BuildImportsOutputs,
 };
 use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
+use crate::graph::method_body::to_source::{
+    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
+};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::rc::Rc;
