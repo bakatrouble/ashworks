@@ -17,7 +17,9 @@ use super::print_if_branch_helpers::{
     IfBranchesPrintArgs, IfFinishArgs, handle_if_finish, handle_if_make_all,
     handle_if_print_branches, handle_if_ternar_phase,
 };
-use super::print_if_setup::{IfBranchFlags, IfBranchSetupArgs, handle_if_branch_flags};
+use super::print_if_setup::{
+    IfBranchFlags, IfBranchInputs, IfBranchOutputs, handle_if_branch_flags,
+};
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
@@ -108,23 +110,27 @@ pub fn handle_if_branch(args: HandleIfBranchArgs) {
         kinds2,
         mut true_stack,
         mut false_stack,
-    } = handle_if_branch_flags(IfBranchSetupArgs {
-        graph: &mut *graph,
-        cx: &mut *cx,
-        state: &mut *state,
-        part,
-        nps: &nps,
-        next: &mut next,
-        shared_exit: &shared_exit,
-        current_ret,
-        ret_local,
-        stop_part,
-        stop_part_kind,
-        recursion_level,
-        code: &code,
-        branches_empty,
-        stack: &mut *stack,
-    });
+    } = handle_if_branch_flags(
+        &mut *graph,
+        &mut *cx,
+        &mut *state,
+        &IfBranchInputs {
+            part,
+            nps: &nps,
+            shared_exit: &shared_exit,
+            stop_part,
+            stop_part_kind,
+            recursion_level,
+            code: &code,
+            branches_empty,
+        },
+        &mut IfBranchOutputs {
+            next: &mut next,
+            current_ret,
+            ret_local,
+            stack: &mut *stack,
+        },
+    );
     // Java passes prepareBranchLocalData(localData) for
     // each branch (Graph.java:5528,5533). The base hook is
     // identity; the AVM2 override copies the local scope

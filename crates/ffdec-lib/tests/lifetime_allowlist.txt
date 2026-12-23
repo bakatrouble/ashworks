@@ -97,7 +97,6 @@ bigstruct|graph/graph/print_graph_args.rs|1|pending lifetime merge in graph/grap
 bigstruct|graph/graph/print_helpers.rs|2|pending lifetime merge in graph/graph/print_helpers.rs
 bigstruct|graph/graph/print_if_branch.rs|1|pending lifetime merge in graph/graph/print_if_branch.rs
 bigstruct|graph/graph/print_if_branch_helpers.rs|2|pending lifetime merge in graph/graph/print_if_branch_helpers.rs
-bigstruct|graph/graph/print_if_setup.rs|1|pending lifetime merge in graph/graph/print_if_setup.rs
 bigstruct|graph/graph/print_loop_boundary.rs|1|pending lifetime merge in graph/graph/print_loop_boundary.rs
 bigstruct|graph/graph/print_loop_header.rs|2|pending lifetime merge in graph/graph/print_loop_header.rs
 bigstruct|graph/graph/print_part_tail.rs|1|pending lifetime merge in graph/graph/print_part_tail.rs

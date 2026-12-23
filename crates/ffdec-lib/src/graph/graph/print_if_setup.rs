@@ -133,22 +133,23 @@ pub(super) fn phase_if_setup(
     })
 }
 
-/// Arguments for [`handle_if_branch_flags`].
-pub(super) struct IfBranchSetupArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
-    pub(super) state: &'a mut PrintState,
+/// Read-only branch inputs of [`handle_if_branch_flags`].
+pub(super) struct IfBranchInputs<'a> {
     pub(super) part: &'a GraphPartRef,
     pub(super) nps: &'a [GraphPartRef],
-    pub(super) next: &'a mut Option<GraphPartRef>,
     pub(super) shared_exit: &'a Option<GraphPartRef>,
-    pub(super) current_ret: &'a mut StmtList,
-    pub(super) ret_local: &'a mut StmtList,
     pub(super) stop_part: &'a [GraphPartRef],
     pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) recursion_level: i32,
     pub(super) code: &'a Rc<dyn GraphSource>,
     pub(super) branches_empty: bool,
+}
+
+/// Mutable branch outputs of [`handle_if_branch_flags`].
+pub(super) struct IfBranchOutputs<'a> {
+    pub(super) next: &'a mut Option<GraphPartRef>,
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) ret_local: &'a mut StmtList,
     pub(super) stack: &'a mut TranslateStack,
 }
 
@@ -164,24 +165,25 @@ pub(super) struct IfBranchFlags {
 
 /// Always-break recovery + branch flags of
 /// [`handle_if_branch`].
-pub(super) fn handle_if_branch_flags(args: IfBranchSetupArgs) -> IfBranchFlags {
-    let IfBranchSetupArgs {
-        graph,
-        cx,
-        state,
-        part,
-        nps,
-        next,
-        shared_exit,
-        current_ret,
-        ret_local,
-        stop_part,
-        stop_part_kind,
-        recursion_level,
-        code,
-        branches_empty,
-        stack,
-    } = args;
+pub(super) fn handle_if_branch_flags(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    inputs: &IfBranchInputs<'_>,
+    outputs: &mut IfBranchOutputs<'_>,
+) -> IfBranchFlags {
+    let part = inputs.part;
+    let nps = inputs.nps;
+    let shared_exit = inputs.shared_exit;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let recursion_level = inputs.recursion_level;
+    let code = inputs.code;
+    let branches_empty = inputs.branches_empty;
+    let next = &mut *outputs.next;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
+    let stack = &mut *outputs.stack;
     // Always-break loop recovery (Java inline phase).
     let has_second_pass = cx.inputs.local_data.borrow().second_pass_data().is_some();
     if has_second_pass && next.is_some() {
