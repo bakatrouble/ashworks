@@ -10,24 +10,27 @@ use crate::graph::graph_part::contains_part;
 
 use super::common_part::get_most_common_part;
 use super::get_loops::get_loops_walk;
-use super::get_loops_args::{GetLoopsWalkArgs, WalkBranchesArgs};
+use crate::graph::graph::GraphContext;
+
+use super::get_loops_args::{
+    GetLoopsWalkInputs, GetLoopsWalkOutputs, WalkBranchesInputs, WalkBranchesOutputs,
+};
 
 /// Many-successor branch of
 /// `get_loops::walk_branches`.
-pub(super) fn walk_many_branches(args: WalkBranchesArgs, next_parts: &[GraphPartRef]) {
-    let WalkBranchesArgs {
-        graph,
-        code,
-        local_data,
-        part: _part,
-        loops,
-        throw_states,
-        stop_part,
-        visited,
-        level,
-        is_loop: _,
-        has_current_loop: _,
-    } = args;
+pub(super) fn walk_many_branches(
+    graph: &mut GraphContext,
+    inputs: &WalkBranchesInputs<'_>,
+    outputs: &mut WalkBranchesOutputs<'_>,
+    next_parts: &[GraphPartRef],
+) {
+    let code = inputs.code;
+    let local_data = inputs.local_data;
+    let stop_part = inputs.stop_part;
+    let level = inputs.level;
+    let loops = &mut *outputs.loops;
+    let throw_states = &mut *outputs.throw_states;
+    let visited = &mut *outputs.visited;
     if true {
         let next = get_most_common_part(
             graph,
@@ -48,33 +51,39 @@ pub(super) fn walk_many_branches(args: WalkBranchesArgs, next_parts: &[GraphPart
                 }
             }
             if next.as_ref().is_none_or(|n| !Rc::ptr_eq(n, p)) {
-                get_loops_walk(GetLoopsWalkArgs {
+                get_loops_walk(
                     graph,
-                    code,
-                    local_data,
-                    part_in: p,
-                    loops,
-                    throw_states,
-                    stop_part: Some(&stop2),
-                    first: false,
-                    visited,
-                    level: level + 1,
-                });
+                    &GetLoopsWalkInputs {
+                        code,
+                        local_data,
+                        part_in: p,
+                        stop_part: Some(&stop2),
+                        level: level + 1,
+                    },
+                    &mut GetLoopsWalkOutputs {
+                        loops,
+                        throw_states,
+                        visited,
+                    },
+                );
             }
         }
         if let Some(n) = next {
-            get_loops_walk(GetLoopsWalkArgs {
+            get_loops_walk(
                 graph,
-                code,
-                local_data,
-                part_in: &n,
-                loops,
-                throw_states,
-                stop_part,
-                first: false,
-                visited,
-                level,
-            });
+                &GetLoopsWalkInputs {
+                    code,
+                    local_data,
+                    part_in: &n,
+                    stop_part,
+                    level,
+                },
+                &mut GetLoopsWalkOutputs {
+                    loops,
+                    throw_states,
+                    visited,
+                },
+            );
         }
     }
 }

@@ -9,8 +9,8 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::loop_detector::{LoopDetector, PartKeySet, contains_edge, part_set_insert};
 use crate::graph::prev_next_walker::PrevNextWalker;
 
-/// Arguments for [`collect_parent_context`].
-pub(crate) struct CollectParentContextArgs<'a> {
+/// Read-only inputs of [`collect_parent_context`].
+pub(crate) struct CollectParentContextInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub loop_body: &'a [GraphPartRef],
     pub loop_continue: Option<&'a GraphPartRef>,
@@ -19,7 +19,6 @@ pub(crate) struct CollectParentContextArgs<'a> {
     pub back_edges: &'a [GraphPartEdge],
     pub switch_parts: &'a [Vec<GraphPartRef>],
     pub switch_breaks: &'a [GraphPartRef],
-    pub basic_walker: &'a dyn PrevNextWalker,
 }
 
 impl LoopDetector {
@@ -27,19 +26,18 @@ impl LoopDetector {
     /// plus the natural-parent-continue removal and switch-break
     /// dispatch (Java inline phases of `findBreaks`).
     pub(crate) fn collect_parent_context(
-        args: &CollectParentContextArgs,
+        basic_walker: &dyn PrevNextWalker,
+        inputs: &CollectParentContextInputs<'_>,
     ) -> (Vec<GraphPartRef>, Vec<GraphPartRef>, Vec<GraphPartRef>) {
-        let CollectParentContextArgs {
-            loop_ref,
-            loop_body,
-            loop_continue,
-            edges_outside,
-            ignored_edges,
-            back_edges,
-            switch_parts,
-            switch_breaks,
-            basic_walker,
-        } = *args;
+        let loop_ref = inputs.loop_ref;
+        let loop_body = inputs.loop_body;
+        let loop_continue = inputs.loop_continue;
+        let edges_outside = inputs.edges_outside;
+        let ignored_edges = inputs.ignored_edges;
+        let back_edges = inputs.back_edges;
+        let switch_parts = inputs.switch_parts;
+        let switch_breaks = inputs.switch_breaks;
+
         let mut parent_continues: Vec<GraphPartRef> = Vec::new();
         let mut parent_breaks: Vec<GraphPartRef> = Vec::new();
         let mut parent = loop_ref.borrow().parent_loop.clone();

@@ -7,7 +7,9 @@
 //! keys bounded by the serialized size
 //! (`Amf3Exporter.java:190-215`).
 
-use crate::flash::exporters::amf::amf3::render_args::{RenderVectorArgs, RenderVectorTypedArgs};
+use crate::flash::exporters::amf::amf3::render_args::{
+    RenderVectorInputs, RenderVectorOutputs, RenderVectorTypedInputs, RenderVectorTypedOutputs,
+};
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderArrayArgs;
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderDictionaryArgs;
 use crate::flash::exporters::amf::amf3::render_containers_args::RenderObjectArgs;
@@ -58,57 +60,63 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
     };
 
     match value {
-        Amf3Value::VectorInt(vector) => render_vector(RenderVectorArgs {
-            indent_str,
-            new_line,
-            processed,
-            level,
-            fixed: vector.borrow().is_fixed(),
-            type_name: "int",
-            values: &vector
-                .borrow()
-                .get_values()
-                .iter()
-                .map(|item| Amf3Value::Int(*item))
-                .collect::<Vec<_>>(),
-            add_id: &add_id,
-            reference_count,
+        Amf3Value::VectorInt(vector) => render_vector(
             object_alias,
-        }),
-        Amf3Value::VectorUInt(vector) => render_vector(RenderVectorArgs {
-            indent_str,
-            new_line,
-            processed,
-            level,
-            fixed: vector.borrow().is_fixed(),
-            type_name: "uint",
-            values: &vector
-                .borrow()
-                .get_values()
-                .iter()
-                .map(|item| Amf3Value::Int(*item))
-                .collect::<Vec<_>>(),
-            add_id: &add_id,
-            reference_count,
+            &RenderVectorInputs {
+                indent_str,
+                new_line,
+                level,
+                fixed: vector.borrow().is_fixed(),
+                type_name: "int",
+                values: &vector
+                    .borrow()
+                    .get_values()
+                    .iter()
+                    .map(|item| Amf3Value::Int(*item))
+                    .collect::<Vec<_>>(),
+                add_id: &add_id,
+                reference_count,
+            },
+            &mut RenderVectorOutputs { processed },
+        ),
+        Amf3Value::VectorUInt(vector) => render_vector(
             object_alias,
-        }),
-        Amf3Value::VectorDouble(vector) => render_vector(RenderVectorArgs {
-            indent_str,
-            new_line,
-            processed,
-            level,
-            fixed: vector.borrow().is_fixed(),
-            type_name: "Number",
-            values: &vector
-                .borrow()
-                .get_values()
-                .iter()
-                .map(|item| Amf3Value::Double(*item))
-                .collect::<Vec<_>>(),
-            add_id: &add_id,
-            reference_count,
+            &RenderVectorInputs {
+                indent_str,
+                new_line,
+                level,
+                fixed: vector.borrow().is_fixed(),
+                type_name: "uint",
+                values: &vector
+                    .borrow()
+                    .get_values()
+                    .iter()
+                    .map(|item| Amf3Value::Int(*item))
+                    .collect::<Vec<_>>(),
+                add_id: &add_id,
+                reference_count,
+            },
+            &mut RenderVectorOutputs { processed },
+        ),
+        Amf3Value::VectorDouble(vector) => render_vector(
             object_alias,
-        }),
+            &RenderVectorInputs {
+                indent_str,
+                new_line,
+                level,
+                fixed: vector.borrow().is_fixed(),
+                type_name: "Number",
+                values: &vector
+                    .borrow()
+                    .get_values()
+                    .iter()
+                    .map(|item| Amf3Value::Double(*item))
+                    .collect::<Vec<_>>(),
+                add_id: &add_id,
+                reference_count,
+            },
+            &mut RenderVectorOutputs { processed },
+        ),
         _ => render_value_rest(RenderValueRestArgs {
             indent_str,
             new_line,
@@ -146,18 +154,20 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
                     borrowed.get_values().to_vec(),
                 )
             };
-            super::render_vectors::render_vector_typed(RenderVectorTypedArgs {
-                indent_str,
-                new_line,
-                processed,
-                level,
-                fixed,
-                type_name: &type_name,
-                values: &values,
-                add_id,
-                reference_count,
+            super::render_vectors::render_vector_typed(
                 object_alias,
-            })
+                &RenderVectorTypedInputs {
+                    indent_str,
+                    new_line,
+                    level,
+                    fixed,
+                    type_name: &type_name,
+                    values: &values,
+                    add_id,
+                    reference_count,
+                },
+                &mut RenderVectorTypedOutputs { processed },
+            )
         }
         Amf3Value::Object(object) => super::render_containers::render_object(RenderObjectArgs {
             indent_str,
@@ -353,29 +363,33 @@ fn render_value_early<S2: BuildHasher>(
     None
 }
 
-fn render_vector<S1: BuildHasher, S2: BuildHasher>(args: RenderVectorArgs<S1, S2>) -> String {
-    let RenderVectorArgs {
-        indent_str,
-        new_line,
-        processed,
-        level,
-        fixed,
-        type_name,
-        values,
-        add_id,
-        reference_count,
+fn render_vector<S1: BuildHasher, S2: BuildHasher>(
+    object_alias: &HashMap<usize, String, S2>,
+    inputs: &RenderVectorInputs<'_, S1>,
+    outputs: &mut RenderVectorOutputs<'_>,
+) -> String {
+    let indent_str = inputs.indent_str;
+    let new_line = inputs.new_line;
+    let level = inputs.level;
+    let fixed = inputs.fixed;
+    let type_name = inputs.type_name;
+    let values = inputs.values;
+    let add_id = inputs.add_id;
+    let reference_count = inputs.reference_count;
+    let processed = &mut *outputs.processed;
+
+    super::render_vectors::render_vector_typed(
         object_alias,
-    } = args;
-    super::render_vectors::render_vector_typed(RenderVectorTypedArgs {
-        indent_str,
-        new_line,
-        processed,
-        level,
-        fixed,
-        type_name,
-        values,
-        add_id,
-        reference_count,
-        object_alias,
-    })
+        &RenderVectorTypedInputs {
+            indent_str,
+            new_line,
+            level,
+            fixed,
+            type_name,
+            values,
+            add_id,
+            reference_count,
+        },
+        &mut RenderVectorTypedOutputs { processed },
+    )
 }

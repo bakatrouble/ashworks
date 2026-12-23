@@ -2,10 +2,13 @@
 //! Byte-array and typed-vector rendering (split of
 //! `render.rs` for the layout limit).
 
+use std::collections::HashMap;
 use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
-use crate::flash::exporters::amf::amf3::render_args::RenderVectorTypedArgs;
+use crate::flash::exporters::amf::amf3::render_args::{
+    RenderVectorTypedInputs, RenderVectorTypedOutputs,
+};
 
 use super::amf3_exporter::{byte_array_to_hex, indent};
 use super::render::render_value;
@@ -28,20 +31,20 @@ pub(super) fn render_byte_array(new_line: &str, level: i32, add_id: &str, data: 
 }
 
 pub(super) fn render_vector_typed<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderVectorTypedArgs<S1, S2>,
+    object_alias: &HashMap<usize, String, S2>,
+    inputs: &RenderVectorTypedInputs<'_, S1>,
+    outputs: &mut RenderVectorTypedOutputs<'_>,
 ) -> String {
-    let RenderVectorTypedArgs {
-        indent_str,
-        new_line,
-        processed,
-        level,
-        fixed,
-        type_name,
-        values,
-        add_id,
-        reference_count,
-        object_alias,
-    } = args;
+    let indent_str = inputs.indent_str;
+    let new_line = inputs.new_line;
+    let level = inputs.level;
+    let fixed = inputs.fixed;
+    let type_name = inputs.type_name;
+    let values = inputs.values;
+    let add_id = inputs.add_id;
+    let reference_count = inputs.reference_count;
+    let processed = &mut *outputs.processed;
+
     let mut ret = String::from("{");
     ret.push_str(new_line);
     ret.push_str(&indent(level + 1));

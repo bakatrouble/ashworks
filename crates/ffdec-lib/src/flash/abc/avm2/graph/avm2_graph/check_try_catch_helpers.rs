@@ -32,22 +32,21 @@ impl Avm2Graph {
     /// [`Self::check_try_catch`].
     pub(super) fn check_try_catch_one(
         &self,
-        args: CatchOneArgs,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &CatchOneInputs<'_>,
         ex: &Exception,
     ) -> Vec<crate::ir::Stmt> {
-        let CatchOneArgs {
-            graph,
-            cx,
-            stack,
-            stop_part,
-            stop_part_kind,
-            ex_after_part,
-            default_part,
-            finally_part,
-            catch_after_parts,
-            finally_index,
-            switched_reg,
-        } = args;
+        let stop_part = inputs.stop_part;
+        let stop_part_kind = inputs.stop_part_kind;
+        let ex_after_part = inputs.ex_after_part;
+        let default_part = inputs.default_part;
+        let finally_part = inputs.finally_part;
+        let catch_after_parts = inputs.catch_after_parts;
+        let finally_index = inputs.finally_index;
+        let switched_reg = inputs.switched_reg;
+
         let mut st2 = stack.clone();
         st2.clear();
         let mut ex_item = ExceptionAvm2Item::new(ex.clone());
@@ -140,28 +139,28 @@ impl Avm2Graph {
     }
 
     /// Assembly tail of [`Self::check_try_catch`].
-    pub(super) fn check_try_catch_finish(args: CatchFinishArgs) -> bool {
-        let CatchFinishArgs {
-            graph,
-            cx,
-            current_ret,
-            stack,
-            stop_part,
-            stop_part_kind,
-            recursion_level,
-            catched_ids,
-            finally_index,
-            inlined_finally,
-            finally_as_unnamed,
-            mut catch_commands,
-            mut finally_commands,
-            mut try_commands,
-            finally_target_items,
-            finally_exception,
-            after_part,
-            mut catched_exceptions,
-            switched_reg,
-        } = args;
+    pub(super) fn check_try_catch_finish(
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &CatchFinishInputs<'_>,
+        outputs: &mut CatchFinishOutputs<'_>,
+    ) -> bool {
+        let current_ret = inputs.current_ret;
+        let stop_part = inputs.stop_part;
+        let stop_part_kind = inputs.stop_part_kind;
+        let recursion_level = inputs.recursion_level;
+        let catched_ids = inputs.catched_ids;
+        let finally_index = inputs.finally_index;
+        let inlined_finally = inputs.inlined_finally;
+        let finally_as_unnamed = inputs.finally_as_unnamed;
+        let finally_exception = inputs.finally_exception;
+        let after_part = inputs.after_part;
+        let switched_reg = inputs.switched_reg;
+        let catch_commands = &mut *outputs.catch_commands;
+        let finally_commands = &mut *outputs.finally_commands;
+        let try_commands = &mut *outputs.try_commands;
+        let catched_exceptions = &mut *outputs.catched_exceptions;
         for throw_state in cx.inputs.throw_states.iter_mut() {
             if catched_ids.contains(&throw_state.exception_id) {
                 throw_state.state = 2;
@@ -196,16 +195,16 @@ impl Avm2Graph {
             && catched_exceptions.is_empty()
             && finally_commands.is_empty()
         {
-            sl_extend_plain(current_ret, std::mem::take(&mut try_commands));
+            sl_extend_plain(current_ret, std::mem::take(&mut *try_commands));
             return true;
         }
 
         if finally_as_unnamed {
-            if let Some(finally_ex) = &finally_exception {
+            if let Some(finally_ex) = finally_exception {
                 catched_exceptions.push(finally_ex.clone());
             }
-            catch_commands.push(std::mem::take(&mut finally_commands));
-            finally_commands = Vec::new();
+            catch_commands.push(std::mem::take(&mut *finally_commands));
+            *finally_commands = Vec::new();
         }
 
         assemble_try_item(AssembleTryItemArgs {
@@ -217,26 +216,24 @@ impl Avm2Graph {
             stop_part_kind,
             recursion_level,
             ctx: AssemblyCtx {
-                try_commands,
-                catched_exceptions,
-                catch_commands,
-                finally_commands,
-                finally_target_items,
-                finally_exception,
+                try_commands: std::mem::take(&mut *try_commands),
+                catched_exceptions: std::mem::take(&mut *catched_exceptions),
+                catch_commands: std::mem::take(&mut *catch_commands),
+                finally_commands: std::mem::take(&mut *finally_commands),
+                finally_target_items: std::mem::take(&mut *outputs.finally_target_items),
+                finally_exception: finally_exception.cloned(),
                 finally_index,
                 inlined_finally,
                 finally_as_unnamed,
-                after_part,
+                after_part: after_part.cloned(),
             },
         })
     }
 }
 
 /// Arguments for [`Avm2Graph::check_try_catch_one`].
-pub(super) struct CatchOneArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
-    pub(super) stack: &'a mut TranslateStack,
+/// Read-only inputs of [`check_try_catch_one`].
+pub(super) struct CatchOneInputs<'a> {
     pub(super) stop_part: &'a [GraphPartRef],
     pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) ex_after_part: &'a Option<GraphPartRef>,
@@ -247,25 +244,26 @@ pub(super) struct CatchOneArgs<'a, 'b> {
     pub(super) switched_reg: i32,
 }
 
-/// Arguments for [`Avm2Graph::check_try_catch_finish`].
-pub(super) struct CatchFinishArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`Avm2Graph::check_try_catch_finish`].
+pub(super) struct CatchFinishInputs<'a> {
     pub(super) current_ret: &'a StmtList,
-    pub(super) stack: &'a mut TranslateStack,
     pub(super) stop_part: &'a [GraphPartRef],
     pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) recursion_level: i32,
-    pub(super) catched_ids: Vec<i32>,
+    pub(super) catched_ids: &'a [i32],
     pub(super) finally_index: i32,
     pub(super) inlined_finally: bool,
     pub(super) finally_as_unnamed: bool,
-    pub(super) catch_commands: Vec<Vec<crate::ir::Stmt>>,
-    pub(super) finally_commands: Vec<crate::ir::Stmt>,
-    pub(super) try_commands: Vec<crate::ir::Stmt>,
-    pub(super) finally_target_items: Vec<crate::ir::Stmt>,
-    pub(super) finally_exception: Option<Exception>,
-    pub(super) after_part: Option<GraphPartRef>,
-    pub(super) catched_exceptions: Vec<Exception>,
+    pub(super) finally_exception: Option<&'a Exception>,
+    pub(super) after_part: Option<&'a GraphPartRef>,
     pub(super) switched_reg: i32,
+}
+
+/// Mutable outputs of [`Avm2Graph::check_try_catch_finish`].
+pub(super) struct CatchFinishOutputs<'a> {
+    pub(super) catch_commands: &'a mut Vec<Vec<crate::ir::Stmt>>,
+    pub(super) finally_commands: &'a mut Vec<crate::ir::Stmt>,
+    pub(super) try_commands: &'a mut Vec<crate::ir::Stmt>,
+    pub(super) finally_target_items: &'a mut Vec<crate::ir::Stmt>,
+    pub(super) catched_exceptions: &'a mut Vec<Exception>,
 }

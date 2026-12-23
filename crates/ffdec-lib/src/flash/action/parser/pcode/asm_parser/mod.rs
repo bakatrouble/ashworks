@@ -51,17 +51,21 @@ pub use swf_profile::SwfProfile;
 /// entry points static).
 pub struct ASMParser;
 
-/// Arguments for [`parse_with_labels`].
-pub struct ParseWithLabelsArgs<'a> {
+/// Read-only inputs of [`parse_with_labels`].
+pub struct ParseWithLabelsInputs<'a> {
     pub ignore_nops: bool,
-    pub labels: &'a mut Vec<Label>,
-    pub line_map: &'a mut HashMap<usize, i32>,
     pub address: i64,
-    pub lexer: &'a mut FlasmLexer,
     pub constant_pool: &'a [String],
     pub version: i32,
     pub charset: &'a str,
     pub profile: Option<&'a dyn SwfProfile>,
+}
+
+/// Mutable outputs of [`parse_with_labels`].
+pub struct ParseWithLabelsOutputs<'a> {
+    pub labels: &'a mut Vec<Label>,
+    pub line_map: &'a mut HashMap<usize, i32>,
+    pub lexer: &'a mut FlasmLexer,
 }
 
 impl ASMParser {
@@ -136,19 +140,19 @@ impl ASMParser {
     /// constantPool, version, charset, profile)`,
     /// `ASMParser.java:437-518`).
     pub fn parse_with_labels(
-        args: ParseWithLabelsArgs,
+        inputs: &ParseWithLabelsInputs<'_>,
+        outputs: &mut ParseWithLabelsOutputs<'_>,
     ) -> Result<ActionList, ActionParseException> {
-        let ParseWithLabelsArgs {
-            ignore_nops,
-            labels,
-            line_map,
-            address,
-            lexer,
-            constant_pool,
-            version,
-            charset,
-            profile,
-        } = args;
+        let ignore_nops = inputs.ignore_nops;
+        let address = inputs.address;
+        let constant_pool = inputs.constant_pool;
+        let version = inputs.version;
+        let charset = inputs.charset;
+        let profile = inputs.profile;
+        let labels = &mut *outputs.labels;
+        let line_map = &mut *outputs.line_map;
+        let lexer = &mut *outputs.lexer;
+
         let mut list = ActionList::new(charset, version);
         let mut containers: Vec<usize> = Vec::new();
         let mut address = address;
@@ -267,17 +271,21 @@ impl ASMParser {
         let mut lexer = FlasmLexer::with_input(source);
         let mut labels: Vec<Label> = Vec::new();
         let mut line_map: HashMap<usize, i32> = HashMap::new();
-        let ret = Self::parse_with_labels(ParseWithLabelsArgs {
-            ignore_nops,
-            labels: &mut labels,
-            line_map: &mut line_map,
-            address,
-            lexer: &mut lexer,
-            constant_pool: &constant_pool,
-            version,
-            charset,
-            profile,
-        })?;
+        let ret = Self::parse_with_labels(
+            &ParseWithLabelsInputs {
+                ignore_nops,
+                address,
+                constant_pool: &constant_pool,
+                version,
+                charset,
+                profile,
+            },
+            &mut ParseWithLabelsOutputs {
+                labels: &mut labels,
+                line_map: &mut line_map,
+                lexer: &mut lexer,
+            },
+        )?;
 
         Self::resolve_and_finish(ret, &labels, &line_map, throw_on_error)
     }

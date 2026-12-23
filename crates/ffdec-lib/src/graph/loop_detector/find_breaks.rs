@@ -15,15 +15,16 @@ use crate::graph::loop_detector::find_breaks_natural::ClassifyAbruptNaturalArgs;
 use crate::graph::loop_detector::find_breaks_targets::{
     CollectLoopBreakTargets, CollectLoopBreakTargetsArgs,
 };
-use crate::graph::loop_detector::parent_context::CollectParentContextArgs;
+use crate::graph::loop_detector::parent_context::CollectParentContextInputs;
 use crate::graph::loop_detector::reach::IsSharedPreContinueJoinArgs;
-use crate::graph::loop_detector::select_break::SelectLoopBreakArgs;
+use crate::graph::loop_detector::select_break::{SelectLoopBreakInputs, SelectLoopBreakOutputs};
 use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique};
 use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
 
-struct ClassifyAbruptArgs<'a> {
+/// Read-only inputs of [`classify_abrupt`].
+struct ClassifyAbruptInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub walker: &'a ThrowPrevNextWalker,
     pub back_edges: &'a [GraphPartEdge],
@@ -32,15 +33,16 @@ struct ClassifyAbruptArgs<'a> {
     pub parent_breaks: &'a [GraphPartRef],
     pub exception_targets: &'a [GraphPartRef],
     pub out_parts: &'a [GraphPartRef],
-    pub natural_out_parts: &'a [GraphPartRef],
-    pub natural_parent_continues: &'a [GraphPartRef],
+}
+
+/// Mutable outputs of [`classify_abrupt`].
+struct ClassifyAbruptOutputs<'a> {
     pub abrupt_targets: &'a mut Vec<GraphPartRef>,
 }
 
-/// Arguments for [`find_loop_break`].
-struct FindLoopBreakArgs<'a> {
+/// Read-only inputs of [`find_loop_break`].
+struct FindLoopBreakInputs<'a> {
     pub loop_ref: &'a LoopRef,
-    pub loop_index: usize,
     pub walker: &'a ThrowPrevNextWalker,
     pub sub_throw_states: &'a [ThrowState],
     pub back_edges: &'a [GraphPartEdge],
@@ -107,9 +109,8 @@ impl LoopDetector {
         }
 
         for (loop_index, loop_ref) in loops.iter().enumerate() {
-            self.find_loop_break(&FindLoopBreakArgs {
+            self.find_loop_break(&FindLoopBreakInputs {
                 loop_ref,
-                loop_index,
                 walker: &loop_walkers[loop_index],
                 sub_throw_states: &loop_throw_states[loop_index],
                 back_edges,
@@ -121,18 +122,16 @@ impl LoopDetector {
         }
     }
 
-    fn find_loop_break(self, args: &FindLoopBreakArgs) {
-        let FindLoopBreakArgs {
-            loop_ref,
-            loop_index: _loop_index,
-            walker,
-            sub_throw_states,
-            back_edges,
-            ignored_edges,
-            switch_parts,
-            switch_breaks,
-            basic_walker,
-        } = *args;
+    fn find_loop_break(self, inputs: &FindLoopBreakInputs<'_>) {
+        let loop_ref = inputs.loop_ref;
+        let walker = inputs.walker;
+        let sub_throw_states = inputs.sub_throw_states;
+        let back_edges = inputs.back_edges;
+        let ignored_edges = inputs.ignored_edges;
+        let switch_parts = inputs.switch_parts;
+        let switch_breaks = inputs.switch_breaks;
+        let basic_walker = inputs.basic_walker;
+
         if loop_ref.borrow().loop_break.is_some() {
             return;
         }
@@ -141,17 +140,19 @@ impl LoopDetector {
         let edges_outside = loop_ref.borrow().edges_outside.clone();
 
         let (parent_continues, parent_breaks, natural_parent_continues) =
-            Self::collect_parent_context(&CollectParentContextArgs {
-                loop_ref,
-                loop_body: &loop_body,
-                loop_continue: loop_continue.as_ref(),
-                edges_outside: &edges_outside,
-                ignored_edges,
-                back_edges,
-                switch_parts,
-                switch_breaks,
+            Self::collect_parent_context(
                 basic_walker,
-            });
+                &CollectParentContextInputs {
+                    loop_ref,
+                    loop_body: &loop_body,
+                    loop_continue: loop_continue.as_ref(),
+                    edges_outside: &edges_outside,
+                    ignored_edges,
+                    back_edges,
+                    switch_parts,
+                    switch_breaks,
+                },
+            );
 
         let CollectLoopBreakTargets {
             exception_targets,
@@ -168,19 +169,23 @@ impl LoopDetector {
             ignored_edges,
         });
 
-        let classified_abrupt_targets = self.classify_abrupt(ClassifyAbruptArgs {
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            parent_continues: &parent_continues,
-            parent_breaks: &parent_breaks,
-            exception_targets: &exception_targets,
-            out_parts: &out_parts,
-            natural_out_parts: &natural_out_parts,
-            natural_parent_continues: &natural_parent_continues,
-            abrupt_targets: &mut abrupt_targets,
-        });
+        let classified_abrupt_targets = self.classify_abrupt(
+            &natural_out_parts,
+            &natural_parent_continues,
+            &ClassifyAbruptInputs {
+                loop_ref,
+                walker,
+                back_edges,
+                ignored_edges,
+                parent_continues: &parent_continues,
+                parent_breaks: &parent_breaks,
+                exception_targets: &exception_targets,
+                out_parts: &out_parts,
+            },
+            &mut ClassifyAbruptOutputs {
+                abrupt_targets: &mut abrupt_targets,
+            },
+        );
 
         let mut excluded_targets: Vec<GraphPartRef> = classified_abrupt_targets.clone();
         let mut excluded_target_keys = PartKeySet::from_parts(&excluded_targets);
@@ -194,40 +199,47 @@ impl LoopDetector {
         let excluded_keys = PartKeySet::from_parts(&excluded_targets);
         local_out_parts.retain(|part| !excluded_keys.contains(part));
 
-        self.select_loop_break(SelectLoopBreakArgs {
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            switch_parts,
-            parent_continues: &parent_continues,
-            parent_breaks: &parent_breaks,
-            exception_targets: &exception_targets,
-            excluded_targets: &mut excluded_targets,
-            local_out_parts: &mut local_out_parts,
-            out_parts: &out_parts,
-            natural_out_parts: &natural_out_parts,
-            classified_abrupt_targets: &classified_abrupt_targets,
-            considered_outside_edges: &considered_outside_edges,
-        });
+        self.select_loop_break(
+            &out_parts,
+            &natural_out_parts,
+            &classified_abrupt_targets,
+            &considered_outside_edges,
+            &SelectLoopBreakInputs {
+                loop_ref,
+                walker,
+                back_edges,
+                ignored_edges,
+                switch_parts,
+                parent_continues: &parent_continues,
+                parent_breaks: &parent_breaks,
+                exception_targets: &exception_targets,
+            },
+            &mut SelectLoopBreakOutputs {
+                excluded_targets: &mut excluded_targets,
+                local_out_parts: &mut local_out_parts,
+            },
+        );
     }
 
     /// Phase B of `find_loop_break`: abrupt-target classification
     /// (Java inline phases of `findBreaks`).
-    fn classify_abrupt(self, args: ClassifyAbruptArgs) -> Vec<GraphPartRef> {
-        let ClassifyAbruptArgs {
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            parent_continues,
-            parent_breaks,
-            exception_targets,
-            out_parts,
-            natural_out_parts,
-            natural_parent_continues,
-            abrupt_targets,
-        } = args;
+    fn classify_abrupt(
+        self,
+        natural_out_parts: &[GraphPartRef],
+        natural_parent_continues: &[GraphPartRef],
+        inputs: &ClassifyAbruptInputs<'_>,
+        outputs: &mut ClassifyAbruptOutputs<'_>,
+    ) -> Vec<GraphPartRef> {
+        let loop_ref = inputs.loop_ref;
+        let walker = inputs.walker;
+        let back_edges = inputs.back_edges;
+        let ignored_edges = inputs.ignored_edges;
+        let parent_continues = inputs.parent_continues;
+        let parent_breaks = inputs.parent_breaks;
+        let exception_targets = inputs.exception_targets;
+        let out_parts = inputs.out_parts;
+        let abrupt_targets = &mut *outputs.abrupt_targets;
+
         let out_part_keys = PartKeySet::from_parts(out_parts);
         let parent_break_keys = PartKeySet::from_parts(parent_breaks);
         if natural_out_parts.is_empty() {

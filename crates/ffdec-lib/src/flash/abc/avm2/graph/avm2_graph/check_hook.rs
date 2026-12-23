@@ -18,23 +18,16 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::StmtList;
 
 use super::Avm2Graph;
-use super::check_hook_finish::{CheckCollected, CheckFinishArgs};
+use super::check_hook_finish::{CheckCollected, CheckFinishInputs};
 use super::check_hook_helpers::{CheckRegisterSides, check_impl_register_values};
-use crate::graph::loop_::LoopRef;
 
-/// Arguments for [`check_impl`].
-pub(super) struct CheckImplArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub current_ret: &'a StmtList,
+/// Read-only inputs of [`check_impl`].
+pub(super) struct CheckImplInputs<'a> {
     pub code: &'a std::rc::Rc<dyn GraphSource>,
-    pub stack: &'a mut TranslateStack,
-    pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
     pub output: &'a StmtList,
-    pub current_loop: Option<&'a LoopRef>,
 }
 
 impl Avm2Graph {
@@ -74,20 +67,19 @@ impl Avm2Graph {
 
     /// Java `check`.
     #[must_use]
-    pub(super) fn check_impl(&self, args: CheckImplArgs) -> Option<Vec<Stmt>> {
-        let CheckImplArgs {
-            graph,
-            cx,
-            current_ret: _current_ret,
-            code,
-            stack,
-            parent: _parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            output,
-            current_loop: _current_loop,
-        } = args;
+    pub(super) fn check_impl(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &CheckImplInputs<'_>,
+    ) -> Option<Vec<Stmt>> {
+        let code = inputs.code;
+        let part = inputs.part;
+        let stop_part = inputs.stop_part;
+        let stop_part_kind = inputs.stop_part_kind;
+        let output = inputs.output;
+
         let collected = self.check_impl_collect(graph, cx, code, stack, part, output)?;
         let CheckCollected {
             first_set,
@@ -156,19 +148,21 @@ impl Avm2Graph {
             return None;
         }
 
-        Some(self.check_impl_finish(CheckFinishArgs {
-            graph: &mut *graph,
-            cx: &mut *cx,
-            code,
-            stack: &mut *stack,
-            part: &part,
-            branch_num,
-            stop_part,
-            stop_part_kind,
-            output,
-            switched_object,
-            case_values_map: &case_values_map,
-            case_body_parts: &case_body_parts,
-        }))
+        Some(self.check_impl_finish(
+            &mut *graph,
+            &mut *cx,
+            &mut *stack,
+            &case_body_parts,
+            &CheckFinishInputs {
+                code,
+                part: &part,
+                branch_num,
+                stop_part,
+                stop_part_kind,
+                output,
+                switched_object,
+                case_values_map: &case_values_map,
+            },
+        ))
     }
 }

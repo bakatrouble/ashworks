@@ -220,21 +220,23 @@ impl Avm2Graph {
     }
 
     /// Switch-install tail of [`Self::check_impl`].
-    pub(super) fn check_impl_finish(&self, args: CheckFinishArgs) -> Vec<Stmt> {
-        let CheckFinishArgs {
-            graph,
-            cx,
-            code,
-            stack,
-            part,
-            branch_num,
-            stop_part,
-            stop_part_kind,
-            output,
-            switched_object,
-            case_values_map,
-            case_body_parts,
-        } = args;
+    pub(super) fn check_impl_finish(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        case_body_parts: &[GraphPartRef],
+        inputs: &CheckFinishInputs<'_>,
+    ) -> Vec<Stmt> {
+        let code = inputs.code;
+        let part = inputs.part;
+        let branch_num = inputs.branch_num;
+        let stop_part = inputs.stop_part;
+        let stop_part_kind = inputs.stop_part_kind;
+        let output = inputs.output;
+        let switched_object = inputs.switched_object.clone();
+        let case_values_map = inputs.case_values_map;
+
         let next_part = part.borrow().next_parts[branch_num].clone();
         let mut default_part = next_part;
         let default_is_jump = {
@@ -307,11 +309,9 @@ impl Avm2Graph {
 }
 
 /// Arguments for [`Avm2Graph::check_impl_finish`].
-pub(super) struct CheckFinishArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`check_impl_finish`].
+pub(super) struct CheckFinishInputs<'a> {
     pub(super) code: &'a std::rc::Rc<dyn GraphSource>,
-    pub(super) stack: &'a mut TranslateStack,
     pub(super) part: &'a GraphPartRef,
     pub(super) branch_num: usize,
     pub(super) stop_part: &'a [GraphPartRef],
@@ -319,7 +319,6 @@ pub(super) struct CheckFinishArgs<'a, 'b> {
     pub(super) output: &'a StmtList,
     pub(super) switched_object: Option<ExprRef>,
     pub(super) case_values_map: &'a [ExprRef],
-    pub(super) case_body_parts: &'a [GraphPartRef],
 }
 
 /// Collected bundle of [`Avm2Graph::check_impl_collect`].

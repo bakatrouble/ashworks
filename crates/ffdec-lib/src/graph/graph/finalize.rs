@@ -5,7 +5,7 @@
 //! merging, winner selection, phase propagation, and re-walks.
 //! See `get_loops.rs` for the module-level porting notes.
 
-use crate::graph::graph::get_loops_args::GetLoopsWalkArgs;
+use crate::graph::graph::get_loops_args::{GetLoopsWalkInputs, GetLoopsWalkOutputs};
 use std::rc::Rc;
 
 use super::get_loops::get_loops_walk;
@@ -46,18 +46,21 @@ pub fn get_loops(
         clear_throw_states(throw_states);
         return;
     };
-    get_loops_walk(GetLoopsWalkArgs {
+    get_loops_walk(
         graph,
-        code: &code,
-        local_data,
-        part_in: first_part,
-        loops,
-        throw_states,
-        stop_part,
-        first: true,
-        visited: &mut Vec::new(),
-        level: 0,
-    });
+        &GetLoopsWalkInputs {
+            code: &code,
+            local_data,
+            part_in: first_part,
+            stop_part,
+            level: 0,
+        },
+        &mut GetLoopsWalkOutputs {
+            loops,
+            throw_states,
+            visited: &mut Vec::new(),
+        },
+    );
     clear_loops(loops);
     clear_throw_states(throw_states);
 }
@@ -148,18 +151,21 @@ pub(crate) fn finalize_loop(
         if contains_part(&removed_visited, &removed_part) {
             continue;
         }
-        get_loops_walk(GetLoopsWalkArgs {
+        get_loops_walk(
             graph,
-            code,
-            local_data,
-            part_in: &removed_part,
-            loops,
-            throw_states,
-            stop_part,
-            first: false,
-            visited,
-            level: removed_level,
-        });
+            &GetLoopsWalkInputs {
+                code,
+                local_data,
+                part_in: &removed_part,
+                stop_part,
+                level: removed_level,
+            },
+            &mut GetLoopsWalkOutputs {
+                loops,
+                throw_states,
+                visited,
+            },
+        );
         removed_visited.push(removed_part);
     }
     let mut start = false;
@@ -176,17 +182,20 @@ pub(crate) fn finalize_loop(
     // the re-walk below, breaking its `leadsTo` mark reset.
     let loop_break = current_loop.borrow().loop_break.clone();
     if let Some(loop_break) = loop_break {
-        get_loops_walk(GetLoopsWalkArgs {
+        get_loops_walk(
             graph,
-            code,
-            local_data,
-            part_in: &loop_break,
-            loops,
-            throw_states,
-            stop_part,
-            first: false,
-            visited,
-            level,
-        });
+            &GetLoopsWalkInputs {
+                code,
+                local_data,
+                part_in: &loop_break,
+                stop_part,
+                level,
+            },
+            &mut GetLoopsWalkOutputs {
+                loops,
+                throw_states,
+                visited,
+            },
+        );
     }
 }

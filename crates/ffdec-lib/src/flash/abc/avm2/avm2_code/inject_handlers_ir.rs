@@ -18,7 +18,8 @@ use crate::ir::{Expr, ExprKind, ExprRef, Stmt, TypeExpr};
 
 use super::inject_declare_ir::{DeclAssign, DeclaredRegisters, handle_declare_reg_ir};
 use super::inject_handlers_ir_args::{
-    HandleSetPropertyDeclarationIrArgs, HandleSetSlotDeclarationIrArgs,
+    HandleSetPropertyDeclarationIrInputs, HandleSetPropertyDeclarationIrOutputs,
+    HandleSetSlotDeclarationIrInputs, HandleSetSlotDeclarationIrOutputs,
 };
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty;
@@ -187,22 +188,24 @@ impl ListCtx<'_> {
 
 /// SetProperty declaration creation (Java inline block):
 /// findproperty-object assignments to trait properties.
-pub(super) fn handle_set_property_declaration_ir(args: HandleSetPropertyDeclarationIrArgs) {
-    let HandleSetPropertyDeclarationIrArgs {
-        target,
-        value,
-        compound_op,
-        is_current,
-        index,
-        items,
-        inserted,
-        param_names,
-        trait_entries,
-        constants,
-        used_deobfuscations,
-        declared_slots,
-        declared_properties,
-    } = args;
+pub(super) fn handle_set_property_declaration_ir(
+    used_deobfuscations: &HashSet<String>,
+    inputs: &HandleSetPropertyDeclarationIrInputs<'_>,
+    outputs: &mut HandleSetPropertyDeclarationIrOutputs<'_, '_>,
+) {
+    let target = inputs.target;
+    let value = inputs.value;
+    let compound_op = inputs.compound_op;
+    let is_current = inputs.is_current;
+    let index = inputs.index;
+    let param_names = inputs.param_names;
+    let trait_entries = inputs.trait_entries;
+    let constants = inputs.constants;
+    let items = &mut *outputs.items;
+    let inserted = &mut *outputs.inserted;
+    let declared_slots = &mut *outputs.declared_slots;
+    let declared_properties = &mut *outputs.declared_properties;
+
     // FindProperty object: IR member with empty base.
     let ExprKind::Member {
         base: None,
@@ -283,22 +286,24 @@ fn replace_declared(
 
 /// SetSlot declaration creation (Java inline block):
 /// activation-scope slot assignments.
-pub(super) fn handle_set_slot_declaration_ir(args: HandleSetSlotDeclarationIrArgs) {
-    let HandleSetSlotDeclarationIrArgs {
-        target,
-        value,
-        compound_op,
-        is_current,
-        index,
-        items,
-        inserted,
-        param_names,
-        trait_entries,
-        constants,
-        used_deobfuscations,
-        declared_slots,
-        declared_properties,
-    } = args;
+pub(super) fn handle_set_slot_declaration_ir(
+    used_deobfuscations: &HashSet<String>,
+    inputs: &HandleSetSlotDeclarationIrInputs<'_>,
+    outputs: &mut HandleSetSlotDeclarationIrOutputs<'_, '_>,
+) {
+    let target = inputs.target;
+    let value = inputs.value;
+    let compound_op = inputs.compound_op;
+    let is_current = inputs.is_current;
+    let index = inputs.index;
+    let param_names = inputs.param_names;
+    let trait_entries = inputs.trait_entries;
+    let constants = inputs.constants;
+    let items = &mut *outputs.items;
+    let inserted = &mut *outputs.inserted;
+    let declared_slots = &mut *outputs.declared_slots;
+    let declared_properties = &mut *outputs.declared_properties;
+
     let ExprKind::Slot {
         display,
         scope: Some(scope),

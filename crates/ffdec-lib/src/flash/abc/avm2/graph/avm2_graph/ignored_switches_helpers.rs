@@ -52,18 +52,22 @@ impl Avm2Graph {
             finally_part,
             handler_part,
         } = self.get_ignored_handler(graph, local_data, &handler_start);
-        let (switch_part, default_push_byte) = self.get_ignored_search(IgnoredSearchArgs {
-            graph: &mut *graph,
-            local_data: &mut *local_data,
-            all_parts,
-            throw_states,
-            e,
-            exception,
-            finally_kind,
-            switched_reg,
-            handler_part: &handler_part,
-            finally_part: &finally_part,
-        });
+        let (switch_part, default_push_byte) = self.get_ignored_search(
+            &mut *graph,
+            &IgnoredSearchInputs {
+                all_parts,
+                throw_states,
+                e,
+                exception,
+                finally_kind,
+                switched_reg,
+                handler_part: &handler_part,
+                finally_part: &finally_part,
+            },
+            &mut IgnoredSearchOutputs {
+                local_data: &mut *local_data,
+            },
+        );
         {
             let code_snapshot: Vec<Avm2Instruction> = self
                 .code
@@ -184,20 +188,20 @@ impl Avm2Graph {
     /// Switch search of [`Self::get_ignored_one`].
     pub(super) fn get_ignored_search(
         &self,
-        args: IgnoredSearchArgs,
+        graph: &mut GraphContext,
+        inputs: &IgnoredSearchInputs<'_>,
+        outputs: &mut IgnoredSearchOutputs<'_>,
     ) -> (Option<GraphPartRef>, Option<i32>) {
-        let IgnoredSearchArgs {
-            graph,
-            local_data,
-            all_parts,
-            throw_states,
-            e,
-            exception,
-            finally_kind,
-            switched_reg,
-            handler_part,
-            finally_part,
-        } = args;
+        let all_parts = inputs.all_parts;
+        let throw_states = inputs.throw_states;
+        let e = inputs.e;
+        let exception = inputs.exception;
+        let finally_kind = inputs.finally_kind;
+        let switched_reg = inputs.switched_reg;
+        let handler_part = inputs.handler_part;
+        let finally_part = inputs.finally_part;
+        let local_data = &mut *outputs.local_data;
+
         let mut default_push_byte: Option<i32> = None;
         let mut switch_part: Option<GraphPartRef> = None;
         if finally_kind == FINALLY_KIND_STACK_BASED
@@ -349,9 +353,8 @@ pub(super) struct IgnoredHandler {
 }
 
 /// Arguments for [`Avm2Graph::get_ignored_search`].
-pub(super) struct IgnoredSearchArgs<'a> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) local_data: &'a mut Avm2LocalData,
+/// Read-only inputs of [`get_ignored_search`].
+pub(super) struct IgnoredSearchInputs<'a> {
     pub(super) all_parts: &'a [GraphPartRef],
     pub(super) throw_states: &'a [ThrowState],
     pub(super) e: i32,
@@ -360,4 +363,9 @@ pub(super) struct IgnoredSearchArgs<'a> {
     pub(super) switched_reg: i32,
     pub(super) handler_part: &'a GraphPartRef,
     pub(super) finally_part: &'a Option<GraphPartRef>,
+}
+
+/// Mutable outputs of [`get_ignored_search`].
+pub(super) struct IgnoredSearchOutputs<'a> {
+    pub(super) local_data: &'a mut Avm2LocalData,
 }

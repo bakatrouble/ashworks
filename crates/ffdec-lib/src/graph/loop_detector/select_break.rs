@@ -27,8 +27,8 @@ struct TryConditionCompletionArgs<'a> {
     pub out_parts: &'a [GraphPartRef],
 }
 
-/// Arguments for [`collect_reachable_outs`].
-struct CollectReachableOutsArgs<'a> {
+/// Read-only inputs of [`collect_reachable_outs`].
+struct CollectReachableOutsInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub walker: &'a ThrowPrevNextWalker,
     pub back_edges: &'a [GraphPartEdge],
@@ -36,14 +36,17 @@ struct CollectReachableOutsArgs<'a> {
     pub parent_continues: &'a [GraphPartRef],
     pub parent_breaks: &'a [GraphPartRef],
     pub exception_targets: &'a [GraphPartRef],
-    pub excluded_targets: &'a mut Vec<GraphPartRef>,
-    pub local_out_parts: &'a mut Vec<GraphPartRef>,
     pub natural_out_parts: &'a [GraphPartRef],
-    pub considered_outside_edges: &'a [GraphPartEdge],
 }
 
-/// Arguments for [`select_loop_break`].
-pub(crate) struct SelectLoopBreakArgs<'a> {
+/// Mutable outputs of [`collect_reachable_outs`].
+struct CollectReachableOutsOutputs<'a> {
+    pub excluded_targets: &'a mut Vec<GraphPartRef>,
+    pub local_out_parts: &'a mut Vec<GraphPartRef>,
+}
+
+/// Read-only inputs of [`select_loop_break`].
+pub(crate) struct SelectLoopBreakInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub walker: &'a ThrowPrevNextWalker,
     pub back_edges: &'a [GraphPartEdge],
@@ -52,12 +55,12 @@ pub(crate) struct SelectLoopBreakArgs<'a> {
     pub parent_continues: &'a [GraphPartRef],
     pub parent_breaks: &'a [GraphPartRef],
     pub exception_targets: &'a [GraphPartRef],
+}
+
+/// Mutable outputs of [`select_loop_break`].
+pub(crate) struct SelectLoopBreakOutputs<'a> {
     pub excluded_targets: &'a mut Vec<GraphPartRef>,
     pub local_out_parts: &'a mut Vec<GraphPartRef>,
-    pub out_parts: &'a [GraphPartRef],
-    pub natural_out_parts: &'a [GraphPartRef],
-    pub classified_abrupt_targets: &'a [GraphPartRef],
-    pub considered_outside_edges: &'a [GraphPartEdge],
 }
 
 /// Candidate ranking phase of [`LoopDetector::select_loop_break`]:
@@ -99,23 +102,26 @@ fn rank_break_candidates(
 impl LoopDetector {
     /// Phase C of the per-loop break search (Java inline phases of
     /// `findBreaks`): assigns `loopBreak` or leaves it unset.
-    pub(crate) fn select_loop_break(self, args: SelectLoopBreakArgs) {
-        let SelectLoopBreakArgs {
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            switch_parts,
-            parent_continues,
-            parent_breaks,
-            exception_targets,
-            excluded_targets,
-            local_out_parts,
-            out_parts,
-            natural_out_parts,
-            classified_abrupt_targets,
-            considered_outside_edges,
-        } = args;
+    pub(crate) fn select_loop_break(
+        self,
+        out_parts: &[GraphPartRef],
+        natural_out_parts: &[GraphPartRef],
+        classified_abrupt_targets: &[GraphPartRef],
+        considered_outside_edges: &[GraphPartEdge],
+        inputs: &SelectLoopBreakInputs<'_>,
+        outputs: &mut SelectLoopBreakOutputs<'_>,
+    ) {
+        let loop_ref = inputs.loop_ref;
+        let walker = inputs.walker;
+        let back_edges = inputs.back_edges;
+        let ignored_edges = inputs.ignored_edges;
+        let switch_parts = inputs.switch_parts;
+        let parent_continues = inputs.parent_continues;
+        let parent_breaks = inputs.parent_breaks;
+        let exception_targets = inputs.exception_targets;
+        let excluded_targets = &mut *outputs.excluded_targets;
+        let local_out_parts = &mut *outputs.local_out_parts;
+
         if self.try_condition_completion(&TryConditionCompletionArgs {
             loop_ref,
             walker,
@@ -129,8 +135,9 @@ impl LoopDetector {
             return;
         }
 
-        let (all_out_reachable, all_reachable) =
-            self.collect_reachable_outs(CollectReachableOutsArgs {
+        let (all_out_reachable, all_reachable) = self.collect_reachable_outs(
+            considered_outside_edges,
+            &CollectReachableOutsInputs {
                 loop_ref,
                 walker,
                 back_edges,
@@ -138,11 +145,13 @@ impl LoopDetector {
                 parent_continues,
                 parent_breaks,
                 exception_targets,
+                natural_out_parts,
+            },
+            &mut CollectReachableOutsOutputs {
                 excluded_targets,
                 local_out_parts,
-                natural_out_parts,
-                considered_outside_edges,
-            });
+            },
+        );
         if all_out_reachable.is_empty() {
             return;
         }
@@ -196,21 +205,21 @@ impl LoopDetector {
     /// their per-edge reachable sets.
     fn collect_reachable_outs(
         self,
-        args: CollectReachableOutsArgs,
+        considered_outside_edges: &[GraphPartEdge],
+        inputs: &CollectReachableOutsInputs<'_>,
+        outputs: &mut CollectReachableOutsOutputs<'_>,
     ) -> (Vec<GraphPartRef>, Vec<Vec<GraphPartRef>>) {
-        let CollectReachableOutsArgs {
-            loop_ref,
-            walker,
-            back_edges,
-            ignored_edges,
-            parent_continues,
-            parent_breaks,
-            exception_targets,
-            excluded_targets,
-            local_out_parts,
-            natural_out_parts,
-            considered_outside_edges,
-        } = args;
+        let loop_ref = inputs.loop_ref;
+        let walker = inputs.walker;
+        let back_edges = inputs.back_edges;
+        let ignored_edges = inputs.ignored_edges;
+        let parent_continues = inputs.parent_continues;
+        let parent_breaks = inputs.parent_breaks;
+        let exception_targets = inputs.exception_targets;
+        let natural_out_parts = inputs.natural_out_parts;
+        let excluded_targets = &mut *outputs.excluded_targets;
+        let local_out_parts = &mut *outputs.local_out_parts;
+
         let mut dead_end_out_parts: Vec<GraphPartRef> = Vec::new();
         for out_part in local_out_parts.iter() {
             if self.is_dead_end(loop_ref, out_part, back_edges, walker, ignored_edges) {

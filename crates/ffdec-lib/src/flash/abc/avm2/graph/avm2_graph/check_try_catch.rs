@@ -22,7 +22,7 @@ use crate::ir::print_arena::StmtList;
 use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::check_try::TryDetection;
-use super::check_try_catch_helpers::{CatchFinishArgs, CatchOneArgs};
+use super::check_try_catch_helpers::{CatchFinishInputs, CatchFinishOutputs, CatchOneInputs};
 
 /// Arguments for [`check_try_catch`].
 pub(super) struct CheckTryCatchArgs<'a, 'b> {
@@ -53,14 +53,14 @@ impl Avm2Graph {
             detection,
         } = args;
         let TryDetection {
-            catched_exceptions,
+            mut catched_exceptions,
             catched_ids,
             finally_exception,
             finally_index,
             switched_reg,
-            try_commands,
-            finally_commands,
-            finally_target_items,
+            mut try_commands,
+            mut finally_commands,
+            mut finally_target_items,
             inlined_finally,
             finally_as_unnamed,
             default_part,
@@ -73,10 +73,10 @@ impl Avm2Graph {
         let mut catch_commands: Vec<Vec<crate::ir::Stmt>> = Vec::new();
         for ex in &catched_exceptions {
             catch_commands.push(self.check_try_catch_one(
-                CatchOneArgs {
-                    graph: &mut *graph,
-                    cx: &mut *cx,
-                    stack: &mut *stack,
+                &mut *graph,
+                &mut *cx,
+                &mut *stack,
+                &CatchOneInputs {
                     stop_part,
                     stop_part_kind,
                     ex_after_part: &ex_after_part,
@@ -90,27 +90,31 @@ impl Avm2Graph {
             ));
         }
 
-        Self::check_try_catch_finish(CatchFinishArgs {
-            graph: &mut *graph,
-            cx: &mut *cx,
-            current_ret,
-            stack: &mut *stack,
-            stop_part,
-            stop_part_kind,
-            recursion_level,
-            catched_ids,
-            finally_index,
-            inlined_finally,
-            finally_as_unnamed,
-            catch_commands,
-            finally_commands,
-            try_commands,
-            finally_target_items,
-            finally_exception,
-            after_part,
-            catched_exceptions,
-            switched_reg,
-        })
+        Self::check_try_catch_finish(
+            &mut *graph,
+            &mut *cx,
+            &mut *stack,
+            &CatchFinishInputs {
+                current_ret,
+                stop_part,
+                stop_part_kind,
+                recursion_level,
+                catched_ids: &catched_ids,
+                finally_index,
+                inlined_finally,
+                finally_as_unnamed,
+                finally_exception: finally_exception.as_ref(),
+                after_part: after_part.as_ref(),
+                switched_reg,
+            },
+            &mut CatchFinishOutputs {
+                catch_commands: &mut catch_commands,
+                finally_commands: &mut finally_commands,
+                try_commands: &mut try_commands,
+                finally_target_items: &mut finally_target_items,
+                catched_exceptions: &mut catched_exceptions,
+            },
+        )
     }
 }
 

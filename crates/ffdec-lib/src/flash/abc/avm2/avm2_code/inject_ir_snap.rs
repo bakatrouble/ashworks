@@ -5,8 +5,12 @@
 //! `visitRecursivelyNoBlock` descendants) over IR
 //! statements/expressions.
 
-use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::HandleSetPropertyDeclarationIrArgs;
-use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::HandleSetSlotDeclarationIrArgs;
+use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::{
+    HandleSetPropertyDeclarationIrInputs, HandleSetPropertyDeclarationIrOutputs,
+};
+use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::{
+    HandleSetSlotDeclarationIrInputs, HandleSetSlotDeclarationIrOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -234,6 +238,59 @@ fn snap_set_local_forms(snap: &Snap) -> Option<DeclAssign> {
     }
 }
 
+/// SetLocal and PostInc/PreInc paths of
+/// [`process_snap`]; `true` when handled.
+fn process_snap_set_local(
+    snap: &Snap,
+    state: &mut InjectState<'_>,
+    ctx: &mut ListCtx<'_>,
+    inserted: &mut usize,
+    is_current: bool,
+    index: usize,
+    minreg: i32,
+) -> bool {
+    // SetLocal path.
+    let set_local: Option<DeclAssign> = snap_set_local_forms(snap);
+    if let Some(assign) = &set_local {
+        let reg = match assign {
+            DeclAssign::AssignLocalStmt { reg, .. } | DeclAssign::AssignLocalExpr { reg, .. } => {
+                *reg
+            }
+            _ => unreachable!(),
+        };
+        let (wrapped, declared_now) =
+            handle_declare_reg_ir(minreg, assign, &mut state.declared_registers, reg);
+        if declared_now && let Some(wrapped) = wrapped {
+            if is_current {
+                ctx.replace_at(index, wrapped);
+            } else {
+                insert_wrapped_before(ctx, index, hide_value(wrapped));
+                *inserted += 1;
+            }
+        }
+        return true;
+    }
+
+    // PostInc/PreInc object bookkeeping.
+    if let Snap::Expr(e) = snap
+        && let ExprKind::Unary {
+            op: UnOp::PostInc | UnOp::PostDec | UnOp::PreInc,
+            operand,
+            ..
+        } = &e.kind
+        && let ExprKind::Local { reg, .. } = &operand.kind
+    {
+        let _ = handle_declare_reg_ir(
+            minreg,
+            &DeclAssign::PostInc { expr: e.clone() },
+            &mut state.declared_registers,
+            *reg,
+        );
+        return true;
+    }
+    false
+}
+
 /// Processes one snapshot entry (legacy snapshot loop
 /// body). A top-level `Stmt::Expr` wrapping a candidate
 /// expression is the current item (converter statement
@@ -257,43 +314,15 @@ pub(super) fn process_snap(args: ProcessSnapArgs, state: &mut InjectState<'_>) {
         }
         other => other,
     };
-    // SetLocal path.
-    let set_local: Option<DeclAssign> = snap_set_local_forms(snap);
-    if let Some(assign) = &set_local {
-        let reg = match assign {
-            DeclAssign::AssignLocalStmt { reg, .. } | DeclAssign::AssignLocalExpr { reg, .. } => {
-                *reg
-            }
-            _ => unreachable!(),
-        };
-        let (wrapped, declared_now) =
-            handle_declare_reg_ir(minreg, assign, &mut state.declared_registers, reg);
-        if declared_now && let Some(wrapped) = wrapped {
-            if is_current {
-                ctx.replace_at(index, wrapped);
-            } else {
-                insert_wrapped_before(ctx, index, hide_value(wrapped));
-                *inserted += 1;
-            }
-        }
-        return;
-    }
-
-    // PostInc/PreInc object bookkeeping.
-    if let Snap::Expr(e) = snap
-        && let ExprKind::Unary {
-            op: UnOp::PostInc | UnOp::PostDec | UnOp::PreInc,
-            operand,
-            ..
-        } = &e.kind
-        && let ExprKind::Local { reg, .. } = &operand.kind
-    {
-        let _ = handle_declare_reg_ir(
-            minreg,
-            &DeclAssign::PostInc { expr: e.clone() },
-            &mut state.declared_registers,
-            *reg,
-        );
+    if process_snap_set_local(
+        snap,
+        state,
+        &mut *ctx,
+        &mut *inserted,
+        is_current,
+        index,
+        minreg,
+    ) {
         return;
     }
 
@@ -301,38 +330,46 @@ pub(super) fn process_snap(args: ProcessSnapArgs, state: &mut InjectState<'_>) {
     if let Some((target, value, compound_op)) = assign_parts(snap) {
         match &target.kind {
             ExprKind::Member { .. } => {
-                handle_set_property_declaration_ir(HandleSetPropertyDeclarationIrArgs {
-                    target: &target,
-                    value: value.as_ref(),
-                    compound_op: compound_op.as_deref(),
-                    is_current,
-                    index,
-                    items: ctx,
-                    inserted,
-                    param_names,
-                    trait_entries,
-                    constants: state.constants,
-                    used_deobfuscations: state.used_deobfuscations,
-                    declared_slots: &mut state.declared_slots,
-                    declared_properties: &mut state.declared_properties,
-                });
+                handle_set_property_declaration_ir(
+                    state.used_deobfuscations,
+                    &HandleSetPropertyDeclarationIrInputs {
+                        target: &target,
+                        value: value.as_ref(),
+                        compound_op: compound_op.as_deref(),
+                        is_current,
+                        index,
+                        param_names,
+                        trait_entries,
+                        constants: state.constants,
+                    },
+                    &mut HandleSetPropertyDeclarationIrOutputs {
+                        items: ctx,
+                        inserted,
+                        declared_slots: &mut state.declared_slots,
+                        declared_properties: &mut state.declared_properties,
+                    },
+                );
             }
             ExprKind::Slot { .. } => {
-                handle_set_slot_declaration_ir(HandleSetSlotDeclarationIrArgs {
-                    target: &target,
-                    value: value.as_ref(),
-                    compound_op: compound_op.as_deref(),
-                    is_current,
-                    index,
-                    items: ctx,
-                    inserted,
-                    param_names,
-                    trait_entries,
-                    constants: state.constants,
-                    used_deobfuscations: state.used_deobfuscations,
-                    declared_slots: &mut state.declared_slots,
-                    declared_properties: &mut state.declared_properties,
-                });
+                handle_set_slot_declaration_ir(
+                    state.used_deobfuscations,
+                    &HandleSetSlotDeclarationIrInputs {
+                        target: &target,
+                        value: value.as_ref(),
+                        compound_op: compound_op.as_deref(),
+                        is_current,
+                        index,
+                        param_names,
+                        trait_entries,
+                        constants: state.constants,
+                    },
+                    &mut HandleSetSlotDeclarationIrOutputs {
+                        items: ctx,
+                        inserted,
+                        declared_slots: &mut state.declared_slots,
+                        declared_properties: &mut state.declared_properties,
+                    },
+                );
             }
             _ => {}
         }
