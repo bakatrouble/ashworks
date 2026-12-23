@@ -26,8 +26,8 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};

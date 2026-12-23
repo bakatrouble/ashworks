@@ -12,8 +12,8 @@ use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
+use crate::graph::avm2_instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::set_type_ins::handle_set_coerce;
 use crate::graph::graph_target_item::{PRECEDENCE_ASSIGNMENT, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;

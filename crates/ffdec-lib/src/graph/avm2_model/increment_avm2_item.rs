@@ -11,7 +11,7 @@ use std::rc::Rc;
 use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_ADDITIVE, TargetBase, objects_value_equals};
 use crate::graph::item_enum::GraphItem;

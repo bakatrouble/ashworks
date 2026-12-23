@@ -45,7 +45,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase, local_reg_name};
 use super::clauses::filter_avm2_item::FilterAvm2Item;
 use super::this_avm2_item::ThisAvm2Item;
 use super::undefined_avm2_item::UndefinedAvm2Item;
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;

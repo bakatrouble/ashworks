@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;

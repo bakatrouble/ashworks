@@ -9,7 +9,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
 use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 

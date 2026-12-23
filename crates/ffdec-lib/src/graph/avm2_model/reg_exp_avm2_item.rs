@@ -11,7 +11,7 @@
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
 use crate::graph::model::local_data::{RenderState, SharedContext};

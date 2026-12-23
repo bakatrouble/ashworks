@@ -161,9 +161,9 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
     /// kind with its src/line-start/type; identity
     /// otherwise (base `GraphTargetDialect.copyCoerce`).
     fn copy_coerce(&self, coerced_original: ItemId, new_value: ItemId) -> ItemId {
-        use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
-        use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-        use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+        use crate::graph::avm2_model::avm2_item::Avm2Item;
+        use crate::graph::avm2_model::coerce_avm2_item::CoerceAvm2Item;
+        use crate::graph::avm2_model::convert_avm2_item::ConvertAvm2Item;
 
         enum Rewrap {
             Convert(

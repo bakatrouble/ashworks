@@ -9,7 +9,7 @@ pub mod downcast;
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;

@@ -15,12 +15,12 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::abc::avm2::model::avm2_item::{must_stay_intact1, must_stay_intact2};
-use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_model::avm2_item::{must_stay_intact1, must_stay_intact2};
+use crate::graph::avm2_model::coerce_avm2_item::CoerceAvm2Item;
+use crate::graph::avm2_model::convert_avm2_item::ConvertAvm2Item;
+use crate::graph::avm2_model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::graph::avm2_model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph_target_item::helpers::check_dup2;
 use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;

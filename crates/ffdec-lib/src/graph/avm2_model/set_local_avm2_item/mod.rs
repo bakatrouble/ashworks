@@ -16,7 +16,7 @@
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::PRECEDENCE_ASSIGNMENT;
 use crate::graph::item_arena::{ItemArena, ItemId};
 use crate::graph::simple_value::SimpleValue;

@@ -10,7 +10,7 @@ use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use super::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBase;
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::avm2_instructions::avm2_instructions::BitXor;
 use crate::graph::avm2_model::avm2_item::ins;
 use crate::graph::eval_value::EcmaValue;

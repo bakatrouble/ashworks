@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::ecma::{EcmaType, ecma_type_of};
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};

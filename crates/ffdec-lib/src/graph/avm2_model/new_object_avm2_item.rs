@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::ecma::object_type::ObjectType;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{

@@ -159,7 +159,7 @@ impl Avm2ConstantPool {
     /// consistent with `get_int`).
     #[must_use]
     pub fn get_decimal128(&self, index: i32) -> Decimal128 {
-        use crate::flash::abc::types::decimal128::Decimal128;
+        use crate::graph::decimal128::Decimal128;
         if index <= 0 {
             return Decimal128::zero();
         }

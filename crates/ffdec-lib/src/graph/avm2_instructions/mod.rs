@@ -14,6 +14,7 @@ pub mod generated;
 pub mod instruction_definition;
 pub mod multiname_render;
 pub mod number_context;
+pub mod set_type_ins;
 
 pub use avm2_instruction::Avm2Instruction;
 pub use avm2_instruction_flag::Avm2InstructionFlag;

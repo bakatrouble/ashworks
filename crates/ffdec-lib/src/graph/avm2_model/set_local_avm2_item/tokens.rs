@@ -5,7 +5,7 @@
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
-use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
+use crate::graph::avm2_instructions::set_type_ins::handle_set_coerce;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId, ItemRc, with_item};

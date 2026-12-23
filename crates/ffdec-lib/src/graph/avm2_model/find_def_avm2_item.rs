@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};

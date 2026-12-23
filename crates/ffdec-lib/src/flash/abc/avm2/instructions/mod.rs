@@ -29,7 +29,7 @@ pub mod jumps;
 pub mod localregs;
 pub use crate::graph::avm2_instructions::multiname_render;
 pub mod other;
-pub mod set_type_ins;
+pub use crate::graph::avm2_instructions::set_type_ins;
 pub mod stack;
 pub mod types;
 pub mod xml;

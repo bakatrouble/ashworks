@@ -8,7 +8,7 @@ use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::simple_value::SimpleValue;

@@ -49,8 +49,8 @@ pub use identity::{items_are_identical, must_stay_intact1, must_stay_intact2};
 /// the Configuration port lands).
 pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 
-use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::instruction_set_at;
 use crate::graph::avm2_model::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::model::local_data::LocalDataParts;

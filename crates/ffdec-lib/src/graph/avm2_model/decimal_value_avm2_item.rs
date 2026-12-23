@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::TargetBase;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
@@ -19,7 +19,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::number_value_avm2_item::NumberValueAvm2Item;
-use crate::flash::abc::types::decimal128::Decimal128;
+use crate::graph::decimal128::Decimal128;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
