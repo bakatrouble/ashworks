@@ -8,6 +8,7 @@ pub mod base_local_data;
 pub mod basic_prev_next_walker;
 pub mod block;
 pub mod compilation_exception;
+pub mod configuration;
 pub mod decimal128;
 pub mod decimal128_dpd_table;
 pub mod ecma;

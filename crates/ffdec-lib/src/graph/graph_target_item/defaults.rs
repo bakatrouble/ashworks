@@ -21,7 +21,7 @@ use crate::graph::source_generator::SourceGenerator;
 use crate::graph::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::type_item::TypeItem;
 
-use crate::flash::configuration::simplify_expressions;
+use crate::graph::configuration::simplify_expressions;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::ItemId;

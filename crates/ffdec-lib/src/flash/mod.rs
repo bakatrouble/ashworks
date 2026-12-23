@@ -12,7 +12,10 @@ pub mod app_resources;
 /// beside the graph engine seams); re-exported here for the
 /// existing `flash::base_local_data` path.
 pub use crate::graph::base_local_data;
-pub mod configuration;
+/// Configuration cells (defined in `graph::configuration`
+/// beside their graph-engine consumer); re-exported here for
+/// the existing `flash::configuration` path.
+pub use crate::graph::configuration;
 pub mod deobfuscation_listener;
 pub mod end_of_stream_exception;
 pub mod exporters;
