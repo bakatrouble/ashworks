@@ -16,7 +16,6 @@ bigstruct|crates/ffdec-lib/src/flash/exporters/shape/shape_export_data.rs|1|Edge
 bigstruct|crates/ffdec-lib/src/flash/xfl/converter/shape_walk.rs|1|ShapePlaneWalk is shape-plane conversion walk-state driven by plane-walk methods
 bigstruct|crates/ffdec-lib/src/flash/xfl/converter/text.rs|1|StaticRunsWalk is static-text run walk-state driven by text-run methods
 bigstruct|crates/ffdec-lib/src/flash/xfl/converter/timeline/depth_collapse.rs|1|DepthCollapseWalk is depth-collapse walk-state driven by collapse methods
-bigstruct|crates/ffdec-lib/src/graph/graph_source.rs|1|TranslatePartArgs is the GraphSource trait contract record (see megastruct allowlist)
 bigstruct|crates/fontswf/src/args.rs|1|Args are clap CLI surface structs: one field per flag of their subcommand invocation; the field count is the flag-set size, not a borrowed bundle
 mech-name|bin/ashworks-compat/src/asdoc/java_flags.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: ClapArgs
 mech-name|bin/ashworks/src/flex/args.rs|7|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: BuildArgs, CheckArgs, CommonArgs, CompletionsArgs, ConvertConfigArgs, DumpConfigArgs, LibraryArgs
@@ -57,63 +56,6 @@ mech-name|crates/ffdec-lib/src/flash/abc/usages/simple/walker/mod.rs|1|ABC metho
 mech-name|crates/ffdec-lib/src/flash/abc/usages/simple/walker/optional.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: optional_handle_method_body
 mech-name|crates/ffdec-lib/src/flash/action/action_graph/check_hook.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: find_part, resolve_default_part
 mech-name|crates/ffdec-lib/src/flash/action/action_graph_source/action_source_trait.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
-mech-name|crates/ffdec-lib/src/graph/action_model/operations/add_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/operations/add_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/operations/bit_xor_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/operations/bit_xor_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/operations/string_add_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/operations/string_add_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/operations/subtract_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/operations/subtract_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/set_member_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/set_member_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/set_property_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/set_property_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/set_variable_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/set_variable_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/action_model/store_register_action_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/action_model/store_register_action_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/clauses/for_each_in_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/clauses/for_each_in_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/clauses/for_in_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/clauses/for_in_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/add_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/add_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/as_type_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/as_type_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/bit_and_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/bit_and_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/bit_or_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/bit_or_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/bit_xor_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/bit_xor_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/divide_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/divide_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/in_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/in_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/instance_of_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/instance_of_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/is_type_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/is_type_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/lshift_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/lshift_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/modulo_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/modulo_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/multiply_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/multiply_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/rshift_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/rshift_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/subtract_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/subtract_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/avm2_model/operations/urshift_avm2_item.rs|1|pending mechanical rename in crates/ffdec-lib/src/graph/avm2_model/operations/urshift_avm2_item.rs
-mech-name|crates/ffdec-lib/src/graph/graph_part/mod.rs|5|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: GraphPart, contains_part, part_eq, part_hash, part_key
-mech-name|crates/ffdec-lib/src/graph/graph_part_marked_array_list.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: index_of_part, start_part
-mech-name|crates/ffdec-lib/src/graph/graph_part_queue.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: remove_part
-mech-name|crates/ffdec-lib/src/graph/graph_source.rs|2|GraphSource::translate_part trait contract record shared by every source impl: TranslatePartArgs, translate_part
-mech-name|crates/ffdec-lib/src/graph/graph_target_item/defaults.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: first_part
-mech-name|crates/ffdec-lib/src/graph/graph_target_item/item_trait.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|crates/ffdec-lib/src/graph/hooks/graph_hooks_base.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: is_terminal_exit_part, part_is_loop_cont_bre_pre
-mech-name|crates/ffdec-lib/src/graph/hooks/hooks_dispatch.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part
-mech-name|crates/ffdec-lib/src/graph/hooks/hooks_trait.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|crates/ffdec-lib/src/graph/hooks/loop_hooks.rs|3|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: check_get_loops_part, part_is_switch; Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): get_independent_switch_case_tail
-mech-name|crates/ffdec-lib/src/graph/item_enum/box_forwarding.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|crates/ffdec-lib/src/graph/item_enum/graph_item_ops.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|crates/ffdec-lib/src/graph/loop_.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): in_loop_body
-mech-name|crates/ffdec-lib/src/graph/mod.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: graph_part, base_check_part
-mech-name|crates/ffdec-lib/src/graph/model/binary_op_item/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|crates/ffdec-lib/src/graph/model/dowhile_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/model/for_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/model/loop_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/model/shared_item/shared_delegation.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part
-mech-name|crates/ffdec-lib/src/graph/model/switch_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/model/universal_loop_item.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: get_first_part; Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/model/while_item.rs|1|Java LoopItem/Loop base-body domain (loop base command list; Loop.loop_body field): has_base_body
-mech-name|crates/ffdec-lib/src/graph/precontinues/graph_precontinue_detector/mod.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: contains_target_part, part_eq_opt
-mech-name|crates/ffdec-lib/src/graph/reachability/common_part.rs|3|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): PartCommon, common_part, get_most_common_part
-mech-name|crates/ffdec-lib/src/graph/reachability/mod.rs|1|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): common_part
-mech-name|crates/ffdec-lib/src/graph/reachability/reachable_parts.rs|2|common-part search domain (Java getMostCommonPart / PartCommon candidate prefix): get_common_part, get_next_common_part
-mech-name|crates/ffdec-lib/src/graph/structure/make_graph.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: search_part
-mech-name|crates/ffdec-lib/src/graph/structure/mod.rs|1|GraphSource::translate_part trait contract record shared by every source impl: translate_part
-mech-name|crates/ffdec-lib/src/graph/structure/translate_part.rs|2|GraphSource::translate_part trait contract record shared by every source impl: translate_part
-mech-name|crates/ffdec-lib/src/graph/switches/handle_switch.rs|1|Java Graph hook name retained verbatim (getIndependentSwitchCaseTail family): base_get_independent_switch_case_tail
-mech-name|crates/ffdec-lib/src/graph/switches/handle_switch_parts.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: handle_switch_break_part
-mech-name|crates/ffdec-lib/src/graph/throw_state.rs|2|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: add_catch_part, add_throwing_part
 mech-name|crates/inspect/src/cli/args.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: SwcArgs
 mech-name|crates/lint/src/lint_semis.rs|1|name mirrors the empty-function-body lint rule id it reports: note_empty_function_body
 mech-name|crates/mxml/src/gen/names.rs|1|2006 is the MXML namespace year token (2006 mx: documents), not a sibling ordinal: is_mxml_2006
