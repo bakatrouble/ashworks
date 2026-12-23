@@ -43,51 +43,7 @@ fn type_last_segment(ty: &syn::Type) -> Option<String> {
     }
 }
 
-fn type_is_reference(ty: &syn::Type) -> bool {
-    matches!(ty, syn::Type::Reference(_))
-}
-
-fn type_has_owner(ty: &syn::Type) -> bool {
-    fn walk(ty: &syn::Type, out: &mut bool) {
-        if *out {
-            return;
-        }
-        match ty {
-            syn::Type::Path(tp) => {
-                for seg in &tp.path.segments {
-                    let name = seg.ident.to_string();
-                    if name == "Rc" || name == "RefCell" || name == "Cell" {
-                        *out = true;
-                        return;
-                    }
-                    if let syn::PathArguments::AngleBracketed(args) = &seg.arguments {
-                        for arg in &args.args {
-                            if let syn::GenericArgument::Type(inner) = arg {
-                                walk(inner, out);
-                            }
-                        }
-                    }
-                }
-            }
-            syn::Type::Reference(r) => walk(&r.elem, out),
-            syn::Type::Paren(p) => walk(&p.elem, out),
-            syn::Type::Group(g) => walk(&g.elem, out),
-            syn::Type::Slice(s) => walk(&s.elem, out),
-            syn::Type::Array(a) => walk(&a.elem, out),
-            syn::Type::Tuple(t) => {
-                for e in &t.elems {
-                    walk(e, out);
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut out = false;
-    walk(ty, &mut out);
-    out
-}
-
-use super::is_mechanical_name;
+use super::{common_dir_prefix, count_fields, is_mechanical_name};
 
 impl Collector {
     fn note_mech(&mut self, name: &str) {
@@ -103,17 +59,9 @@ impl Collector {
         let span = node.span();
         let lines = span.end().line.saturating_sub(span.start().line) + 1;
         let stats = self.types.entry(name.clone()).or_default();
-        fn count<'a>(fs: impl Iterator<Item = &'a syn::Field>) -> (usize, usize, usize) {
-            let fs: Vec<&syn::Field> = fs.collect();
-            (
-                fs.len(),
-                fs.iter().filter(|f| type_is_reference(&f.ty)).count(),
-                fs.iter().filter(|f| type_has_owner(&f.ty)).count(),
-            )
-        }
         let (fields, refs, owners) = match &node.fields {
-            syn::Fields::Named(named) => count(named.named.iter()),
-            syn::Fields::Unnamed(unnamed) => count(unnamed.unnamed.iter()),
+            syn::Fields::Named(named) => count_fields(named.named.iter()),
+            syn::Fields::Unnamed(unnamed) => count_fields(unnamed.unnamed.iter()),
             syn::Fields::Unit => (0, 0, 0),
         };
         stats.fields += fields;
@@ -249,19 +197,6 @@ pub(super) struct Survey {
     pub(super) mech_names: Vec<(String, String)>,
 }
 
-/// Longest common directory-component prefix length
-/// between two `src`-relative file paths.
-fn common_dir_prefix(a: &str, b: &str) -> usize {
-    fn dir(p: &str) -> &str {
-        p.rsplit_once('/').map_or("", |(d, _)| d)
-    }
-    dir(a)
-        .split('/')
-        .zip(dir(b).split('/'))
-        .take_while(|(x, y)| x == y)
-        .count()
-}
-
 /// Per-pattern totals `(mega, borrowed, mech)`.
 pub(super) fn totals(counts: &BTreeMap<String, usize>) -> (usize, usize, usize) {
     let (mut mega, mut borrowed, mut mech) = (0, 0, 0);
@@ -277,18 +212,21 @@ pub(super) fn totals(counts: &BTreeMap<String, usize>) -> (usize, usize, usize) 
     (mega, borrowed, mech)
 }
 
-pub(super) fn survey() -> Survey {
-    let root = lib_src();
-    // `(name, def stats)` and `(name, file, methods, trait impls, lines)`.
-    let mut def_records: Vec<(String, TypeStats)> = Vec::new();
-    let mut impl_records: Vec<(String, String, usize, usize, usize)> = Vec::new();
-    let mut borrowed: Vec<(String, String, usize)> = Vec::new();
-    let mut mech_names: Vec<(String, String)> = Vec::new();
-    let mut mech_counts: BTreeMap<String, usize> = BTreeMap::new();
-    let mut borrowed_counts: BTreeMap<String, usize> = BTreeMap::new();
-    for path in rust_files(&root) {
-        let file = rel(&root, &path);
-        let text = std::fs::read_to_string(&path).expect("read source file");
+/// Raw per-file collection before bucketing.
+#[derive(Default)]
+struct Raw {
+    def_records: Vec<(String, TypeStats)>,
+    impl_records: Vec<(String, String, usize, usize, usize)>,
+    borrowed: Vec<(String, String, usize)>,
+    mech_names: Vec<(String, String)>,
+    mech_counts: BTreeMap<String, usize>,
+    borrowed_counts: BTreeMap<String, usize>,
+}
+
+impl Raw {
+    fn add_file(&mut self, root: &Path, path: &Path) {
+        let file = rel(root, path);
+        let text = std::fs::read_to_string(path).expect("read source file");
         let ast =
             syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
         let mut collector = Collector {
@@ -305,10 +243,10 @@ pub(super) fn survey() -> Survey {
         }
         for (name, stats) in collector.types {
             if !stats.defs.is_empty() {
-                def_records.push((name.clone(), stats.clone()));
+                self.def_records.push((name.clone(), stats.clone()));
             }
             if stats.inherent_methods > 0 || stats.trait_impls > 0 || stats.impl_lines > 0 {
-                impl_records.push((
+                self.impl_records.push((
                     name,
                     file.clone(),
                     stats.inherent_methods,
@@ -318,54 +256,68 @@ pub(super) fn survey() -> Survey {
             }
         }
         for (label, line) in &collector.borrowed {
-            *borrowed_counts.entry(file.clone()).or_default() += 1;
-            borrowed.push((file.clone(), label.clone(), *line));
+            *self.borrowed_counts.entry(file.clone()).or_default() += 1;
+            self.borrowed.push((file.clone(), label.clone(), *line));
         }
         if collector.mech > 0 {
-            *mech_counts.entry(file.clone()).or_default() += collector.mech;
+            *self.mech_counts.entry(file.clone()).or_default() += collector.mech;
         }
-        mech_names.extend(
+        self.mech_names.extend(
             collector
                 .mech_names
                 .iter()
                 .map(|n| (file.clone(), n.clone())),
         );
     }
-    // Bucket impls onto struct defs by longest common
-    // directory prefix (same-named types in different
-    // modules stay separate).
+}
+
+/// Buckets impls onto struct defs by longest common
+/// directory prefix (same-named types in different
+/// modules stay separate).
+fn bucket_types(raw: &Raw) -> BTreeMap<(String, String), TypeStats> {
     let mut types: BTreeMap<(String, String), TypeStats> = BTreeMap::new();
-    for (name, mut stats) in def_records {
+    for (name, stats) in &raw.def_records {
         let def_file = stats
             .defs
             .first()
             .map_or_else(String::new, |(f, _, _)| f.clone());
+        let mut stats = stats.clone();
         stats.inherent_methods = 0;
         stats.trait_impls = 0;
         stats.impl_lines = 0;
-        types.insert((name, def_file), stats);
+        types.insert((name.clone(), def_file), stats);
     }
-    for (name, file, methods, trait_impls, impl_lines) in impl_records {
+    for (name, file, methods, trait_impls, impl_lines) in &raw.impl_records {
         let mut best: Option<(&(String, String), usize)> = None;
         for key in types.keys() {
-            if key.0 != name {
+            if key.0 != *name {
                 continue;
             }
-            let score = common_dir_prefix(&file, &key.1);
+            let score = common_dir_prefix(file, &key.1);
             if best.is_none_or(|(_, s)| score > s) {
                 best = Some((key, score));
             }
         }
         let key = match best {
-            Some((key, _)) if types.keys().filter(|k| k.0 == name).count() == 1 => key.clone(),
+            Some((key, _)) if types.keys().filter(|k| k.0 == *name).count() == 1 => key.clone(),
             Some((key, score)) if score > 0 => key.clone(),
             _ => (name.clone(), String::new()),
         };
         let agg = types.entry(key).or_default();
-        agg.inherent_methods += methods;
-        agg.trait_impls += trait_impls;
-        agg.impl_lines += impl_lines;
+        agg.inherent_methods += *methods;
+        agg.trait_impls += *trait_impls;
+        agg.impl_lines += *impl_lines;
     }
+    types
+}
+
+pub(super) fn survey() -> Survey {
+    let root = lib_src();
+    let mut raw = Raw::default();
+    for path in rust_files(&root) {
+        raw.add_file(&root, &path);
+    }
+    let types = bucket_types(&raw);
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for ((name, file), stats) in &types {
         let flagged = !file.is_empty()
@@ -376,16 +328,16 @@ pub(super) fn survey() -> Survey {
             *counts.entry(format!("mega:{name}|{file}")).or_default() += 1;
         }
     }
-    for (file, n) in borrowed_counts {
-        *counts.entry(format!("borrowed-bundle|{file}")).or_default() += n;
+    for (file, n) in &raw.borrowed_counts {
+        *counts.entry(format!("borrowed-bundle|{file}")).or_default() += *n;
     }
-    for (file, n) in mech_counts {
-        *counts.entry(format!("mech-name|{file}")).or_default() += n;
+    for (file, n) in &raw.mech_counts {
+        *counts.entry(format!("mech-name|{file}")).or_default() += *n;
     }
     Survey {
         counts,
         types,
-        borrowed,
-        mech_names,
+        borrowed: raw.borrowed,
+        mech_names: raw.mech_names,
     }
 }

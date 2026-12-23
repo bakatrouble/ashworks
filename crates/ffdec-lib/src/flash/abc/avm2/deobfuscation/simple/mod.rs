@@ -29,7 +29,6 @@
 pub mod execute;
 pub mod execute_walk;
 
-use crate::flash::abc::avm2::deobfuscation::simple::execute::ExecuteInstructionsArgs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -297,17 +296,21 @@ pub fn remove_obfuscation_ifs(
         local_data.clear();
         init_local_regs(&mut local_data, local_reserved, max_regs, i == 0);
         let end = i32::try_from(code.code.len()).unwrap_or(i32::MAX) - 1;
-        if execute::execute_instructions(ExecuteInstructionsArgs {
-            static_regs: &mut static_regs,
-            code,
-            body,
+        if execute::execute_instructions(
+            execute_walk::CodeUnderEdit {
+                code: &mut *code,
+                body: &mut *body,
+            },
+            execute_walk::RegisterState {
+                static_regs: &mut static_regs,
+                local_data: &mut local_data,
+            },
             abc,
-            local_data: &mut local_data,
-            start_idx: i,
-            end_idx: end,
-            result: None,
+            i,
+            end,
+            None,
             inline_ins,
-        }) {
+        ) {
             code.remove_dead_code(body);
             i -= 1;
         }
