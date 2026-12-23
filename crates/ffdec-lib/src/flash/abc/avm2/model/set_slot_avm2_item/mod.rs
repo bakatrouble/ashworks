@@ -5,13 +5,11 @@
 //! `AssignmentAVM2Item` clause traits, delegating to the
 //! inherent accessors; `toSource` deferred with
 //! `AVM2SourceGenerator`; `handleSetCoerce` insertion
-//! deferred with
-//! the coerce items, so the assigned value prints
-//! directly. `getFirstPart` needs no override: the port
-//! trait default already delegates to the base value.
-//! The src-data name-equality early-out compares
-//! rendered strings, as Java does via
-//! `getSrcData().localName`.)
+//! deferred with the coerce items, so the assigned value
+//! prints directly. `getFirstPart` needs no override: the
+//! port trait default already delegates to the base value.
+//! The src-data name-equality early-out compares rendered
+//! strings, as Java does via `getSrcData().localName`.)
 //!
 //! Mapping: Java `slotName` holds an FFDec `Multiname`
 //! object; the port stores its pool index
@@ -21,6 +19,7 @@ mod copy_impl;
 use std::any::Any;
 
 use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -32,6 +31,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::{as3_assign_op, as3_expr_text, as3_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
@@ -256,33 +256,46 @@ impl GraphTargetItem for SetSlotAvm2Item {
                 return ItemTokens::literal_as3("");
             }
         }
+        let target = ItemTokens::literal_as3(&local_name).expr_as3();
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
-        let tail: String = if let Some(compound_operator) = self.compound_operator {
-            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                with_item(__value_id, |value| {
-                    value
-                        .tokens_try_with(__value_id, local_data, "", false)
-                        .render_as3()
+        if let Some(compound_operator) = self.compound_operator {
+            let value = self.compound_value.and_then(|value_id| {
+                with_item(value_id, |value| {
+                    value.tokens_try_with(value_id, local_data, "", false)
                 })
-                .unwrap_or_default()
             });
-            format!(" {}= {value_toks}", compound_operator.text())
-        } else {
-            let value_toks: String = self.get_value().map_or_default(|value| {
-                with_item(handle_set_coerce(value, self.type_item), |item| {
-                    item.tokens_try_with(
-                        handle_set_coerce(value, self.type_item),
-                        local_data,
-                        "",
-                        false,
-                    )
-                })
-                .map_or_default(|tokens| tokens.render_as3())
-            });
-            format!(" = {value_toks}")
-        };
-        ItemTokens::literal_as3(&format!("{local_name}{tail}"))
+            if let Some(op) = as3_assign_op(compound_operator) {
+                let value_expr = as3_option_expr(value);
+                return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
+                    op,
+                    target: Box::new(target),
+                    value: Box::new(value_expr),
+                }));
+            }
+            let value_toks = value.as_ref().map_or_default(ItemTokens::render_as3);
+            return ItemTokens::literal_as3(&format!(
+                "{} {}= {value_toks}",
+                as3_expr_text(target),
+                compound_operator.text()
+            ));
+        }
+        let value = self.get_value().and_then(|value| {
+            with_item(handle_set_coerce(value, self.type_item), |item| {
+                item.tokens_try_with(
+                    handle_set_coerce(value, self.type_item),
+                    local_data,
+                    "",
+                    false,
+                )
+            })
+        });
+        let value_expr = as3_option_expr(value);
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
+            op: AssignOp::Eq,
+            target: Box::new(target),
+            value: Box::new(value_expr),
+        }))
     }
 
     fn has_side_effect(&self) -> bool {

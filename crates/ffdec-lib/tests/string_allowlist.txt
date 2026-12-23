@@ -42,8 +42,8 @@ as-format|flash/abc/avm2/model/operations/subtract_avm2_item.rs|2
 as-format|flash/abc/avm2/model/return_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_local_avm2_item.rs|2
 as-format|flash/abc/avm2/model/set_property_avm2_item.rs|1
-as-format|flash/abc/avm2/model/set_slot_avm2_item/mod.rs|3
-as-format|flash/abc/avm2/model/set_super_avm2_item/mod.rs|4
+as-format|flash/abc/avm2/model/set_slot_avm2_item/mod.rs|2
+as-format|flash/abc/avm2/model/set_super_avm2_item/mod.rs|3
 as-format|flash/abc/avm2/model/this_avm2_item.rs|2
 as-format|flash/abc/avm2/model/with_avm2_item.rs|1
 as-format|flash/abc/avm2/model/xml_avm2_item.rs|1
