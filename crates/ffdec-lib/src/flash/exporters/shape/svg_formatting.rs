@@ -30,19 +30,10 @@ pub(crate) fn round_pixels400(pixels: f64) -> f64 {
     (pixels * 10000.0).round() / 10000.0
 }
 
-/// Java `Double.toString` approximation (integral values
-/// print `1.0`).
-pub(crate) fn java_double(v: f64) -> String {
-    if v.fract() == 0.0 && v.abs() < 1.0e15 {
-        format!("{v:.1}")
-    } else {
-        format!("{v}")
-    }
-}
-
-pub(crate) fn java_f32(v: f32) -> String {
-    java_double(f64::from(v))
-}
+/// Java `Double.toString` rendering (defined in
+/// `numconv::java_double`, the numeric leaf); re-exported
+/// here for the existing formatters in this module.
+pub(crate) use crate::numconv::java_double::{java_double, java_f32};
 
 /// SVG transformation string (Java
 /// `Matrix.getSvgTransformationString`,

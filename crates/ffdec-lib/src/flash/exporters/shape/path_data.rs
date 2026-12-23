@@ -4,7 +4,9 @@
 //! `M`/`L`/`Q` command coalescing with `zoom / unitDivisor`
 //! scaling and `roundPixels20` rounding.
 
-use super::svg_formatting::{UNIT_DIVISOR, java_double, round_pixels20};
+use crate::numconv::java_double::java_double;
+
+use super::svg_formatting::{UNIT_DIVISOR, round_pixels20};
 
 /// Accumulates one SVG path `d` attribute.
 #[derive(Debug)]

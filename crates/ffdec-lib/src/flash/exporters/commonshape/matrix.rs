@@ -13,9 +13,9 @@ use std::fmt;
 
 use crate::flash::types::matrix::Matrix as SwfMatrix;
 
-use super::super::shape::svg_formatting::java_double;
 use super::export_rectangle::ExportRectangle;
 use super::point::Point;
+use crate::numconv::java_double::java_double;
 use crate::numconv::{narrow_f32, sat_i32};
 use std::f64::consts::PI;
 

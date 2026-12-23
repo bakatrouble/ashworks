@@ -19,7 +19,9 @@
 //! (`svgRetainBounds`) are parameters defaulting
 //! to the shipped false.
 
-use super::super::shape::svg_formatting::{UNIT_DIVISOR, java_double};
+use crate::numconv::java_double::java_double;
+
+use super::super::shape::svg_formatting::UNIT_DIVISOR;
 use super::export_rectangle::ExportRectangle;
 use super::matrix::Matrix;
 

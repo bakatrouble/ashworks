@@ -5,6 +5,7 @@
 //! per-call-site attributes.
 
 pub mod float;
+pub mod java_double;
 pub mod wrap;
 
 pub use float::*;
