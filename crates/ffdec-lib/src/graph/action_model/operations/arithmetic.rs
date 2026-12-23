@@ -23,13 +23,13 @@
 
 use ash_ast::as2::ast::BinaryOperator;
 
-use crate::flash::action::swf4::{ActionAnd, ActionDivide, ActionMultiply, ActionOr};
-use crate::flash::action::swf5::ActionBitLShift;
-use crate::flash::action::swf5::ActionBitRShift;
-use crate::flash::action::swf5::ActionBitURShift;
-use crate::flash::action::swf5::ActionModulo;
 use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::graph::action_model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
+use crate::graph::action_wire::swf4::{ActionAnd, ActionDivide, ActionMultiply, ActionOr};
+use crate::graph::action_wire::swf5::ActionBitLShift;
+use crate::graph::action_wire::swf5::ActionBitRShift;
+use crate::graph::action_wire::swf5::ActionBitURShift;
+use crate::graph::action_wire::swf5::ActionModulo;
 use crate::graph::ecma::to_number_as2;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{

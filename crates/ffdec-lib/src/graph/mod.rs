@@ -17,6 +17,7 @@ pub mod action_script_function;
 pub mod action_script_object;
 pub mod action_script_with;
 pub mod action_special;
+pub mod action_wire;
 pub mod asm_parsed_symbol;
 pub mod avm2_constant_pool;
 pub mod avm2_instructions;

@@ -11,8 +11,8 @@ use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 
 use ash_ast::as2::ast::BinaryOperator;
 
-use crate::flash::action::swf4::ActionStringAdd;
 use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::graph::action_wire::swf4::ActionStringAdd;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;

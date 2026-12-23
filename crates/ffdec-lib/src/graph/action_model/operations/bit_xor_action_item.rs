@@ -26,7 +26,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::super::direct_value_action_item::DirectValueActionItem;
 use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, binary_bitwise_tokens};
-use crate::flash::action::swf5::ActionBitXor;
+use crate::graph::action_wire::swf5::ActionBitXor;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::item_arena::ItemArena;

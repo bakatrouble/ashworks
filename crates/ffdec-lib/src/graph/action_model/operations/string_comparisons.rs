@@ -31,11 +31,11 @@ use crate::graph::type_item::TypeItem;
 
 use super::comparison_macro2::comparison_item_plain;
 use super::inverted::Inverted;
-use crate::flash::action::swf4::ActionNot;
-use crate::flash::action::swf4::ActionStringEquals;
-use crate::flash::action::swf4::ActionStringLess;
-use crate::flash::action::swf6::ActionInstanceOf;
-use crate::flash::action::swf6::ActionStringGreater;
+use crate::graph::action_wire::swf4::ActionNot;
+use crate::graph::action_wire::swf4::ActionStringEquals;
+use crate::graph::action_wire::swf4::ActionStringLess;
+use crate::graph::action_wire::swf6::ActionInstanceOf;
+use crate::graph::action_wire::swf6::ActionStringGreater;
 use crate::graph::unit_arena::alloc_source_box_current;
 
 fn string_compare(left: &EcmaValue, right: &EcmaValue) -> std::cmp::Ordering {

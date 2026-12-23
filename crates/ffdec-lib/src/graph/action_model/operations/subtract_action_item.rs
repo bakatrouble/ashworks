@@ -25,7 +25,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::swf4::ActionSubtract;
+use crate::graph::action_wire::swf4::ActionSubtract;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::item_arena::ItemArena;

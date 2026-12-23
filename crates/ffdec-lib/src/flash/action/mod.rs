@@ -49,7 +49,7 @@ pub mod depth_state_object_adapter;
 pub use crate::graph::display_object;
 pub mod execute;
 pub mod fastactionlist;
-pub mod flashlite;
+pub use crate::graph::action_wire::flashlite;
 pub mod invalid_action_exception;
 /// Action item model (defined in `graph::action_model`, the
 /// graph-layer item data); re-exported here for the existing
@@ -64,12 +64,12 @@ pub mod skip_next_action;
 pub use crate::graph::action_special as special;
 pub mod stage;
 pub mod store_type_action;
-pub mod swf1;
-pub mod swf2;
-pub mod swf3;
-pub mod swf4;
-pub mod swf5;
-pub mod swf6;
+pub use crate::graph::action_wire::swf1;
+pub use crate::graph::action_wire::swf2;
+pub use crate::graph::action_wire::swf3;
+pub use crate::graph::action_wire::swf4;
+pub use crate::graph::action_wire::swf5;
+pub use crate::graph::action_wire::swf6;
 pub mod swf7;
 pub mod unknown_action_exception;
 pub mod unknown_jump_exception;

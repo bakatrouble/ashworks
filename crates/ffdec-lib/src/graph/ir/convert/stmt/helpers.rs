@@ -8,9 +8,9 @@ use super::{
     TryActionItem, WithAvm2Item, WithEndAvm2Item, convert_expr, convert_stmt, has_children,
     is_valid_name, print_identifier,
 };
-use crate::flash::action::swf3::ActionWaitForFrame;
-use crate::flash::action::swf4::wait::ActionWaitForFrame2;
 use crate::graph::action_special::ActionStore;
+use crate::graph::action_wire::swf3::ActionWaitForFrame;
+use crate::graph::action_wire::swf4::wait::ActionWaitForFrame2;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::ir::Expr;
 use crate::graph::ir::convert::expr_as2_clauses::no_quotes_name as expr_as2_clauses_no_quotes_text;

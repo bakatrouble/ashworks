@@ -41,9 +41,9 @@ use super::inverted::Inverted;
 
 use super::comparison_macro::comparison_item;
 use super::comparison_macro2::comparison_item_plain;
-use crate::flash::action::swf4::ActionNot;
-use crate::flash::action::swf5::ActionEquals2;
-use crate::flash::action::swf6::ActionStrictEquals;
+use crate::graph::action_wire::swf4::ActionNot;
+use crate::graph::action_wire::swf5::ActionEquals2;
+use crate::graph::action_wire::swf6::ActionStrictEquals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;

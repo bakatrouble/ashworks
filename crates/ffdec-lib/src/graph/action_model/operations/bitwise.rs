@@ -26,8 +26,8 @@ use crate::graph::type_item::TypeItem;
 use super::bitwise_binary_op_action_item::{
     BitwiseBinaryOpActionItemBase, BitwiseBinaryOpActionItemBaseInputs, binary_bitwise_tokens,
 };
-use crate::flash::action::swf5::ActionBitAnd;
-use crate::flash::action::swf5::ActionBitOr;
+use crate::graph::action_wire::swf5::ActionBitAnd;
+use crate::graph::action_wire::swf5::ActionBitOr;
 
 pub(crate) fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
