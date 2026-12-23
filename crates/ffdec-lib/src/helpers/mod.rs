@@ -3,6 +3,7 @@
 //! (`com.jpexs.helpers`), ported only where the decompiler part needs
 //! them.
 
+pub mod file_name;
 pub mod reference;
 
 /// Last element of a slice the caller has already
