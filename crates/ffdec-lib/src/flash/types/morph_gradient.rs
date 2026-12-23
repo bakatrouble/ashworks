@@ -6,7 +6,7 @@ use crate::flash::types::rgba::Rgba;
 
 use super::gradient::Gradient;
 use super::morph_grad_record::MorphGradRecord;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f32_i32, sat_i32};
 
 /// Morph gradient (Java `MORPHGRADIENT`).
 #[derive(Debug, Clone, Default)]
@@ -25,10 +25,6 @@ impl MorphGradient {
     /// per-channel lerp in double (alpha in float
     /// upstream), truncated, clamped to 255 above.
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "(int) casts of the lerped channel doubles truncate toward zero"
-    )]
     pub fn morph_color(c1: &Rgba, c2: &Rgba, ratio: i32) -> Rgba {
         fn clamp_channel(value: i32) -> i32 {
             if value > 255 { 255 } else { value }
@@ -44,8 +40,9 @@ impl MorphGradient {
             f64::from(c1.blue) + f64::from(c2.blue - c1.blue) * ratio_d / 65535.0 + 0.5,
         ));
         // Java alpha uses float division (65535.0f).
-        let alpha_f =
-            c1.alpha as f32 + ((c2.alpha - c1.alpha) as f32 * ratio as f32) / 65535.0 + 0.5;
+        let alpha_f = count_f32_i32(c1.alpha)
+            + (count_f32_i32(c2.alpha - c1.alpha) * count_f32_i32(ratio)) / 65535.0
+            + 0.5;
         let alpha = clamp_channel(sat_i32(f64::from(alpha_f)));
         Rgba::new(red, green, blue, alpha)
     }

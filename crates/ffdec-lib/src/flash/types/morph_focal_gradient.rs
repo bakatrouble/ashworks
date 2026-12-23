@@ -5,6 +5,7 @@
 use super::focal_gradient::FocalGradient;
 use super::morph_grad_record::MorphGradRecord;
 use super::morph_gradient::MorphGradient;
+use crate::numconv::count_f32_i32;
 
 /// Morph focal gradient (Java `MORPHFOCALGRADIENT`).
 #[derive(Debug, Clone, Default)]
@@ -25,10 +26,6 @@ impl MorphFocalGradient {
     /// Focal gradient at a ratio (Java
     /// `getGradientAt`, MORPHFOCALGRADIENT.java:72-86).
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "float arithmetic converts the int ratio by design"
-    )]
     pub fn get_gradient_at(&self, ratio: i32) -> FocalGradient {
         FocalGradient {
             spread_mode: self.spread_mode,
@@ -48,7 +45,7 @@ impl MorphFocalGradient {
                 })
                 .collect(),
             focal_point: self.start_focal_point
-                + (self.end_focal_point - self.start_focal_point) * ratio as f32 / 65535.0,
+                + (self.end_focal_point - self.start_focal_point) * count_f32_i32(ratio) / 65535.0,
         }
     }
 

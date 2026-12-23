@@ -16,7 +16,7 @@ use crate::flash::types::zone_data::ZoneData;
 use crate::flash::types::zone_record::ZoneRecord;
 
 use super::SwfInputStream;
-use crate::numconv::wrap_i32;
+use crate::numconv::{count_f32_i64, wrap_i32};
 
 impl SwfInputStream<'_> {
     /// Reads UB[nBits] (Java `readUB`).
@@ -70,16 +70,12 @@ impl SwfInputStream<'_> {
     }
 
     /// Reads FB[nBits] (Java `readFB`).
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "converts the SB long to float by design"
-    )]
     pub fn read_fb(&mut self, n_bits: i32) -> Result<f32, EndOfStreamException> {
         if n_bits == 0 {
             return Ok(0.0);
         }
         let val = self.read_sb_internal(n_bits)?;
-        Ok(val as f32 / 65536.0)
+        Ok(count_f32_i64(val) / 65536.0)
     }
 
     /// Reads one RECT (Java `readRECT`).

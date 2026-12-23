@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (convert_f4_ins, convert_f_ins, lf32x4_ins, push_float4_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
-
 pub mod convert_f4_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later
@@ -47,10 +46,6 @@ pub mod convert_f4_ins {
             verify_no_flash_player(&self.definition(), lda, constants, ins)
         }
 
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "float cast of the double value truncates toward zero"
-        )]
         fn execute(
             &self,
             lda: &mut LocalDataArea,
@@ -61,7 +56,7 @@ pub mod convert_f4_ins {
             // primitive domain carries the widened float
             // (documented stand-in).
             let value = pop_operand(lda).to_number();
-            let f = value as f32;
+            let f = crate::numconv::narrow_f32(value);
             lda.operand_stack
                 .push(crate::flash::EcmaValue::Number(f64::from(f)));
             Ok(true)
@@ -146,10 +141,6 @@ pub mod convert_f_ins {
             verify_no_flash_player(&self.definition(), lda, constants, ins)
         }
 
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "float cast of the double value truncates toward zero"
-        )]
         fn execute(
             &self,
             lda: &mut LocalDataArea,
@@ -157,7 +148,7 @@ pub mod convert_f_ins {
             _ins: &Avm2Instruction,
         ) -> Result<bool, Avm2ExecutionException> {
             let value = pop_operand(lda).to_number();
-            let f = value as f32;
+            let f = crate::numconv::narrow_f32(value);
             lda.operand_stack
                 .push(crate::flash::EcmaValue::Number(f64::from(f)));
             Ok(true)

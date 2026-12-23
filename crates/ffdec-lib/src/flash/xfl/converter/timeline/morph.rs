@@ -30,7 +30,7 @@ use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::shape::convert_shape_planes;
 use crate::flash::xfl::converter::shape::matrix_abcd;
-use crate::numconv::round_to_i32;
+use crate::numconv::{narrow_f32, round_to_i32};
 
 pub(crate) fn morph_pose(
     tag: &ResolvedTag,
@@ -83,15 +83,11 @@ fn lerp_color(start: &Rgba, end: &Rgba, ratio: i32) -> Rgba {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float matrix lerp stored in the SWF float model"
-)]
 fn lerp_matrix(start: &Matrix, end: &Matrix, ratio: i32) -> Matrix {
     let (a1, b1, c1, d1) = matrix_abcd(start);
     let (a2, b2, c2, d2) = matrix_abcd(end);
     let lerp_f = |s: f64, e: f64| -> f32 {
-        (s + (e - s) * f64::from(ratio.clamp(0, 65535)) / 65535.0) as f32
+        narrow_f32(s + (e - s) * f64::from(ratio.clamp(0, 65535)) / 65535.0)
     };
     Matrix {
         has_scale: true,

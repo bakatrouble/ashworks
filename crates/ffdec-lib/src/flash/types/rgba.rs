@@ -8,6 +8,7 @@
 use std::fmt;
 
 use super::rgb::{Rgb, hex_channel};
+use crate::numconv::count_f32_i32;
 
 /// RGBA color (Java `RGBA` extends `RGB`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -61,12 +62,8 @@ impl Rgba {
 
     /// Alpha as float (Java `getAlphaFloat`).
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "converts the alpha int to float by design"
-    )]
     pub fn get_alpha_float(&self) -> f32 {
-        (self.alpha as f32) / 255.0
+        (count_f32_i32(self.alpha)) / 255.0
     }
 
     /// `#AARRGGBB` hex string (Java

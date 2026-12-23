@@ -8,7 +8,7 @@
 use std::fmt;
 
 use super::rect::Rect;
-use crate::numconv::sat_i32;
+use crate::numconv::{count_f32_i32, sat_i32};
 
 /// 2x3 transformation matrix (Java `MATRIX`).
 #[derive(Debug, Clone, Default)]
@@ -67,12 +67,8 @@ impl Matrix {
     /// Fixed-point integer to float (Java static
     /// `toFloat`).
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "converts the int to float by design"
-    )]
     pub fn to_float(i: i32) -> f32 {
-        (i as f32) / 65536.0
+        (count_f32_i32(i)) / 65536.0
     }
 
     /// Float to fixed-point integer (Java private
@@ -86,12 +82,8 @@ impl Matrix {
     /// `apply(Point)` over `(x, y)` tuples —
     /// `java.awt.Point` adaptation).
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "float arithmetic then (int) cast truncates toward zero"
-    )]
     pub fn apply_point(&self, p: (i32, i32)) -> (i32, i32) {
-        let (px, py) = (p.0 as f32, p.1 as f32);
+        let (px, py) = (count_f32_i32(p.0), count_f32_i32(p.1));
         let sx = if self.has_scale { self.scale_x } else { 1.0 };
         let r1 = if self.has_rotate {
             self.rotate_skew1
@@ -105,8 +97,12 @@ impl Matrix {
         };
         let sy = if self.has_scale { self.scale_y } else { 1.0 };
         (
-            sat_i32(f64::from(px * sx + py * r1 + self.translate_x as f32)),
-            sat_i32(f64::from(px * r0 + py * sy + self.translate_y as f32)),
+            sat_i32(f64::from(
+                px * sx + py * r1 + count_f32_i32(self.translate_x),
+            )),
+            sat_i32(f64::from(
+                px * r0 + py * sy + count_f32_i32(self.translate_y),
+            )),
         )
     }
 

@@ -251,6 +251,57 @@ pub const fn ordering_i32(value: std::cmp::Ordering) -> i32 {
     value as i32
 }
 
+/// Narrowing `f64` to `f32` (single-precision
+/// parameters in the SWF fixed-point formats).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "double-to-single narrowing is the destination format precision"
+)]
+pub const fn narrow_f32(value: f64) -> f32 {
+    value as f32
+}
+
+/// Count `usize` widened to `f32`.
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "counts widen to single precision; loss above 2^24 is by design"
+)]
+pub const fn count_f32(value: usize) -> f32 {
+    value as f32
+}
+
+/// Count `i32` widened to `f32`.
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "counts widen to single precision; loss above 2^24 is by design"
+)]
+pub const fn count_f32_i32(value: i32) -> f32 {
+    value as f32
+}
+
+/// Count `i64` widened to `f32`.
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "longs widen to single precision; loss above 2^24 is by design"
+)]
+pub const fn count_f32_i64(value: i64) -> f32 {
+    value as f32
+}
+
+/// Count `u32` widened to `f32`.
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "counts widen to single precision; loss above 2^24 is by design"
+)]
+pub const fn count_f32_u32(value: u32) -> f32 {
+    value as f32
+}
+
 /// Count/index `usize` widened to `f64` (values above
 /// 2^53 lose integer precision by design of the
 /// EcmaScript number format).

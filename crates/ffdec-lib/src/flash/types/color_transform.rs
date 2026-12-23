@@ -12,6 +12,7 @@ use std::fmt;
 
 use super::rgb::Rgb;
 use crate::flash::types::rgba::Rgba;
+use crate::numconv::count_f32_i32;
 
 /// Identity color transform base (Java
 /// `ColorTransform`); private term fields are
@@ -127,23 +128,19 @@ impl ColorTransform {
     /// there is no AWT `RescaleOp` — documented
     /// adaptation).
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "rescaleOp float scales from int terms (lossy by design)"
-    )]
     pub fn to_rescale_op(&self) -> ([f32; 4], [f32; 4]) {
         (
             [
-                self.get_red_multi() as f32 / 256.0,
-                self.get_green_multi() as f32 / 256.0,
-                self.get_blue_multi() as f32 / 256.0,
-                self.get_alpha_multi() as f32 / 256.0,
+                count_f32_i32(self.get_red_multi()) / 256.0,
+                count_f32_i32(self.get_green_multi()) / 256.0,
+                count_f32_i32(self.get_blue_multi()) / 256.0,
+                count_f32_i32(self.get_alpha_multi()) / 256.0,
             ],
             [
-                self.get_red_add() as f32,
-                self.get_green_add() as f32,
-                self.get_blue_add() as f32,
-                self.get_alpha_add() as f32,
+                count_f32_i32(self.get_red_add()),
+                count_f32_i32(self.get_green_add()),
+                count_f32_i32(self.get_blue_add()),
+                count_f32_i32(self.get_alpha_add()),
             ],
         )
     }

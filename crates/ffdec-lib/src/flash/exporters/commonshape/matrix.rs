@@ -16,7 +16,7 @@ use crate::flash::types::matrix::Matrix as SwfMatrix;
 use super::super::shape::svg_helpers::java_double;
 use super::export_rectangle::ExportRectangle;
 use super::point::Point;
-use crate::numconv::sat_i32;
+use crate::numconv::{narrow_f32, sat_i32};
 use std::f64::consts::PI;
 
 /// Double affine transform (Java commonshape `Matrix`).
@@ -355,18 +355,14 @@ impl Matrix {
     /// truncating translate casts, scale/rotate
     /// always flagged present).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(int)/(float) casts in toMATRIX truncate by design"
-    )]
     pub fn to_swf_matrix(&self) -> SwfMatrix {
         SwfMatrix {
             has_rotate: true,
             has_scale: true,
-            scale_x: self.scale_x as f32,
-            scale_y: self.scale_y as f32,
-            rotate_skew0: self.rotate_skew0 as f32,
-            rotate_skew1: self.rotate_skew1 as f32,
+            scale_x: narrow_f32(self.scale_x),
+            scale_y: narrow_f32(self.scale_y),
+            rotate_skew0: narrow_f32(self.rotate_skew0),
+            rotate_skew1: narrow_f32(self.rotate_skew1),
             translate_x: sat_i32(self.translate_x),
             translate_y: sat_i32(self.translate_y),
             n_translate_bits: 0,

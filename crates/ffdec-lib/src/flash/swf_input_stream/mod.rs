@@ -32,7 +32,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use crate::flash::swf_open_exception::SwfOpenException;
 use crate::flash::types::rgb::Rgb;
-use crate::numconv::{count_f64_i64, wrap_u32_i64};
+use crate::numconv::{count_f32_i32, count_f64_i64, wrap_u32_i64};
 
 /// SWF input stream (Java `SWFInputStream` core).
 #[derive(Debug, Clone)]
@@ -214,24 +214,16 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads one FIXED8 (8.8 signed) value (Java
     /// `readFIXED8`).
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "divides the SI16 by 2^8 in float precision; SI16 is exact in f32 mantissa only up to 2^24 — rounding by design"
-    )]
     pub fn read_fixed8(&mut self) -> Result<f32, EndOfStreamException> {
         let si = self.read_si16_internal()?;
-        Ok(si as f32 / 256.0)
+        Ok(count_f32_i32(si) / 256.0)
     }
 
     /// Reads one UFIXED8 (8.8 unsigned) value
     /// (Java `readUFIXED8`).
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "divides the UI16 by 2^8 in float precision — rounding by design"
-    )]
     pub fn read_ufixed8(&mut self) -> Result<f32, EndOfStreamException> {
         let si = self.read_ui16_internal()?;
-        Ok(si as f32 / 256.0)
+        Ok(count_f32_i32(si) / 256.0)
     }
 
     /// Java `readLong` as raw bits (byte order is

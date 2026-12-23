@@ -48,6 +48,7 @@ pub(crate) use morph::morph_pose;
 pub use args::SymbolInstanceElementArgs;
 
 use crate::flash::xfl::fla_version::FlaVersion;
+use crate::numconv::narrow_f32;
 pub use scene::convert_scene;
 pub use scene_layers::convert_timeline_scenes;
 
@@ -232,28 +233,24 @@ pub fn symbol_instance_element(args: SymbolInstanceElementArgs) -> TimelineEleme
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float matrix components widened/narrowed like the SWF model"
-)]
 fn scaled_matrix(matrix: &Matrix, factor: f64) -> Matrix {
     // Matrix * scale(factor) (Java
     // Matrix.concatenate(scale)).
     let scale = Matrix {
         has_scale: true,
-        scale_x: factor as f32,
-        scale_y: factor as f32,
+        scale_x: narrow_f32(factor),
+        scale_y: narrow_f32(factor),
         ..Matrix::default()
     };
     let (a1, b1, c1, d1) = super::shape::matrix_abcd(matrix);
     let (a2, b2, c2, d2) = super::shape::matrix_abcd(&scale);
     Matrix {
         has_scale: true,
-        scale_x: (a1 * a2 + c1 * b2) as f32,
-        scale_y: (b1 * c2 + d1 * d2) as f32,
+        scale_x: narrow_f32(a1 * a2 + c1 * b2),
+        scale_y: narrow_f32(b1 * c2 + d1 * d2),
         has_rotate: true,
-        rotate_skew0: (b1 * a2 + d1 * b2) as f32,
-        rotate_skew1: (a1 * c2 + c1 * d2) as f32,
+        rotate_skew0: narrow_f32(b1 * a2 + d1 * b2),
+        rotate_skew1: narrow_f32(a1 * c2 + c1 * d2),
         translate_x: matrix.translate_x,
         translate_y: matrix.translate_y,
         ..Matrix::default()
