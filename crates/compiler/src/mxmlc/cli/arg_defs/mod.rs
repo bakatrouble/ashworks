@@ -7,15 +7,13 @@
 //! `ash_config::defs` module and are consumed from there; the
 //! divergent groups (`Paths`, `Compiler`, `SwcRsl`) and the
 //! `mxmlc`-only groups (`MovieDefaults`, `DottedExtras`,
-//! `Optimizer`, plus the remainders here) stay in this consumer
-//! — see for the split table with
-//! Java citations. The derive (`flex-config-derive`) generates
+//! `Optimizer`, plus the remainders here) stay in this consumer.
+//! The derive (`flex-config-derive`) generates
 //! the clap, serde/TOML, and merge/env surfaces from these
 //! definitions; the generic runtime they generate against
 //! (`FlexConfigGroup`, field metadata, argv normalization) lives
 //! in the `flex-config` crate — a proc-macro crate cannot export
-//! runtime items (see that crate's `group` module and
-//!). The former hand-written
+//! runtime items. The former hand-written
 //! `Args`/`SwcFlags`/`DottedFlags`/`OptimizerFlags` definitions
 //! are deleted; the pipeline consumes these structs (see `merge`
 //! for the `MxmlcArgs`-specific layer composition).
@@ -63,8 +61,8 @@ pub fn lookup(id: &str) -> Option<FieldMeta> {
     all_metadata().into_iter().find(|entry| entry.id == id)
 }
 
-/// Option-table rows for every field of every group (
-/// same composition as [`all_metadata`]).
+/// Option-table rows for every field of every group (same
+/// composition as [`all_metadata`]).
 #[must_use]
 pub fn all_option_defs() -> Vec<OptionDef> {
     let mut out = Vec::new();

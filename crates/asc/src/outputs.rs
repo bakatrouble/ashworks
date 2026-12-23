@@ -3,8 +3,7 @@
 //!
 //! The `.il`/`.p` contents are the port's own renderings (the
 //! Java `ActionBlockEmitter.il_str` / `NodePrinter` texts have no
-//! asc-frontend equivalent yet — see the gap notes in
-//!); file presence and the stderr
+//! asc-frontend equivalent yet; file presence and the stderr
 //! summaries match the reference.
 
 use std::fmt::Write as _;

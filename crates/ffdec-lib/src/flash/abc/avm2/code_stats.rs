@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.CodeStats`
 //! and `InstructionStats`.
 //! The `toString(writer, …)` printer is not ported
-//! (objdump-style view deferred, FLEX-379).
+//! (objdump-style view deferred).
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

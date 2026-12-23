@@ -1,6 +1,5 @@
 //! `aslint-config.xml` loading (slices 4–6): the
-//! smallest faithful subset of Royale's configuration system
-//! (full audit:).
+//! smallest faithful subset of Royale's configuration system.
 //!
 //! Royale's `Configurator` loads `-load-config` files, then a
 //! local `aslint-config.xml` against `user.dir` (unless

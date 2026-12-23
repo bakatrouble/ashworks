@@ -1,5 +1,5 @@
-//! Covered-canonical roster for [`super::FlexConfig`] (
-//!): the `FlexConfig::TYPED_CANONICALS` table, split
+//! Covered-canonical roster for [`super::FlexConfig`]: the
+//! `FlexConfig::TYPED_CANONICALS` table, split
 //! out for the layout cap. The gap test in `flex-compiler`
 //! holds it against the live `OptionDef` tables.
 

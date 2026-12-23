@@ -116,8 +116,8 @@ const ACCEPT_CASES: &[&[&str]] = &[
     ],
     &["-optimizer.passes=nop-removal", "Main.mxml"],
     // Dual *single-set* spellings (`--keep` +
-    // `--compiler.keep-generated-actionscript`) now reject (
-    // pinned in `config_alias` / `matrix_rejects`).
+    // `--compiler.keep-generated-actionscript`) now reject
+    // (pinned in `config_alias` / `matrix_rejects`).
     &["--define=NS::x,1", "--compiler.define=NS::y,2", "Main.mxml"],
     &[
         "--metadata.title=Hi",

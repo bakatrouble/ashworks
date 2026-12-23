@@ -1,7 +1,5 @@
 //! Constant-branch simplification: a literal value feeding a
-//! conditional branch whose outcome is provable (see
-//!  § Constant-branch
-//! simplification).
+//! conditional branch whose outcome is provable.
 //!
 //! Two shapes, both replaced in place (same instruction indices,
 //! so branch/exception positions do not move):

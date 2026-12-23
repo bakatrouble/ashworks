@@ -1,7 +1,6 @@
 //! `ShapeFixer` pipeline
 //! (crossing splits in sweep + old detectors,
-//! tiny-loop removal, morph hook integration)
-//! .
+//! tiny-loop removal, morph hook integration).
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::types::fill_style::FillStyle;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! IR dual-carry helpers for `InsTranslateCtx` (
-//! S3; split of `ins_behavior::mod`).
+//! IR dual-carry helpers for `InsTranslateCtx` (split of
+//! `ins_behavior::mod`).
 
 use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
 use crate::graph::item_enum::GraphItem;

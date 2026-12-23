@@ -1,5 +1,4 @@
-//! Stage 5 reachability analysis for tree shaking (see
-//!  for the root/hazard model).
+//! Stage 5 reachability analysis for tree shaking.
 //!
 //! The analysis is deliberately conservative and whole-file: it
 //! either proves a closed set of classes unreachable (returned as a
@@ -136,7 +135,7 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
 /// see `super::reach_par` — monotone transfers, unique least
 /// fixpoint, identical plan/report). The hazard/bounds
 /// prelude stays serial in both paths; the `nclass <= 1`
-/// remainder below runs on the resolved pool (/// always pool, never inline).
+/// remainder below runs on the resolved pool (always pool, never inline).
 #[expect(
     clippy::too_many_lines,
     clippy::cognitive_complexity,

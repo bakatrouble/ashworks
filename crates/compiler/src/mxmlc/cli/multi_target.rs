@@ -265,7 +265,7 @@ pub(crate) fn run_targets(
     ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
 }
 
-/// Execution shape for the multi-target loop (/// always a pool executor — there is no caller-thread path
+/// Execution shape for the multi-target loop (always a pool executor — there is no caller-thread path
 /// and no admission decline). Concurrent `par_iter` execution
 /// requires more than one application target and no
 /// kept-generated-sources writes (those land in a shared

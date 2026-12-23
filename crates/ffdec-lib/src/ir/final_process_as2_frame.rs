@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Frame-loaded boolean branch resolution of
-//! `ActionGraph.finalProcess` on the IR (
-//! AS2 boundary): the Push(false-ish) +
+//! `ActionGraph.finalProcess` on the IR (AS2 boundary): the
+//! Push(false-ish) +
 //! IfFrameLoaded + If triple folds into a bare
 //! frame-loaded statement, or materializes a temp
 //! flag when the branch has an else side.

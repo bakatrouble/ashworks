@@ -5,8 +5,8 @@
 //!
 //! Documented deviations: the pool-aware set is
 //! `ActionPush` (the only ported `ConstantPoolAwareAction`
-//! implementor; stamped through the trait)
-//! implementor); listener progress callbacks dropped.
+//! implementor; stamped through the trait); listener
+//! progress callbacks dropped.
 
 use std::collections::{HashMap, VecDeque};
 

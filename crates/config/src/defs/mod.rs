@@ -8,8 +8,7 @@
 //! consumed by both CLIs. Groups whose shapes diverge between the
 //! CLIs (list arity `0..=1` vs single-value, alias-pair vs single
 //! alias fields, `Option<String>` toggles, mxmlc-only presence)
-//! stay per-consumer; see for the
-//! evidence-based split table with Java citations.
+//! stay per-consumer.
 
 pub mod diagnostics;
 pub mod output;

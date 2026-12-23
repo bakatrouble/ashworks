@@ -161,7 +161,7 @@ fn stmt_to_expr(stmt: &Stmt) -> Option<ExprRef> {
     }
 }
 
-/// Base `finalProcess` of one list (Java `Graph.
+/// Base `finalProcess` of one list.
 pub fn base_final_process(list: &mut Vec<Stmt>) {
     flatten_true_ifs(list);
     let mut to_delete = vec![false; list.len()];

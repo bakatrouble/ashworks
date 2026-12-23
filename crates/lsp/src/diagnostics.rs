@@ -17,7 +17,7 @@
 //! Documents carrying AS2-only markers (`onClipEvent(`,
 //! `tellTarget(`, `ifFrameLoaded(`, `#include`, `intrinsic
 //! class/function`) are diagnosed through the `flex-as2`
-//! frontend instead (syntax level;).
+//! frontend instead (syntax level).
 //!
 //! ActionScript semantic checks run through
 //! `ash_asc_semantics::semantics::validate::check_sources_both` over

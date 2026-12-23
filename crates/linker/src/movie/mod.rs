@@ -21,7 +21,7 @@
 //! - `PostLink.merge(..., "frame" + (i + 1))` → one merged `DoABC2` per frame
 //!   named `frameN` with `LAZY_INITIALIZE` (`flex2/tools/PostLink.java:123,139`);
 //!   `optimize=false` keeps per-unit names instead — not modelled, the
-//!   optimizer is blocker 1).
+//!   optimizer is blocker 1.
 //! - `Metadata` RDF (`flash.swf.tags.Metadata`) → [`metadata_xml`] with a
 //!   caller-controlled compile date so the volatile `<dc:date>` stays
 //!   maskable (blocker 10); `ProductInfo.comilation_date` likewise.

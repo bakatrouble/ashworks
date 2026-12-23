@@ -233,7 +233,7 @@ pub(super) fn prepare_png_asset(
 /// immutable `Arc` payloads (taking the last occurrence's)
 /// and re-derives font name indices per occurrence, so
 /// output bytes, font names and the first error in asset
-/// order are identical at every thread count (/// always pool, never inline).
+/// order are identical at every thread count (always pool, never inline).
 pub(super) type PreparedAssets = Result<(Vec<PreparedAsset>, Vec<String>), LinkError>;
 
 pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedAssets {

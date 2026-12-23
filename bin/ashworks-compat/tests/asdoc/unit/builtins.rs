@@ -2,8 +2,8 @@
 //! builtins are checked, dynamic playerglobal classes are
 //! not, `Function`/`Vector.<T>` are checked special cases,
 //! `Class` receivers report plain call errors only. Shapes
-//! probed against the binary SDK 4.16.1 (see
-//!); runtime-loaded SWC tables
+//! probed against the binary SDK 4.16.1; runtime-loaded SWC
+//! tables
 //! override the embedded tables per type.
 
 use std::process::ExitCode;

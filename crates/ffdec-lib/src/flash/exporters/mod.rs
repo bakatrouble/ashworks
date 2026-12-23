@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.exporters`
-//! (script export support; see the file map in
-//!).
+//! (script export support).
 
 pub mod amf;
 pub mod binary_data_exporter;

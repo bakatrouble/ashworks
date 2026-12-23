@@ -7,8 +7,8 @@
 //! License, Version 2.0 (see the repository root `LICENSE` and
 //! `NOTICE`, "Rascal" entry). Per-file derivation headers record
 //! the upstream path and the local modifications; the lexer/parser
-//! are a logos+chumsky translation (lead decision, —
-//!), the AST/HIR/resolver/
+//! are a logos+chumsky translation (a deliberate port
+//! decision), the AST/HIR/resolver/
 //! codegen are near-1:1 ports where unchanged.
 //!
 //! Slices land incrementally: lexer + tokens + AST first,

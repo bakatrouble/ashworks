@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.exporters.amf.amf3`
-//! (AMF3 exporter; see the file map in
-//!).
+//! (AMF3 exporter).
 
 pub mod amf3_exporter;
 pub mod render;

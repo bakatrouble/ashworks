@@ -7,8 +7,8 @@
 //! root `LICENSE` and `NOTICE` ("Rascal" entry).
 //! Modified for this repository: the upstream
 //! `annotate-snippets` report rendering is replaced by this
-//! crate's structured `Diagnostic` records (repo text grammar,
-//!); the grouping
+//! crate's structured `Diagnostic` records (repo text grammar);
+//! the grouping
 //! (parsing errors by file, I/O errors, misc errors) and the
 //! `error_unless_empty` conversion point are upstream's.
 

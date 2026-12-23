@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.amf.amf3.types`
-//! (AMF3 value type classes; see the file map in
-//!).
+//! (AMF3 value type classes).
 
 pub mod abstract_vector_type;
 pub mod array_type;

@@ -5,8 +5,8 @@
 //! `\uXXXX`; space/`=`/`:`/`#`/`!` are written raw).
 //!
 //! `store` itself, the copy constructor, and the `getProperties` /
-//! `removeProperties` pattern API have no Rust equivalents (see
-//!); the load side is
+//! `removeProperties` pattern API have no Rust equivalents;
+//! the load side is
 //! [`parse_properties`] (`adapters/i18n/props.rs`, port of
 //! `load2`/`loadProperty`/`unescape`).
 

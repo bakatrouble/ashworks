@@ -1,5 +1,5 @@
 //! `flex-config.xml` serde model: top-level and `compiler`
-//! shapes for the covered subset plus the  //! sections (section sub-shapes in `file_shapes`; application
+//! shapes for the covered subset plus the sections (section sub-shapes in `file_shapes`; application
 //! in `file_sections`). Split from `file` for the layout cap.
 
 use serde::Deserialize;

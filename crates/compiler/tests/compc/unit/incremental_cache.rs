@@ -4,8 +4,7 @@
 //! cold-cached, and warm must carry identical ABC payloads and
 //! catalogs (volatile `mod`/digest stamps masked, the same masking
 //! the parity comparators apply); omitting the flag must leave the
-//! pipeline byte-identical and never touch a cache directory. See
-//! .
+//! pipeline byte-identical and never touch a cache directory.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -210,7 +210,7 @@ fn compile_cache(jobs: usize, dir: &Path, specs: &[(&str, String)]) -> Outcome {
     finish(compiled, errors, stats, &symbols, bench.marks.clone())
 }
 
-/// Cached compiles (: gate inside the replay) at
+/// Cached compiles (gate inside the replay) at
 /// jobs=4: cold run misses and stores, warm rerun hits.
 #[test]
 fn cached_compile_miss_and_hit_at_jobs4() {
@@ -311,7 +311,7 @@ fn stub_symbols() -> SymbolTable {
     symbols
 }
 
-/// Mixed .as + .mxml sweep (: MXML supports the split;
+/// Mixed .as + .mxml sweep (MXML supports the split;
 /// singleton per-compiler groups still take the outcome sweep).
 #[test]
 fn mixed_sweep_prepares_singletons_on_pool() {

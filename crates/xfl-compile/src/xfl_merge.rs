@@ -20,7 +20,7 @@ pub(crate) struct FrameShape {
     pub lowered: swf::Shape,
     pub payload: Vec<u8>,
     pub reserved: Option<(u16, usize)>,
-    /// Mask/masked-layer shapes never merge (: paired
+    /// Mask/masked-layer shapes never merge (paired
     /// mask shapes stay separate DefineShapes).
     pub no_merge: bool,
 }

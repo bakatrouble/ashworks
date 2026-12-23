@@ -6,8 +6,7 @@
 //! `mxmlc`'s `Paths`, where each spelling is a separate field
 //! with single-value arity (`-library-path` alone even rejects
 //! there) and resolved accessors merge them main-first /
-//! short-wins — so this group stays per-consumer (see
-//!).
+//! short-wins — so this group stays per-consumer.
 
 use ash_config_derive::FlexConfig;
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//!  heuristic naming tables: reserved
+//! Heuristic naming tables: reserved
 //! words, the explicit type -> base-name table,
 //! and the generic lower-camel / counter-name
 //! derivations (split from the engine module
@@ -58,7 +58,7 @@ pub(crate) const RESERVED_WORDS: &[&str] = &[
     "with",
 ];
 
-/// Explicit type -> base-name table (/// decision: irregulars and common display-list
+/// Explicit type -> base-name table (irregulars and common display-list
 /// value types pinned here; every other type
 /// uses the generic lower-camel rule).
 pub const TYPE_BASE_NAMES: &[(&str, &str)] = &[

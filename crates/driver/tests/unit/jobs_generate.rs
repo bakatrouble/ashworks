@@ -236,7 +236,7 @@ fn batch1_generate_error_first_in_source_order() {
     assert!(bad < bad2, "failures in source order: {}", outcome.result);
 }
 
-/// Embed-bearing units (: record deltas replayed in
+/// Embed-bearing units (record deltas replayed in
 /// source order) on the parallel path.
 #[test]
 fn batch1_generate_embed_bearing_replayed() {

@@ -1,23 +1,22 @@
-//! Per-point declared-type facts for identifier uses (
-//! receiver facts S1 — evidence only).
+//! Per-point declared-type facts for identifier uses.
 //!
 //! The emitter re-derives the declared type of every identifier
 //! receiver from its flat per-function `local_types` table while
 //! semantics walks the same scopes for diagnostics. This walker
 //! publishes, for every `Ident` expression, the declared type the
 //! emitter's table holds at that point, replicating its seeding
-//! rules exactly (frame-entry first-non-null seeds — an untyped
-//! first declaration adopts a later typed redeclaration's typeref,
-//!  — typed declarations overwrite, untyped redeclarations
-//! never clear, catch parameters seeded at the Catch site
-//! script vars seeded into the script frame
-//! (`$init` uses only). Flow narrowing from
+//! rules exactly: frame-entry first-non-null seeds (an
+//! untyped first declaration adopts a later typed
+//! redeclaration's typeref; typed declarations overwrite,
+//! untyped redeclarations never clear), catch parameters
+//! seeded at the Catch site, script vars seeded into the
+//! script frame (`$init` uses only). Flow narrowing from
 //! assignments is never applied. Unresolved names fall back to
 //! the enclosing class's member declaration (bare-member shape),
 //! then to no binding.
 //!
-//! S1 is additive evidence: the emitter does not consume these
-//! facts yet. The dual-run tests compare them against the
+//! The emitter does not consume these facts yet. The
+//! dual-run tests compare them against the
 //! emitter's own receiver lookups over the fabricated corpus.
 
 use ash_asc_parser::ast as A;

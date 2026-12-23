@@ -1,7 +1,7 @@
 //! Bare-reference ancestry resolution: unqualified
 //! calls/identifiers bind through parsed, builtin and loaded
-//! SWC ABC ancestry (probed against the binary SDK 4.16.1;
-//!). Typed SWC receivers stay
+//! SWC ABC ancestry (probed against the binary SDK 4.16.1).
+//! Typed SWC receivers stay
 //! unchecked (see `body.rs`).
 
 use std::process::ExitCode;

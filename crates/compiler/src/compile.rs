@@ -9,8 +9,7 @@
 //! read back the output bytes the pipeline wrote — no stubbed
 //! success path. Unbounded modes (watch) are out of contract
 //! here: they never terminate and need live writers, so they stay
-//! on the direct `cli::run` entries (see
-//!).
+//! on the direct `cli::run` entries.
 //!
 //! Emission split: `compile_typed` captures
 //! primary artifacts in memory through the driver sink seam and

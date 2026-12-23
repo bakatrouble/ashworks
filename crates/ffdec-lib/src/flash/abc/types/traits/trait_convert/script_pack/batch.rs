@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Parallel batch script-pack conversion
-//! .
+//! Parallel batch script-pack conversion.
 //!
 //! Java shape this mirrors: FFDec's AS3 exporter
 //! runs one `ExportPackTask` per pack on a fixed
@@ -68,9 +67,8 @@ use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
 /// One pack failure (typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
-/// and Java-port exception sites (see
-///); its
-/// message comes from the shared `panic_message`
+/// and Java-port exception sites; its message comes from
+/// the shared `panic_message`
 /// mapping. Display matches the pre-240 string failure
 /// byte for byte.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

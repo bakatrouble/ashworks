@@ -110,8 +110,8 @@ pub struct ConvertData {
     /// exporter precomputes them here). Empty =
     /// no SWF (Java `abc.getSwf() == null`).
     pub embed_lines: HashMap<String, Vec<String>>,
-    /// Heuristic local variable naming (
-    /// port extension, no Java counterpart):
+    /// Heuristic local variable naming (port extension, no
+    /// Java counterpart):
     /// when true, unnamed AS3 registers get
     /// heuristic names instead of `_loc{reg}_`.
     /// Default false = current output unchanged.

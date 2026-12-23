@@ -28,8 +28,8 @@ pub struct CompileConfig {
     /// `compiler.memory-usage-factor`, default 1000): divides source sizes
     /// in `CompilerAPI.calculateBudget` (`:1050-1062`).
     pub factor: u32,
-    /// Opt-in persistent per-unit cache directory (see
-    ///). `None` (the default) disables
+    /// Opt-in persistent per-unit cache directory. `None`
+    /// (the default) disables
     /// the cache entirely: compiles behave exactly as before.
     pub incremental_cache_dir: Option<PathBuf>,
     /// Caller-supplied fingerprint of the adapter-affecting options
@@ -39,7 +39,7 @@ pub struct CompileConfig {
     pub incremental_options: String,
     /// Source-path directories `generate` probes by existence or
     /// reads through (MXML package-form classes, named renderer
-    /// documents;). Empty = no probes are capturable and
+    /// documents). Empty = no probes are capturable and
     /// those candidates frame as absent. Cache-key material only;
     /// the adapters keep their own source paths for compilation.
     pub incremental_source_path: Vec<PathBuf>,

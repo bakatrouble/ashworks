@@ -14,8 +14,7 @@
 //! is the name-sorted `entry_names()` (the `compareTo` order). The
 //! bounded-stream dummy-byte arm, explicit-encoding `getString`,
 //! `ZipFileHolder` lazy open, and `TextFile` (`memory://` URLs,
-//! throwing `getInputStream`) have no Rust counterpart — recorded in
-//! .
+//! throwing `getInputStream`) have no Rust counterpart.
 
 use std::io::{Cursor, Write as _};
 

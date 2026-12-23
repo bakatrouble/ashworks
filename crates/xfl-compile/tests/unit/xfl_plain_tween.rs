@@ -1,5 +1,5 @@
-//! Plain-spec shape/classic instance pairs (
-//!): top-level and group-member instance
+//! Plain-spec shape/classic instance pairs: top-level and
+//! group-member instance
 //! pairs whose graphic-loop specs are Plain (loop +
 //! firstFrame=0, incl. absent loop attrs) interpolate
 //! via the landed clone path with no variant

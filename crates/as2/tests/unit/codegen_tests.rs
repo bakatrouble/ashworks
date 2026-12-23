@@ -70,8 +70,8 @@ fn bytecode_matches_rascal_oracle_on_all_samples() {
         *checked += 1;
     };
     for path in collect(&fixtures.join("samples/as2"), true) {
-        // The `.pcode` text format is not ported (
-        // decision): inline pcode is rejected at compile time
+        // The `.pcode` text format is not ported (decision):
+        // inline pcode is rejected at compile time
         // (covered below), so its upstream bytecode is excluded.
         if path.file_name().is_some_and(|n| n == "inline_pcode.as") {
             continue;

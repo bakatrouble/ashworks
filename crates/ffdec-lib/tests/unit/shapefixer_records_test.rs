@@ -1,6 +1,5 @@
 //! Shapefixer tests: advanced records,
-//! `PathArea`, `PathConverterApp` conversions
-//! .
+//! `PathArea`, `PathConverterApp` conversions.
 
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::math::point2d::Point2d;

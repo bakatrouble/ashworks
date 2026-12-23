@@ -2,8 +2,7 @@
 //! `ArrayElementWatcher.shouldWriteSelf` under an `XMLWatcher`
 //! parent (`ArrayElementWatcher.java:40-52`, `XMLWatcher.java`).
 //! The probe's `InvalidStateAttributeUsage` arm (includeIn on a
-//! language tag) diverges in the port — recorded in
-//! .
+//! language tag) diverges in the port.
 
 use ash_mxml::{GenOptions, generate, parse};
 

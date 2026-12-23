@@ -1,8 +1,7 @@
 //! The language server: JSON-RPC dispatch over stdio framing
 //! ([`crate::framing`]).
 //!
-//! Lifecycle follows the LSP base protocol (see
-//!  for the full table): `initialize`
+//! Lifecycle follows the LSP base protocol: `initialize`
 //! first (else `-32002`/dropped), `shutdown` answers `null`
 //! and arms exit `0`, `exit`/EOF ends the loop (`0` iff
 //! shutdown was received), requests after `shutdown` get

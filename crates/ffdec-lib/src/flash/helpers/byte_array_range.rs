@@ -63,8 +63,8 @@ impl ByteArrayRange {
         Self { array, pos, length }
     }
 
-    /// Hex-string constructor (Java `(String)`,
-    ///): malformed hex is a typed
+    /// Hex-string constructor (Java `(String)`): malformed
+    /// hex is a typed
     /// [`HexStringError`] where Java throws
     /// `NumberFormatException`. Odd trailing nibbles
     /// are skipped, as upstream.

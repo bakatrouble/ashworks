@@ -5,9 +5,9 @@
 //! each target through the shared pipeline (via
 //! `crate::flex::run_facade`),
 //! sequentially, failing fast. The composition rules mirror
-//! the pipeline project's (
-//! "CLI file-spec interaction" / "Execution"), with the
-//! discovery deviation documented in `super`.
+//! the pipeline project's "CLI file-spec interaction" /
+//! "Execution" sections, with the discovery deviation
+//! documented in `super`.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

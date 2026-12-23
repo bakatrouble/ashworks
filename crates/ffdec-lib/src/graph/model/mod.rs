@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model`: the target items
 //! (one Rust module per Java `*Item.java`) and `LocalData`.
-//! Item modules land slice by slice in dependency order; see
-//! .
+//! Item modules land slice by slice in dependency order.
 
 pub mod and_or_items;
 pub mod any_item;

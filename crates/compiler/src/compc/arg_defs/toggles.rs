@@ -33,8 +33,8 @@ pub struct Toggles {
     )]
     pub omit_trace_statements: Option<bool>,
 
-    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`;
-    ///). Absent = 1 (serial
+    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`).
+    /// Absent = 1 (serial
     /// baseline); bare flag = available parallelism (the `auto`
     /// sentinel). A compiler-driver knob, hence this group — the
     /// same placement as `mxmlc`'s `Compiler::jobs`. Java `compc`

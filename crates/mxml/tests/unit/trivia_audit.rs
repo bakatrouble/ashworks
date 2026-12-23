@@ -1,11 +1,11 @@
-//! Trivia-retention audit for  (see
-//!).
+//! Trivia-retention audit for the MXML DOM.
 //!
 //! These tests pin the *current* MXML DOM behaviour as evidence: the
 //! DOM is not lossless (comments and PIs are dropped or reduced to
 //! payload strings, whitespace-only text vanishes, entities are
-//! decoded, quote style and self-closing form are not recorded), so
-//! does not format MXML. Text that survives (notably CDATA
+//! decoded, quote style and self-closing form are not
+//! recorded), so the DOM does not format MXML. Text that
+//! survives (notably CDATA
 //! script bodies) is kept verbatim.
 
 use ash_mxml::{Attribute, Node, parse};

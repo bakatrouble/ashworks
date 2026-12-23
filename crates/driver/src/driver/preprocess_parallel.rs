@@ -12,7 +12,7 @@
 //! group pending sources by compiler, collect hook results per
 //! pending position, then apply workflow bits, benchmark marks,
 //! and first-error handling strictly in source order. Execution
-//! is always on the resolved pool at every `jobs` (//! `1` = pool of one worker): hook-less compilers run the
+//! is always on the resolved pool at every `jobs` (`1` = pool of one worker): hook-less compilers run the
 //! per-item `preprocess` work via `par_iter` on the sweep pool,
 //! duplicate unit targets take the pool `run_stage` loop.
 

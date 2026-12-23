@@ -3,8 +3,7 @@
 //! parse by `asc-parser`. Rendering is the plain writer in
 //! `format_render`.
 //!
-//! What it normalizes (and only this — see
-//!  for the gap list):
+//! What it normalizes (and only this):
 //!
 //! - indentation of every line from `{`/`[`/`(` nesting depth
 //!   (a line whose first token is a closer dedents one level);

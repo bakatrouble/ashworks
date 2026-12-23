@@ -47,7 +47,7 @@ pub fn chmod_tree(path: &Path) {
     }
 }
 
-/// Real binary SDK checkout (shared locator, /// `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
+/// Real binary SDK checkout (shared locator: `$FLEX_HOME`, else `$HOME/Applications/apache-flex-sdk-4.16.1-bin`).
 pub fn reference_sdk() -> Option<PathBuf> {
     golden_harness::reference_sdk::reference_sdk_home()
         .filter(|home| home.join("frameworks/flex-config.xml").is_file())

@@ -3,8 +3,7 @@
 //! masked), output-file sets, and semantic ABC/SWF summaries
 //! (via the `abc` decoder) match. Cases whose Java output has no
 //! port equivalent (`-f` flow graph on stdout, doc `<description>`
-//! text) are intentionally not compared here; see
-//! .
+//! text) are intentionally not compared here.
 
 use std::path::Path;
 

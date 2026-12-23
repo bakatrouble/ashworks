@@ -161,8 +161,7 @@ fn mp3_stream_envelope_format_change_gates() {
     // permanent gate: mid-stream rate/channel changes
     // gate on the envelope route (decode/bake/re-encode
     // needs one declared-rate PCM domain; no reference
-    // decode-domain semantics exist — see the note in
-    //). Fixtures are
+    // decode-domain semantics exist. Fixtures are
     // frame-verified mixed-format splices.
     let seg1 = mp3_tone(44100, true, 22050, 440.0, 12000.0);
     let rate_splice = mp3_splice(&seg1, &mp3_tone(22050, true, 11025, 440.0, 12000.0));

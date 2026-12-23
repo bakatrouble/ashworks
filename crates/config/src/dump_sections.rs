@@ -1,6 +1,6 @@
-//! Dump arms for the  `compiler` section
+//! Dump arms for the `compiler` section
 //! (see `super::sections`): every renderer is guarded on
-//! `source != Defaults`, so a config that never sets a //! variable dumps byte-identically to the pre-slice template
+//! `source != Defaults`, so a config that never sets a variable dumps byte-identically to the pre-slice template
 //! rendering. Application split: compiler arms here, top-level
 //! arms in `dump_top`, renderers in `dump_renderers`.
 

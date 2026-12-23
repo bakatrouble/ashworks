@@ -157,7 +157,7 @@ fn is_metadata(node: &XmlNode<'_, '_>) -> bool {
 }
 
 /// True when the parent body lowers element-only (the path
-/// that put this element at `depth` indent), so the /// content base matches the emitted indent. Root = true.
+/// that put this element at `depth` indent), so the content base matches the emitted indent. Root = true.
 fn parent_element_only(node: &XmlNode<'_, '_>) -> bool {
     let Some(parent) = node.parent() else {
         return true;

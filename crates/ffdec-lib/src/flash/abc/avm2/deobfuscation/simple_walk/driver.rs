@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Constant-branch folding driver (split from
-//! `simple_walk` mod for the layout limit;
-//!): Java `removeObfuscationIfs`
+//! `simple_walk` mod for the layout limit): Java
+//! `removeObfuscationIfs`
 //! driver loop over `execute_instructions`.
 
 use crate::flash::abc::avm2::deobfuscation::simple_walk::execute::{

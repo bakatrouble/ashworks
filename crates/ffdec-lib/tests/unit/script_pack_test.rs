@@ -219,7 +219,7 @@ fn convert_pack_prepasses_traits_before_printing() {
 
 #[test]
 fn class_trait_emits_swf_metadata_line() {
-    //: the synthesized [SWF(...)]
+    // The synthesized [SWF(...)]
     // document-class line (ConvertData.swf_metadata_lines,
     // Java TraitClass.java:220) prints before the class
     // header when the raw class name matches.

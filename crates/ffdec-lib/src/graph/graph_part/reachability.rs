@@ -133,8 +133,8 @@ pub fn has_path_to(
     // scans of every throw state's part list made the walk
     // quadratic in (nodes x states x throwing). Precompute
     // per-call: continue/precontinue identities (phase-1
-    // loops) and part-key -> throw targets in state order
-    //. Semantics/order preserved exactly. Blocked
+    // loops) and part-key -> throw targets in state order.
+    // Semantics/order preserved exactly. Blocked
     // identities are a sorted Vec (binary search) and throw
     // targets a fast-hash map (profiling).
     let walk_ctx = walk_context(loops, throw_states);

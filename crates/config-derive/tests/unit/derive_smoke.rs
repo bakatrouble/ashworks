@@ -2,7 +2,7 @@
 //! parsing, TOML round-trip, field metadata, layered merge, and
 //! the env layer — against `::clap`/`::serde`/`::ash_config`
 //! (a proc-macro crate cannot export those runtime surfaces
-//! itself;).
+//! itself).
 
 use std::path::PathBuf;
 

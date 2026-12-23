@@ -20,9 +20,8 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::translate_stack::TranslateStack;
 
-/// Typed graph-source access failure (
-/// Java `get`/`pos2adr` throw
-/// `IndexOutOfBoundsException`).
+/// Typed graph-source access failure (Java `get`/`pos2adr`
+/// throw `IndexOutOfBoundsException`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum GraphSourceError {
     /// Position outside `0..size`.

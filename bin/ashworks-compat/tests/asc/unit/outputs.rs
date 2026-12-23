@@ -142,8 +142,8 @@ fn doc_xml_for_plain_var() {
     assert!(xml.contains("defaultValue='1'"), "{xml}");
 }
 
-/// `doc_xml` escapes attribute values (genco migration,
-///): a string-literal default containing
+/// `doc_xml` escapes attribute values (genco migration): a
+/// string-literal default containing
 /// a quote and `&` previously produced malformed XML; the
 /// document now parses and the decoded value round-trips.
 #[test]

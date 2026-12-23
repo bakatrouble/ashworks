@@ -1,5 +1,5 @@
 //! Empty-block predicate for the try-activation trigger
-//! (split from `scan/mod.rs` for the line cap;).
+//! (split from `scan/mod.rs` for the line cap).
 
 use ash_asc_parser::ast as A;
 use ash_asc_parser::visit::Visit;

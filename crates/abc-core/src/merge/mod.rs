@@ -264,10 +264,9 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
 /// default via `num_threads(0)`; otherwise `jobs` capped
 /// at the item count, minimum 1). Every seam in this crate
 /// executes on this pool at every `jobs`/`threads` value —
-/// there is no sequential fallback path (
-/// superseding directive: pool of exactly the resolved
-/// count, `1` = pool of one worker, tiny/empty inputs
-/// included; cached pools amortize the install).
+/// there is no sequential fallback path (pool of exactly
+/// the resolved count, `1` = pool of one worker, tiny/empty
+/// inputs included; cached pools amortize the install).
 pub(crate) fn resolve_pool(jobs: usize, len: usize) -> std::sync::Arc<rayon::ThreadPool> {
     let threads = if jobs == 0 { 0 } else { jobs.min(len.max(1)) };
     cached_pool(threads)

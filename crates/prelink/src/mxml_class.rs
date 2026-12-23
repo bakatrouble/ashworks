@@ -94,8 +94,8 @@ fn absolutized_segments(absolute: bool, segments: &[String]) -> Vec<String> {
 /// root spelled `/tmp/x/.` (the absolutized form of
 /// `sourcepath:.`) prefix-matches an absolute source under
 /// `/tmp/x`, and a verbatim `.` root relativizes absolute sources
-/// under the working directory exactly like relative ones
-///. Segment-wise matching also keeps `/sdk/src` from
+/// under the working directory exactly like relative ones.
+/// Segment-wise matching also keeps `/sdk/src` from
 /// matching `/sdk/src-other` (cf. the separator tacked on in
 /// `calculateRelativePath`, `SourceList.java:122-144`).
 #[must_use]

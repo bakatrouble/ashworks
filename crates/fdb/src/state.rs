@@ -56,7 +56,7 @@ pub struct CliState {
     pub breakpoints: Vec<Breakpoint>,
     /// Client-side auto-display expressions.
     pub displays: Vec<DisplayEntry>,
-    /// Whether a player session is attached (false until /// wires the DJAPI transport).
+    /// Whether a player session is attached (false until wires the DJAPI transport).
     pub connected: bool,
 }
 

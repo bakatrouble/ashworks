@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `simplifySomething` core (split from
-//! `helpers` for the layout limit;):
+//! `helpers` for the layout limit):
 //! Java `GraphTargetItem.simplifySomething`
 //! over the arena item.
 

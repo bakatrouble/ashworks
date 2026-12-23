@@ -1,8 +1,8 @@
 //! Typed AS2 compile entry point (phase 4).
 //!
 //! Compiles ActionScript 2 scripts/classes to a standalone SWF
-//! through the `flex-as2` frontend (Rascal-derived, see
-//!). This is deliberately
+//! through the `flex-as2` frontend (Rascal-derived). This is
+//! deliberately
 //! separate from the `mxmlc`/`compc` argv pipelines ([`crate::compile`]):
 //! AS2 has no MXML/project pipeline to join. Errors surface as
 //! this crate's structured [`Diagnostics`] (field-for-field

@@ -48,8 +48,8 @@
 //! ## Converter
 //!
 //! `ashworks convert-config` delegates to the pipeline's
-//! `--convert-config` converter (
-//! "Converter"): layered `flex-config.xml` documents become one
+//! `--convert-config` converter ("Converter"): layered
+//! `flex-config.xml` documents become one
 //! `ashworks.toml` in the pipeline schema, which this layer parses
 //! unchanged. Elements with no TOML key are warned about and
 //! omitted by the converter itself; see that document for the

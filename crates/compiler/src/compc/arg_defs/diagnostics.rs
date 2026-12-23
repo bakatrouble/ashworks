@@ -1,7 +1,6 @@
 //! `compc` diagnostics remainder (defined once via
 //! `#[derive(FlexConfig)]`): the port-only `--check` flag (same
-//! spelling/semantics as `mxmlc`; see
-//!) and `--diagnostics-output` as
+//! spelling/semantics as `mxmlc`) and `--diagnostics-output` as
 //! `Option<String>`. The shared `--diagnostics-format` field
 //! lives in `ash_config::defs::Diagnostics`; `-output` stays
 //! per-consumer because `mxmlc`'s `Option<PathBuf>` rejects an

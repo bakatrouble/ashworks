@@ -3,8 +3,7 @@
 //! (one module per Java file; the AWT `BitmapExporter` /
 //! `CanvasShapeExporter` / `AS3ShapeExporter` /
 //! `XamlShapeExporter` raster/codegen variants are not
-//! ported — see the file map in
-//!).
+//! ported.
 
 pub mod edge_map;
 pub mod export_line_style;

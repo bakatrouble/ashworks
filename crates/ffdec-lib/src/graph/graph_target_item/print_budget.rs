@@ -9,8 +9,8 @@ thread_local! {
     /// `TargetBase::clone`, so this counts cloned nodes
     /// across all deep clones.
     pub(super) static CLONED_ITEMS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
-    /// Reachability-walk steps on this thread (
-    /// print budget): `hasPathTo`/`getReachableParts`
+    /// Reachability-walk steps on this thread (print
+    /// budget): `hasPathTo`/`getReachableParts`
     /// add one unit per part visited.
     pub(super) static PATH_STEPS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }

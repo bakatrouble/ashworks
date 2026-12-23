@@ -132,8 +132,8 @@ pub use ir::{
 pub use selection::{OptimizePass, PassSelection, UnknownOptimizePass};
 
 /// Optimizer switch. Default off (byte pass-through): the compiler
-/// default stays off until the plan's rollout gates are met (see
-///). `enabled: true` is an
+/// default stays off until the plan's rollout gates are met.
+/// `enabled: true` is an
 /// explicit per-call opt-in with a bounded pass selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptimizeConfig {
@@ -233,8 +233,8 @@ impl OptimizeConfig {
         Ok(bytes)
     }
 
-    /// Reported form of [`Self::optimize`] (stage 4 contract, see
-    ///): never presents a
+    /// Reported form of [`Self::optimize`] (stage 4 contract):
+    /// never presents a
     /// requested-but-unavailable optimizer as success.
     ///
     /// - Disabled: input bytes unchanged, `NotRequested` report.

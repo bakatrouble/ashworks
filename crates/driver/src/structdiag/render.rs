@@ -3,8 +3,7 @@
 //! JSON schema `flex-diagnostics/1`: an envelope object
 //! `{schema, tool:{name,version}, diagnostics:[record…]}` where each
 //! record is `{severity, message, file, line, column, code, target}`
-//! with `null` for absent fields. SARIF 2.1.0 mapping is documented in
-//! . Both renderers are pure
+//! with `null` for absent fields. Both renderers are pure
 //! functions of the record slice (the per-target seam: render
 //! one slice per target group).
 

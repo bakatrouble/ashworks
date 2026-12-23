@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Compile-fail case (FLEX-396 completeness (a)): cloning a
+//! Compile-fail case: cloning a
 //! `GraphItem` enum value must not compile — item
 //! duplication goes through `ItemArena::copy_subtree` only.
 

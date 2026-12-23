@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Duplicated-comparison chain resolution of
-//! `ActionGraph.finalProcess` on the IR (
-//! AS2 boundary): a temp-cached comparison repeated
+//! `ActionGraph.finalProcess` on the IR (AS2 boundary): a
+//! temp-cached comparison repeated
 //! through nested if restores collapses the push/pop
 //! scaffolding and rewrites restore temps to the
 //! snapshot temp.

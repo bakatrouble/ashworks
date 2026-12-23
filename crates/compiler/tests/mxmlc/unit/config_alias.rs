@@ -2,11 +2,11 @@
 //! variable parses identically via each spelling (`-compiler.x`,
 //! `--compiler.x`, `-x`, `--x`); dual *single-set* spellings reject
 //! (Java `IllegalMultipleSet`, `ConfigurationBuffer.java:304-307`;
-//! probes P1/P12/P13b/P20/P22/P23/P30-P32 in
-//!); dual *list* spellings append
+//! probes P1/P12/P13b/P20/P22/P23/P30-P32).
+//! Dual *list* spellings append
 //! in argv order (Java `allowMultiple`, probes P5/P6/P16/P17).
 //! Held spellings (`-l` folding, `-sp`/`-el`, deep-dotted leaves)
-//! keep their a behavior, pinned below.
+//! keep their current behavior, pinned below.
 
 use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 

@@ -10,8 +10,7 @@
 //! bounded invocation, and trace parsing live in
 //! `super::ruffle_harness`: a `--headless`-capable (vendored)
 //! binary runs display-free, otherwise the desktop binary runs
-//! windowed under a display (see
-//! for the Xvfb recipe). Without the gate (or without the binary)
+//! windowed under a display. Without the gate (or without the binary)
 //! it returns immediately.
 
 use ash_abc_core::optimizer::file::{optimize_abc, optimize_abc_with, optimize_abc_with_roots};

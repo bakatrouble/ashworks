@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Dual-carry IR helpers for `TranslateStack` (
-//! S3 foundation; split of `translate_stack::mod`).
+//! Dual-carry IR helpers for `TranslateStack` (split of
+//! `translate_stack::mod`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::{RenderState, SharedContext};
@@ -53,7 +53,7 @@ impl TranslateStack {
     }
 
     /// Pushes an item with its already-built IR expression
-    /// (flipped producers;).
+    /// (flipped producers).
     pub fn push_ir(&mut self, item: ItemId, ir: ExprRef) {
         self.record_addr_for(item, &ir);
         self.arena.borrow_mut().get_mut(item).base_mut().recorded_ir = Some(ir.clone());

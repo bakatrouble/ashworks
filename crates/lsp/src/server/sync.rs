@@ -110,8 +110,8 @@ impl Server {
         self.run_project_check(writer, &uri)
     }
 
-    /// Opt-in full compile (unsaved-buffer overlays
-    ///): when `initializationOptions.projectCheck`
+    /// Opt-in full compile (unsaved-buffer overlays): when
+    /// `initializationOptions.projectCheck`
     /// and `flexlib` are set, run the typed check-only compile for
     /// the changed/saved document with every open buffer as a
     /// source overlay, and publish its diagnostics (the

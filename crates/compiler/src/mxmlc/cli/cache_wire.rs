@@ -11,7 +11,7 @@ use super::compile::CompileRequest;
 
 /// Cache directory for this compile, or `None` when disabled.
 /// Check mode never reads or writes the cache (its contract is
-/// diagnostics-only;).
+/// diagnostics-only).
 pub(crate) fn cache_settings(
     request: &CompileRequest<'_>,
     strict: bool,

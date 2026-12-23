@@ -1,5 +1,4 @@
-//! Class/interface index facts for the lowering (
-//! Rascal-comparison R5, classes slice).
+//! Class/interface index facts for the lowering.
 //!
 //! The resolver's package tables already index every class and
 //! interface it collected (direct base, interface bases, dynamic

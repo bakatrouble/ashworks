@@ -1,5 +1,4 @@
-//! `// @linter:off` / `// @linter:on` suppression directives
-//! .
+//! `// @linter:off` / `// @linter:on` suppression directives.
 //!
 //! Mirrors Royale's `ASLinter` (`apache/royale-compiler`, linter
 //! module, `develop` branch): the constants are exactly

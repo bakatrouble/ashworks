@@ -280,8 +280,8 @@ fn invalid_and_reserved_word_ids_rejected() {
 
 #[test]
 fn duplicate_id_rejected_like_reference() {
-    // Fabricated `e05-dup-id` shape: `identifier 'same' used more than
-    // once (`mxml.InterfaceCompiler.IdentifierUsedMoreThanOnce`).
+    // Fabricated `e05-dup-id` shape: identifier 'same' used more
+    // than once (`mxml.InterfaceCompiler.IdentifierUsedMoreThanOnce`).
     let doc = parse(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
          <s:Button id=\"same\" label=\"a\"/>\

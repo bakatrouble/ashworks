@@ -132,8 +132,8 @@ fn active_parameter(site: &CallSite<'_>, sig: &Sig, cursor: usize) -> usize {
         .position(|arg| arg.offset <= cursor && cursor <= arg.end())
         .unwrap_or_else(|| {
             // No argument span covers the cursor (right after
-            // `(` or a trailing comma the parser recovered
-            //): every argument ending before it counts.
+            // `(` or a trailing comma the parser recovered):
+            // every argument ending before it counts.
             site.args.iter().filter(|arg| arg.end() < cursor).count()
         });
     if sig.params.is_empty() {

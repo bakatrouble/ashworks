@@ -195,8 +195,8 @@ pub(crate) fn set_path_budget_limit(parts: usize) {
 /// Raises the typed budget failure once either per-body
 /// work budget is spent (checked at the `printGraph` loop
 /// top and inside the reachability walks, whose single
-/// call can otherwise burn seconds between loop tops —
-///). No-op outside an active print.
+/// call can otherwise burn seconds between loop tops).
+/// No-op outside an active print.
 pub(crate) fn check_print_budget() {
     if PRINT_DEPTH.with(std::cell::Cell::get) == 0 {
         return;
@@ -256,7 +256,7 @@ impl Clone for TargetBase {
 impl TargetBase {
     /// Clone with the wrapped value dropped (Java constructor
     /// field copies share the wrapped item itself, never a
-    /// copy of its subtree;). Deliberately not charged to
+    /// copy of its subtree). Deliberately not charged to
     /// the clone budget: this is the O(1) Java-constructor
     /// copy (`PushItem` wraps on every `finishBlock`), not a
     /// deep subtree clone — the budget guards representation

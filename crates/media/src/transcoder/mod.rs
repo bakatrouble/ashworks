@@ -44,8 +44,8 @@ pub enum TranscoderKind {
     /// `DefineSprite`. Planned crate: `image` (`png` feature).
     LosslessImage,
     /// `SoundTranscoder`: `audio/mpeg` (MP3 only, `format=2`, 2-byte skip
-    /// header) → `DefineSound`. **Decided: `nanomp3` 0.2** (see
-    ///); `id3` crate not needed
+    /// header) → `DefineSound`. **Decided: `nanomp3` 0.2**;
+    /// `id3` crate not needed
     /// (`nanomp3::strip_tags` covers ID3v2/ID3v1/APEv2).
     Mp3Sound,
     /// `SVGTranscoder`: `image/svg`, `image/svg-xml` → `DefineSprite` via

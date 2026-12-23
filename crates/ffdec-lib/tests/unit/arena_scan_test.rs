@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Arena migration source scan (FLEX-396 completeness test part
-//! (b)): walks `crates/ffdec-lib/src` with `syn` and fails on
+//! Arena migration source scan: walks `crates/ffdec-lib/src`
+//! with `syn` and fails on
 //! every remaining pointer-tree/clone pattern:
 //!
 //! - `dyn-target`: any `dyn GraphTargetItem` trait object

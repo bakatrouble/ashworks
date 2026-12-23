@@ -221,8 +221,8 @@ fn timeline_handler_name(clip_event: bool, event: &str) -> Option<&'static str> 
 
 /// Lower `on(event) stmt` / `onClipEvent(event) stmt` to the
 /// synthetic assignment `this.<handler> = function() { stmt }`
-/// resolved through the normal expression path (
-/// upstream miscompiled these as call+block — design §7).
+/// resolved through the normal expression path (upstream
+/// miscompiled these as call+block — design §7).
 fn resolve_timeline_handler(
     context: &mut ModuleContext,
     span: Span,

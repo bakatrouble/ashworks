@@ -253,8 +253,8 @@ fn handler_kw<'a>() -> BP<'a, (Token<'a>, bool)> {
         .boxed()
 }
 
-/// `on(event) stmt` / `onClipEvent(event) stmt` (
-/// addition): the event must be a bare identifier; resolution
+/// `on(event) stmt` / `onClipEvent(event) stmt` (addition):
+/// the event must be a bare identifier; resolution
 /// lowers the handler to a `this.on<Event>` assignment (or
 /// rejects unknown events loudly — see resolver).
 pub(crate) fn timeline_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {

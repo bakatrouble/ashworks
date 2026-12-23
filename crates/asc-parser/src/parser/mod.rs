@@ -1,11 +1,11 @@
-//! ASC parser: the Chumsky grammar is the sole parser (
-//! retired the handwritten recursive-descent parser and the
+//! ASC parser: the Chumsky grammar is the sole parser (the
+//! retired handwritten recursive-descent parser and the
 //! `ASC_PARSER`/`chumsky-chumsky` switches). The grammar in
 //! [`chumsky`] runs over the Logos token stream from
 //! [`crate::lexer`] and produces the shared [`crate::ast`] nodes.
 //!
-//! Grammar covered (see for the full
-//! table): program, package, import/include, class/interface,
+//! Grammar covered: program, package, import/include,
+//! class/interface,
 //! function, var/const, blocks, `if/while/do/for/switch/try/
 //! return/break/continue/throw/with`, full expressions
 //! (assignment → postfix → primary, `new`/call/member,

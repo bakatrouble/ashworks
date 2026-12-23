@@ -1,8 +1,7 @@
 //! Stage 5b SWF reachability roots for tree shaking: extraction
 //! from the movie structures the link already computes, plus the
 //! conservative closed-world gate that decides whether those
-//! roots may be passed to the ABC optimizer at all (see
-//!).
+//! roots may be passed to the ABC optimizer at all.
 //!
 //! Root model (grounded in `movie::link::link_movie_reported`):
 //! the SWF around a frame ABC reaches AS definitions only

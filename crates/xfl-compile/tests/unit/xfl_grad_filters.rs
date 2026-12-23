@@ -1,5 +1,5 @@
-//! GradientBevel/GradientGlow lowering tests (
-//!): one shared SWF GradientFilter record for
+//! GradientBevel/GradientGlow lowering tests: one shared
+//! SWF GradientFilter record for
 //! both kinds (FFDec export attr tables identical; passes
 //! 4-bit). Defaults as bevel (blur 5, angle 45, distance
 //! 5, strength 1, quality 1, type absent = inner).

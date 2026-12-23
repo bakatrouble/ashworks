@@ -42,8 +42,8 @@ pub struct AscAdapter {
     /// In-compile parse memo switch (memo is an
     /// optimization only — off = today's fresh parse per site).
     pub parse_memo_enabled: bool,
-    /// Shared parsed trees keyed by expanded-text + defines
-    /// . Adapter-lived; both CLIs build a fresh adapter
+    /// Shared parsed trees keyed by expanded-text + defines.
+    /// Adapter-lived; both CLIs build a fresh adapter
     /// per compile and keys are content hashes, so reuse across
     /// compiles can only hit identical trees.
     pub(super) parse_memo: super::super::ParseMemo<ash_asc_parser::ast::Program>,

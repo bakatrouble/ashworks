@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Arena storage for graph items (FLEX-396).
+//! Arena storage for graph items.
 //!
 //! Items are allocated once and referenced by `ItemId`
 //! handles; slots are `Rc<GraphItem>` shared COW-style

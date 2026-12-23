@@ -249,8 +249,8 @@ pub struct Resolver {
     /// Class-level `var`/`const` definitions for the inherited-conflict
     /// check (`FlowAnalyzer.java:3324-3448`).
     pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
-    /// Every class/interface definition as collected (
-    /// facts source; see `inherit_provider::ClassNodeRec`).
+    /// Every class/interface definition as collected (facts
+    /// source; see `inherit_provider::ClassNodeRec`).
     pub(crate) class_nodes: Vec<super::inherit_provider::ClassNodeRec>,
     /// Class-member `var`/`const` initializers keyed by node
     /// (see `dup_init.rs`): the reference evaluates a member

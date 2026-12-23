@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Resource fixtures (FLEX-396 completeness part (d)):
+//! Resource fixtures:
 //! synthetic offender-pattern builders (see
 //! `tests/fixtures/arena/builders.rs`) run as their own
 //! tests (nextest per-test processes, so peak-RSS

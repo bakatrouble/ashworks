@@ -26,8 +26,8 @@
 //! indices, `VariableSlot` decl styles, `ObjectValueWrapper`
 //! delegation, `ContextStatics` AVM1/AVM2 switching, `Names`/
 //! `Multinames` map internals, `ByteList`, number-constant value
-//! objects) has no direct Rust API — recorded in
-//! . Number-literal classification
+//! objects) has no direct Rust API. Number-literal
+//! classification
 //! lives in the `abc` emitter and is tested there.
 
 use ash_asc_parser::ast::StmtKind;

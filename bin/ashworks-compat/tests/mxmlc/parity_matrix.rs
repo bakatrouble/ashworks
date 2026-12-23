@@ -41,8 +41,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 
 // SWF parity pins, measured 2026-12-19 on the 277-case compiling
-// corpus (§12,
-//): byte-identical 0/277,
+// corpus (§12): byte-identical 0/277,
 // tag-stream 277/277, allow-listed 276/277, divergent exactly
 // DIVERGENT_PIN (fxg-compile-tests ExportAssets random names).
 // Update deliberately only, with the doc updated to match — any new
@@ -59,8 +58,8 @@ const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests"];
 // the `REPORT_ALLOW_LIST` entry — never silent.
 const ALLOW_LISTED_ATTRS: &[&str] = &["optimizedsize"];
 
-// Link-report parity floors, measured 2026-12-10 (see
-//). Raise deliberately only, with the
+// Link-report parity floors, measured 2026-12-10. Raise
+// deliberately only, with the
 // doc updated to match.
 const EXACT_FLOOR: usize = 0;
 const STRUCTURAL_FLOOR: usize = 0;

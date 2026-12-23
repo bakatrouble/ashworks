@@ -141,7 +141,7 @@ pub struct Compiler {
     pub compiler_incremental: Option<bool>,
 
     /// Persistent per-unit cache directory (port-only
-    /// `--incremental-cache-dir`;).
+    /// `--incremental-cache-dir`).
     /// Absent disables the per-unit cache entirely (the separate
     /// SWC catalog cache stays default-on; see
     /// `FLEX_CATALOG_CACHE` in `book/src/configuration.md` — when
@@ -149,8 +149,8 @@ pub struct Compiler {
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
 
-    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`;
-    ///). Absent = 1 (serial
+    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`).
+    /// Absent = 1 (serial
     /// baseline); bare flag = available parallelism (the `auto`
     /// sentinel). A compiler-driver knob like
     /// `incremental_cache_dir`, hence this group, not `Invocation`.

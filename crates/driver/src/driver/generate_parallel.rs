@@ -154,7 +154,7 @@ impl Driver<'_> {
 
     /// Record phase: prepare every pending unit grouped by
     /// compiler on the resolved pool (hook, else per-item
-    /// `generate_prepare_one` via `par_iter`;).
+    /// `generate_prepare_one` via `par_iter`).
     fn generate_prepare_all(
         &self,
         pending: &[(usize, usize)],

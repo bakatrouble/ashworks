@@ -14,12 +14,11 @@
 //! immediately, so the normal gate stays display-free. When the
 //! selected binary is headless-capable (explicit
 //! `RUFFLE_HEADLESS`/`FLEXSDK_RUFFLE_HEADLESS`, else a `--help`
-//! probe — see `crate::ruffle_harness`) it runs display-less (no
-//! Xvfb;); otherwise, when
+//! probe — see `crate::ruffle_harness`) it runs display-less
+//! (no Xvfb); otherwise, when
 //! no `DISPLAY` is set the harness spawns its own Xvfb (never
 //! `:99`-`:106`, killed by PID at test end) and a caller-provided
-//! `DISPLAY` is used as-is. See
-//! .
+//! `DISPLAY` is used as-is.
 
 mod player;
 

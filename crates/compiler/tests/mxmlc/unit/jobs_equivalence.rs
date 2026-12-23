@@ -3,8 +3,7 @@
 //! `JOBS_EQUIVALENCE=1` with `$FLEX_HOME` pointing at the binary SDK —
 //! a corpus sweep: the first 60 golden-corpus cases compiled with
 //! `-jobs=4` in the staged workdir must produce a SWF each.
-//! (The jobs=1-vs-jobs=4 corpus equality sweep was cut by
-//! .) Opt-in like `VERIFY_ABC` because a full SDK-backed
+//! Opt-in like `VERIFY_ABC` because a full SDK-backed
 //! sweep is minutes-long; the always-on stage-level proof lives
 //! in `flex-swc`'s `parallel_load` tests.
 

@@ -13,8 +13,7 @@
 //! stream-close arms (`JPEGImage.dispose`, the `JPEGTranscoder`
 //! finally-`Throwable` catch, close-throwing XML/data sources)
 //! have no Rust surface — Java streams have a `close()` the port's
-//! byte-slice inputs never perform; recorded in
-//! .
+//! byte-slice inputs never perform.
 
 use ash_media::EmbedContext;
 use ash_media::transcoder::TranscoderKind;

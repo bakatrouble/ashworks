@@ -5,8 +5,7 @@
 //! header parser the structured-diagnostics modes use, then converted
 //! field-for-field. `code` stays `None` on this path: by the time text
 //! reaches the CLI writer the typed ASC codes have been flattened
-//! away, and codes are never invented by matching message text (see
-//!).
+//! away, and codes are never invented by matching message text.
 
 use ash_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 
@@ -67,8 +66,7 @@ pub struct Diagnostic {
 }
 
 /// Parse captured pipeline stderr text into facade
-/// diagnostics (the header grammar of
-///). Used by the
+/// diagnostics (the header grammar). Used by the
 /// modern `flex` front end to re-render compatibility-pipeline
 /// output in pretty/short form on the paths where
 /// no structured `Diagnostics` value is at hand.

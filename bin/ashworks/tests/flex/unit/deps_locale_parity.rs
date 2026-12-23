@@ -256,8 +256,8 @@ fn deps_schema_account() {
             "represented {name} not in swcdepends SCHEMA"
         );
     }
-    // Spot-pin the unrepresented remainder (full enumeration
-    //): vars accepted by the
+    // Spot-pin the unrepresented remainder (full enumeration):
+    // vars accepted by the
     // legacy parser (and reachable via --load-config files)
     // but not exposed as modern flags.
     for name in [

@@ -1,5 +1,4 @@
-//! Opt-in full-compile project check (overlays
-//!).
+//! Opt-in full-compile project check.
 //!
 //! The parse-only path stays authoritative as-you-type unless
 //! the client opts in via `initializationOptions`

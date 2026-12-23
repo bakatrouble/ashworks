@@ -2,7 +2,7 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.BUTTONRECORD`.
 //! The `fromPlaceObject`/`toPlaceObject`
-//! conversions landed tags2 //! (against `PlaceObject3Tag` — Java's sole
+//! conversions (against `PlaceObject3Tag` — Java's sole
 //! caller, `ButtonTag.java:438`, passes one;
 //! `toPlaceObject`'s DefineButtonCxform override
 //! needs the SWF/tag back-refs and is skipped).

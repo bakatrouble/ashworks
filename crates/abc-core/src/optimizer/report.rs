@@ -1,6 +1,6 @@
 //! Stage 4 reporting types: requested-vs-effective outcome,
-//! effective mode, and bounded skip reasons (see
-//!). Split from `mod` for
+//! effective mode, and bounded skip reasons. Split from
+//! `mod` for
 //! the layout cap.
 //!
 //! [`OptimizeConfig::optimize_reported`]: super::OptimizeConfig::optimize_reported
@@ -34,7 +34,7 @@ pub enum EffectiveMode {
 
 /// Closed-world root supply for the stage 5 tree-shaking pass
 /// (stage 5b: SWF/movie reachability roots plumbed through the
-/// opt-in path;).
+/// opt-in path).
 ///
 /// This is both the input to
 /// [`super::OptimizeConfig::optimize_reported_with_roots`] /

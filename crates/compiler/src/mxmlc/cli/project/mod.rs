@@ -11,8 +11,7 @@
 //! layers (`-load-config` files, then `<target>-config.xml`) < project
 //! `[compiler]` / per-target options < explicit CLI flags. List-valued
 //! options concatenate across the project/CLI boundary (Java list-merge
-//! semantics); scalar options are replaced by the CLI. See
-//! .
+//! semantics); scalar options are replaced by the CLI.
 
 pub mod argv;
 pub mod compc;

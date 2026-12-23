@@ -29,7 +29,7 @@
 //! capture+replay interleaved per file, so a `--write-files`
 //! rewrite is re-read by the next occurrence exactly as
 //! before this parallelization; that interleaved loop runs
-//! on the resolved pool with buffered writers (
+//! on the resolved pool with buffered writers (see
 //! [`serial_buffered`]). Every other case captures on the
 //! resolved pool (`threads == 1` = pool of one worker) and
 //! replays in argv order here — observably identical for

@@ -90,9 +90,9 @@ impl AscAdapter {
             use ash_asc_semantics::semantics::DepKind;
             let mut harvest = ash_asc_semantics::semantics::Resolver::new();
             harvest.add_source(&source.name, &program);
-            // Name censuses from the same collection (
-            // class census; defined/referenced facts;
-            // packaged definitions only).
+            // Name censuses from the same collection (class
+            // census; defined/referenced facts; packaged
+            // definitions only).
             let lowering = harvest.lowering(None, None);
             unit.defs
                 .replace_defined_classes(ash_abc_emit::emitter::defined_classes_from_facts(

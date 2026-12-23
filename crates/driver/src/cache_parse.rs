@@ -236,7 +236,7 @@ impl PersistentCache {
             }
         }
         // Census-origin contents framing: MXML frames every
-        // framed extension (: harvest/folds/scrapes);
+        // framed extension (harvest/folds/scrapes);
         // other adapters frame `.swc` origins only (slice 11:
         // ASC `parse1`'s package-function filter reads SWC ABC
         // script traits behind census names). Slice 9:

@@ -32,7 +32,7 @@ fn spawn_player(answer_squelch: bool) -> (u16, std::thread::JoinHandle<Vec<u32>>
         let (mut stream, _) = listener.accept().expect("accept");
         // Mirror the client side's NODELAY (`Session::bind`): without
         // it, Nagle + delayed ACK inflate every handshake round-trip
-        // by ~40ms on loopback (measured 41ms × 10 in bind;).
+        // by ~40ms on loopback (measured 41ms × 10 in bind).
         stream.set_nodelay(true).expect("nodelay");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))

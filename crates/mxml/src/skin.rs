@@ -4,8 +4,7 @@
 //! `(packageName, className, baseClassName)` and gates small fixed code
 //! blocks on them. This module is the same shape as an emitter: the
 //! [`SkinFlags`] struct is the template context, [`generate_skin`] the
-//! template body, owning every byte — no template engine (see
-//!).
+//! template body, owning every byte — no template engine.
 
 use ash_ast::as3::Span;
 use ash_ast::as3::ast::{

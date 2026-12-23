@@ -2,8 +2,7 @@
 //! assemble computes (framework closure, `[SWF(...)]` gates, RSL
 //! progress, `CompiledAsAComponent` warnings), without the movie
 //! link or any output write. Extracted from `assemble` for the
-//! layout cap; see for the phase map
-//! and the link/write-phase exceptions.
+//! layout cap.
 
 use std::process::ExitCode;
 

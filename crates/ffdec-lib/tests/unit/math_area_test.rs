@@ -1,6 +1,5 @@
 //! `flash/math/area`
-//! (`BezierArea` CAG ops, fill rules, iterator)
-//! .
+//! (`BezierArea` CAG ops, fill rules, iterator).
 
 use ffdec_lib::flash::math::area::{AffineTransform, BezierArea, WindingRule};
 use ffdec_lib::flash::math::point2d::Point2d;

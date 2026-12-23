@@ -2,8 +2,7 @@
 //! `setHasBindings` arms of `sweep-misc-probe`
 //! (`XML.java:30-50`, `XMLList.java:30-50`): the per-model
 //! has-bindings flag. The Rust DOM `Node::Xml`/`Node::XmlList`
-//! carry no such flag (recorded in the compres-rep gap in
-//!); the observable analogue is
+//! carry no such flag; the observable analogue is
 //! the document-level `Generated.has_bindings`, which mirrors
 //! `DataBindingExtension` generating the watcher util when the
 //! binding-info list is non-empty.

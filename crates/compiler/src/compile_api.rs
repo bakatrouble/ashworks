@@ -1,8 +1,7 @@
 //! Typed compile API: [`compile_typed`] runs the real
 //! pipelines from their parsed config groups — no argv strings, no
 //! stderr re-parsing beyond the shared text capture the facade
-//! already documents. Design, gap list and carve-outs:
-//! .
+//! already documents.
 
 use std::path::PathBuf;
 

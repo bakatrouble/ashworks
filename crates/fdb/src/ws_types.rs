@@ -5,8 +5,8 @@
 //! One JSON object per text frame. Requests carry a
 //! correlation `id` and a `method`; responses echo both;
 //! events are `seq`-numbered by the server. The serde shapes
-//! here are the AsyncAPI source of truth (see
-//!); dispatch decodes `params`
+//! here are the AsyncAPI source of truth; dispatch decodes
+//! `params`
 //! per method from the raw frame (and reports
 //! `invalid_params` against the right method) on top of the
 //! envelope-level untagged-union parse.

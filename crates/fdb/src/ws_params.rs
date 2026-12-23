@@ -1,5 +1,5 @@
-//! Per-method params and results for `flex debug --ws`
-//!. Dispatch decodes the params struct named by
+//! Per-method params and results for `flex debug --ws`.
+//! Dispatch decodes the params struct named by
 //! the request `method`; the untagged [`RequestParams`]
 //! union exists so the generated AsyncAPI carries the full
 //! oneOf params schema. `UnitParams`/`UnitResult` (empty

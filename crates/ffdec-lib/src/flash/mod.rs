@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash` — only the decompiler pipeline
-//! classes needed for ABC->source (see the file map in
-//!). The SWF container port is
+//! classes needed for ABC->source. The SWF container port is
 //! landing slice by slice (header + byte reader foundation in
 //! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
@@ -70,7 +69,7 @@ pub enum EcmaValue {
     NotCompileTime(Rc<ecma::not_compile_time::NotCompileTime>),
     /// Decimal128 value (`macromedia.asc.util.Decimal128`).
     Decimal(abc::types::decimal128::Decimal128),
-    /// Float4 value (`Float4`;).
+    /// Float4 value (`Float4`).
     Float4(abc::types::float4::Float4),
 }
 

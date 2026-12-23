@@ -1,8 +1,7 @@
 //! Multi-error recovery wiring: generated-code
 //! (`<fx:Script>`) syntax collection, direct-`generate` `parse_all`
 //! adoption, and `<fx:Script source="…">` fragment rendering — each
-//! shape probed against the reference binary (see
-//!).
+//! shape probed against the reference binary.
 
 use ash_as3::adapters::{AscAdapter, MxmlAdapter};
 use ash_driver::{Driver, NullBenchmark};

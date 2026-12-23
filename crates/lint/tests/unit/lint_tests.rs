@@ -1,9 +1,8 @@
 //! Linter engine behaviour: per rule one positive case (exact
 //! rule, line, column, message) and clean cases chosen to pin
-//! the Royale semantics documented in
-//!  — including the shapes
-//! Royale does *not* flag (parenthesized operands, numeric
-//! object keys, semicolons after `)`/`else`).
+//! the Royale semantics (including the shapes Royale does
+//! *not* flag: parenthesized operands, numeric object keys,
+//! semicolons after `)`/`else`).
 
 use ash_lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use std::path::{Path, PathBuf};

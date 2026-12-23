@@ -1,5 +1,5 @@
 //! Expression probes for the filter-touch scan (split from `filter.rs`
-//! for the line cap;).
+//! for the line cap).
 
 use ash_asc_parser::ast as A;
 use ash_asc_parser::visit::Visit;

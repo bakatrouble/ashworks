@@ -1,14 +1,14 @@
 //! Port-only `-jobs[=<n>]` / `--jobs[=<n>]` / `-j[=<n>]` worker-count
-//! switch (compile-pipeline parallelization; see
-//!). Java `mxmlc` has no such flag —
+//! switch (compile-pipeline parallelization). Java `mxmlc`
+//! has no such flag —
 //! like `--check`, this is a port extension and intentionally absent
 //! from the reference help texts.
 //!
 //! The setting definition itself lives on the derive group
-//! (`config_args::compiler::Compiler::jobs`, the single definition
-//! since); the value semantics (bare-flag `auto`
+//! (`config_args::compiler::Compiler::jobs`, the single
+//! definition); the value semantics (bare-flag `auto`
 //! sentinel, resolved worker count, reference-shaped validation)
-//! live in `ash_cli_kit::flags` since  — this module
+//! live in `ash_cli_kit::flags`; this module
 //! re-exports them under the historical names and keeps the
 //! `MxmlcArgs` accessor. Semantics: absent = `1` (the exact
 //! serial baseline); a bare flag = `available_parallelism`;

@@ -1,5 +1,5 @@
-//! Port-only `-jobs` for `compc` (remainder; see
-//!): same spellings, sentinel,
+//! Port-only `-jobs` for `compc` (remainder): same spellings,
+//! sentinel,
 //! validation shape and precedence as `mxmlc`, and jobs=4
 //! library-build absolutes (exit/stdout/stderr, masked
 //! catalog, ABC payloads), including a failing build's

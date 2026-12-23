@@ -1,8 +1,8 @@
 //! A5 define-run reorder comparison for `crate::swf_parity`.
 //!
 //! The reference emits asset defines in its internal walk order;
-//! the port emits in recorded staging order (phase-out R3 in
-//!). Character ids are file-local
+//! the port emits in recorded staging order. Character ids
+//! are file-local
 //! labels — defines precede every use by construction and name
 //! binding (`SymbolClass`/`ExportAssets`) is by class name — so a
 //! pure permutation inside one maximal consecutive `Define*` run

@@ -143,8 +143,8 @@ pub(crate) fn exit_n(code: ExitCode) -> u32 {
 ///  §10), and by peak-memory readings: that line carries
 /// the process peak RSS (VmHWM, integer MB), a monotonic
 /// high-water mark, so the second of two in-process runs can
-/// read a megabyte higher than the first under load (
-/// gate finding; same treatment as durations, and the line's
+/// read a megabyte higher than the first under load (the
+/// same treatment as durations, and the line's
 /// presence/shape stays checked). Masked tag dumps remain the
 /// SWF oracle.
 pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {

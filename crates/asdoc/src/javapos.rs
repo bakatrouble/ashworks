@@ -13,8 +13,8 @@ pub(crate) fn is_bare_trace(callee: &Expr) -> bool {
 }
 
 /// Java `Node.pos()` derivation for an initializer expression
-/// (`NodeFactory` position assignment; probed positions in
-///): binary/conditional take the
+/// (`NodeFactory` position assignment; probed positions):
+/// binary/conditional take the
 /// left/condition position, member expressions the selector
 /// position, calls the callee position, `new` the constructor
 /// position, casts/assignments the value/target position,

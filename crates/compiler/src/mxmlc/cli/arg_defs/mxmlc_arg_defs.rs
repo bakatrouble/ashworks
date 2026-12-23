@@ -7,8 +7,7 @@
 //! (including separate dotted/prefix-less spellings) so parse
 //! behavior is unchanged; the `*_value` resolved accessors on the
 //! groups perform the merges `cli_overrides` does. Collapsing
-//! alias pairs into single fields is a later migration (see
-//!).
+//! alias pairs into single fields is a later migration.
 
 use clap::{CommandFactory, Parser};
 use serde::{Deserialize, Serialize};

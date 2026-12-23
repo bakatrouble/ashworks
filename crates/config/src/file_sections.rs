@@ -1,4 +1,4 @@
-//! File-layer model and application for the  //! sections (see [`super::sections`]): serde shapes mirror the
+//! File-layer model and application for the sections (see [`super::sections`]): serde shapes mirror the
 //! Java `flex-config.xml` schema (child-element names from the
 //! strict schema table, `strict/schema.generated.rs`), and
 //! [`super::FlexConfig::apply_file_sections`] folds one parsed

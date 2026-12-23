@@ -6,8 +6,8 @@
 //! Documented deferral: the `SerializableImage`
 //! raster form (Filtering.java:648-667) is AWT
 //! image work deferred to; only the
-//! pure-int form lands here (tags2
-//!), which every `ColorTransform.apply`
+//! pure-int form lands here, which every
+//! `ColorTransform.apply`
 //! overload except the image one delegates to.
 
 use crate::numconv::round_to_i32;

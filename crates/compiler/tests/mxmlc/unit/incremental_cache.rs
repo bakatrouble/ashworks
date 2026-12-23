@@ -2,8 +2,7 @@
 //! multi-file AS fixture compiled clean, cold-cached, and warm must
 //! produce identical SWFs (masked-tag oracle, the same volatile
 //! fields the parity comparators canonicalize), and body/API edits
-//! must invalidate exactly like a clean compile. See
-//! .
+//! must invalidate exactly like a clean compile.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.amf.amf3`
-//! (AMF3 value model and streams; see the file map in
-//!).
+//! (AMF3 value model and streams).
 //!
 //! Java models AMF values as untyped `Object`s discriminated
 //! by runtime class; the port uses the [`Amf3Value`] enum.

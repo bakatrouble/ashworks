@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Type-level no-`Clone` assertions for arena item types
-//! (FLEX-396 completeness part (a)).
+//! Type-level no-`Clone` assertions for arena item types.
 //!
 //! Every concrete `GraphTargetItem` / `GraphSourceItem`
 //! implementor must NOT implement `Clone`: duplication goes

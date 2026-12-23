@@ -53,9 +53,9 @@ pub struct FinalProcessLocalData {
     /// AS2 register names at capture
     /// (`number -> name`; define-registers-up seed).
     pub as2_reg_names: HashMap<i32, String>,
-    /// Translate-stack snapshot at capture (
-    /// step 5: Java `makeAllCommands` =
-    /// `stack.finishBlock` inputs; drained on the IR
+    /// Translate-stack snapshot at capture (the
+    /// `makeAllCommands` = `stack.finishBlock` inputs;
+    /// drained on the IR
     /// at the conversion boundary).
     pub stack_snapshot: Option<StackSnapshot>,
     /// Print-phase goto labels in discovery order

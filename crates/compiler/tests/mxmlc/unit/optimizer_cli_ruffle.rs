@@ -1,8 +1,7 @@
 //! Stage 5b optimizer CLI/Ruffle tests: closed-movie CLI
 //! compile, malformed-unit fallback, and the gated Ruffle
 //! differential through `link_movie_reported`. Shared link
-//! fixtures live in `optimizer_cli_roots.rs`. See
-//! .
+//! fixtures live in `optimizer_cli_roots.rs`.
 
 use std::collections::HashSet;
 
@@ -120,8 +119,7 @@ fn run_ruffle(swf: &[u8], tag_name: &str) -> Vec<String> {
 /// removal asserted, observable traces must match. Gated on
 /// `FLEXSDK_RUFFLE_ORACLE=1` like the abc-crate oracle; a
 /// `--headless`-capable binary runs display-free, a stock binary
-/// windowed under a display (see
-///  for the Xvfb recipe).
+/// windowed under a display.
 #[test]
 fn ruffle_differential_link_tree_shaking() {
     if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {

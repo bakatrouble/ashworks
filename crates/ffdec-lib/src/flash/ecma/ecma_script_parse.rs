@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Java `Double.parseDouble` helpers (split
-//! from `ecma_script` for the layout limit;
-//!): `java_trim`, `java_parse_double`
+//! Java `Double.parseDouble` helpers (split from
+//! `ecma_script` for the layout limit): `java_trim`,
+//! `java_parse_double`
 //! and its grammar helpers (EcmaScript.java
 //! `Double.valueOf` call sites).
 

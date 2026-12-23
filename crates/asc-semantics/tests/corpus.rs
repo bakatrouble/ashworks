@@ -1,5 +1,4 @@
-//! Corpus tests over the 42 AS3 samples in `~/tmp/flex-samples/as3`
-//! .
+//! Corpus tests over the 42 AS3 samples in `~/tmp/flex-samples/as3`.
 //!
 //! - Every `.as` file must parse (compile-only *and* player/framework ones —
 //!   they are all syntactically plain AS3).
@@ -13,7 +12,7 @@
 //!
 //! Skipped (green) when the samples dir is absent, mirroring `abc`'s
 //! `corpus_emit_ruffle` (the corpus is scratch, not a repo fixture;
-//! recollect per to re-enable).
+//! recollect it to re-enable).
 
 #![allow(
     clippy::unwrap_used,

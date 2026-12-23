@@ -1,5 +1,5 @@
-//! Dual-run proof for receiver ident facts (
-//! evidence only): every traced emitter receiver lookup
+//! Dual-run proof for receiver ident facts (evidence only):
+//! every traced emitter receiver lookup
 //! (`receiver_declared_type`, `receiver_is_function`,
 //! `branch_type_name` ident arm) must equal the semantics
 //! `IdentUse` fact for the same node — declared type (normalized:

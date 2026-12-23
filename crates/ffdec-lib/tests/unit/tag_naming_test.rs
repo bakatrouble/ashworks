@@ -157,8 +157,8 @@ fn tag_stub_tcl_name_properties() {
     assert_eq!(props.get("tid").map(String::as_str), Some("41"));
 }
 
-/// PlaceObjectTypeTag typed accessors (
-/// tags2; Java `getClipActions` flag
+/// PlaceObjectTypeTag typed accessors (tags2; Java
+/// `getClipActions` flag
 /// gates, `getBackgroundColor` opaque gate,
 /// `getAmfData` PlaceObject4 field).
 #[test]

@@ -132,8 +132,8 @@ impl PlayerglobalChains {
 
     /// Build from one `.swc` file path: the process-shared catalog
     /// build (previously one archive open + catalog build
-    /// per caller), every map projected from it (
-    /// previously seven independent parses).
+    /// per caller), every map projected from it (previously
+    /// seven independent parses).
     pub fn from_swc(path: &Path) -> Result<Self, String> {
         let catalog = ash_swc::catalog_from_swc(path).map_err(|e| e.to_string())?;
         let (member_returns, implements) = ash_swc::member_data_from_catalog(&catalog);

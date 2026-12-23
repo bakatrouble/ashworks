@@ -17,8 +17,7 @@
 //! `-optimizer.optimize=false` is an explicit ABC-pass veto: combined
 //! with `-optimizer.passes=…` it is a configuration error (the
 //! selection would otherwise be silently ignored). Unknown pass
-//! names are likewise a bounded configuration error. See
-//! .
+//! names are likewise a bounded configuration error.
 //!
 //! Stage 5 adds `tree-shaking` to the selectable names. Stage 5b
 //! plumbs SWF reachability roots through the link layer
@@ -29,13 +28,11 @@
 //! extra-frame shapes); otherwise the pass is skipped with a
 //! recorded not-closed reason and a stderr warning, and ABC
 //! bytes stay unchanged. The pass is never part of the `ALL`
-//! selection `-optimizer.optimize=true` implies. See
-//!  and
-//! .
+//! selection `-optimizer.optimize=true` implies.
 //!
 //! The per-body `pure-pop` pass (effect-free producer + `pop`
 //! removal) is likewise selectable by name only, never part of
-//! `ALL`; .
+//! `ALL`.
 
 use ash_abc_core::{OptimizeConfig, PassSelection};
 

@@ -27,8 +27,7 @@
 //! Everything else in the DOM either maps 1:1 or is skipped loudly
 //! (see [`GenError`]).
 //!
-//! Deliberate simplifications vs `mxmlc` (full list in
-//!):
+//! Deliberate simplifications vs `mxmlc`:
 //!
 //! * no `InterfaceDef.vm` skeleton pass; states beyond `name` use a
 //!   shorthand `AddItems` approximation; no companion `WatcherSetupUtil`
@@ -176,9 +175,9 @@ pub enum GenError {
     /// A service (`HTTPService`, `RemoteObject`, `WebService`) outside
     /// `<Declarations>` at the document root. Mirrors
     /// `mxml.builder.DocumentBuilder.NestedDeclaration`
-    /// (`'${declaration}' declaration must be contained within the
-    /// `<Declarations>` tag since it does not implement
-    /// `'mx.core.IUIComponent'.`).
+    /// (`${declaration}` declaration must be contained within
+    /// the `<Declarations>` tag since it does not implement
+    /// `mx.core.IUIComponent`).
     #[error(
         "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
     )]

@@ -83,7 +83,7 @@ impl ObjectType {
     /// items allocated a fresh `HashMap` + `format!`
     /// string per call — 57% of idx372 flag-on time
     /// in `ObjectType::with_display` via
-    /// `ThisAvm2Item::get_result`. Java allocates
+    /// `ThisAvm2Item::get_result`). Java allocates
     /// per call too, but its empty `HashMap` is lazy
     /// and its concat is cheaper; the port caches
     /// per display string in a thread-local exactly

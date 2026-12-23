@@ -5,8 +5,7 @@
 //! (`ConfigurationBuffer.java:291-315`, allow-multiple infos).
 //! `-l` stays a separate recorded-but-unread field (held
 //! pair: folding it into `compiler_library_path` would change
-//! staging-read semantics, not just parse shape; see
-//!).
+//! staging-read semantics, not just parse shape).
 
 use ash_config_derive::FlexConfig;
 

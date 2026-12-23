@@ -94,9 +94,8 @@ pub(crate) fn build_decompile_pool(threads: usize) -> rayon::ThreadPool {
 /// One body failure (typed batch seam).
 ///
 /// `Panicked` is the last-resort net for true invariants
-/// and Java-port exception sites (see
-///); its
-/// message comes from the shared [`panic_message`]
+/// and Java-port exception sites; its message comes from
+/// the shared [`panic_message`]
 /// mapping. Display strings match the pre-240 string
 /// failures byte for byte.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

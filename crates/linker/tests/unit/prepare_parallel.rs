@@ -2,8 +2,7 @@
 //! transcodes each distinct (kind inputs + bytes) asset once
 //! and fans representatives out concurrently; font names,
 //! emitted tags and the first error in asset order are
-//! pinned absolutely. (Serial-equality asserts cut by
-//! .)
+//! pinned absolutely.
 
 use ash_linker::{AssetKind, EmbedAsset, emit_asset_tags, prepare_assets_with_jobs};
 

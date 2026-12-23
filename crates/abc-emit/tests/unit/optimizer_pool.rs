@@ -1,7 +1,6 @@
 //! Pool-cleanup tests: live-site enumeration, removal + remap,
 //! whole-file hazard skips, and resolved-value equivalence between
-//! optimized and unoptimized decode-backs (see
-//!  § Pool cleanup).
+//! optimized and unoptimized decode-backs.
 
 use ash_abc_core::constant_pool::{
     C_DOUBLE, C_INTEGER, C_PACKAGE_NS, C_PRIVATE_NS, C_PROTECTED_NS, C_UTF8, ConstantPool,

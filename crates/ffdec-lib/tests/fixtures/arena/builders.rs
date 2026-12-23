@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Synthetic arena resource-fixture builders (FLEX-396
-//! completeness part (d)).
+//! Synthetic arena resource-fixture builders.
 //!
 //! Each builder reproduces one corpus offender's *pattern*
 //! as arena item DAGs in the current unit arena (callers

@@ -1,10 +1,10 @@
-//! `--incremental-cache-dir` fingerprint wiring guards (
-//! inc4): adapter-affecting CLI knobs must move the mxmlc options
+//! `--incremental-cache-dir` fingerprint wiring guards:
+//! adapter-affecting CLI knobs must move the mxmlc options
 //! fingerprint — `-define=` values, `-omit-trace-statements`, and
 //! embed file contents — so a warm run after a flip equals a
 //! clean compile under the new settings. Twin of the compc
 //! omit-trace guard (which found that fingerprint missing the
-//! knob there). See.
+//! knob there).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

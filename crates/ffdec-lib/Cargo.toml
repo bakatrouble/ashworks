@@ -6,7 +6,7 @@ rust-version.workspace = true
 # LGPL-3.0-or-later on purpose: this crate is a faithful file-by-file
 # port of JPEXS FFDec `ffdec_lib` (LGPL-3.0-or-later), decompiler part
 # only. It must never be linked into compiler crates (which stay
-# Apache-2.0); see for the file map.
+# Apache-2.0).
 license = "LGPL-3.0-or-later"
 
 [lib]
@@ -41,8 +41,8 @@ lzma-rust2 = "0.25"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
-# TrueType assembly for the font exporter (
-# decision: pure-Rust fontations writer instead of a
+# TrueType assembly for the font exporter (pure-Rust
+# fontations writer instead of a
 # sfntly/fontastic port). 0.56 is the train pairing
 # read-fonts 0.47 / font-types 0.12 already in the lock.
 write-fonts = "0.56"

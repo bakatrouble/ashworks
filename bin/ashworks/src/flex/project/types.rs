@@ -1,8 +1,8 @@
 //! `ashworks.toml` serde types for the modern (`ashworks`) CLI layer.
 //!
 //! The schema is the pipeline project's schema
-//! (`crates/compiler/src/mxmlc/cli/project/types.rs`,
-//!) extended with the keys only the
+//! (`crates/compiler/src/mxmlc/cli/project/types.rs`) extended
+//! with the keys only the
 //! modern surface exposes — `include-resource-bundles`, `rsl-domain`,
 //! `include-inheritance-dependencies-only`, `benchmark`,
 //! `resource-bundle-list`, `link-report`, `diagnostics-format`,

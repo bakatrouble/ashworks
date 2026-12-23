@@ -285,8 +285,7 @@ pub(crate) fn write_simple_error(
 /// records unless json/sarif/text was named; kit-tool
 /// subcommands carry their format on the `Invocation`;
 /// `doc`/`fmt`/`lint`/`debug` runners write their own
-/// diagnostic text and keep it (see
-///  gaps).
+/// diagnostic text and keep it.
 pub(crate) fn command_diag(command: &Command, color: bool) -> ModernDiag {
     match command {
         Command::Build(args) => ModernDiag::pipeline(

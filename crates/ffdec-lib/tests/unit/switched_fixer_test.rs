@@ -1,6 +1,5 @@
 //! `SwitchedFillSidesFixer`
-//! (non-float) fill-side normalization
-//! .
+//! (non-float) fill-side normalization.
 
 use ffdec_lib::flash::exporters::shape::i_edge::IEdge;
 use ffdec_lib::flash::math::bezier_edge::BezierEdge;

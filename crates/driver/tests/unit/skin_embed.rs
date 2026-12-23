@@ -34,7 +34,7 @@ fn skin_class_embed_records_skin_dependency() {
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    // The drained skin subclass (: driver-side
+    // The drained skin subclass (driver-side
     // `addGeneratedSources`) compiles in the same batch, so the
     // skin class and the interfaces the generated subclass
     // implements must resolve — presence stubs like the hermetic

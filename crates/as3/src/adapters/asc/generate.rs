@@ -1,6 +1,6 @@
 //! `AscAdapter::generate` body (split from `mod.rs` for the layout
 //! cap and /6 parallelism): the sequential implementation,
-//! shared verbatim by the trait `generate`, plus the //! record/emit halves (`prepare_generate` / `emit_prepared_unit`)
+//! shared verbatim by the trait `generate`, plus the record/emit halves (`prepare_generate` / `emit_prepared_unit`)
 //! the driver's `generate_batch` hooks compose. Takes no symbol
 //! table — sequential `generate` ignored it too.
 //!

@@ -1,7 +1,7 @@
 //! ASC-context builtin member tables for member-access checks.
 //!
-//! Boundary (probed against the binary SDK 4.16.1 reference,
-//!): a builtin receiver is
+//! Boundary (probed against the binary SDK 4.16.1 reference):
+//! a builtin receiver is
 //! checked exactly when its ASC `TypeValue` prototype is not
 //! dynamic. ASC marks an ABC class dynamic when its instance
 //! lacks the sealed flag (`AbcParser.java:781,836`), and

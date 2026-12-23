@@ -18,8 +18,8 @@ pub struct MovieLinkInputs<'a> {
     /// the frame merge (off ⇒ `callproperty; pop` stays as emitted).
     pub optimize: bool,
     /// Stage 4 explicit ABC-optimizer opt-in: when `Some`, each
-    /// merged frame ABC is run through it before SWF embed (see
-    ///). `None` (the default
+    /// merged frame ABC is run through it before SWF embed.
+    /// `None` (the default
     /// everywhere, including a resolved `compiler.optimize=true`)
     /// keeps merge output byte-identical.
     pub optimizer: Option<ash_abc_core::OptimizeConfig>,

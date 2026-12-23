@@ -11,7 +11,7 @@ use ash_ids::{DepKinds, QName, Symbol};
 use crate::{CompilationUnit, DefKind, Dependency, UnitEmbed, UnitEmbedClass};
 
 /// Prologue mutations captured by clone-diffing a unit before
-/// and after an adapter's generate prologue (: MXML/CSS/
+/// and after an adapter's generate prologue (MXML/CSS/
 /// FXG/i18n prepare phases). Full-replacement fields plus a
 /// context delta, so driver fills applied before record
 /// application (extra-context keys) survive the replay.

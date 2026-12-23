@@ -1,5 +1,4 @@
-//! Table-driven builtin-call facts (R3 of
-//!).
+//! Table-driven builtin-call facts.
 //!
 //! [`BUILTIN_CALLS`] inventories the compiler-known top-level intrinsics
 //! with fixed signatures: bare-call arity bounds and the lowering

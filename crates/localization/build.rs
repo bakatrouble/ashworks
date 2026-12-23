@@ -106,7 +106,8 @@ fn parse_locale(
 ///
 /// The stock Rust lang ships no comment items (unlike genco's C#
 /// `Comment` / Dart `DocComment`), and `//` text inside `quote!` is
-/// discarded by the macro lexer while `///` becomes `#[doc]`. These
+/// discarded by the macro lexer while the doc-comment marker
+/// becomes `#[doc]`. These
 /// items fill the gap via the open `FormatInto` trait, mirroring
 /// genco's own comment implementations.
 struct LineComment(Vec<String>);
@@ -122,7 +123,7 @@ impl FormatInto<Rust> for LineComment {
     }
 }
 
-/// `///` doc-comment item; see [`LineComment`].
+/// Doc-comment item; see [`LineComment`].
 struct DocComment(Vec<String>);
 
 impl FormatInto<Rust> for DocComment {

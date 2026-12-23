@@ -119,7 +119,7 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
 }
 
 /// Convert one method body for the MXML scan
-/// (Java `MethodBody.convert(..., new NulWriter(),
+/// (Java `MethodBody.convert(..., new NulWriter(), ...)`).
 pub(super) fn convert_for_mxml(
     abc_index: &AbcIndexing,
     pack: &ScriptPack,
