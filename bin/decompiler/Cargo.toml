@@ -23,7 +23,11 @@ path = "tests/unit/main.rs"
 [dependencies]
 ash-abc-core = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
-ffdec-lib = { workspace = true }
+ffdec-swf = { workspace = true }
+ffdec-graph = { workspace = true }
+ffdec-avm1 = { workspace = true }
+ffdec-avm2 = { workspace = true }
+ffdec-xfl = { workspace = true }
 indicatif = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

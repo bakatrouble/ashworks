@@ -4,8 +4,8 @@
 //! synthetic instruction streams plus JSON presence
 //! on the check fixtures.
 
-use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions as op;
+use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use ffdec_avm2::abc::avm2::instructions::avm2_instructions as op;
 
 fn ins(address: i64, code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(address, code, operands)

@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! PushFalseIfFalse and
+//! Jumps trap removers.
+
+use ash_abc_core::structured::MethodBody;
+use ffdec_avm2::abc::avm2::avm2_code::Avm2Code;
+use ffdec_avm2::abc::avm2::deobfuscation::get_set;
+use ffdec_avm2::abc::avm2::deobfuscation::jumps;
+use ffdec_avm2::abc::avm2::deobfuscation::push_false_if_false;
+use ffdec_avm2::abc::avm2::deobfuscation::register_search;
+use ffdec_avm2::abc::avm2::deobfuscation::simple_walk;
+use ffdec_avm2::abc::avm2::deobfuscation::zero_jumps_null_pushes;
+
+fn body(code: Vec<u8>) -> MethodBody {
+    MethodBody {
+        method: 0,
+        max_stack: 2,
+        max_locals: 2,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code,
+        exceptions: vec![],
+        traits: vec![],
+    }
+}
+
+#[test]
+fn push_false_iffalse_becomes_nop_jump() {
+    // pushfalse (0x27); iffalse +5; returnvoid
+    let mut method_body = body(vec![0x27, 0x12, 0x05, 0x00, 0x00, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    assert_eq!(code.code.len(), 3, "{:?}", code.code.len());
+    push_false_if_false::avm2_code_remove_traps(&mut code, &method_body);
+    assert_eq!(
+        code.code[0].definition.name, "nop",
+        "{:?}",
+        code.code[0].definition.name
+    );
+    assert_eq!(
+        code.code[1].definition.name, "jump",
+        "{:?}",
+        code.code[1].definition.name
+    );
+    let _ = &mut method_body;
+}
+
+#[test]
+fn jumps_thread_through_intermediate_jump() {
+    // jump +0 (-> next); jump +0 (-> returnvoid);
+    // returnvoid. After threading the first jump
+    // targets the returnvoid directly.
+    let mut method_body = body(vec![
+        0x10, 0x00, 0x00, 0x00, // jump +0
+        0x10, 0x00, 0x00, 0x00, // jump +0
+        0x47, // returnvoid
+    ]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    assert_eq!(code.code.len(), 3);
+    jumps::avm2_code_remove_traps(&mut code, &mut method_body);
+    // Threading + dead-code removal collapse the
+    // whole jump chain (Java outcome).
+    assert_eq!(code.code.len(), 1, "{:?}", code.code.len());
+    assert_eq!(code.code[0].definition.name, "returnvoid");
+}
+
+#[test]
+fn zero_jumps_and_null_pushes_removed() {
+    // pushnull (0x20); pop (0x29); jump +0;
+    // returnvoid -> only returnvoid survives.
+    let mut method_body = body(vec![0x20, 0x29, 0x10, 0x00, 0x00, 0x00, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    assert_eq!(code.code.len(), 4);
+    zero_jumps_null_pushes::avm2_code_remove_traps(&mut code, &mut method_body);
+    assert_eq!(code.code.len(), 1, "{:?}", code.code.len());
+    assert_eq!(code.code[0].definition.name, "returnvoid");
+}
+
+#[test]
+fn get_set_same_register_becomes_pop() {
+    // getlocal1 (0xD1); setlocal1 (0xD5);
+    // returnvoid. The setlocal is a trap
+    // (stack top is the getlocal result).
+    let mut method_body = body(vec![0xD1, 0xD5, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool: ash_abc_core::constant_pool::ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![ash_abc_core::structured::Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    });
+    get_set::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    assert_eq!(
+        code.code[1].definition.name, "pop",
+        "{:?}",
+        code.code[1].definition.name
+    );
+}
+
+#[test]
+fn simple_walk_folds_constant_branch() {
+    // pushtrue; iftrue +0; returnvoid. The
+    // constant branch folds away.
+    let mut method_body = body(vec![0x26, 0x11, 0x00, 0x00, 0x00, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool: ash_abc_core::constant_pool::ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![ash_abc_core::structured::Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    });
+    simple_walk::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    assert!(
+        code.code.iter().all(|ins| ins.definition.name != "iftrue"),
+        "constant branch folded: {:?}",
+        code.code
+            .iter()
+            .map(|ins| ins.definition.name)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn register_search_substitutes_register_value() {
+    // pushbyte 5; setlocal1; getlocal1; pop;
+    // returnvoid -> register substitution
+    // removes the setlocal/getlocal pair.
+    let mut method_body = body(vec![0x24, 0x05, 0xD5, 0xD1, 0x29, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    let abc = std::rc::Rc::new(ash_abc_core::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool: ash_abc_core::constant_pool::ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![ash_abc_core::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![ash_abc_core::structured::Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    });
+    register_search::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    assert!(
+        code.code
+            .iter()
+            .all(|ins| ins.definition.name != "setlocal1" && ins.definition.name != "getlocal1"),
+        "register substituted: {:?}",
+        code.code
+            .iter()
+            .map(|ins| ins.definition.name)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn push_not_pop_collapses() {
+    // pushbyte 1 (0x24 0x01); not (0x96); pop;
+    // returnvoid -> only returnvoid survives.
+    let mut method_body = body(vec![0x24, 0x01, 0x96, 0x29, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    assert_eq!(code.code.len(), 4);
+    zero_jumps_null_pushes::avm2_code_remove_traps(&mut code, &mut method_body);
+    assert_eq!(code.code.len(), 1, "{:?}", code.code.len());
+    assert_eq!(code.code[0].definition.name, "returnvoid");
+}

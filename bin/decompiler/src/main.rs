@@ -3,7 +3,7 @@
 //! to [`ash_decompiler::run`] (mirrors the other workspace
 //! CLIs' thin-bin shape).
 
-use ffdec_lib::ir::counters::snapshot;
+use ffdec_graph::ir::counters::snapshot;
 use std::process::ExitCode;
 
 /// Adapter letting [`ash_decompiler::run`] write to real stdio

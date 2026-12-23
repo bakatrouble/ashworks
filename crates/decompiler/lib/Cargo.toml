@@ -1,0 +1,57 @@
+[package]
+name = "ffdec-lib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: this crate is a faithful file-by-file
+# port of JPEXS FFDec `ffdec_lib` (LGPL-3.0-or-later), decompiler part
+# only. It must never be linked into compiler crates (which stay
+# Apache-2.0).
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_lib"
+path = "src/lib.rs"
+
+[dependencies]
+# Facade over the decompiler member crates; the
+# ash-* externs below serve the integration tests
+# (which exercise the members through this package).
+ffdec-swf = { workspace = true }
+ffdec-graph = { workspace = true }
+ffdec-avm2 = { workspace = true }
+ffdec-avm1 = { workspace = true }
+ffdec-xfl = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
+ash-xfl = { workspace = true }
+genco-lang-avmasm = { workspace = true }
+indexmap = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
+[dev-dependencies]
+# Arena migration source scan (syn AST walk + span lines).
+syn = { version = "2", features = ["full", "parsing", "visit"] }
+# Arena completeness (a): type-level no-Clone assertions +
+# trybuild compile-fail cases for item cloning.
+static_assertions = "1"
+trybuild = "1"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+# Font-reader oracle for exporter tests; version
+# matches the lock's skrifa/read-fonts train.
+skrifa = "0.50"
+# Outline-level oracle for the font exporter
+# tests (same version as flex-media's dep).
+ttf-parser = "0.25"
+# Round-trip co-bar test: recompiles XFL projects through the
+# repo compiler entry (flex-compiler-core XFL adapter).
+ash-driver = { workspace = true }
+ash-resolve = { workspace = true }
+ash-media = { workspace = true }
+swf = { workspace = true }
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# Same stack as the main dep, for JPEG fixture encoding in tests.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
+
+[lints]
+workspace = true

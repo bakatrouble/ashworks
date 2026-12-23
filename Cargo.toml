@@ -26,11 +26,11 @@ members = [
     "crates/config",
     "crates/css",
     "crates/decompiler/avm1",
-    "crates/decompiler/xfl",
     "crates/decompiler/avm2",
     "crates/decompiler/graph",
+    "crates/decompiler/lib",
     "crates/decompiler/swf",
-    "crates/ffdec-lib",
+    "crates/decompiler/xfl",
     "bin/decompiler",
     "crates/linker",
     "crates/localization",
@@ -159,7 +159,6 @@ ash-swf = { path = "crates/swf" }
 ash-config-derive = { path = "crates/config-derive" }
 ash-xfl = { path = "crates/xfl" }
 ash-xfl-compile = { path = "crates/xfl-compile" }
-ffdec-lib = { path = "crates/ffdec-lib" }
 ffdec-swf = { path = "crates/decompiler/swf" }
 ffdec-graph = { path = "crates/decompiler/graph" }
 ffdec-avm2 = { path = "crates/decompiler/avm2" }

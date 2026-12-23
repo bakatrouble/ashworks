@@ -18,7 +18,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use ffdec_lib::flash::xfl::progress::{XflPhase, XflProgressSink};
+use ffdec_xfl::xfl::progress::{XflPhase, XflProgressSink};
 
 /// Ticker poll interval.
 const POLL: Duration = Duration::from_millis(120);

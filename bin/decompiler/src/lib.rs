@@ -48,8 +48,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
-use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::IdentifierRenameMode;
+use ffdec_avm2::abc::avm2::deobfuscation::DeobfuscationLevel;
+use ffdec_avm2::identifiers_deobfuscation::swf_rename::IdentifierRenameMode;
 
 /// Parses a `--deobfuscate` level value
 /// (`remove-dead-code` | `remove-traps`).
@@ -86,9 +86,9 @@ pub fn resolve_threads(requested: Option<usize>) -> usize {
     }
 }
 
-use ffdec_lib::flash::abc::types::method_body::install_panic_message_hook;
+use ffdec_avm2::abc::types::method_body::install_panic_message_hook;
 /// Panic payload to a one-line message (shared ffdec-lib mapping).
-pub(crate) use ffdec_lib::flash::abc::types::method_body::panic_message;
+pub(crate) use ffdec_avm2::abc::types::method_body::panic_message;
 
 /// Collapses whitespace-control runs so a message fits
 /// the one-line human summaries.

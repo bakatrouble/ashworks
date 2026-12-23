@@ -1,0 +1,333 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Genco token printer run over every sample-SWF body
+//! through the direct pipeline (`toGraphTargetItems`
+//! returns the structured body; final passes + post-
+//! processing run inside), plus recursive `supports`
+//! coverage. Legacy-printer byte identity is proven by
+//! an external baseline export compare. Skipped silently
+//! when the sample SWF is absent.
+
+use ffdec_avm2::abc::avm2::avm2_code::to_graph_target_items_inputs::{
+    ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+};
+use ffdec_graph::model::local_data::CreateInputs;
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
+
+use ffdec_avm2::abc::avm2::avm2_code::Avm2Code;
+use ffdec_avm2::abc::avm2::avm2_code::Avm2CodeToGraphExt;
+use ffdec_avm2::abc::types::convert_data::ConvertData;
+use ffdec_avm2::abc::types::method_body::panic_message;
+use ffdec_graph::fast_hasher::fast_hash_map;
+use ffdec_graph::ir::lower::{body_source, supports};
+use ffdec_graph::ir::names::PrintCtx;
+use ffdec_graph::ir::{Dialect, Stmt};
+use ffdec_graph::model::local_data::LocalDataParts;
+use ffdec_graph::scope_stack::ScopeStack;
+
+fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
+    let mut blocks = Vec::new();
+    if swf.len() < 8 {
+        return blocks;
+    }
+    let body: Vec<u8> = match &swf[0..3] {
+        b"CWS" => {
+            use std::io::Read as _;
+            let mut decoder = flate2::read::ZlibDecoder::new(&swf[8..]);
+            let mut out = Vec::new();
+            if decoder.read_to_end(&mut out).is_err() {
+                return blocks;
+            }
+            out
+        }
+        b"FWS" => swf[8..].to_vec(),
+        _ => return blocks,
+    };
+    if body.is_empty() {
+        return blocks;
+    }
+    let nbits = usize::from(body[0] >> 3);
+    let rect_bytes = (5 + 4 * nbits).div_ceil(8);
+    let mut off = rect_bytes + 4;
+    while off + 2 <= body.len() {
+        let header = u16::from_le_bytes([body[off], body[off + 1]]);
+        off += 2;
+        let code = header >> 6;
+        let mut len = usize::from(header & 0x3f);
+        if len == 0x3f && off + 4 > body.len() {
+            break;
+        }
+        if len == 0x3f {
+            len = u32::from_le_bytes([body[off], body[off + 1], body[off + 2], body[off + 3]])
+                as usize;
+            off += 4;
+        }
+        if code == 82
+            && len > 5
+            && let Some(end) = body[off + 4..off + len].iter().position(|b| *b == 0)
+        {
+            let abc_start = off + 4 + end + 1;
+            blocks.push(body[abc_start..off + len].to_vec());
+        }
+        off += len;
+        if code == 0 {
+            break;
+        }
+    }
+    blocks
+}
+
+fn normalize(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut quote = None;
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if let Some(q) = quote {
+            out.push(c);
+            if c == '\\' {
+                if let Some(next) = chars.next() {
+                    out.push(next);
+                }
+            } else if c == q {
+                quote = None;
+            }
+        } else if c == '"' || c == '\'' {
+            quote = Some(c);
+            out.push(c);
+        } else if !c.is_whitespace() {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn stmts_supported(stmts: &[Stmt]) -> bool {
+    stmts.iter().all(|s| match s {
+        Stmt::Expr(e) => supports(e),
+        Stmt::AssignLocal {
+            value,
+            compound_value,
+            ..
+        } => {
+            value.as_ref().is_none_or(|v| supports(v))
+                && compound_value.as_ref().is_none_or(|v| supports(v))
+        }
+        Stmt::Assign { target, value, .. } => {
+            supports(target) && value.as_ref().is_none_or(|v| supports(v))
+        }
+        Stmt::TempDecl { value, .. } | Stmt::Return(Some(value)) | Stmt::Throw(value) => {
+            supports(value)
+        }
+        Stmt::TempAssign { value, .. }
+        | Stmt::Pop(value, _)
+        | Stmt::TraitSlotConst { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
+        Stmt::If {
+            cond, then_, els, ..
+        } => supports(cond) && stmts_supported(then_) && stmts_supported(els),
+        Stmt::While { cond, body, .. }
+        | Stmt::UniversalLoop { cond, body, .. }
+        | Stmt::DoWhile { cond, body, .. } => {
+            cond.iter().all(|v| supports(v)) && stmts_supported(body)
+        }
+        Stmt::For {
+            init,
+            cond,
+            step,
+            body,
+            ..
+        } => {
+            init.iter().all(|v| supports(v))
+                && supports(cond)
+                && step.iter().all(|v| supports(v))
+                && stmts_supported(body)
+        }
+        Stmt::ForIn { expr, body, .. } => supports(expr) && stmts_supported(body),
+        Stmt::Switch {
+            scrutinee, cases, ..
+        } => {
+            supports(scrutinee)
+                && cases.iter().all(|case| {
+                    case.values.iter().all(|v| supports(v)) && stmts_supported(&case.body)
+                })
+        }
+        Stmt::Try {
+            body,
+            catches,
+            finally,
+        } => {
+            stmts_supported(body)
+                && catches.iter().all(|c| stmts_supported(&c.body))
+                && finally.as_deref().is_none_or(stmts_supported)
+        }
+        Stmt::With { target, body }
+        | Stmt::As2IfFrameLoaded {
+            frame: target,
+            body,
+            ..
+        }
+        | Stmt::As2TellTarget { target, body } => supports(target) && stmts_supported(body),
+        Stmt::As2ForIn {
+            variable,
+            obj,
+            body,
+            ..
+        } => {
+            variable.as_ref().is_none_or(|v| supports(v)) && supports(obj) && stmts_supported(body)
+        }
+        Stmt::Block(body)
+        | Stmt::Package { body, .. }
+        | Stmt::As3Package { body, .. }
+        | Stmt::As3Class { members: body, .. }
+        | Stmt::As3Interface { members: body, .. } => stmts_supported(body),
+        Stmt::As3Method { body, .. } => {
+            body.as_ref().is_none_or(|b| stmts_supported(&b.body.stmts))
+        }
+        Stmt::As3InlineBody(method_body) => stmts_supported(&method_body.body.stmts),
+        Stmt::Push { value, .. } => value.as_ref().is_none_or(|v| supports(v)),
+        Stmt::Goto { body, .. } => body.as_deref().is_none_or(stmts_supported),
+        Stmt::Return(None)
+        | Stmt::Break { .. }
+        | Stmt::Continue { .. }
+        | Stmt::Label(_)
+        | Stmt::As3Import(_)
+        | Stmt::As3UseNamespace(_)
+        | Stmt::As3UsePragma(_)
+        | Stmt::As3Include(_)
+        | Stmt::Empty
+        | Stmt::Comment(_)
+        | Stmt::ScriptEnd(_)
+        | Stmt::CapturedDecl { .. }
+        | Stmt::Text(..) => true,
+    })
+}
+
+#[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "Sample token dual-run harness kept whole"
+)]
+fn ir_tokens_match_old_printer_for_all_sample_bodies() {
+    let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
+        format!(
+            "{}/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    });
+    let Ok(swf) = std::fs::read(&path) else {
+        eprintln!("probe skipped: {path} not readable");
+        return;
+    };
+    let blocks = extract_abc_blocks(&swf);
+    assert!(!blocks.is_empty(), "DoABC blocks found in the sample SWF");
+    let only: Option<Vec<usize>> = std::env::var("FFDEC_SDT_ONLY")
+        .ok()
+        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
+    let mut total_bodies = 0usize;
+    let mut matched = 0usize;
+    let mut support_failures: Vec<String> = Vec::new();
+    let mut panics: Vec<String> = Vec::new();
+    for block in &blocks {
+        let Ok(abc) = ash_abc_core::structured::decode_abc(block) else {
+            continue;
+        };
+        let abc = Rc::new(abc);
+        for (body_index, body) in abc.bodies.iter().enumerate() {
+            if let Some(only) = &only
+                && !only.contains(&body_index)
+            {
+                continue;
+            }
+            total_bodies += 1;
+            let abc_ref = abc.clone();
+            let body_ref = body.clone();
+            let result = catch_unwind(AssertUnwindSafe(|| {
+                let mut code = Avm2Code::from_code_bytes(&body_ref.code, Some(&body_ref));
+                code.mark_offsets();
+                let local_reg_names = code.get_local_reg_names_from_debug(
+                    &abc_ref,
+                    i32::try_from(body_ref.max_locals).unwrap_or(0),
+                );
+                let mut convert_data = ConvertData::new();
+                let mut seen_methods: HashSet<i32> = HashSet::new();
+                let body_ir = code.to_graph_target_items(
+                    &ToGraphTargetItemsInputs {
+                        used_deobfuscations: HashSet::new(),
+                        swf_version: 10,
+                        call_stack: Vec::new(),
+                        abc_index: None,
+                        this_has_default_to_primitive: true,
+                        path: "sdt-ir-tokens",
+                        method_index: i32::try_from(body_ref.method).unwrap_or(0),
+                        is_static: false,
+                        script_index: 0,
+                        class_index: -1,
+                        abc: abc_ref.clone(),
+                        body: Some(Rc::new(body_ref.clone())),
+                        local_reg_names: local_reg_names.clone(),
+                        scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+                        initializer_type: 0,
+                        fully_qualified_names: Vec::new(),
+                        init_traits: None,
+                        static_operation: 0,
+                        local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+                        init_trait_classes: Vec::new(),
+                    },
+                    &mut ToGraphTargetItemsOutputs {
+                        convert_data: &mut convert_data,
+                        seen_methods: &mut seen_methods,
+                    },
+                );
+                let ld = LocalDataParts::create(
+                    -1,
+                    &CreateInputs {
+                        call_stack: vec![Rc::new(body_ref.clone())],
+                        abc: &abc_ref,
+                        local_reg_names: local_reg_names.clone(),
+                        fully_qualified_names: Vec::new(),
+                        seen_methods: seen_methods.clone(),
+                        swf_version: 0,
+                        used_deobfuscations: HashSet::new(),
+                        class_index: 0,
+                    },
+                );
+                let print_ctx = PrintCtx::from_local_data(&ld.shared, &ld.state, Dialect::As3);
+                let supported = stmts_supported(&body_ir.stmts);
+                let new_tokens = body_source(&print_ctx, &body_ir);
+                (supported, normalize(&new_tokens))
+            }));
+            match result {
+                Ok((supported, _new_text)) => {
+                    if !supported {
+                        support_failures.push(format!("body {body_index}"));
+                    }
+                    matched += 1;
+                }
+                Err(payload) => {
+                    let msg = panic_message(&payload);
+                    if panics.len() < 12 {
+                        panics.push(format!("body {body_index}: {msg}"));
+                    }
+                }
+            }
+        }
+    }
+    eprintln!(
+        "IR token sample dual-run: {matched}/{total_bodies} bodies matched, support_failures={}",
+        support_failures.len()
+    );
+    for p in &panics {
+        eprintln!("  PANIC: {p}");
+    }
+    for s in support_failures.iter().take(20) {
+        eprintln!("  SUPPORT FAILURE: {s}");
+    }
+    assert!(total_bodies > 0, "no sample bodies compared");
+    assert!(panics.is_empty(), "converter panicked: {panics:?}");
+    assert!(
+        support_failures.is_empty(),
+        "supports() failures: {support_failures:?}"
+    );
+    assert_eq!(matched, total_bodies, "all bodies must render");
+}

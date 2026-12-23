@@ -26,9 +26,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::process::ExitCode;
 
-use ffdec_lib::flash::abc::types::method_body::reachable::decompile_abc_reachable_bodies_parallel;
-use ffdec_lib::flash::swf::Swf;
-use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+use ffdec_avm2::abc::types::method_body::reachable::decompile_abc_reachable_bodies_parallel;
+use ffdec_swf::swf::Swf;
+use ffdec_swf::tags::resolved_tag::ResolvedTag;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -36,7 +36,7 @@ use crate::check_avm1::{
     Avm1Failure, code_kind, collect_avm1_blocks, decompile_avm1_blocks, has_avm2_tag,
 };
 use crate::{one_line, panic_message};
-use ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning;
+use ffdec_avm2::abc::sloppy_warnings::SloppyWarning;
 
 /// One failed body (or the single synthetic entry for
 /// parse/panic/decode failures, which uses body/method 0).

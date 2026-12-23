@@ -38,10 +38,10 @@
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
-use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions as op;
-use ffdec_lib::graph::graph_source_item::GraphSourceItem;
+use ffdec_avm2::abc::avm2::avm2_code::Avm2Code;
+use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use ffdec_avm2::abc::avm2::instructions::avm2_instructions as op;
+use ffdec_graph::graph_source_item::GraphSourceItem;
 
 /// Per-file obfuscation BODY counts (the
 /// `obf_dupbinop` / `obf_junkjump` / `obf_constcond` /

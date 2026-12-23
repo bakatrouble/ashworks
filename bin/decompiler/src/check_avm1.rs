@@ -16,10 +16,10 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use ffdec_lib::flash::swf::Swf;
-use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
-use ffdec_lib::flash::types::clip_actions::ClipActions;
-use ffdec_lib::flash::xfl::converter::script::actions_to_script;
+use ffdec_swf::swf::Swf;
+use ffdec_swf::tags::resolved_tag::ResolvedTag;
+use ffdec_swf::types::clip_actions::ClipActions;
+use ffdec_xfl::xfl::converter::script::actions_to_script;
 use serde::Serialize;
 
 use crate::panic_message;

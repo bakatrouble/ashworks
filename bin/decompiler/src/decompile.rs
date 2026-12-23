@@ -23,20 +23,20 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Component, Path};
 use std::process::ExitCode;
 
-use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
-use ffdec_lib::flash::exporters::modes::script_export_mode::ScriptExportMode;
-use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script;
-use ffdec_lib::flash::exporters::settings::script_export_settings::{
+use ffdec_avm2::abc::avm2::deobfuscation::DeobfuscationLevel;
+use ffdec_avm2::exporters::script::as3_script_exporter::export_action_script;
+use ffdec_avm2::exporters::settings::script_export_settings::{
     ScriptExportFlags, ScriptExportSettings,
 };
-use ffdec_lib::flash::identifiers_deobfuscation::swf_rename::{
+use ffdec_avm2::identifiers_deobfuscation::swf_rename::{
     IdentifierRenameMode, RenameReport, rename_swf_identifiers,
 };
-use ffdec_lib::flash::swf::Swf;
-use ffdec_lib::flash::xfl::converter::ConvertError;
-use ffdec_lib::flash::xfl::export::{ExportError, export_package_with_progress};
-use ffdec_lib::flash::xfl::progress::{XflPhase, XflProgressSink};
-use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
+use ffdec_swf::exporters::modes::script_export_mode::ScriptExportMode;
+use ffdec_swf::swf::Swf;
+use ffdec_xfl::xfl::converter::ConvertError;
+use ffdec_xfl::xfl::export::{ExportError, export_package_with_progress};
+use ffdec_xfl::xfl::progress::{XflPhase, XflProgressSink};
+use ffdec_xfl::xfl::{FlaVersion, XflExportSettings};
 
 use crate::panic_message;
 

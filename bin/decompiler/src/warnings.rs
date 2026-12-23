@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Sloppy-ABC warning reporting for the CLI
 //! verbs: the scan itself lives in
-//! `ffdec_lib::flash::abc::sloppy_warnings`;
+//! `ffdec_avm2::abc::sloppy_warnings`;
 //! this module derives aggregate counts and
 //! emits either the one-line stderr summary
 //! (default) or one stderr line per warning
@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use ffdec_lib::flash::abc::sloppy_warnings::{SloppyWarning, scan_abc_blocks};
-use ffdec_lib::flash::swf::Swf;
+use ffdec_avm2::abc::sloppy_warnings::{SloppyWarning, scan_abc_blocks};
+use ffdec_swf::swf::Swf;
 
 use crate::check::collect_abc_blocks;
 

@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use ash_decompiler::progress::{PlainTicker, ProgressState, poll_plain, timing_lines};
-use ffdec_lib::flash::xfl::progress::{XflPhase, XflProgressSink};
+use ffdec_xfl::xfl::progress::{XflPhase, XflProgressSink};
 
 #[test]
 fn plain_ticker_emits_phase_and_throttled_symbol_lines() {
