@@ -101,15 +101,16 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
         return value.map_or_else(|| ast::Expr::placeholder(String::new()), |v| lower.expr(v));
     }
     if define {
-        if compound.is_some() {
-            // `var name op= …` has no declaration form; the
-            // composed store text remains the fallback.
-            return lower.raw_expr(whole);
-        }
-        // `var name …` in expression position.
-        let init = match (hide_value, value) {
-            (false, Some(value)) => Some(lower.expr(set_value_inner(value, None))),
-            _ => None,
+        // `var name …` in expression position (compound
+        // full form via the shared declared initializer).
+        let init = if hide_value {
+            None
+        } else {
+            match lower.declared_init(name, value, compound.map(|op| (op, compound_value)), None) {
+                Some(init) => Some(init),
+                None if value.is_some() => return lower.raw_expr(whole),
+                None => None,
+            }
         };
         return declare_expr(name.to_string(), None, init);
     }

@@ -16,7 +16,6 @@ use super::Lower;
 use super::assign::declare_stmt;
 use super::stmt::loop_name;
 use crate::ir::shape::{self, Prec};
-use crate::ir::tokens::set_value_inner;
 use crate::ir::{As2ClassMemberKind, ExprKind, ExprRef, Stmt};
 
 impl Lower<'_> {
@@ -85,14 +84,18 @@ impl Lower<'_> {
                     return Spanned::expr_stmt(inner);
                 }
                 if *define {
-                    if compound.is_some() {
-                        // `Declare` has no compound form.
-                        return self.raw_stmt(stmt);
+                    if *hide_value {
+                        return declare_stmt(name.to_string(), None, None);
                     }
-                    let init = if *hide_value {
-                        None
-                    } else {
-                        value.as_ref().map(|v| self.expr(set_value_inner(v, None)))
+                    let init = match self.declared_init(
+                        name,
+                        value.as_ref(),
+                        compound.as_deref().map(|op| (op, compound_value.as_ref())),
+                        None,
+                    ) {
+                        Some(init) => Some(init),
+                        None if value.is_some() => return self.raw_stmt(stmt),
+                        None => None,
                     };
                     return declare_stmt(name.to_string(), None, init);
                 }

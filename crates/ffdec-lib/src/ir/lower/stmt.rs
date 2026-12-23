@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement lowering dispatch.
 
+use crate::graph::item_tokens::as3_parsed_stmt;
 use crate::ir::lower::decl::MethodStmtArgs;
 use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
@@ -201,16 +202,19 @@ impl Lower<'_> {
             Stmt::Block(body) => ast::Stmt::new(ast::StmtKind::Block(self.stmts(body))),
             Stmt::Empty => ast::Stmt::new(ast::StmtKind::Empty),
             Stmt::Comment(text) => {
-                let comment = if text.starts_with("//") {
+                let comment = if text.starts_with("//") || text.starts_with("/*") {
                     text.to_string()
                 } else {
                     format!("//{text}")
                 };
                 ast::Stmt::new(ast::StmtKind::Comment(comment))
             }
-            Stmt::Text(text, _) | Stmt::ScriptEnd(text) | Stmt::CapturedDecl { text, .. } => {
-                ast::Stmt::new(ast::StmtKind::Placeholder(text.to_string()))
-            }
+            Stmt::Text(text, semi) => as3_parsed_stmt(text, *semi)
+                .unwrap_or_else(|| ast::Stmt::new(ast::StmtKind::Placeholder(text.to_string()))),
+            Stmt::ScriptEnd(text) => as3_parsed_stmt(text, true)
+                .unwrap_or_else(|| ast::Stmt::new(ast::StmtKind::Placeholder(text.to_string()))),
+            Stmt::CapturedDecl { text, semi, .. } => as3_parsed_stmt(text, *semi)
+                .unwrap_or_else(|| ast::Stmt::new(ast::StmtKind::Placeholder(text.to_string()))),
             Stmt::Label(text) => ast::Stmt::new(ast::StmtKind::Labeled {
                 label: Symbol::intern(text),
                 body: Box::new(ast::Stmt::new(ast::StmtKind::Empty)),

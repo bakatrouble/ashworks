@@ -4,6 +4,8 @@
 use ash_ast::as2::ast::{self as ast};
 use ash_ast::as2::span::{Span, Spanned};
 
+use crate::graph::item_tokens::as2_parsed_stmt;
+
 use super::Lower;
 use crate::ir::{ExprKind, Stmt};
 
@@ -186,16 +188,19 @@ impl Lower<'_> {
             Stmt::Block(body) => Spanned::block(self.stmts(body)),
             Stmt::Empty => error_stmt(),
             Stmt::Comment(text) => {
-                let comment = if text.starts_with("//") {
+                let comment = if text.starts_with("//") || text.starts_with("/*") {
                     text.to_string()
                 } else {
                     format!("//{text}")
                 };
                 Spanned::new(Span::default(), ast::StatementKind::Comment(comment))
             }
-            Stmt::Text(text, _) | Stmt::ScriptEnd(text) | Stmt::CapturedDecl { text, .. } => {
-                ast::Statement::placeholder(text.to_string())
-            }
+            Stmt::Text(text, semi) => as2_parsed_stmt(text, *semi)
+                .unwrap_or_else(|| ast::Statement::placeholder(text.to_string())),
+            Stmt::ScriptEnd(text) => as2_parsed_stmt(text, true)
+                .unwrap_or_else(|| ast::Statement::placeholder(text.to_string())),
+            Stmt::CapturedDecl { text, semi, .. } => as2_parsed_stmt(text, *semi)
+                .unwrap_or_else(|| ast::Statement::placeholder(text.to_string())),
             Stmt::Label(text) => Spanned::labeled(text.to_string(), error_stmt()),
             Stmt::Return(value) => {
                 if value

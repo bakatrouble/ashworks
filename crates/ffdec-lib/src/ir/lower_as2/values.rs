@@ -5,20 +5,9 @@ use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind, FloatLit, IntLit};
 use ash_ast::as2::span::Span;
 
 use crate::flash::ecma::number_to_string;
+use crate::graph::item_tokens::float_literal;
 use crate::ir::Lit;
 use ash_ast::as2::span::Spanned;
-
-/// Float literal text (Java `FloatItem` print: ECMA number text
-/// plus the `f` suffix when finite; mirrors the token printer
-/// and the AS3 lowering).
-#[must_use]
-pub fn float_text(value: f64) -> String {
-    if value.is_finite() {
-        format!("{}f", number_to_string(value))
-    } else {
-        number_to_string(value)
-    }
-}
 
 fn constant(kind: ConstantKind) -> Expr {
     Spanned::new(Span::default(), ExprKind::Constant(kind))
@@ -43,7 +32,7 @@ pub fn lit_expr(lit: &Lit) -> Expr {
         ))),
         Lit::Float(value) => constant(ConstantKind::Float(FloatLit::with_raw(
             f64::from(*value),
-            float_text(f64::from(*value)),
+            float_literal(f64::from(*value)),
         ))),
         Lit::Decimal(text) => Expr::ident(text.to_string()),
         Lit::Str(text) => Expr::string(text.to_string()),
@@ -55,7 +44,7 @@ pub fn lit_expr(lit: &Lit) -> Expr {
                 .map(|part| {
                     constant(ConstantKind::Float(FloatLit::with_raw(
                         f64::from(*part),
-                        float_text(f64::from(*part)),
+                        float_literal(f64::from(*part)),
                     )))
                 })
                 .collect(),

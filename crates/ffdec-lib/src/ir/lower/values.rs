@@ -5,18 +5,8 @@ use ash_ast::as3::ast::{Expr, ExprKind};
 use ash_ids::Symbol;
 
 use crate::flash::ecma::number_to_string;
+use crate::graph::item_tokens::float_literal;
 use crate::ir::Lit;
-
-/// Float literal text (Java `FloatItem` print: ECMA number text
-/// plus the `f` suffix when finite; mirrors the token printer).
-#[must_use]
-pub fn float_text(value: f64) -> String {
-    if value.is_finite() {
-        format!("{}f", number_to_string(value))
-    } else {
-        number_to_string(value)
-    }
-}
 
 /// One literal as a spanless asc expression.
 #[must_use]
@@ -27,7 +17,7 @@ pub fn lit_expr(lit: &Lit) -> Expr {
         Lit::Bool(value) => ExprKind::Bool(*value),
         Lit::Int(_, display, _) => ExprKind::Number(display.to_string()),
         Lit::Number(value) => ExprKind::Number(number_to_string(*value)),
-        Lit::Float(value) => ExprKind::Number(float_text(f64::from(*value))),
+        Lit::Float(value) => ExprKind::Number(float_literal(f64::from(*value))),
         Lit::Decimal(text) => ExprKind::Decimal(text.to_string()),
         Lit::Str(text) => ExprKind::Str(text.to_string()),
         Lit::NaN => ExprKind::NaN,
@@ -36,7 +26,7 @@ pub fn lit_expr(lit: &Lit) -> Expr {
             callee: Box::new(Expr::spanless(ExprKind::Ident(Symbol::intern("float4")))),
             args: values
                 .iter()
-                .map(|part| Expr::spanless(ExprKind::Number(float_text(f64::from(*part)))))
+                .map(|part| Expr::spanless(ExprKind::Number(float_literal(f64::from(*part)))))
                 .collect(),
         },
     };

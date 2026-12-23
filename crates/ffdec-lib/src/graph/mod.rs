@@ -52,6 +52,7 @@ pub mod source_generator;
 pub mod stop_part_kind;
 pub mod throw_prev_next_walker;
 pub mod throw_state;
+pub mod token_render;
 pub mod translate_exception;
 pub mod translate_stack;
 pub mod type_function_item;

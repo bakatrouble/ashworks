@@ -103,7 +103,6 @@ as-format|graph/graph/translate.rs|1
 as-format|graph/graph_part/mod.rs|2
 as-format|graph/graph_part_edge.rs|1
 as-format|graph/graph_target_item/token_helpers.rs|2
-as-format|graph/item_tokens.rs|1
 as-format|graph/loop_.rs|2
 as-format|graph/loop_detector/reach.rs|1
 as-format|graph/model/binary_op_item/mod.rs|2
@@ -115,6 +114,7 @@ as-format|graph/model/push_item.rs|1
 as-format|graph/model/set_temporary_item.rs|1
 as-format|graph/model/unary_op_item.rs|1
 as-format|graph/precontinues/graph_precontinue_detector/mod.rs|3
+as-format|graph/token_render.rs|1
 as-format|graph/type_function_item.rs|1
 as-format|ir/tokens/assign.rs|14
 as-format|ir/tokens/call.rs|6

@@ -17,7 +17,7 @@
 /// dialect (`"AVM2"` / `"Action"`) wins, then the print
 /// context (AS3 when an AVM2 constant pool is present).
 use ash_ast::as2::ast::{
-    Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind,
+    Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind, Statement as As2Statement,
     StatementKind as As2StatementKind,
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
@@ -151,53 +151,7 @@ impl ItemTokens {
     }
 }
 
-/// AS3/AS2 quoted string literal (the former genco
-/// `write_quoted` escape spellings, identical in both
-/// language crates): control chars as `\u00xx`,
-/// U+2028/U+2029 escaped.
-#[must_use]
-pub fn quoted_string(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{08}' => out.push_str("\\b"),
-            '\u{0c}' => out.push_str("\\f"),
-            c if c.is_control() => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", u32::from(c));
-            }
-            '\u{2028}' => out.push_str("\\u2028"),
-            '\u{2029}' => out.push_str("\\u2029"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-/// Prefix every line of `text` with `levels` of
-/// four-space indent (including the first line).
-#[must_use]
-pub fn indent_text(text: &str, levels: usize) -> String {
-    if text.is_empty() {
-        return String::new();
-    }
-    let base = "    ".repeat(levels);
-    let mut out = String::with_capacity(text.len() + base.len());
-    for (index, part) in text.split_inclusive('\n').enumerate() {
-        if index == 0 || !part.starts_with('\n') {
-            out.push_str(&base);
-        }
-        out.push_str(part);
-    }
-    out
-}
+pub use super::token_render::{braced_text, float_literal, indent_text, quoted_string};
 
 /// AS2 expression text rendered through `ash-print`
 /// (statement-wrapped, trailing `;` and newline stripped).
@@ -317,6 +271,79 @@ pub fn as3_expr_text(expr: As3Expr) -> String {
     text.strip_suffix(';').unwrap_or(text).to_string()
 }
 
+/// Parse a rendered AS3 statement text into a structured
+/// node when it reparses (as exactly one statement) and
+/// reprints byte-identically (with the legacy `;`
+/// termination for `semi` texts).
+#[must_use]
+pub fn as3_parsed_stmt(text: &str, semi: bool) -> Option<As3Stmt> {
+    let mut source = text.to_string();
+    if semi && !source.ends_with(';') {
+        source.push(';');
+    }
+    let program = ash_asc_parser::parser::parse(&source).ok()?;
+    if !program.packages.is_empty() || program.statements.len() != 1 {
+        return None;
+    }
+    let stmt = program.statements.into_iter().next()?;
+    let printed = {
+        let options = ash_print::as3::PrintOptions {
+            max_width: usize::MAX,
+            ..ash_print::as3::PrintOptions::default()
+        };
+        let rendered = ash_print::as3::print_program(
+            &As3Program::new(Vec::new(), vec![stmt.clone()]),
+            &options,
+        );
+        rendered.strip_suffix('\n').unwrap_or(&rendered).to_string()
+    };
+    let mut expected = text.to_string();
+    if semi && !expected.ends_with(';') {
+        expected.push(';');
+    }
+    if printed == expected {
+        Some(stmt)
+    } else {
+        None
+    }
+}
+
+/// Parse a rendered AS2 statement text into a structured
+/// node when it reparses (as exactly one statement) and
+/// reprints byte-identically.
+#[must_use]
+pub fn as2_parsed_stmt(text: &str, semi: bool) -> Option<As2Statement> {
+    let mut source = text.to_string();
+    if semi && !source.ends_with(';') {
+        source.push(';');
+    }
+    let document = ash_as2::parse_document(&source, ash_as2::FileId::new(0), None).ok()?;
+    if document.statements.len() != 1 {
+        return None;
+    }
+    let stmt = document.statements.into_iter().next()?;
+    let printed = {
+        let options = ash_print::as2::PrintOptions {
+            max_width: usize::MAX,
+            ..ash_print::as2::PrintOptions::default()
+        };
+        let export = As2Document {
+            statements: vec![stmt.clone()],
+        };
+        let rendered = ash_print::as2::print_document(&export, &options);
+        rendered.strip_suffix('\n').unwrap_or(&rendered).to_string()
+    };
+    let mut expected = text.to_string();
+    if semi && !expected.ends_with(';') {
+        expected.push(';');
+    }
+    if printed == expected {
+        Some(stmt)
+    } else {
+        None
+    }
+}
+
 /// `delete <inner>` AS3 text through the AST printer.
 #[must_use]
 pub fn as3_delete_text(inner: &str) -> String {
@@ -339,15 +366,4 @@ pub fn as3_new_text(head: &str, joined_args: &str) -> String {
             joined_args.to_string(),
         ))],
     }))
-}
-
-/// `{ ... }` block text: `{}` when empty, else
-/// `{\n<indented>\n}` (the former genco block rendering).
-#[must_use]
-pub fn braced_text(body: &str) -> String {
-    if body.is_empty() {
-        "{}".to_string()
-    } else {
-        format!("{{\n{}\n}}", indent_text(body, 1))
-    }
 }

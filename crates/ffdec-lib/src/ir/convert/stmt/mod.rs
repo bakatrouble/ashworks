@@ -227,14 +227,11 @@ fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     }
     if any.downcast_ref::<CommentItem>().is_some() {
         let rendered = ctx.render_text(item_id);
-        return vec![Stmt::Text(Rc::from(rendered.as_str()), false)];
+        return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
     if any.downcast_ref::<DocCommentItem>().is_some() {
         let rendered = ctx.render_text(item_id);
-        return vec![Stmt::Text(
-            Rc::from(rendered.as_str()),
-            item.needs_semicolon(),
-        )];
+        return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
     if any.downcast_ref::<ScriptEndItem>().is_some() {
         let rendered = ctx.render_text(item_id);

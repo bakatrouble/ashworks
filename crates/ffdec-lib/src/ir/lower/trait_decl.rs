@@ -187,12 +187,9 @@ impl Lower<'_> {
             return Some(Lower::new(&ictx).expr(v));
         }
         has_value.then(|| {
-            ast::Expr::spanless(ast::ExprKind::Placeholder(value_kind_as_string(
-                pool,
-                abc,
-                trait_.value,
-                trait_.value_kind,
-            )))
+            let text = value_kind_as_string(pool, abc, trait_.value, trait_.value_kind);
+            names::parsed_expr(&text)
+                .unwrap_or_else(|| ast::Expr::spanless(ast::ExprKind::Placeholder(text)))
         })
     }
 }
