@@ -6,6 +6,8 @@
 //! helpers in `flash::ecma`).
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -86,7 +88,7 @@ impl StrictNeqAvm2Item {
                 precedence: PRECEDENCE_EQUALITY,
                 left_side,
                 right_side,
-                operator: "!==",
+                operator: BinaryOperator::StrictNotEqual,
                 coerce_left: None,
                 coerce_right: None,
             }),
@@ -229,7 +231,7 @@ impl BinaryOp for StrictNeqAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.bin.get_operator()
     }
 
@@ -260,7 +262,7 @@ impl LogicalOpItem for StrictNeqAvm2Item {
             precedence: PRECEDENCE_EQUALITY,
             left_side: self.bin.left_side,
             right_side: self.bin.right_side,
-            operator: "===",
+            operator: BinaryOperator::StrictEqual,
             coerce_left: None,
             coerce_right: None,
         });

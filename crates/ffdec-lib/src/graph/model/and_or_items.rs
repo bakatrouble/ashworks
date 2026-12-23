@@ -6,6 +6,8 @@
 //! port map: AndItem.java -> this file, OrItem.java -> this file.)
 
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::graph::graph_part::GraphPartRef;
@@ -200,7 +202,7 @@ macro_rules! logical_item {
                 // qualified because GraphTargetItem also defines one.
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
-            fn get_operator(&self) -> &str {
+            fn get_operator(&self) -> BinaryOperator {
                 self.bin.get_operator()
             }
             fn get_operator_instruction(&self) -> Vec<crate::graph::item_arena::SourceId> {
@@ -216,12 +218,12 @@ macro_rules! logical_item {
 logical_item!(
     AndItem,
     PRECEDENCE_LOGICALAND,
-    "&&",
+    BinaryOperator::LogicalAnd,
     "Logical AND (Java `AndItem`)."
 );
 logical_item!(
     OrItem,
     PRECEDENCE_LOGICALOR,
-    "||",
+    BinaryOperator::LogicalOr,
     "Logical OR (Java `OrItem`)."
 );

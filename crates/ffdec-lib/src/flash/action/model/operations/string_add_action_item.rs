@@ -9,6 +9,8 @@
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::ActionStringAdd;
@@ -75,7 +77,7 @@ impl StringAddActionItem {
                 precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                operator: "add",
+                operator: BinaryOperator::StringAdd,
                 coerce_left: Some("String".to_string()),
                 coerce_right: Some("String".to_string()),
             }),
@@ -210,7 +212,7 @@ impl BinaryOp for StringAddActionItem {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
     }
 

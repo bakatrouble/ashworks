@@ -43,7 +43,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
                 ExprKind::AssignLocal {
                     reg: v.reg_index,
                     value,
-                    compound_op: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
+                    compound_op: v.compound_operator.map(|s| Rc::from(s.text())),
                     compound_value,
                     ty: convert_ty_opt(v.type_item),
                     hide_value: v.hide_value,
@@ -74,7 +74,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
                 ExprKind::Assign {
                     target,
                     value,
-                    compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
+                    compound: v.compound_operator.map(|s| Rc::from(s.text())),
                     ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: false,
@@ -104,7 +104,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
                 ExprKind::Assign {
                     target,
                     value,
-                    compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
+                    compound: v.compound_operator.map(|s| Rc::from(s.text())),
                     ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: true,
@@ -145,7 +145,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
                 ExprKind::Assign {
                     target,
                     value,
-                    compound: v.compound_operator.clone().map(|s| Rc::from(s.as_str())),
+                    compound: v.compound_operator.map(|s| Rc::from(s.text())),
                     ty: convert_ty_opt(v.type_item),
                     declared_ty: None,
                     init_property: false,

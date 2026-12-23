@@ -12,6 +12,8 @@
 //! items have no stored reference to give) and
 //! `Option` views for the compound accessors.
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -47,11 +49,11 @@ pub trait SetTypeActionItem: GraphTargetItem {
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).
-    fn set_compound_operator(&mut self, operator: Option<String>);
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>);
 
     /// Gets compound operator (Java
     /// `getCompoundOperator`).
-    fn get_compound_operator(&self) -> Option<&str>;
+    fn get_compound_operator(&self) -> Option<BinaryOperator>;
 }
 
 /// `getValue` dispatch over the concrete set-type
@@ -122,11 +124,13 @@ fn set_type_get_object_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<It
 /// `getCompoundOperator` dispatch (owned, Java
 /// `getCompoundOperator`).
 #[must_use]
-pub fn set_type_compound_operator(item_id: ItemId) -> Option<String> {
+pub fn set_type_compound_operator(item_id: ItemId) -> Option<BinaryOperator> {
     with_item(item_id, |item| set_type_compound_operator_inner(item)).flatten()
 }
 
-fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<String> {
+fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(
+    item: &T,
+) -> Option<BinaryOperator> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -137,7 +141,7 @@ fn set_type_compound_operator_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Op
     macro_rules! try_get {
         ($t:ty) => {
             if let Some(value) = item.as_any().downcast_ref::<$t>() {
-                return value.get_compound_operator().map(str::to_string);
+                return value.get_compound_operator();
             }
         };
     }

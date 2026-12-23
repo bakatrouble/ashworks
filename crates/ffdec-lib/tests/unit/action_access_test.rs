@@ -3,6 +3,7 @@
 //! (get/set variable/member/property, store register,
 //! class member scope).
 
+use ash_ast::as2::ast::BinaryOperator;
 use std::collections::HashSet;
 
 use ffdec_lib::flash::EcmaValue;
@@ -120,7 +121,7 @@ fn as2_get_set_member_items() {
         str_value("field"),
         int_value(9),
     );
-    compound.compound_operator = Some("+".to_string());
+    compound.compound_operator = Some(BinaryOperator::Add);
     compound.compound_value = Some(alloc_current(clone_id(int_value(2))));
     assert_eq!(render(&compound), "obj.field += 2");
 }

@@ -5,6 +5,8 @@
 
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -79,7 +81,7 @@ impl ModuloAvm2Item {
                 precedence: PRECEDENCE_MULTIPLICATIVE,
                 left_side,
                 right_side,
-                operator: "%",
+                operator: BinaryOperator::Modulo,
                 coerce_left: Some("Number".to_string()),
                 coerce_right: Some("Number".to_string()),
             }),
@@ -131,7 +133,7 @@ impl GraphTargetItem for ModuloAvm2Item {
         let bin = self.binary_base();
         let left_toks = with_item(bin.left_side, |item| item.tokens(local_data).render_as3())
             .unwrap_or_default();
-        let operator = &bin.operator;
+        let operator = bin.operator.text();
         let body: String = if with_item(bin.right_side, |item| item.get_precedence())
             .unwrap_or_default()
             >= bin.base().precedence
@@ -253,7 +255,7 @@ impl BinaryOp for ModuloAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.binary_base().get_operator()
     }
 

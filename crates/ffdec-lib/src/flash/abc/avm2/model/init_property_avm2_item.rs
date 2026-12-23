@@ -7,6 +7,8 @@
 //! `AVM2SourceGenerator`).
 
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -47,7 +49,7 @@ pub struct InitPropertyAvm2Item {
     pub compound_value: Option<ItemId>,
     /// Compound-assignment operator (Java
     /// `compoundOperator`).
-    pub compound_operator: Option<String>,
+    pub compound_operator: Option<BinaryOperator>,
     /// Declared type (Java `type`).
     pub type_item: Option<ItemId>,
     /// Call type (Java `callType`).
@@ -71,7 +73,7 @@ impl InitPropertyAvm2Item {
                 .as_ref()
                 .map(|v| Box::new(v.arena_copy_mapped(arena))),
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item.map(|id| arena.copy_subtree(id)),
             call_type: self.call_type.map(|id| arena.copy_subtree(id)),
             is_static: self.is_static,
@@ -90,7 +92,7 @@ impl InitPropertyAvm2Item {
             property_name: self.property_name,
             declaration: self.declaration.as_ref().map(|v| Box::new(v.arena_copy())),
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item,
             call_type: self.call_type,
             is_static: self.is_static,
@@ -191,13 +193,13 @@ impl InitPropertyAvm2Item {
 
     /// Compound operator (Java `getCompoundOperator`).
     #[must_use]
-    pub fn get_compound_operator(&self) -> Option<&str> {
-        self.compound_operator.as_deref()
+    pub fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.compound_operator
     }
 
     /// Sets the compound operator (Java
     /// `setCompoundOperator`).
-    pub fn set_compound_operator(&mut self, operator: Option<String>) {
+    pub fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.compound_operator = operator;
     }
 
@@ -254,12 +256,12 @@ impl GraphTargetItem for InitPropertyAvm2Item {
             false,
         )
         .render_as3();
-        let tail: String = if let Some(compound_operator) = &self.compound_operator {
+        let tail: String = if let Some(compound_operator) = self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 with_item(__value_id, |value| value.tokens(local_data).render_as3())
                     .unwrap_or_default()
             });
-            format!(" {compound_operator}= {value_toks}")
+            format!(" {}= {value_toks}", compound_operator.text())
         } else {
             let value_toks: String = self.get_value().map_or_default(|__value_id| {
                 with_item(__value_id, |value| value.tokens(local_data).render_as3())
@@ -343,11 +345,11 @@ impl SetTypeAvm2Item for InitPropertyAvm2Item {
         self.set_compound_value(value);
     }
 
-    fn set_compound_operator(&mut self, operator: Option<String>) {
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.set_compound_operator(operator);
     }
 
-    fn get_compound_operator(&self) -> Option<&str> {
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
         self.get_compound_operator()
     }
 }

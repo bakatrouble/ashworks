@@ -14,6 +14,8 @@
 //! numeric literals). The coerce argument of Java's
 //! operand `toString` is dropped, as in the base port.
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE};
@@ -37,13 +39,13 @@ pub struct BitwiseBinaryOpActionItemBase {
 }
 
 /// Arguments for [`new`].
-pub struct BitwiseBinaryOpActionItemBaseArgs<Op1> {
+pub struct BitwiseBinaryOpActionItemBaseArgs {
     pub instruction: Option<SourceId>,
     pub line_start_ins: Option<SourceId>,
     pub precedence: i32,
     pub left_side: ItemId,
     pub right_side: ItemId,
-    pub operator: Op1,
+    pub operator: BinaryOperator,
     pub coerce_left: Option<String>,
     pub coerce_right: Option<String>,
 }
@@ -68,7 +70,7 @@ impl BitwiseBinaryOpActionItemBase {
 
     /// Constructs the shared state (Java constructor).
     #[must_use]
-    pub fn new<Op1: Into<String>>(args: BitwiseBinaryOpActionItemBaseArgs<Op1>) -> Self {
+    pub fn new(args: BitwiseBinaryOpActionItemBaseArgs) -> Self {
         let BitwiseBinaryOpActionItemBaseArgs {
             instruction,
             line_start_ins,
@@ -142,6 +144,6 @@ pub fn binary_bitwise_tokens(bin: &BinaryOpItemBase, local_data: &LocalData) -> 
     } else {
         right_toks
     };
-    let operator = &bin.operator;
+    let operator = bin.operator.text();
     ItemTokens::literal_as2(&format!("{left_toks} {operator} {right_toks}"))
 }

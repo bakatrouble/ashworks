@@ -12,6 +12,8 @@
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
@@ -86,7 +88,7 @@ impl AddActionItem {
                 precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                operator: "+",
+                operator: BinaryOperator::Add,
                 coerce_left: None,
                 coerce_right: None,
             }),
@@ -174,7 +176,7 @@ impl GraphTargetItem for AddActionItem {
             } else {
                 left_toks
             };
-            let operator = &self.bin.operator;
+            let operator = self.bin.operator.text();
             format!(
                 "{left_toks} {operator} ({})",
                 with_item(self.bin.right_side, |item| item
@@ -273,7 +275,7 @@ impl BinaryOp for AddActionItem {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
     }
 

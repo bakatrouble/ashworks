@@ -5,6 +5,8 @@
 
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -79,7 +81,7 @@ impl URShiftAvm2Item {
                 precedence: PRECEDENCE_BITWISESHIFT,
                 left_side,
                 right_side,
-                operator: ">>>",
+                operator: BinaryOperator::BitShiftRightUnsigned,
                 coerce_left: Some("Number".to_string()),
                 coerce_right: Some("Number".to_string()),
             }),
@@ -221,7 +223,7 @@ impl BinaryOp for URShiftAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.binary_base().get_operator()
     }
 

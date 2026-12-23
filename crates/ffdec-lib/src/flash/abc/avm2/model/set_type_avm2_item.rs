@@ -5,6 +5,8 @@
 //! implementing set items, which also keep their
 //! inherent accessors).
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
@@ -35,11 +37,11 @@ pub trait SetTypeAvm2Item: GraphTargetItem {
 
     /// Sets compound operator (Java
     /// `setCompoundOperator`).
-    fn set_compound_operator(&mut self, operator: Option<String>);
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>);
 
     /// Gets compound operator (Java
     /// `getCompoundOperator`).
-    fn get_compound_operator(&self) -> Option<&str>;
+    fn get_compound_operator(&self) -> Option<BinaryOperator>;
 }
 
 /// Whether `item` is a set-type item (Java

@@ -3,6 +3,7 @@
 //! `GetLex`, `GetDescendants`, `GetProperty`,
 //! `SetProperty`, `InitProperty` items.
 
+use ash_ast::as2::ast::BinaryOperator;
 use ffdec_lib::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2ItemArgs;
 use ffdec_lib::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemArgs;
 use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
@@ -243,7 +244,7 @@ fn set_and_init_property_paths() {
     assert_eq!(render(&**must_rc(get_object), &local_data), "_loc1_.myProp");
 
     // Java appends the operator then "= " itself.
-    set_property.compound_operator = Some("+".to_string());
+    set_property.compound_operator = Some(BinaryOperator::Add);
     set_property.compound_value = Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
         None, None, 3,
     ))));

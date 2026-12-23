@@ -8,6 +8,8 @@ use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -86,7 +88,7 @@ impl NeqAvm2Item {
                 precedence: PRECEDENCE_EQUALITY,
                 left_side,
                 right_side,
-                operator: "!=",
+                operator: BinaryOperator::NotEqual,
                 coerce_left: None,
                 coerce_right: None,
             }),
@@ -228,7 +230,7 @@ impl BinaryOp for NeqAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.bin.get_operator()
     }
 
@@ -259,7 +261,7 @@ impl LogicalOpItem for NeqAvm2Item {
             precedence: PRECEDENCE_EQUALITY,
             left_side: self.bin.left_side,
             right_side: self.bin.right_side,
-            operator: "==",
+            operator: BinaryOperator::Equal,
             coerce_left: None,
             coerce_right: None,
         });

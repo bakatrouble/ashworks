@@ -18,7 +18,7 @@ impl SetSlotAvm2Item {
             slot_object: self.slot_object,
             slot_index: self.slot_index,
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item,
         }
     }
@@ -41,7 +41,7 @@ impl SetSlotAvm2Item {
             slot_object: arena.copy_subtree(self.slot_object),
             slot_index: self.slot_index,
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item.map(|id| arena.copy_subtree(id)),
         }
     }

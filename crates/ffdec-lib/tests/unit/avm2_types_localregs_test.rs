@@ -2,6 +2,7 @@
 //! Types package behaviors, simple
 //! localregs, SetTypeIns helpers.
 
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
@@ -246,7 +247,7 @@ fn setlocal_compound_assignment_marking() {
     fx.stack.push(alloc_current(int_item(2)));
     fx.translate(avm2_instructions::Add, Vec::new());
     fx.translate(avm2_instructions::SetLocal1, Vec::new());
-    let found: Vec<(bool, Option<String>)> = fx
+    let found: Vec<(bool, Option<BinaryOperator>)> = fx
         .stack
         .output_queue
         .iter()
@@ -256,9 +257,9 @@ fn setlocal_compound_assignment_marking() {
                 .downcast_ref::<SetLocalAvm2Item>()
                 .map(SetLocalAvm2Item::arena_copy)
         })
-        .map(|sl| (sl.compound_value.is_some(), sl.compound_operator.clone()))
+        .map(|sl| (sl.compound_value.is_some(), sl.compound_operator))
         .collect();
-    assert_eq!(found, vec![(true, Some("+".to_string()))]);
+    assert_eq!(found, vec![(true, Some(BinaryOperator::Add))]);
 }
 
 #[test]

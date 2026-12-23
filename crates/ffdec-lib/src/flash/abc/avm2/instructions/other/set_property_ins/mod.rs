@@ -21,6 +21,8 @@ pub mod init_vector;
 mod behavior;
 pub use behavior::SetPropertyBehavior;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions::SetProperty;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
@@ -98,7 +100,7 @@ pub(super) fn handle_compound(
         return;
     };
     let left_nc = must_with_item(left, |item| item.get_not_coerced(left));
-    if try_getlex_compound(obj, multiname, result, left_nc, right, operator.as_str()) {
+    if try_getlex_compound(obj, multiname, result, left_nc, right, operator) {
         return;
     }
     handle_getprop_compound(ctx, obj, multiname, result, left_nc, right, operator);
@@ -194,7 +196,7 @@ fn try_getlex_compound(
     result: &mut dyn SetTypeAvm2Item,
     left_nc: ItemId,
     right: ItemId,
-    operator: &str,
+    operator: BinaryOperator,
 ) -> bool {
     let left_value_rc = must_rc(left_nc);
     let Some(get_lex) = left_value_rc.as_any().downcast_ref::<GetLexAvm2Item>() else {
@@ -210,7 +212,7 @@ fn try_getlex_compound(
         && get_lex.multiname_index == multiname.multiname_index
     {
         result.set_compound_value(Some(right));
-        result.set_compound_operator(Some(operator.to_string()));
+        result.set_compound_operator(Some(operator));
     }
     true
 }
@@ -223,7 +225,7 @@ fn handle_getprop_compound(
     result: &mut dyn SetTypeAvm2Item,
     left_nc: ItemId,
     right: ItemId,
-    operator: String,
+    operator: BinaryOperator,
 ) {
     let left_value_rc = must_rc(left_nc);
     let Some(prop_item) = left_value_rc.as_any().downcast_ref::<GetPropertyAvm2Item>() else {

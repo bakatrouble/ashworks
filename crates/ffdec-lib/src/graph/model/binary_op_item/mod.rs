@@ -19,6 +19,8 @@ mod copy_impl;
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -51,8 +53,8 @@ pub struct BinaryOpItemBase {
     pub left_side: ItemId,
     /// Right side (Java `rightSide`).
     pub right_side: ItemId,
-    /// Operator text (Java `operator`).
-    pub operator: String,
+    /// Operator (Java `operator`).
+    pub operator: BinaryOperator,
     /// Coerce left side to this type (Java `coerceLeft`).
     pub coerce_left: Option<String>,
     /// Coerce right side to this type (Java `coerceRight`).
@@ -60,14 +62,14 @@ pub struct BinaryOpItemBase {
 }
 
 /// Arguments for [`new`].
-pub struct BinaryOpItemBaseArgs<Op1> {
+pub struct BinaryOpItemBaseArgs {
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     pub instruction: Option<SourceId>,
     pub line_start_item: Option<SourceId>,
     pub precedence: i32,
     pub left_side: ItemId,
     pub right_side: ItemId,
-    pub operator: Op1,
+    pub operator: BinaryOperator,
     pub coerce_left: Option<String>,
     pub coerce_right: Option<String>,
 }
@@ -75,7 +77,8 @@ pub struct BinaryOpItemBaseArgs<Op1> {
 impl BinaryOpItemBase {
     /// Constructs the shared binary-operation state (Java
     /// `BinaryOpItem` constructor).
-    pub fn new<Op1: Into<String>>(args: BinaryOpItemBaseArgs<Op1>) -> Self {
+    #[must_use]
+    pub fn new(args: BinaryOpItemBaseArgs) -> Self {
         let BinaryOpItemBaseArgs {
             dialect,
             instruction,
@@ -91,7 +94,7 @@ impl BinaryOpItemBase {
             base: TargetBase::new(dialect, instruction, line_start_item, precedence, None),
             left_side,
             right_side,
-            operator: operator.into(),
+            operator,
             coerce_left,
             coerce_right,
         }
@@ -158,7 +161,7 @@ impl BinaryOpItemBase {
         } else {
             right
         };
-        let operator = &self.operator;
+        let operator = self.operator.text();
         format!("{left_wrapped} {operator} {right_wrapped}")
     }
 
@@ -214,7 +217,7 @@ impl BinaryOpItemBase {
     #[must_use]
     pub fn hash_code(&self) -> i32 {
         let mut hash = 7;
-        hash = 71 * hash + java_string_hash(&self.operator);
+        hash = 71 * hash + java_string_hash(self.operator.text());
         hash
     }
 }
@@ -357,8 +360,8 @@ impl BinaryOp for BinaryOpItemBase {
         vec![self.left_side, self.right_side]
     }
 
-    fn get_operator(&self) -> &str {
-        &self.operator
+    fn get_operator(&self) -> BinaryOperator {
+        self.operator
     }
 
     fn get_operator_instruction(&self) -> Vec<SourceId> {

@@ -81,7 +81,7 @@ fn convert_store_register(
     } else if let Some(op) = &v.compound_operator {
         (
             None,
-            Some(Rc::from(op.as_str())),
+            Some(Rc::from(op.text())),
             v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
         )
     } else {

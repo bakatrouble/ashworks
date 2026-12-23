@@ -11,6 +11,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as3::ast::UnOp;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::ecma::to_number_as2;
@@ -37,7 +40,7 @@ use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 
 macro_rules! post_op_item {
-    ($name:ident, $suffix:expr, $value_ctor:expr, $doc:expr) => {
+    ($name:ident, $operator:expr, $value_ctor:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug)]
         pub struct $name {
@@ -133,7 +136,7 @@ macro_rules! post_op_item {
                 ItemTokens::literal_as2(
                     &(crate::flash::action::model::action_item::post_op_tokens(
                         &object_toks,
-                        $suffix,
+                        $operator,
                     )),
                 )
             }
@@ -234,11 +237,11 @@ macro_rules! post_op_item {
                 panic!("Not supported.");
             }
 
-            fn set_compound_operator(&mut self, _operator: Option<String>) {
+            fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {
                 panic!("Not supported.");
             }
 
-            fn get_compound_operator(&self) -> Option<&str> {
+            fn get_compound_operator(&self) -> Option<BinaryOperator> {
                 panic!("Not supported.");
             }
         }
@@ -259,7 +262,7 @@ fn one_value() -> ItemId {
 
 post_op_item!(
     PostIncrementActionItem,
-    "++",
+    UnOp::PostInc,
     |object: ItemId| -> ItemId {
         alloc_current(Box::new(AddActionItem::new(
             None,
@@ -273,7 +276,7 @@ post_op_item!(
 );
 post_op_item!(
     PostDecrementActionItem,
-    "--",
+    UnOp::PostDec,
     |object: ItemId| -> ItemId {
         alloc_current(Box::new(SubtractActionItem::new(
             None,

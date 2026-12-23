@@ -2,6 +2,8 @@
 //! Converter: unary operations (split of
 //! `convert/expr2.rs`).
 
+use ash_ast::as3::ast::UnOp as AshUnOp;
+
 use crate::flash::abc::avm2::model::operations::bit_not_avm2_item::BitNotAvm2Item;
 use crate::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
 use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
@@ -99,15 +101,16 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         ));
     }
     if let Some(v) = any.downcast_ref::<UnaryOpItemBase>() {
-        let op = match v.operator.as_str() {
-            "-" => UnOp::Neg,
-            "+" => UnOp::Plus,
-            "!" => UnOp::Not,
-            "~" => UnOp::BitNot,
-            "typeof " => UnOp::TypeOf,
-            "++" => UnOp::PreInc,
-            "--" => UnOp::PreDec,
-            _ => return None,
+        let op = match v.operator {
+            AshUnOp::Neg => UnOp::Neg,
+            AshUnOp::Plus => UnOp::Plus,
+            AshUnOp::Not => UnOp::Not,
+            AshUnOp::BitNot => UnOp::BitNot,
+            AshUnOp::Typeof => UnOp::TypeOf,
+            AshUnOp::PreInc => UnOp::PreInc,
+            AshUnOp::PreDec => UnOp::PreDec,
+            AshUnOp::PostInc => UnOp::PostInc,
+            AshUnOp::PostDec => UnOp::PostDec,
         };
         let operand = v
             .value()

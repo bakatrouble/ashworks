@@ -15,6 +15,8 @@
 //! FFDec's `EcmaScript.toBoolean(null)`.
 
 use std::any::Any;
+
+use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -83,7 +85,7 @@ impl NotItem {
                 line_start_ins,
                 PRECEDENCE_UNARY,
                 Some(value),
-                "!",
+                UnOp::Not,
                 Some("Boolean".to_string()),
             ),
         }

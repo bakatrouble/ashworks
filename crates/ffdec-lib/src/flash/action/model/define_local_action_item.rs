@@ -11,6 +11,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
@@ -302,11 +304,11 @@ impl SetTypeActionItem for DefineLocalActionItem {
         panic!("Not supported.");
     }
 
-    fn set_compound_operator(&mut self, _operator: Option<String>) {
+    fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {
         panic!("Not supported.");
     }
 
-    fn get_compound_operator(&self) -> Option<&str> {
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
         panic!("Not supported.");
     }
 }

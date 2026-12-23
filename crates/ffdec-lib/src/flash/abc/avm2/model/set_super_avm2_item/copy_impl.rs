@@ -16,7 +16,7 @@ impl SetSuperAvm2Item {
             property_name: self.property_name,
             declaration: self.declaration.as_ref().map(|v| Box::new(v.arena_copy())),
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item,
             call_type: self.call_type,
             is_static: self.is_static,
@@ -39,7 +39,7 @@ impl SetSuperAvm2Item {
                 .as_ref()
                 .map(|v| Box::new(v.arena_copy_mapped(arena))),
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item.map(|id| arena.copy_subtree(id)),
             call_type: self.call_type.map(|id| arena.copy_subtree(id)),
             is_static: self.is_static,

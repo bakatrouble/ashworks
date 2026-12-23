@@ -2,6 +2,8 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.TypeOfAVM2Item.java`
 use std::any::Any;
+
+use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -66,7 +68,7 @@ impl TypeOfAvm2Item {
                 line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
                 Some(value),
-                "typeof ",
+                UnOp::Typeof,
                 None,
             ),
         }

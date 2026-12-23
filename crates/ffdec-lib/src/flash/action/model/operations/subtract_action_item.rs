@@ -7,6 +7,8 @@
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
@@ -81,7 +83,7 @@ impl SubtractActionItem {
                 precedence: PRECEDENCE_ADDITIVE,
                 left_side,
                 right_side,
-                operator: "-",
+                operator: BinaryOperator::Sub,
                 coerce_left: Some("Number".to_string()),
                 coerce_right: Some("Number".to_string()),
             }),
@@ -153,7 +155,7 @@ impl GraphTargetItem for SubtractActionItem {
         // the BinaryOpItemBase port).
         let precedence = self.bin.base().precedence;
         let body: String = if left_is_zero(self.bin.left_side) {
-            let operator = &self.bin.operator;
+            let operator = self.bin.operator.text();
             let right_precedence =
                 with_item(self.bin.right_side, |item| item.get_precedence()).unwrap_or_default();
             let right_toks = with_item(self.bin.right_side, |item| {
@@ -182,7 +184,7 @@ impl GraphTargetItem for SubtractActionItem {
             } else {
                 left_toks
             };
-            let operator = &self.bin.operator;
+            let operator = self.bin.operator.text();
             format!(
                 "{left_toks} {operator} ({})",
                 with_item(self.bin.right_side, |item| item
@@ -279,7 +281,7 @@ impl BinaryOp for SubtractActionItem {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
     }
 

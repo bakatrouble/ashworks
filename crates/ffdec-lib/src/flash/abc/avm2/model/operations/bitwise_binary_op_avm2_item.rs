@@ -5,8 +5,11 @@
 //! concrete bitwise items embed this base, which embeds
 //! the shared `BinaryOpItemBase` with the AVM2 dialect.
 
-use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::rc::Rc;
+
+use ash_ast::as2::ast::BinaryOperator;
+
+use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -24,13 +27,13 @@ pub struct BitwiseBinaryOpAvm2ItemBase {
 }
 
 /// Arguments for [`new`].
-pub struct BitwiseBinaryOpAvm2ItemBaseArgs<Op1> {
+pub struct BitwiseBinaryOpAvm2ItemBaseArgs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub precedence: i32,
     pub left_side: ItemId,
     pub right_side: ItemId,
-    pub operator: Op1,
+    pub operator: BinaryOperator,
     pub coerce_left: Option<String>,
     pub coerce_right: Option<String>,
 }
@@ -55,7 +58,7 @@ impl BitwiseBinaryOpAvm2ItemBase {
 
     /// Constructs the shared state (Java constructor).
     #[must_use]
-    pub fn new<Op1: Into<String>>(args: BitwiseBinaryOpAvm2ItemBaseArgs<Op1>) -> Self {
+    pub fn new(args: BitwiseBinaryOpAvm2ItemBaseArgs) -> Self {
         let BitwiseBinaryOpAvm2ItemBaseArgs {
             instruction,
             line_start_ins,

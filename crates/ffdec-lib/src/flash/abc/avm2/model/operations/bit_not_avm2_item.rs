@@ -5,6 +5,8 @@
 //! integer operands (hex form); ported in `append_to`.
 
 use std::any::Any;
+
+use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -71,7 +73,7 @@ impl BitNotAvm2Item {
                 line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
                 Some(value),
-                "~",
+                UnOp::BitNot,
                 Some("int".to_string()),
             ),
         }
@@ -139,7 +141,7 @@ impl GraphTargetItem for BitNotAvm2Item {
         } else {
             "null".to_string()
         };
-        let operator = &self.unary.operator;
+        let operator = self.unary.operator.text();
         ItemTokens::literal_as3(&format!("{operator}{value_toks}"))
     }
 

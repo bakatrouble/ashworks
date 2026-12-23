@@ -23,6 +23,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::{ecma_equals, ecma_strict_equals, to_float_point};
@@ -69,7 +71,7 @@ fn neq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue 
 comparison_item!(
     EqActionItem,
     PRECEDENCE_EQUALITY,
-    "==",
+    BinaryOperator::Equal,
     None,
     None,
     eq_result,
@@ -81,7 +83,7 @@ comparison_item!(
 comparison_item!(
     NeqActionItem,
     PRECEDENCE_EQUALITY,
-    "!=",
+    BinaryOperator::NotEqual,
     None,
     None,
     neq_result,
@@ -96,7 +98,7 @@ comparison_item!(
 comparison_item_plain!(
     StrictEqActionItem,
     PRECEDENCE_EQUALITY,
-    "===",
+    BinaryOperator::StrictEqual,
     None,
     None,
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(ecma_strict_equals(
@@ -112,7 +114,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StrictNeqActionItem,
     PRECEDENCE_EQUALITY,
-    "!==",
+    BinaryOperator::StrictNotEqual,
     None,
     None,
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| {

@@ -180,7 +180,7 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         let name = convert_expr(ctx, v.property_name);
         let target = Expr::new(ExprKind::SuperMember { prefix, name });
         let value = v.get_value().map(|x| convert_expr(ctx, x));
-        let compound = v.compound_operator.clone().map(|s| Rc::from(s.as_str()));
+        let compound = v.compound_operator.map(|s| Rc::from(s.text()));
         let converted_value = if v.compound_operator.is_some() {
             v.compound_value.as_ref().map(|x| convert_expr(ctx, *x))
         } else {

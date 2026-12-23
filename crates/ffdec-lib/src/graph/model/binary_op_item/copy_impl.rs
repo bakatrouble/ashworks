@@ -14,7 +14,7 @@ impl BinaryOpItemBase {
             base: self.base.clone(),
             left_side: self.left_side,
             right_side: self.right_side,
-            operator: self.operator.clone(),
+            operator: self.operator,
             coerce_left: self.coerce_left.clone(),
             coerce_right: self.coerce_right.clone(),
         }
@@ -31,7 +31,7 @@ impl BinaryOpItemBase {
             base: self.base.clone(),
             left_side: arena.copy_subtree(self.left_side),
             right_side: arena.copy_subtree(self.right_side),
-            operator: self.operator.clone(),
+            operator: self.operator,
             coerce_left: self.coerce_left.clone(),
             coerce_right: self.coerce_right.clone(),
         }

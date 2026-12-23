@@ -7,6 +7,8 @@
 //! the parser/script slice.
 
 use std::any::Any;
+
+use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
@@ -74,7 +76,7 @@ impl PreDecrementAvm2Item {
                 line_start_ins.map(|ins| alloc_source_current(ins)),
                 PRECEDENCE_UNARY,
                 Some(value),
-                "--",
+                UnOp::PreDec,
                 None,
             ),
             type_item,

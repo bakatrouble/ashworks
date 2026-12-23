@@ -123,7 +123,7 @@ pub(super) fn convert_set_member(
     let (value, compound) = if let Some(op) = &v.compound_operator {
         (
             v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
-            Some(Rc::from(op.as_str())),
+            Some(Rc::from(op.text())),
         )
     } else {
         (Some(convert_expr(ctx, v.get_value())), None)

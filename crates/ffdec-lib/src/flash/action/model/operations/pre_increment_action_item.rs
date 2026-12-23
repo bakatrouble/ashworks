@@ -13,6 +13,8 @@
 
 use std::any::Any;
 
+use ash_ast::as3::ast::UnOp;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::to_number_as2;
@@ -212,13 +214,13 @@ macro_rules! pre_op_item {
 
 pre_op_item!(
     PreIncrementActionItem,
-    "++",
+    UnOp::PreInc,
     1.0,
     "Pre-increment (Java `PreIncrementActionItem`)."
 );
 pre_op_item!(
     PreDecrementActionItem,
-    "--",
+    UnOp::PreDec,
     -1.0,
     "Pre-decrement (Java `PreDecrementActionItem`)."
 );

@@ -14,6 +14,8 @@
 //! is not ported, as in `LocalRegAVM2Item`.)
 
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -51,7 +53,7 @@ pub struct SetLocalAvm2Item {
     pub compound_value: Option<ItemId>,
     /// Compound-assignment operator (Java
     /// `compoundOperator`).
-    pub compound_operator: Option<String>,
+    pub compound_operator: Option<BinaryOperator>,
     /// Declared type (Java `type`).
     pub type_item: Option<ItemId>,
     /// Hide-value flag (Java `hideValue`).
@@ -77,7 +79,7 @@ impl SetLocalAvm2Item {
                 .as_ref()
                 .map(|v| Box::new(v.arena_copy_mapped(arena))),
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item.map(|id| arena.copy_subtree(id)),
             hide_value: self.hide_value,
             caused_by_dup: self.caused_by_dup,
@@ -96,7 +98,7 @@ impl SetLocalAvm2Item {
             reg_index: self.reg_index,
             declaration: self.declaration.as_ref().map(|v| Box::new(v.arena_copy())),
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             type_item: self.type_item,
             hide_value: self.hide_value,
             caused_by_dup: self.caused_by_dup,
@@ -195,13 +197,13 @@ impl SetLocalAvm2Item {
 
     /// Compound operator (Java `getCompoundOperator`).
     #[must_use]
-    pub fn get_compound_operator(&self) -> Option<&str> {
-        self.compound_operator.as_deref()
+    pub fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.compound_operator
     }
 
     /// Sets the compound operator (Java
     /// `setCompoundOperator`).
-    pub fn set_compound_operator(&mut self, operator: Option<String>) {
+    pub fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.compound_operator = operator;
     }
 
@@ -255,7 +257,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
         }
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
-        let tail: String = if let Some(compound_operator) = &self.compound_operator {
+        let tail: String = if let Some(compound_operator) = self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 with_item(__value_id, |value| {
                     value
@@ -264,7 +266,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
                 })
                 .unwrap_or_default()
             });
-            format!(" {compound_operator}= {value_toks}")
+            format!(" {}= {value_toks}", compound_operator.text())
         } else {
             let value_toks: String = self.get_value().map_or_default(|value| {
                 with_item(handle_set_coerce(value, self.type_item), |item| {
@@ -374,11 +376,11 @@ impl SetTypeAvm2Item for SetLocalAvm2Item {
         self.set_compound_value(value);
     }
 
-    fn set_compound_operator(&mut self, operator: Option<String>) {
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.set_compound_operator(operator);
     }
 
-    fn get_compound_operator(&self) -> Option<&str> {
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
         self.get_compound_operator()
     }
 }

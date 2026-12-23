@@ -14,6 +14,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::UnOp;
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
 use crate::graph::graph_target_item::simplify_something;
@@ -35,8 +37,8 @@ use crate::graph::type_item::TypeItem;
 #[derive(Debug)]
 pub struct UnaryOpItemBase {
     base: TargetBase,
-    /// Operator text (Java `operator`).
-    pub operator: String,
+    /// Operator (Java `operator`).
+    pub operator: UnOp,
     /// Coerce value to this type (Java `coerce`).
     pub coerce: Option<String>,
 }
@@ -49,7 +51,7 @@ impl UnaryOpItemBase {
     pub fn arena_copy_mapped(&self, _arena: &mut ItemArena) -> Self {
         Self {
             base: self.base.clone(),
-            operator: self.operator.clone(),
+            operator: self.operator,
             coerce: self.coerce.clone(),
         }
     }
@@ -62,7 +64,7 @@ impl UnaryOpItemBase {
     pub fn arena_copy(&self) -> Self {
         Self {
             base: self.base.clone(),
-            operator: self.operator.clone(),
+            operator: self.operator,
             coerce: self.coerce.clone(),
         }
     }
@@ -71,18 +73,19 @@ impl UnaryOpItemBase {
 impl UnaryOpItemBase {
     /// Constructs the shared unary-operation state (Java
     /// `UnaryOpItem` constructor; `value` goes into the base).
+    #[must_use]
     pub fn new(
         dialect: Option<Rc<dyn GraphTargetDialect>>,
         instruction: Option<SourceId>,
         line_start_item: Option<SourceId>,
         precedence: i32,
         value: Option<ItemId>,
-        operator: impl Into<String>,
+        operator: UnOp,
         coerce: Option<String>,
     ) -> Self {
         Self {
             base: TargetBase::new(dialect, instruction, line_start_item, precedence, value),
-            operator: operator.into(),
+            operator,
             coerce,
         }
     }
@@ -126,7 +129,10 @@ impl UnaryOpItemBase {
         } else {
             "null".to_string()
         };
-        format!("{}{value_toks}", self.operator)
+        match self.operator {
+            UnOp::PostInc | UnOp::PostDec => format!("{value_toks}{}", self.operator.text()),
+            _ => format!("{}{value_toks}", self.operator.text()),
+        }
     }
 
     /// Java `equals` for the base shape (value equality under

@@ -7,6 +7,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::{ecma_compare, to_float_point};
@@ -55,7 +57,7 @@ fn ge_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
 comparison_item!(
     LtActionItem,
     PRECEDENCE_RELATIONAL,
-    "<",
+    BinaryOperator::LessThan,
     None,
     None,
     lt_result,
@@ -67,7 +69,7 @@ comparison_item!(
 comparison_item_plain!(
     LeActionItem,
     PRECEDENCE_RELATIONAL,
-    "<=",
+    BinaryOperator::LessThanEqual,
     None,
     None,
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| {
@@ -88,7 +90,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     GtActionItem,
     PRECEDENCE_RELATIONAL,
-    ">",
+    BinaryOperator::GreaterThan,
     None,
     None,
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| {
@@ -106,7 +108,7 @@ comparison_item_plain!(
 comparison_item!(
     GeActionItem,
     PRECEDENCE_RELATIONAL,
-    ">=",
+    BinaryOperator::GreaterThanEqual,
     None,
     None,
     ge_result,

@@ -87,6 +87,25 @@ pub enum UnOp {
     PostDec,
 }
 
+impl UnOp {
+    /// Operator text (prefix spelling; postfix operators
+    /// spell their suffix text, placed by the caller).
+    /// `TypeOf` spells without the trailing separator
+    /// space (the token printer inserts it).
+    #[must_use]
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Neg => "-",
+            Self::Plus => "+",
+            Self::Not => "!",
+            Self::BitNot => "~",
+            Self::TypeOf => "typeof",
+            Self::PreInc | Self::PostInc => "++",
+            Self::PreDec | Self::PostDec => "--",
+        }
+    }
+}
+
 impl BinOp {
     /// Operator text (Java `operator` field).
     #[must_use]

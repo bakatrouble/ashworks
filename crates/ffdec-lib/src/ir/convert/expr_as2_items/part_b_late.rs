@@ -2,6 +2,8 @@
 //! Late dispatch groups of `convert_family_b`
 //! (split of `part_b.rs` for the layout limit).
 
+use ash_ast::as3::ast::UnOp as AshUnOp;
+
 use super::{
     As2PreDecrementActionItem, As2PreIncrementActionItem, ConvResult, ConvertCtx,
     DecrementActionItem, Expr, ExprKind, GraphTargetItem, IncrementActionItem,
@@ -150,15 +152,16 @@ pub(super) fn phase_family_b_tail(
         ));
     }
     if let Some(v) = any.downcast_ref::<UnaryOpItemBase>() {
-        let op = match v.operator.as_str() {
-            "-" => UnOp::Neg,
-            "+" => UnOp::Plus,
-            "!" => UnOp::Not,
-            "~" => UnOp::BitNot,
-            "typeof " => UnOp::TypeOf,
-            "++" => UnOp::PreInc,
-            "--" => UnOp::PreDec,
-            _ => return None,
+        let op = match v.operator {
+            AshUnOp::Neg => UnOp::Neg,
+            AshUnOp::Plus => UnOp::Plus,
+            AshUnOp::Not => UnOp::Not,
+            AshUnOp::BitNot => UnOp::BitNot,
+            AshUnOp::Typeof => UnOp::TypeOf,
+            AshUnOp::PreInc => UnOp::PreInc,
+            AshUnOp::PreDec => UnOp::PreDec,
+            AshUnOp::PostInc => UnOp::PostInc,
+            AshUnOp::PostDec => UnOp::PostDec,
         };
         let operand = v
             .value()

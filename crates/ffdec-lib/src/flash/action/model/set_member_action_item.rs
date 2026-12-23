@@ -11,6 +11,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -50,7 +52,7 @@ pub struct SetMemberActionItem {
     pub compound_value: Option<ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
-    pub compound_operator: Option<String>,
+    pub compound_operator: Option<BinaryOperator>,
     /// Setter-call form (`__set__` in `toSource`) (Java
     /// `isSetter`).
     pub is_setter: bool,
@@ -68,7 +70,7 @@ impl SetMemberActionItem {
             object: arena.copy_subtree(self.object),
             object_name: arena.copy_subtree(self.object_name),
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             is_setter: self.is_setter,
             temp_register: self.temp_register,
         }
@@ -85,7 +87,7 @@ impl SetMemberActionItem {
             object: self.object,
             object_name: self.object_name,
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             is_setter: self.is_setter,
             temp_register: self.temp_register,
         }
@@ -221,14 +223,14 @@ impl GraphTargetItem for SetMemberActionItem {
                     format!("{object_toks}.{name_toks}")
                 }
             };
-        let tail: String = if let Some(operator) = &self.compound_operator {
+        let tail: String = if let Some(operator) = self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 with_item(__value_id, |compound| {
                     compound.tokens(local_data).render_as2()
                 })
                 .unwrap_or_default()
             });
-            format!(" {operator}= {value_toks}")
+            format!(" {}= {value_toks}", operator.text())
         } else {
             format!(" = {}", self.value().tokens(local_data).render_as2())
         };
@@ -329,12 +331,12 @@ impl SetTypeActionItem for SetMemberActionItem {
         self.compound_value = value;
     }
 
-    fn set_compound_operator(&mut self, operator: Option<String>) {
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.compound_operator = operator;
     }
 
-    fn get_compound_operator(&self) -> Option<&str> {
-        self.compound_operator.as_deref()
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.compound_operator
     }
 }
 

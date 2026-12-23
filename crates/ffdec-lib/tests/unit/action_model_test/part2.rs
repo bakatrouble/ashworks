@@ -1,3 +1,5 @@
+use ash_ast::as2::ast::BinaryOperator;
+
 use super::*;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::unit_arena::must_rc;
@@ -46,7 +48,7 @@ fn as2_string_comparison_ops() {
         alloc_current(int_value(2)),
     );
     assert_eq!(in_item.get_result(), None);
-    assert_eq!(in_item.get_operator(), "in");
+    assert_eq!(in_item.get_operator(), BinaryOperator::In);
     assert!(in_item.get_operator_instruction().is_empty());
 
     let instance_of = InstanceOfActionItem::new(
@@ -55,7 +57,7 @@ fn as2_string_comparison_ops() {
         alloc_current(int_value(1)),
         alloc_current(int_value(2)),
     );
-    assert_eq!(instance_of.get_operator(), "instanceof");
+    assert_eq!(instance_of.get_operator(), BinaryOperator::InstanceOf);
     assert_eq!(instance_of.get_operator_instruction().len(), 1);
 }
 

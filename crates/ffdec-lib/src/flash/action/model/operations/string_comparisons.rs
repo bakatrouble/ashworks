@@ -15,6 +15,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::ecma::ecma_compare;
@@ -50,7 +52,7 @@ fn string_compare(left: &EcmaValue, right: &EcmaValue) -> std::cmp::Ordering {
 comparison_item_plain!(
     StringEqActionItem,
     PRECEDENCE_EQUALITY,
-    "eq",
+    BinaryOperator::StringEqual,
     Some("String".to_string()),
     Some("String".to_string()),
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(
@@ -66,7 +68,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StringNeActionItem,
     PRECEDENCE_EQUALITY,
-    "ne",
+    BinaryOperator::StringNotEqual,
     Some("String".to_string()),
     Some("String".to_string()),
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
@@ -81,7 +83,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StringLtActionItem,
     PRECEDENCE_RELATIONAL,
-    "lt",
+    BinaryOperator::StringLessThan,
     Some("String".to_string()),
     Some("String".to_string()),
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(
@@ -95,7 +97,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StringLeActionItem,
     PRECEDENCE_RELATIONAL,
-    "le",
+    BinaryOperator::StringLessThanEqual,
     Some("String".to_string()),
     Some("String".to_string()),
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(
@@ -112,7 +114,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StringGtActionItem,
     PRECEDENCE_RELATIONAL,
-    "gt",
+    BinaryOperator::StringGreaterThan,
     Some("String".to_string()),
     Some("String".to_string()),
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(
@@ -128,7 +130,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     StringGeActionItem,
     PRECEDENCE_RELATIONAL,
-    "ge",
+    BinaryOperator::StringGreaterThanEqual,
     Some("String".to_string()),
     Some("String".to_string()),
     |left: &EcmaValue, right: &EcmaValue, _v2: bool| Some(EcmaValue::Bool(
@@ -145,7 +147,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     InActionItem,
     PRECEDENCE_RELATIONAL,
-    "in",
+    BinaryOperator::In,
     None,
     None,
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,
@@ -157,7 +159,7 @@ comparison_item_plain!(
 comparison_item_plain!(
     InstanceOfActionItem,
     PRECEDENCE_RELATIONAL,
-    "instanceof",
+    BinaryOperator::InstanceOf,
     None,
     None,
     |_left: &EcmaValue, _right: &EcmaValue, _v2: bool| None,

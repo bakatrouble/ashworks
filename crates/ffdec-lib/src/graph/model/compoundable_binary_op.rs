@@ -3,6 +3,8 @@
 //! marker interface extending `BinaryOp` (compound assignment
 //! targets such as `+=`).
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use super::binary_op::BinaryOp;
 use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
 use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
@@ -31,7 +33,7 @@ use crate::graph::model::binary_op_item::BinaryOpItemBase;
 pub trait CompoundableBinaryOp: BinaryOp {}
 
 /// Left side, right side, and operator of a binary-op item.
-pub type BinaryOpSides = (ItemId, ItemId, String);
+pub type BinaryOpSides = (ItemId, ItemId, BinaryOperator);
 
 /// Left side, right side, and operator of a binary-op
 /// item (Java `BinaryOp` getters); concrete types
@@ -43,7 +45,7 @@ pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
 
 fn binary_op_sides_inner<T: GraphTargetItem + ?Sized>(item: &T) -> Option<BinaryOpSides> {
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
-        (base.left_side, base.right_side, base.operator.clone())
+        (base.left_side, base.right_side, base.operator)
     }
 
     let any = item.as_any();

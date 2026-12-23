@@ -4,6 +4,7 @@
 //! StoreNewActivation/FilteredCheck/HasNext/In/
 //! DefaultXmlNamespace/Class/Package/EscapeX*/NullCoalesce).
 
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
@@ -240,7 +241,7 @@ fn escape_and_null_coalesce_items() {
         alloc_current(int_item(2)),
     );
     assert_eq!(render(&coalesce, &local_data), "1 ?? 2");
-    assert_eq!(coalesce.get_operator(), "??");
+    assert_eq!(coalesce.get_operator(), BinaryOperator::NullCoalesce);
     assert!(coalesce.get_operator_instruction().is_empty());
     assert_eq!(
         render(

@@ -80,17 +80,17 @@ impl Printer<'_> {
 
     pub(super) fn unary(&self, op: UnOp, operand: &ExprRef) -> String {
         let operand_t = self.expr(operand);
-        let (prefix, wrapped_prefix) = match op {
-            UnOp::PostInc => return Self::postfix_text(&operand_t, "++"),
-            UnOp::PostDec => return Self::postfix_text(&operand_t, "--"),
-            UnOp::Neg => ("-", true),
-            UnOp::Plus => ("+", true),
-            UnOp::Not => ("!", true),
-            UnOp::BitNot => ("~", true),
-            UnOp::TypeOf => ("typeof", true),
-            UnOp::PreInc => ("++", false),
-            UnOp::PreDec => ("--", false),
-        };
+        let prefix = op.text();
+        let wrapped_prefix = matches!(
+            op,
+            UnOp::Neg | UnOp::Plus | UnOp::Not | UnOp::BitNot | UnOp::TypeOf
+        );
+        match op {
+            UnOp::PostInc | UnOp::PostDec => {
+                return Self::postfix_text(&operand_t, prefix);
+            }
+            _ => {}
+        }
         let wrap = shape::wraps(operand, Prec::Unary, WrapSide::Operand);
         match (wrap, wrapped_prefix, op) {
             (true, true, _) => Self::prefix_text(prefix, &operand_t),

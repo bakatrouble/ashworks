@@ -4,6 +4,8 @@
 
 use std::rc::Rc;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::abc::avm2::model::in_avm2_item::InAvm2Item as ModelInAvm2Item;
 use crate::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
 use crate::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
@@ -68,34 +70,34 @@ macro_rules! binop {
     };
 }
 
-fn op_from_text(text: &str) -> Option<BinOp> {
-    Some(match text {
-        "+" => BinOp::Add,
-        "-" => BinOp::Sub,
-        "*" => BinOp::Mul,
-        "/" => BinOp::Div,
-        "%" => BinOp::Mod,
-        "<<" => BinOp::LShift,
-        ">>" => BinOp::RShift,
-        ">>>" => BinOp::URShift,
-        "&" => BinOp::BitAnd,
-        "|" => BinOp::BitOr,
-        "^" => BinOp::BitXor,
-        "==" => BinOp::Eq,
-        "===" => BinOp::StrictEq,
-        "!=" => BinOp::Neq,
-        "!==" => BinOp::StrictNeq,
-        "<" => BinOp::Lt,
-        "<=" => BinOp::Le,
-        ">" => BinOp::Gt,
-        ">=" => BinOp::Ge,
-        "&&" => BinOp::And,
-        "||" => BinOp::Or,
-        "??" => BinOp::NullCoalesce,
-        "in" => BinOp::In,
-        "instanceof" => BinOp::InstanceOf,
-        "as" => BinOp::As,
-        "is" => BinOp::Is,
+fn ir_binop(operator: BinaryOperator) -> Option<BinOp> {
+    Some(match operator {
+        BinaryOperator::Add => BinOp::Add,
+        BinaryOperator::Sub => BinOp::Sub,
+        BinaryOperator::Multiply => BinOp::Mul,
+        BinaryOperator::Divide => BinOp::Div,
+        BinaryOperator::Modulo => BinOp::Mod,
+        BinaryOperator::BitShiftLeft => BinOp::LShift,
+        BinaryOperator::BitShiftRight => BinOp::RShift,
+        BinaryOperator::BitShiftRightUnsigned => BinOp::URShift,
+        BinaryOperator::BitAnd => BinOp::BitAnd,
+        BinaryOperator::BitOr => BinOp::BitOr,
+        BinaryOperator::BitXor => BinOp::BitXor,
+        BinaryOperator::Equal => BinOp::Eq,
+        BinaryOperator::StrictEqual => BinOp::StrictEq,
+        BinaryOperator::NotEqual => BinOp::Neq,
+        BinaryOperator::StrictNotEqual => BinOp::StrictNeq,
+        BinaryOperator::LessThan => BinOp::Lt,
+        BinaryOperator::LessThanEqual => BinOp::Le,
+        BinaryOperator::GreaterThan => BinOp::Gt,
+        BinaryOperator::GreaterThanEqual => BinOp::Ge,
+        BinaryOperator::LogicalAnd => BinOp::And,
+        BinaryOperator::LogicalOr => BinOp::Or,
+        BinaryOperator::NullCoalesce => BinOp::NullCoalesce,
+        BinaryOperator::In => BinOp::In,
+        BinaryOperator::InstanceOf => BinOp::InstanceOf,
+        BinaryOperator::As => BinOp::As,
+        BinaryOperator::Is => BinOp::Is,
         _ => return None,
     })
 }
@@ -275,7 +277,7 @@ pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
         return Some(r);
     }
     if let Some(v) = any.downcast_ref::<BinaryOpItemBase>() {
-        if let Some(op) = op_from_text(&v.operator) {
+        if let Some(op) = ir_binop(v.operator) {
             return Some(("BinaryOpItemBase", binary(ctx, item_id, op, v)));
         }
         return None;

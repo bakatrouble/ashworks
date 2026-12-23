@@ -151,7 +151,7 @@ fn convert_set_variable(ctx: &mut ConvertCtx<'_>, v: &SetVariableActionItem, lin
         let (value, compound) = if let Some(op) = &v.compound_operator {
             (
                 v.compound_value.as_ref().map(|x| convert_expr(ctx, *x)),
-                Some(Rc::from(op.as_str())),
+                Some(Rc::from(op.text())),
             )
         } else {
             (v.base().value.map(|x| convert_expr(ctx, x)), None)

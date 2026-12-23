@@ -9,6 +9,8 @@
 use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseArgs;
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::flash::action::swf4::push::PushValue;
@@ -83,7 +85,7 @@ impl BitXorActionItem {
                 precedence: PRECEDENCE_BITWISEXOR,
                 left_side,
                 right_side,
-                operator: "^",
+                operator: BinaryOperator::BitXor,
                 coerce_left: Some("int".to_string()),
                 coerce_right: Some("int".to_string()),
             }),
@@ -245,7 +247,7 @@ impl BinaryOp for BitXorActionItem {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         <BinaryOpItemBase as BinaryOp>::get_operator(self.binary_base())
     }
 

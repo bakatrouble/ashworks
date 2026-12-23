@@ -149,7 +149,11 @@ impl Printer<'_> {
         value_is_int: bool,
     ) -> String {
         let value_t = self.expr(value);
-        let op = if increment { "+" } else { "-" };
+        let op = if increment {
+            crate::ir::BinOp::Add.text()
+        } else {
+            crate::ir::BinOp::Sub.text()
+        };
         let sum: String = if integer && !value_is_int {
             let int_value = Self::call_text("int", &[value_t]);
             format!("{int_value} {op} 1")

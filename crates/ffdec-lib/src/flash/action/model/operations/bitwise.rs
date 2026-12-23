@@ -12,6 +12,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::graph::graph_target_item::{
@@ -243,7 +245,7 @@ macro_rules! bitwise_op_item {
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
             }
 
-            fn get_operator(&self) -> &str {
+            fn get_operator(&self) -> BinaryOperator {
                 <BinaryOpItemBase as BinaryOp>::get_operator(self.binary_base())
             }
 
@@ -269,7 +271,7 @@ macro_rules! bitwise_op_item {
 bitwise_op_item!(
     BitAndActionItem,
     PRECEDENCE_BITWISEAND,
-    "&",
+    BinaryOperator::BitAnd,
     bit_and_result,
     ActionBitAnd,
     "Bitwise AND (Java `BitAndActionItem`)."
@@ -277,7 +279,7 @@ bitwise_op_item!(
 bitwise_op_item!(
     BitOrActionItem,
     PRECEDENCE_BITWISEOR,
-    "|",
+    BinaryOperator::BitOr,
     bit_or_result,
     ActionBitOr,
     "Bitwise OR (Java `BitOrActionItem`)."

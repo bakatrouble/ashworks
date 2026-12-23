@@ -2,6 +2,7 @@
 //! Convert/Coerce display suppression
 //! and results, SetLocal printing/hideValue/compound.
 
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
@@ -162,10 +163,10 @@ fn set_local_printing_hide_value_and_compound() {
     assert_eq!(hidden.get_precedence(), PRECEDENCE_PRIMARY);
 
     let mut compound = SetLocalAvm2Item::new(None, None, 2, None, None);
-    compound.set_compound_operator(Some("+".to_string()));
+    compound.set_compound_operator(Some(BinaryOperator::Add));
     compound.set_compound_value(Some(alloc_current(int_item(7))));
     assert_eq!(render(&compound, &local_data), "_loc2_ += 7");
-    assert_eq!(compound.get_compound_operator(), Some("+"));
+    assert_eq!(compound.get_compound_operator(), Some(BinaryOperator::Add));
 
     // get_object mints the matching local-reg item.
     let object = plain.get_object();

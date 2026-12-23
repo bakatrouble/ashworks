@@ -217,7 +217,7 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
 
-            fn get_operator(&self) -> &str {
+            fn get_operator(&self) -> BinaryOperator {
                 <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
             }
 

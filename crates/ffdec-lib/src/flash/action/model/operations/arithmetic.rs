@@ -23,6 +23,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
@@ -276,7 +278,7 @@ macro_rules! binary_op_item {
                 <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
             }
 
-            fn get_operator(&self) -> &str {
+            fn get_operator(&self) -> BinaryOperator {
                 <BinaryOpItemBase as BinaryOp>::get_operator(&self.bin)
             }
 
@@ -302,7 +304,7 @@ macro_rules! binary_op_item {
 binary_op_item!(
     MultiplyActionItem,
     PRECEDENCE_MULTIPLICATIVE,
-    "*",
+    BinaryOperator::Multiply,
     Some("Number".to_string()),
     Some("Number".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Number(
@@ -315,7 +317,7 @@ binary_op_item!(
 binary_op_item!(
     DivideActionItem,
     PRECEDENCE_MULTIPLICATIVE,
-    "/",
+    BinaryOperator::Divide,
     Some("Number".to_string()),
     Some("Number".to_string()),
     divide_result,
@@ -326,7 +328,7 @@ binary_op_item!(
 binary_op_item!(
     ModuloActionItem,
     PRECEDENCE_MULTIPLICATIVE,
-    "%",
+    BinaryOperator::Modulo,
     Some("Number".to_string()),
     Some("Number".to_string()),
     modulo_result,
@@ -337,7 +339,7 @@ binary_op_item!(
 binary_op_item!(
     AndActionItem,
     PRECEDENCE_LOGICALAND,
-    "and",
+    BinaryOperator::BooleanAnd,
     Some("Boolean".to_string()),
     Some("Boolean".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Bool(left.to_boolean() && right.to_boolean()),
@@ -348,7 +350,7 @@ binary_op_item!(
 binary_op_item!(
     OrActionItem,
     PRECEDENCE_LOGICALOR,
-    "or",
+    BinaryOperator::BooleanOr,
     Some("Boolean".to_string()),
     Some("Boolean".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Bool(left.to_boolean() || right.to_boolean()),
@@ -359,7 +361,7 @@ binary_op_item!(
 binary_op_item!(
     LShiftActionItem,
     PRECEDENCE_BITWISESHIFT,
-    "<<",
+    BinaryOperator::BitShiftLeft,
     Some("int".to_string()),
     Some("int".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Number(f64::from(
@@ -372,7 +374,7 @@ binary_op_item!(
 binary_op_item!(
     RShiftActionItem,
     PRECEDENCE_BITWISESHIFT,
-    ">>",
+    BinaryOperator::BitShiftRight,
     Some("int".to_string()),
     Some("int".to_string()),
     |left: &EcmaValue, right: &EcmaValue| EcmaValue::Number(f64::from(
@@ -385,7 +387,7 @@ binary_op_item!(
 binary_op_item!(
     URShiftActionItem,
     PRECEDENCE_BITWISESHIFT,
-    ">>>",
+    BinaryOperator::BitShiftRightUnsigned,
     Some("Number".to_string()),
     Some("Number".to_string()),
     urshift_result,

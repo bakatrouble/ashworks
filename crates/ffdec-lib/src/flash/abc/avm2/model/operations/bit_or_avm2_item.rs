@@ -5,6 +5,8 @@
 
 use crate::flash::abc::avm2::model::operations::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBaseArgs;
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use super::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBase;
@@ -77,7 +79,7 @@ impl BitOrAvm2Item {
                 precedence: PRECEDENCE_BITWISEOR,
                 left_side,
                 right_side,
-                operator: "|",
+                operator: BinaryOperator::BitOr,
                 coerce_left: Some("Number".to_string()),
                 coerce_right: Some("Number".to_string()),
             }),
@@ -219,7 +221,7 @@ impl BinaryOp for BitOrAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.binary_base().get_operator()
     }
 

@@ -15,6 +15,8 @@
 //!   the documented `IdentifiersDeobfuscation` identity
 //!   stand-in via `RegisterNumber::translate`.
 
+use ash_ast::as3::ast::UnOp;
+
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
@@ -247,8 +249,8 @@ pub fn pre_op_tokens(object: &str, wrap: bool, suffix: &str) -> String {
     }
 }
 
-/// Post-increment/decrement template: object then suffix.
+/// Post-increment/decrement template: object then operator.
 #[must_use]
-pub fn post_op_tokens(object: &str, suffix: &str) -> String {
-    format!("{object}{suffix}")
+pub fn post_op_tokens(object: &str, op: UnOp) -> String {
+    format!("{object}{}", op.text())
 }

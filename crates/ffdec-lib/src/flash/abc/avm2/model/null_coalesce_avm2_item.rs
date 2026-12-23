@@ -5,6 +5,8 @@
 
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
+
+use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
@@ -90,7 +92,7 @@ impl NullCoalesceAvm2Item {
                 precedence: PRECEDENCE_NULLCOALESCE,
                 left_side,
                 right_side,
-                operator: "??",
+                operator: BinaryOperator::NullCoalesce,
                 coerce_left: None,
                 coerce_right: None,
             }),
@@ -209,7 +211,7 @@ impl BinaryOp for NullCoalesceAvm2Item {
         <BinaryOpItemBase as BinaryOp>::get_all_sub_items(self.binary_base())
     }
 
-    fn get_operator(&self) -> &str {
+    fn get_operator(&self) -> BinaryOperator {
         self.binary_base().get_operator()
     }
 

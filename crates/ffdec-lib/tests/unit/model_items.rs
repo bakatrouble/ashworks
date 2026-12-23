@@ -2,6 +2,8 @@
 //! Model-item tests with expectations from the Java sources
 //! (`graph/model/*Item.java`, `graph/TypeItem.java`, ...).
 
+use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as3::ast::UnOp;
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_ADDITIVE};
 use ffdec_lib::graph::item_arena::ItemId;
@@ -150,12 +152,12 @@ fn binary_op_item_parentheses() {
         precedence: PRECEDENCE_ADDITIVE,
         left_side: id(left),
         right_side: id(right),
-        operator: "+",
+        operator: BinaryOperator::Add,
         coerce_left: None,
         coerce_right: None,
     });
     assert_eq!(render(&add), "1 + 2");
-    assert_eq!(add.get_operator(), "+");
+    assert_eq!(add.get_operator(), BinaryOperator::Add);
     assert!(add.has_return_value());
     assert!(add.is_compile_time());
 
@@ -163,7 +165,7 @@ fn binary_op_item_parentheses() {
     // lower binds tighter in this scheme; Java wraps when prec >
     // own). Build a low-precedence (comma=16) left operand inside
     // an additive op: 16 > 4 so it wraps.
-    let inner_left = InferenceBox::boxed_binary(16, "-", 3, 4);
+    let inner_left = InferenceBox::boxed_binary(16, BinaryOperator::Sub, 3, 4);
     let outer = BinaryOpItemBase::new(BinaryOpItemBaseArgs {
         dialect: None,
         instruction: None,
@@ -171,7 +173,7 @@ fn binary_op_item_parentheses() {
         precedence: PRECEDENCE_ADDITIVE,
         left_side: id(inner_left),
         right_side: id(Box::new(IntegerValueItem::new(None, None, None, 5))),
-        operator: "+",
+        operator: BinaryOperator::Add,
         coerce_left: None,
         coerce_right: None,
     });
@@ -184,8 +186,13 @@ fn binary_op_item_parentheses() {
         line_start_item: None,
         precedence: PRECEDENCE_ADDITIVE,
         left_side: id(Box::new(IntegerValueItem::new(None, None, None, 1))),
-        right_side: id(InferenceBox::boxed_binary(PRECEDENCE_ADDITIVE, "+", 2, 3)),
-        operator: "+",
+        right_side: id(InferenceBox::boxed_binary(
+            PRECEDENCE_ADDITIVE,
+            BinaryOperator::Add,
+            2,
+            3,
+        )),
+        operator: BinaryOperator::Add,
         coerce_left: None,
         coerce_right: None,
     });
@@ -197,7 +204,7 @@ struct InferenceBox;
 impl InferenceBox {
     fn boxed_binary(
         precedence: i32,
-        operator: &str,
+        operator: BinaryOperator,
         left: i32,
         right: i32,
     ) -> Box<dyn GraphTargetItem> {
@@ -208,7 +215,7 @@ impl InferenceBox {
             precedence,
             left_side: id(Box::new(IntegerValueItem::new(None, None, None, left))),
             right_side: id(Box::new(IntegerValueItem::new(None, None, None, right))),
-            operator: operator.to_string(),
+            operator,
             coerce_left: None,
             coerce_right: None,
         }))
@@ -223,13 +230,21 @@ fn unary_op_item_append() {
         None,
         2,
         (Some(Box::new(IntegerValueItem::new(None, None, None, 5)))).map(|b| alloc_current(b)),
-        "-",
+        UnOp::Neg,
         None,
     );
     assert_eq!(render(&item), "-5");
     assert_eq!(GraphTargetItem::get_precedence(&item), 2);
     assert!(item.get_value().is_some());
-    let no_value = UnaryOpItemBase::new(None, None, None, 2, (None).map(alloc_current), "-", None);
+    let no_value = UnaryOpItemBase::new(
+        None,
+        None,
+        None,
+        2,
+        (None).map(alloc_current),
+        UnOp::Neg,
+        None,
+    );
     assert_eq!(render(&no_value), "-null");
     assert!(!no_value.is_compile_time());
 }

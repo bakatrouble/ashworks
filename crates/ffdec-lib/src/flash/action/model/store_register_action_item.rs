@@ -11,6 +11,8 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::BinaryOperator;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
 use crate::graph::graph_part::GraphPartRef;
@@ -51,7 +53,7 @@ pub struct StoreRegisterActionItem {
     pub compound_value: Option<ItemId>,
     /// Compound operator text (Java
     /// `compoundOperator`).
-    pub compound_operator: Option<String>,
+    pub compound_operator: Option<BinaryOperator>,
     temp_register: i32,
 }
 
@@ -67,7 +69,7 @@ impl StoreRegisterActionItem {
             define: self.define,
             temporary: self.temporary,
             compound_value: self.compound_value.map(|id| arena.copy_subtree(id)),
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             temp_register: self.temp_register,
         }
     }
@@ -84,7 +86,7 @@ impl StoreRegisterActionItem {
             define: self.define,
             temporary: self.temporary,
             compound_value: self.compound_value,
-            compound_operator: self.compound_operator.clone(),
+            compound_operator: self.compound_operator,
             temp_register: self.temp_register,
         }
     }
@@ -187,14 +189,14 @@ impl GraphTargetItem for StoreRegisterActionItem {
         } else {
             ItemTokens::literal_as2(&printed).render_as2()
         };
-        let tail: String = if let Some(operator) = &self.compound_operator {
+        let tail: String = if let Some(operator) = self.compound_operator {
             let value_toks: String = self.compound_value.map_or_default(|__value_id| {
                 with_item(__value_id, |compound| {
                     compound.tokens(local_data).render_as2()
                 })
                 .unwrap_or_default()
             });
-            format!(" {operator}= {value_toks}")
+            format!(" {}= {value_toks}", operator.text())
         } else {
             let value_is_undefined_direct = self
                 .value()
@@ -295,12 +297,12 @@ impl SetTypeActionItem for StoreRegisterActionItem {
         self.compound_value = value;
     }
 
-    fn set_compound_operator(&mut self, operator: Option<String>) {
+    fn set_compound_operator(&mut self, operator: Option<BinaryOperator>) {
         self.compound_operator = operator;
     }
 
-    fn get_compound_operator(&self) -> Option<&str> {
-        self.compound_operator.as_deref()
+    fn get_compound_operator(&self) -> Option<BinaryOperator> {
+        self.compound_operator
     }
 }
 
