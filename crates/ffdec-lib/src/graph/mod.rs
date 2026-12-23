@@ -11,6 +11,7 @@ pub mod action_model;
 pub mod action_parse_exception;
 pub mod asm_parsed_symbol;
 pub mod avm2_constant_pool;
+pub mod avm2_instructions;
 pub mod avm2_model;
 pub mod base_local_data;
 pub mod basic_prev_next_walker;

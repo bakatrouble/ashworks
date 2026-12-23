@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::avm2_model::decimal_value_avm2_item::DecimalValueAvm2Item;
 use crate::graph::avm2_model::double_value_avm2_item::DoubleValueAvm2Item;
 use crate::graph::avm2_model::float4_value_avm2_item::Float4ValueAvm2Item;

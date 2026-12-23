@@ -7,8 +7,8 @@
 //! `dynamic_stack` entries have operand-dependent stack
 //! counts in Java (placeholder 0 counts until then).
 
-use crate::flash::abc::avm2::instructions::avm2_instruction_flag::Avm2InstructionFlag;
-use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::graph::avm2_instructions::avm2_instruction_flag::Avm2InstructionFlag;
+use crate::graph::avm2_instructions::instruction_definition::InstructionDefinition;
 
 // Operand size kinds (Java `AVM2Code.OPT_*`).
 pub const OPT_U30: i32 = 0x100;

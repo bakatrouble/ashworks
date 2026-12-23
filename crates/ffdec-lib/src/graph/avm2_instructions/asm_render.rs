@@ -11,9 +11,9 @@
 //! Java would print `Unknown(i)` (documented).
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::number_context::NumberContext;
-use crate::flash::ecma::number_to_string;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_instructions::number_context::NumberContext;
+use crate::graph::ecma::number_to_string;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::print::print_state::format_address;
 

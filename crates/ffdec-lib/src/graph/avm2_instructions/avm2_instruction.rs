@@ -9,7 +9,7 @@
 
 use std::cell::Cell;
 
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
@@ -19,7 +19,7 @@ use super::generated::definition_table::{
     DAT_CASE_BASEOFFSET, DAT_OFFSET, OPT_CASE_OFFSETS, OPT_S8, OPT_S16, OPT_S24, OPT_U8, OPT_U30,
 };
 use super::instruction_definition::InstructionDefinition;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::numconv::{count_f64_i64, sat_i64};
 
 /// AVM2 instruction (Java `AVM2Instruction`).

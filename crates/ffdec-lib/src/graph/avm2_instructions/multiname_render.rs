@@ -6,16 +6,16 @@
 use ash_abc_core::constant_pool::Multiname;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 use super::asm_render::escape_pcode_string;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_EXPLICIT;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_PROTECTED;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_STATIC_PROTECTED;
+use crate::graph::avm2_constant_pool::KIND_EXPLICIT;
+use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
+use crate::graph::avm2_constant_pool::KIND_PACKAGE;
+use crate::graph::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
+use crate::graph::avm2_constant_pool::KIND_PRIVATE;
+use crate::graph::avm2_constant_pool::KIND_PROTECTED;
+use crate::graph::avm2_constant_pool::KIND_STATIC_PROTECTED;
 
 /// Namespace kind display name (Java
 /// `Namespace.getKindStr`).

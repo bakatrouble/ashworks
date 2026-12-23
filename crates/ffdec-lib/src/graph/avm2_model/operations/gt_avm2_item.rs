@@ -26,9 +26,9 @@ use crate::graph::type_item::TypeItem;
 
 use super::if_condition::IfCondition;
 use super::le_avm2_item::LeAvm2Item;
-use crate::flash::abc::avm2::instructions::avm2_instructions::GreaterThan;
-use crate::flash::abc::avm2::instructions::avm2_instructions::IfGt;
-use crate::flash::abc::avm2::instructions::avm2_instructions::IfNGt;
+use crate::graph::avm2_instructions::avm2_instructions::GreaterThan;
+use crate::graph::avm2_instructions::avm2_instructions::IfGt;
+use crate::graph::avm2_instructions::avm2_instructions::IfNGt;
 use crate::graph::avm2_model::avm2_item::ins;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::item_arena::ItemArena;

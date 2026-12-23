@@ -18,9 +18,13 @@ pub mod exceptions;
 pub mod graph;
 pub mod instructions;
 pub mod local_data_area;
+/// Number-format context (defined in
+/// `graph::avm2_instructions::number_context` with the
+/// instruction data layer); re-exported here for the
+/// existing `avm2::number_context` path.
+pub use crate::graph::avm2_instructions::number_context;
 /// AVM2 item model (defined in `graph::avm2_model`, the
 /// graph-layer item data); re-exported here for the existing
 /// `avm2::model` path.
 pub use crate::graph::avm2_model as model;
-pub mod number_context;
 pub mod parser;
