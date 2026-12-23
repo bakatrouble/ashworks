@@ -14,7 +14,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use ash_ast::as3::ast::UnOp;
+use ash_ast::as2::ast::{Affix, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, UnOp};
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
@@ -108,30 +110,56 @@ impl UnaryOpItemBase {
     }
 
     /// Java `appendTo`: operator, then the value parenthesized
-    /// when its precedence exceeds this item's; `"null"` when no
-    /// value.
-    /// Unary-operation tokens.
+    /// when its precedence exceeds this item's; `null` when no
+    /// value. Unary-operation tokens as a structured fragment.
     #[must_use]
     pub fn tokens_unary(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(self.tokens_unary_text(local_data), local_data.is_as3())
+        if local_data.is_as3() {
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Unary {
+                op: self.operator,
+                operand: Box::new(self.operand_as3(local_data)),
+            }))
+        } else {
+            let operand = self.operand_as2(local_data);
+            let kind = match as2_unary_operator(self.operator) {
+                Some(op) => As2ExprKind::UnaryOperator(op, Box::new(operand)),
+                None => As2ExprKind::TypeOf(Box::new(operand)),
+            };
+            ItemTokens::as2_expr(As2Spanned::new(As2Span::default(), kind))
+        }
     }
 
-    /// Unary-operation text.
-    #[must_use]
-    pub fn tokens_unary_text(&self, local_data: &LocalData) -> String {
-        let value_toks = if let Some(value) = self.base.value.and_then(item_rc) {
-            let inner = value.tokens(local_data).into_as3();
-            if value.get_precedence() > self.base.precedence {
-                format!("({inner})")
-            } else {
-                inner
+    /// Operand as an AS3 expression (`null` literal when
+    /// the value is missing; parenthesized on higher
+    /// value precedence, per Java `appendTo`).
+    fn operand_as3(&self, local_data: &LocalData) -> As3Expr {
+        match self.base.value.and_then(item_rc) {
+            Some(value) => {
+                let expr = value.tokens(local_data).expr_as3();
+                if value.get_precedence() > self.base.precedence {
+                    As3Expr::spanless(As3ExprKind::Paren(vec![expr]))
+                } else {
+                    expr
+                }
             }
-        } else {
-            "null".to_string()
-        };
-        match self.operator {
-            UnOp::PostInc | UnOp::PostDec => format!("{value_toks}{}", self.operator.text()),
-            _ => format!("{}{value_toks}", self.operator.text()),
+            None => As3Expr::spanless(As3ExprKind::Null),
+        }
+    }
+
+    /// Operand as an AS2 expression (placeholder `null`
+    /// when the value is missing; parenthesized on
+    /// higher value precedence, per Java `appendTo`).
+    fn operand_as2(&self, local_data: &LocalData) -> As2Expr {
+        match self.base.value.and_then(item_rc) {
+            Some(value) => {
+                let expr = value.tokens(local_data).expr_as2();
+                if value.get_precedence() > self.base.precedence {
+                    As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)))
+                } else {
+                    expr
+                }
+            }
+            None => As2Expr::placeholder("null".to_string()),
         }
     }
 
@@ -272,4 +300,20 @@ impl UnaryOp for UnaryOpItemBase {
     fn get_precedence(&self) -> i32 {
         self.base.precedence
     }
+}
+
+/// AS2 unary operator for a typed AS3 operator (`None`
+/// for `typeof`, which has its own AS2 node kind).
+fn as2_unary_operator(operator: UnOp) -> Option<UnaryOperator> {
+    Some(match operator {
+        UnOp::Neg => UnaryOperator::Sub,
+        UnOp::Plus => UnaryOperator::Add,
+        UnOp::Not => UnaryOperator::LogicalNot,
+        UnOp::BitNot => UnaryOperator::BitNot,
+        UnOp::PreInc => UnaryOperator::Increment(Affix::Prefix),
+        UnOp::PostInc => UnaryOperator::Increment(Affix::Postfix),
+        UnOp::PreDec => UnaryOperator::Decrement(Affix::Prefix),
+        UnOp::PostDec => UnaryOperator::Decrement(Affix::Postfix),
+        UnOp::Typeof => return None,
+    })
 }

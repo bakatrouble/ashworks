@@ -110,7 +110,6 @@ as-format|graph/model/duplicate_source_item.rs|1
 as-format|graph/model/pop_item.rs|1
 as-format|graph/model/push_item.rs|1
 as-format|graph/model/set_temporary_item.rs|1
-as-format|graph/model/unary_op_item.rs|1
 as-format|graph/precontinues/graph_precontinue_detector/mod.rs|3
 as-format|graph/token_render.rs|1
 as-format|graph/type_function_item.rs|1

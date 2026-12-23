@@ -16,7 +16,6 @@ text-helper|graph/model/script_end_item.rs|1
 text-helper|graph/model/set_temporary_item.rs|1
 text-helper|graph/model/temporary_item.rs|1
 text-helper|graph/model/true_item.rs|1
-text-helper|graph/model/unary_op_item.rs|1
 text-helper|graph/model/unbounded_type_item.rs|1
 text-helper|graph/not_compile_time_item.rs|1
 text-helper|graph/token_render.rs|6
