@@ -8,7 +8,7 @@ use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::filter_tween_detector::FilterChannel;
 use crate::flash::xfl::filter_tween_detector::strength_percent;
-use crate::numconv::{count_f64_i64, sat_u8, sat_u32};
+use crate::numconv::{count_f64_i64, exact_eq, sat_u8, sat_u32};
 
 fn base_attrs() -> RawAttrs {
     RawAttrs::from([
@@ -38,7 +38,6 @@ fn packed_color(values: &[f64], component: usize) -> u32 {
     packed
 }
 
-#[expect(clippy::float_cmp, reason = "writeKeys change detection")]
 fn expanded_frames(
     samples: &[Sample],
     start: usize,
@@ -51,7 +50,7 @@ fn expanded_frames(
     let mut changing = false;
     for sample in &samples[start + 1..=end] {
         for c in 0..span {
-            changing |= sample.values[component + c] != first.values[component + c];
+            changing |= !exact_eq(sample.values[component + c], first.values[component + c]);
         }
     }
     let mut out = Vec::new();

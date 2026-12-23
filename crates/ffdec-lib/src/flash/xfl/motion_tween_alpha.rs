@@ -7,7 +7,7 @@
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_fit::dual_progress;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
-use crate::numconv::round_to_i32;
+use crate::numconv::{exact_eq, round_to_i32};
 
 /// Recovered alpha curve (Java `AlphaCurve`).
 #[derive(Debug, Clone, Copy)]
@@ -170,12 +170,8 @@ fn slope_bounds(
 }
 
 /// Exact quantized-value equality (256ths round trip).
-#[expect(
-    clippy::float_cmp,
-    reason = "alpha interval search with exact quantization checks"
-)]
 fn same_quantized(a: f64, b: f64) -> bool {
-    a == b
+    exact_eq(a, b)
 }
 
 /// Least-squares alpha fit for one strength;

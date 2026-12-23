@@ -48,6 +48,7 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::alloc_source_box_current;
+use crate::numconv::exact_eq;
 
 pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
@@ -57,15 +58,11 @@ pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> 
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "inequality compares exact double values by design"
-)]
 fn neq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> EcmaValue {
     if version2 {
         EcmaValue::Bool(!ecma_equals(left, right))
     } else {
-        EcmaValue::Bool(to_float_point(left) != to_float_point(right))
+        EcmaValue::Bool(!exact_eq(to_float_point(left), to_float_point(right)))
     }
 }
 

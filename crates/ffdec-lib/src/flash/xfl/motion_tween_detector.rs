@@ -34,6 +34,7 @@ use crate::flash::xfl::motion_tween_write::{
 };
 use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
+use crate::numconv::exact_eq;
 
 pub fn fit(
     samples: &[Sample],
@@ -58,9 +59,8 @@ pub fn fit(
 
 /// Float inequality of the fit comparisons
 /// (single justified `float_cmp` site).
-#[expect(clippy::float_cmp, reason = "motionTweenDetector.fit orchestration")]
 pub(crate) fn float_differs(a: f64, b: f64) -> bool {
-    a != b
+    !exact_eq(a, b)
 }
 
 /// Held-endpoint wave expansion: retries the fit

@@ -3,6 +3,7 @@
 //! `PresetEasing`, `PresetEasing.java:19-91`);
 //! not Adobe TimeMap identifiers.
 
+use crate::numconv::exact_eq;
 /// Easing curve family (Java
 /// `PresetEasing.Family`).
 use std::f64::consts::PI;
@@ -64,7 +65,6 @@ pub fn progress(family: Family, direction: i32, t: f64) -> f64 {
     ease_in(family, t, false)
 }
 
-#[expect(clippy::float_cmp, reason = "exact endpoint checks by design")]
 fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
     match family {
         Family::Quad => t * t,
@@ -74,7 +74,7 @@ fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
         Family::Sine => 1.0 - (PI * t / 2.0).cos(),
         Family::Circ => 1.0 - (1.0 - t * t).max(0.0).sqrt(),
         Family::Expo => {
-            if t == 0.0 {
+            if exact_eq(t, 0.0) {
                 0.0
             } else {
                 (10.0 * (t - 1.0)).exp2()
@@ -86,7 +86,7 @@ fn ease_in(family: Family, t: f64, dual: bool) -> f64 {
         }
         Family::Bounce => 1.0 - bounce_out(1.0 - t),
         Family::Elastic => {
-            if t == 0.0 || t == 1.0 {
+            if exact_eq(t, 0.0) || exact_eq(t, 1.0) {
                 return t;
             }
             let period = if dual { 0.45 } else { 0.3 };

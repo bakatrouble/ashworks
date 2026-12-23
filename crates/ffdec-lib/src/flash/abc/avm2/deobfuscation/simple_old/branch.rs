@@ -26,7 +26,7 @@ use crate::ir::eval::eval_const;
 use crate::ir::eval::is_compile_time;
 use crate::ir::eval::result_as_boolean;
 use crate::ir::query::has_side_effect;
-use crate::numconv::sat_i32;
+use crate::numconv::{exact_eq, sat_i32};
 
 pub(super) enum BranchOutcome {
     FoldedReturn,
@@ -152,10 +152,6 @@ pub(super) fn handle_branch(mut args: HandleBranchArgs) -> BranchOutcome {
 }
 
 /// LookupSwitch target resolution of [`handle_branch`].
-#[expect(
-    clippy::float_cmp,
-    reason = "lookupswitch index conversion truncates toward zero; integral check is exact"
-)]
 fn branch_switch_address(
     ins: &Avm2Instruction,
     top_ir: &crate::ir::ExprRef,
@@ -168,7 +164,7 @@ fn branch_switch_address(
         return None;
     };
     let index = sat_i32(number);
-    if number != f64::from(index) {
+    if !exact_eq(number, f64::from(index)) {
         return None;
     }
     let case_count = ins.operands.get(1).copied().unwrap_or(0);

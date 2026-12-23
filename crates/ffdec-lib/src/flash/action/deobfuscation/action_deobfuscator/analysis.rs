@@ -22,7 +22,7 @@ use super::pools::is_literal_script_value;
 use super::{is_fake_name, push_value_to_string};
 use crate::flash::action::execute::literal_to_ecma;
 use crate::flash::action::swf4::ActionSetVariable;
-use crate::numconv::{count_f64_i64, sat_i64};
+use crate::numconv::{count_f64_i64, exact_eq, sat_i64};
 
 /// Push value at an item resolved through its
 /// known pool (Java `getSinglePushValue`).
@@ -55,10 +55,6 @@ pub(super) fn get_single_push_value(
 /// Literal starts that cannot produce a result
 /// before interpretation stops (Java
 /// `getUnproductivePushStarts`).
-#[expect(
-    clippy::float_cmp,
-    reason = "double count arithmetic truncates toward zero"
-)]
 pub(super) fn get_unproductive_push_starts(
     fast: &FastActionList,
     pools: &HashMap<usize, Option<ActionConstantPool>>,
@@ -113,7 +109,7 @@ pub(super) fn get_unproductive_push_starts(
                 if let Some(count) = count
                     && count >= 0.0
                     && count <= f64::from(i32::MAX / i32::try_from(slots_per_item).unwrap_or(1))
-                    && count == count.floor()
+                    && exact_eq(count, count.floor())
                 {
                     // Walk backwards through nested
                     // initializers (Java comment).

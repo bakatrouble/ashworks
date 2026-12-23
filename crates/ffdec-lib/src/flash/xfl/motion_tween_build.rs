@@ -26,12 +26,8 @@ pub(super) const COLOR_PROPERTIES: [&str; 8] = [
     "AdvClr_A_Offset",
 ];
 
-#[expect(
-    clippy::float_cmp,
-    reason = "constant() exact curve equality by design"
-)]
 pub(crate) fn is_constant(curve: &[f64; 4]) -> bool {
-    curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
+    exact_eq(curve[0], curve[1]) && exact_eq(curve[0], curve[2]) && exact_eq(curve[0], curve[3])
 }
 
 pub(crate) fn is_linear(curve: &[f64; 4]) -> bool {
@@ -41,6 +37,7 @@ pub(crate) fn is_linear(curve: &[f64; 4]) -> bool {
 }
 use crate::flash::xfl::filter_tween_detector::strength_percent;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
+use crate::numconv::exact_eq;
 
 /// Arguments for [`verify_channels`].
 pub(crate) struct VerifyChannelsArgs<'a> {
@@ -116,7 +113,7 @@ pub(crate) fn verify_channels(args: VerifyChannelsArgs) -> Result<bool, BudgetEx
             let rotation = evaluate_channel(&curves[4], maps[4].as_ref(), pieces[4].as_deref(), t);
             let y_rotation =
                 rotation + evaluate_channel(&curves[5], maps[5].as_ref(), pieces[5].as_deref(), t);
-            if sx <= 0.0 || sy == 0.0 {
+            if sx <= 0.0 || exact_eq(sy, 0.0) {
                 return Ok(false);
             }
             let matrix = [

@@ -14,7 +14,7 @@ pub mod number_to_string;
 pub mod object_type;
 
 use crate::flash::EcmaValue;
-use crate::numconv::sat_i32;
+use crate::numconv::{exact_eq, sat_i32};
 
 pub use self::ecma_type::EcmaType;
 
@@ -30,17 +30,13 @@ pub fn number_to_string(value: f64) -> String {
     // Java `(int) dn` saturates (NaN -> 0); Rust `as i32`
     // saturates identically.
     let as_int = sat_i32(dn);
-    #[expect(
-        clippy::float_cmp,
-        reason = "`(int) dn == dn` exact comparison (integral-value check)"
-    )]
-    if f64::from(as_int) == dn {
+    if exact_eq(f64::from(as_int), dn) {
         return as_int.to_string();
     }
-    if dn == f64::INFINITY {
+    if exact_eq(dn, f64::INFINITY) {
         return "Infinity".to_string();
     }
-    if dn == f64::NEG_INFINITY {
+    if exact_eq(dn, f64::NEG_INFINITY) {
         return "-Infinity".to_string();
     }
     if dn.is_nan() {
@@ -151,7 +147,7 @@ pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
             } else {
                 left
             };
-            *num == other.to_number()
+            exact_eq(*num, other.to_number())
         }
         _ => left == right,
     }

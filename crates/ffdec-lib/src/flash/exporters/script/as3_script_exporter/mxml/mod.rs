@@ -44,7 +44,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::ecma::number_to_string;
-use crate::numconv::sat_i32;
+use crate::numconv::{exact_eq, sat_i32};
 use xml_pretty::pretty_format_xml;
 
 /// Insertion-ordered namespace map (Java
@@ -72,12 +72,8 @@ pub(super) fn ns_key_for_value<'a>(namespaces: &'a Namespaces, value: &str) -> O
 /// Java `(int) dn == dn` representability check
 /// (EcmaScript.java:594); exact comparison is the
 /// semantics here.
-#[expect(
-    clippy::float_cmp,
-    reason = "(int) dn == dn check; truncation is the semantics"
-)]
 fn java_int_value(d: f64) -> Option<i32> {
-    if d == d.trunc() && d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) {
+    if exact_eq(d, d.trunc()) && d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) {
         Some(sat_i32(d))
     } else {
         None
@@ -95,9 +91,9 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
         Some(EcmaValue::Number(d)) => {
             if d.is_nan() {
                 "NaN".to_string()
-            } else if d == f64::INFINITY {
+            } else if exact_eq(d, f64::INFINITY) {
                 "Infinity".to_string()
-            } else if d == f64::NEG_INFINITY {
+            } else if exact_eq(d, f64::NEG_INFINITY) {
                 "-Infinity".to_string()
             } else if let Some(i) = java_int_value(d) {
                 i.to_string()

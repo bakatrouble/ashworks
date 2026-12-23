@@ -12,7 +12,7 @@ use ash_xfl::{
 
 use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::rgba::Rgba;
-use crate::numconv::round_to_i32;
+use crate::numconv::{exact_eq, round_to_i32};
 use core::f64::consts::PI;
 
 fn hex(color: &Rgba) -> String {
@@ -176,14 +176,10 @@ fn norm_brightness(b: f64) -> i32 {
     if b.is_nan() { -100 } else { round_to_i32(b) }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "sentinel saturation value is compared exactly"
-)]
 fn norm_saturation(s: f64) -> i32 {
     if s.is_nan() {
         -100
-    } else if s == 1.0 {
+    } else if exact_eq(s, 1.0) {
         0
     } else if s - 1.0 < 0.0 {
         round_to_i32((s - 1.0) * 100.0)
@@ -192,12 +188,8 @@ fn norm_saturation(s: f64) -> i32 {
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "sentinel contrast value is compared exactly"
-)]
 fn norm_contrast(c: f64) -> i32 {
-    if c == 127.0 {
+    if exact_eq(c, 127.0) {
         0
     } else if c - 127.0 < 0.0 {
         round_to_i32((c - 127.0) * 100.0 / 127.0)
@@ -213,12 +205,8 @@ fn norm_contrast(c: f64) -> i32 {
     }
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "exact equality before epsilon (ColorMatrixConvertor)"
-)]
 fn same_double(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() < 0.00001
+    exact_eq(a, b) || (a - b).abs() < 0.00001
 }
 
 /// Reverse color-matrix conversion (Java

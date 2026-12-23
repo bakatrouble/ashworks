@@ -22,7 +22,7 @@ pub use super::filter_tween_identity::normalize_identity;
 use ash_xfl::FilterEntry;
 
 use super::filter_tween_read::FilterReadWalk;
-use crate::numconv::{count_f64_i64, sat_i64};
+use crate::numconv::{count_f64_i64, exact_eq, sat_i64};
 
 /// One recognized filter's numeric channels
 /// (Java `FilterTweenDetector.Filter`).
@@ -61,16 +61,12 @@ pub fn read(entries: &[FilterEntry]) -> Option<Vec<FilterChannel>> {
 /// from index 14) changes across the sample range
 /// (Java `FilterTweenDetector.changing`).
 #[must_use]
-#[expect(
-    clippy::float_cmp,
-    reason = "exact channel equality for change detection by design"
-)]
 pub fn changing(samples_values: &[&[f64]], start: usize, end: usize) -> bool {
     let first = samples_values[start];
     for values in &samples_values[start + 1..=end] {
         for (offset, &first_c) in first[14..].iter().enumerate() {
             let c = 14 + offset;
-            if values.get(c).copied().unwrap_or(0.0) != first_c {
+            if !exact_eq(values.get(c).copied().unwrap_or(0.0), first_c) {
                 return true;
             }
         }

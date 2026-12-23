@@ -12,7 +12,7 @@ use crate::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 use super::context::Converter;
 use super::shape::{ShapePlane, transform_point};
 use super::shape_styles::{fill_entries, stroke_entries};
-use crate::numconv::round_to_i32;
+use crate::numconv::{exact_eq, round_to_i32};
 
 /// Walk flag: morph-shape segmentation.
 pub(super) const WALK_MORPHSHAPE: u8 = 1;
@@ -120,11 +120,10 @@ impl ShapePlaneWalk<'_, '_> {
     }
 
     /// Close condition/point shared by the flush sites.
-    #[expect(clippy::float_cmp, reason = "convertShapeLayer segmentation loop")]
     fn close_point(&self) -> (bool, (f64, f64)) {
         let close = self.morphshape()
             && (self.primary_fill > 0 || self.secondary_fill > 0)
-            && (self.last_move.0 != self.x || self.last_move.1 != self.y);
+            && (!exact_eq(self.last_move.0, self.x) || !exact_eq(self.last_move.1, self.y));
         let close_point = transform_point(
             self.mat,
             self.last_move.0 * self.scale,

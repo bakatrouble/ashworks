@@ -12,6 +12,7 @@ use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_filter_write::filter_properties;
 use crate::flash::xfl::motion_tween_segments::Segment;
 use crate::flash::xfl::native_time_map::{NativeTimeMap, TimeMapType};
+use crate::numconv::exact_eq;
 
 const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
 
@@ -40,17 +41,12 @@ pub const fn constant_curve(value: f64) -> [f64; 4] {
     [value, value, value, value]
 }
 
-#[expect(
-    clippy::float_cmp,
-    reason = "constant() exact curve equality by design"
-)]
 fn is_constant(curve: &[f64; 4]) -> bool {
-    curve[0] == curve[1] && curve[0] == curve[2] && curve[0] == curve[3]
+    exact_eq(curve[0], curve[1]) && exact_eq(curve[0], curve[2]) && exact_eq(curve[0], curve[3])
 }
 
 /// Single-curve property (Java `writeProperty`).
 #[must_use]
-#[expect(clippy::float_cmp, reason = "writeProperty constant-curve check")]
 pub fn write_property(
     id: &str,
     curve: [f64; 4],
@@ -68,7 +64,10 @@ pub fn write_property(
         (0.0, curve[0]),
         (handle_time, curve[1]),
     )];
-    if curve[0] != curve[1] || curve[0] != curve[2] || curve[0] != curve[3] {
+    if !exact_eq(curve[0], curve[1])
+        || !exact_eq(curve[0], curve[2])
+        || !exact_eq(curve[0], curve[3])
+    {
         keyframes.push(keyframe(
             last_time,
             curve[3],
@@ -166,7 +165,6 @@ fn sampled_value(sample: &Sample, first: &Sample, component: usize) -> f64 {
 /// SWF frame so Adobe cannot interpolate
 /// through constant intervals.
 #[must_use]
-#[expect(clippy::float_cmp, reason = "sampled-property change detection")]
 pub fn write_sampled_property(
     id: &str,
     samples: &[Sample],
@@ -178,7 +176,7 @@ pub fn write_sampled_property(
     let begin = sampled_value(first, first, component);
     let mut changing = false;
     for sample in &samples[start + 1..=end] {
-        changing |= sampled_value(sample, first, component) != begin;
+        changing |= !exact_eq(sampled_value(sample, first, component), begin);
     }
     let mut keyframes = Vec::new();
     let last_f = if changing { end } else { start };

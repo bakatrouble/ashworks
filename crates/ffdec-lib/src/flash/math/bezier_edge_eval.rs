@@ -5,6 +5,7 @@
 
 use super::bezier_edge::BezierEdge;
 use super::point2d::{Point2d, Rect2d};
+use crate::numconv::exact_eq;
 
 fn quad(p0: f64, p1: f64, p2: f64, time_param: f64) -> f64 {
     let u_input = 1.0 - time_param;
@@ -173,12 +174,8 @@ pub(super) fn format_decimal_3(value: f64) -> String {
 /// Java `Double.toString` approximation for
 /// coordinate magnitudes (integral values print
 /// with a trailing `.0`).
-#[expect(
-    clippy::float_cmp,
-    reason = "integral-value check for Double.toString rendering"
-)]
 pub(super) fn java_double_to_string(value: f64) -> String {
-    if value.is_finite() && value == value.trunc() && value.abs() < 1e7 {
+    if value.is_finite() && exact_eq(value, value.trunc()) && value.abs() < 1e7 {
         format!("{value:.1}")
     } else {
         format!("{value}")

@@ -22,7 +22,7 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
-use crate::numconv::wrap_i32_u64;
+use crate::numconv::{exact_eq, wrap_i32_u64};
 
 /// Double value item (Java `DoubleValueAVM2Item`).
 #[derive(Debug)]
@@ -130,12 +130,11 @@ impl GraphTargetItem for DoubleValueAvm2Item {
         true
     }
 
-    #[expect(clippy::float_cmp, reason = "Double.equals compares by bit value")]
     fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_any()
             .downcast_ref::<DoubleValueAvm2Item>()
-            .is_some_and(|other_item| other_item.value == self.value)
+            .is_some_and(|other_item| exact_eq(other_item.value, self.value))
     }
 
     fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {

@@ -15,6 +15,7 @@ use super::shape::{UNIT_DIVISOR, compose_matrices};
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::line_style::LineStyle;
 use crate::flash::types::line_style_array::LineStyleArray;
+use crate::numconv::exact_eq;
 
 fn rgba_hex(color: &Rgba) -> String {
     format!("#{:02X}{:02X}{:02X}", color.red, color.green, color.blue)
@@ -248,7 +249,7 @@ pub(crate) fn convert_line_style2(
             color: ls.color.as_ref().map(rgba_hex),
             alpha: ls.color.as_ref().and_then(|c| {
                 let a = alpha_float(c);
-                (a != 1.0).then_some(a)
+                (!exact_eq(a, 1.0)).then_some(a)
             }),
         }
     };
