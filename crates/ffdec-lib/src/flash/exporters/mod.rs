@@ -27,7 +27,9 @@ pub mod image_formats;
 /// re-exported here for the existing path.
 pub use ffdec_swf::exporters::image_pixel_data;
 pub mod modes;
-pub mod script;
+/// Script exporters (defined in `ffdec-avm2`);
+/// re-exported here for the existing path.
+pub use ffdec_avm2::exporters::script;
 pub mod settings;
 pub mod shape;
 /// Sound exporter (defined in `ffdec-swf`); re-exported

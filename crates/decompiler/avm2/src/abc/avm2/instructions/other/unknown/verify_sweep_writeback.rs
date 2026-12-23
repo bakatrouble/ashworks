@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (set_property_late_ins, sweep_ins, verify_op_ins, verify_pass_ins, wb_ins) — .
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
+
+pub mod set_property_late_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.SetPropertyLateIns.java`.
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::SetPropertyLate;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// SetPropertyLateIns instruction behavior (Java `SetPropertyLateIns`).
+    pub struct SetPropertyLateIns;
+
+    impl InsBehavior for SetPropertyLateIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(SetPropertyLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(SetPropertyLate))
+        }
+
+        fn verify(
+            &self,
+            lda: &LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<(), Avm2VerifyErrorException> {
+            verify_no_flash_player(&self.definition(), lda, constants, ins)
+        }
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `SetPropertyLateIns.java:55` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+            // from aborting the whole body.
+            0
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `SetPropertyLateIns.java:60` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); see `stack_pop_count`.
+            0
+        }
+    }
+}
+
+pub mod sweep_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.SweepIns.java`.
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::Sweep;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// SweepIns instruction behavior (Java `SweepIns`).
+    pub struct SweepIns;
+
+    impl InsBehavior for SweepIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(Sweep)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Sweep))
+        }
+
+        fn verify(
+            &self,
+            lda: &LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<(), Avm2VerifyErrorException> {
+            verify_no_flash_player(&self.definition(), lda, constants, ins)
+        }
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `SweepIns.java:56` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+            // from aborting the whole body.
+            0
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `SweepIns.java:61` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); see `stack_pop_count`.
+            0
+        }
+    }
+}
+
+pub mod verify_op_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.VerifyOpIns.java`.
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::VerifyOp;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// VerifyOpIns instruction behavior (Java `VerifyOpIns`).
+    pub struct VerifyOpIns;
+
+    impl InsBehavior for VerifyOpIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(VerifyOp)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(VerifyOp))
+        }
+
+        fn verify(
+            &self,
+            lda: &LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<(), Avm2VerifyErrorException> {
+            verify_no_flash_player(&self.definition(), lda, constants, ins)
+        }
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `VerifyOpIns.java:56` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+            // from aborting the whole body.
+            0
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `VerifyOpIns.java:61` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); see `stack_pop_count`.
+            0
+        }
+    }
+}
+
+pub mod verify_pass_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.VerifyPassIns.java`.
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::VerifyPass;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// VerifyPassIns instruction behavior (Java `VerifyPassIns`).
+    pub struct VerifyPassIns;
+
+    impl InsBehavior for VerifyPassIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(VerifyPass)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(VerifyPass))
+        }
+
+        fn verify(
+            &self,
+            lda: &LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<(), Avm2VerifyErrorException> {
+            verify_no_flash_player(&self.definition(), lda, constants, ins)
+        }
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `VerifyPassIns.java:56` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+            // from aborting the whole body.
+            0
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `VerifyPassIns.java:61` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); see `stack_pop_count`.
+            0
+        }
+    }
+}
+
+pub mod wb_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.unknown.WbIns.java`.
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::Wb;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// WbIns instruction behavior (Java `WbIns`).
+    pub struct WbIns;
+
+    impl InsBehavior for WbIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(Wb)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Wb))
+        }
+
+        fn verify(
+            &self,
+            lda: &LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<(), Avm2VerifyErrorException> {
+            verify_no_flash_player(&self.definition(), lda, constants, ins)
+        }
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `WbIns.java:56` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); neutral 0 keeps one undocumented opcode
+            // from aborting the whole body.
+            0
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            // Java `WbIns.java:61` throws UnsupportedOperationException
+            // (UNKNOWN_STACK); see `stack_pop_count`.
+            0
+        }
+    }
+}

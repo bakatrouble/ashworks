@@ -4,7 +4,9 @@
 //! landing slice by slice (header + byte reader foundation in
 //! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
-pub mod abc;
+/// AVM2 dialect (defined in `ffdec-avm2`); re-exported
+/// here for the existing path.
+pub use ffdec_avm2::abc;
 pub mod action;
 /// App-resources bundle subset (defined at crate root
 /// `app_resources`, the shared leaf); re-exported here for
@@ -48,23 +50,15 @@ pub mod helpers {
     pub use ffdec_swf::helpers::jpeg_fixer;
     pub use ffdec_swf::helpers::md5_crypt;
 }
-pub mod identifiers_deobfuscation;
+/// Identifier renaming (defined in `ffdec-avm2`);
+/// re-exported here for the existing path.
+pub use ffdec_avm2::identifiers_deobfuscation;
 /// AMF importer (defined in `ffdec_swf::amf_importer`,
 /// the leaf container crate); re-exported here for
 /// the existing `flash::importers::amf` path.
 pub mod importers {
     pub use ffdec_swf::amf_importer as amf;
 }
-/// Math shapes (defined in `ffdec-swf`); re-exported
-/// here for the existing path.
-pub use ffdec_swf::math;
-/// Packer registry (defined in `ffdec-swf`); re-exported
-/// here for the existing path.
-pub use ffdec_swf::packers;
-/// Parse exception (defined in `ffdec-swf`); re-exported
-/// here for the existing path.
-pub use ffdec_swf::parse_exception;
-pub mod search;
 /// Source-generator local data (defined in
 /// `graph::source_generator_local_data`); re-exported here
 /// for the existing `flash::source_generator_local_data`
@@ -74,11 +68,26 @@ pub use crate::graph::source_generator_local_data;
 /// leaf container layer); re-exported here for the existing
 /// `flash::swf` path.
 pub use crate::swf;
-pub mod swf_abc;
 /// SWF input stream (defined at crate root
 /// `swf_input_stream`, the leaf stream layer); re-exported
 /// here for the existing path.
 pub use crate::swf_input_stream;
+/// Search helpers (defined in `ffdec-avm2`); re-exported
+/// here for the existing path.
+pub use ffdec_avm2::search;
+/// `Swf` ABC convenience trait (defined in
+/// `ffdec-avm2::swf_abc`); re-exported here for the
+/// existing path.
+pub use ffdec_avm2::swf_abc;
+/// Math shapes (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::math;
+/// Packer registry (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::packers;
+/// Parse exception (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::parse_exception;
 /// SWF compression (defined in `ffdec-swf`); re-exported
 /// here for the existing path.
 pub use ffdec_swf::swf_compression;

@@ -1,0 +1,34 @@
+[package]
+name = "ffdec-avm2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: part of the FFDec
+# `ffdec_lib` port (LGPL-3.0-or-later). It must never
+# be linked into compiler crates (which stay
+# Apache-2.0).
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_avm2"
+path = "src/lib.rs"
+
+[dependencies]
+ffdec-swf = { workspace = true }
+ffdec-graph = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-as2 = { workspace = true }
+ash-asc-parser = { workspace = true }
+ash-ast = { workspace = true }
+ash-ids = { workspace = true }
+ash-print = { workspace = true }
+genco-lang-avmasm = { workspace = true }
+rayon = { workspace = true }
+thiserror = { workspace = true }
+num-bigint = { workspace = true }
+indexmap = { workspace = true }
+quick-xml = { workspace = true }
+ash-doc-ir = { workspace = true }
+
+[lints]
+workspace = true

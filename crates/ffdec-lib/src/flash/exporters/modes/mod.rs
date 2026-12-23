@@ -14,7 +14,9 @@ pub mod frame_export_mode;
 pub use ffdec_swf::exporters::modes::image_export_mode;
 pub mod morph_shape_export_mode;
 pub mod movie_export_mode;
-pub mod script_export_mode;
+/// Script export mode (defined in `ffdec-avm2`);
+/// re-exported here for the existing path.
+pub use ffdec_avm2::exporters::modes::script_export_mode;
 pub mod shape_export_mode;
 /// Sound export mode (defined in
 /// `ffdec-swf::exporters::modes`); re-exported here for

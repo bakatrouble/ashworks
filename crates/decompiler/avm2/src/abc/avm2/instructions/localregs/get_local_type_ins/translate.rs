@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `GetLocalTypeIns.translate` split (Java object
+//! sharing between stack/output items ports as clones
+//! where ownership requires; identity checks in the
+//! rewrites are type/temp-index based as upstream).
+//! The trailing commented-out Java block (comma/chained
+//! ASC variants) is not ported.
+
+use std::rc::Rc;
+
+use crate::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
+use crate::abc::avm2::model::class_avm2_item::ClassAvm2Item;
+use crate::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
+use crate::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
+use crate::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
+use crate::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::abc::avm2::model::this_avm2_item::ThisAvm2Item;
+use ffdec_swf::dotted_chain::DottedChain;
+
+use ffdec_graph::graph_target_item::GraphTargetItem;
+use ffdec_graph::model::push_item::PushItem;
+use ffdec_graph::type_item::TypeItem;
+
+use super::fold_unsigned::{fold_unsigned_local_post_update, usages_of};
+use super::typed_src_of;
+use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
+use ffdec_graph::ir::convert::convert_ty_opt;
+use ffdec_graph::item_arena::ItemId;
+use ffdec_graph::item_arena::alloc_current;
+use ffdec_graph::item_arena::current_arena;
+use ffdec_graph::item_arena::must_with_item;
+use ffdec_graph::item_arena::with_item;
+use ffdec_graph::model::shared_item::SharedItem;
+
+/// Java `GetLocalTypeIns.translate` for any register id
+/// (the caller supplies `register_id(ins)`).
+pub fn translate_get_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
+    let ins_rc: Rc<Avm2Instruction> = ctx.ins_rc();
+    if reg_id == 0 {
+        translate_get_local_zero(ctx, ins_rc);
+        return;
+    }
+
+    // Java aliases the stored register item
+    // (`LocalRegAVM2Item.java:73-84`); share the `Rc`.
+    let computed_value = ctx.local_regs.get(&reg_id).copied();
+    let computed_ir = ctx
+        .local_regs
+        .get(&reg_id)
+        .and_then(|item| with_item(*item, |item| item.base().recorded_ir.clone()).flatten());
+    let type_item: ItemId = if let Some(registered) = ctx.local_reg_types.get(&reg_id) {
+        *registered
+    } else if let Some(computed) = &computed_value {
+        must_with_item(*computed, |item| item.return_type(*computed))
+    } else {
+        TypeItem::unbounded_boxed()
+    };
+    let mut result = LocalRegAvm2Item::new_rc(
+        Some(ins_rc.clone()),
+        ctx.line_start_instruction.clone(),
+        reg_id,
+        computed_value,
+        Some(type_item),
+    );
+    result.set_computed_ir(computed_ir);
+
+    ctx.stack.finish_block(ctx.output);
+
+    if fold_unsigned_local_post_update(ctx, &result) {
+        return;
+    }
+
+    // SetLocal splice: output tail is this register's
+    // single-use SetLocal preceded by a PushItem.
+    if splice_set_local(ctx, reg_id) {
+        return;
+    }
+
+    // IncLocal/DecLocal splice into pre-increment.
+    if splice_inc_dec(ctx, reg_id, &result) {
+        return;
+    }
+
+    // SetProperty(Increment(SetLocal(Convert(GetProperty)))) splice.
+    if super::splices::splice_set_property(ctx, reg_id) {
+        return;
+    }
+
+    ctx.stack.move_to_stack(ctx.output);
+    if !ctx.output.is_empty() {
+        if super::splices::splice_chained(ctx, reg_id) {
+            return;
+        }
+        ctx.stack.finish_block(ctx.output);
+    }
+
+    ctx.stack.move_to_stack(ctx.output);
+    // Share the SetLocal operand rather than unfolding the
+    // computed-value DAG again for each register read.
+    let line = result.get_line();
+    let ty = convert_ty_opt(result.type_item);
+    let computed_ir = result.computed_ir.clone();
+    ctx.stack.push_ir(
+        alloc_current(Box::new(result)),
+        ffdec_graph::ir::Expr::at(
+            ffdec_graph::ir::ExprKind::Local {
+                reg: reg_id,
+                computed: computed_ir,
+                ty,
+                declared_ty: None,
+            },
+            line,
+        ),
+    );
+}
+
+/// Java segment: output tail `SetLocal` (same reg,
+/// single use) preceded by `PushItem`.
+fn splice_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) -> bool {
+    let Some(set_local) = ({
+        {
+            {
+                ctx.output.last().and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_item::<SetLocalAvm2Item>()
+                            .map(SetLocalAvm2Item::arena_copy)
+                    })
+                })
+            }
+        }
+    }) else {
+        return false;
+    };
+    if set_local.reg_index != reg_id {
+        return false;
+    }
+    let Some(src) = set_local.get_src() else {
+        return false;
+    };
+    let Some(code) = ctx.code.clone() else {
+        return false;
+    };
+    let Ok(set_local_ip) = code.adr2pos(src.get_address()) else {
+        return false;
+    };
+    if usages_of(ctx, set_local_ip).len() != 1 {
+        return false;
+    }
+    if ctx.output.len() < 2
+        || !{
+            {
+                {
+                    ctx.output.get(ctx.output.len() - 2).is_some_and(|id| {
+                        current_arena().is_some_and(|arena| {
+                            arena.borrow().get(*id).as_item::<PushItem>().is_some()
+                        })
+                    })
+                }
+            }
+        }
+    {
+        return false;
+    }
+    let Some(tail_id) = ctx.output.pop() else {
+        return false;
+    };
+    ctx.stack.move_to_stack(ctx.output);
+    let value_id = current_arena().and_then(|arena| arena.borrow().get(tail_id).base().value);
+    if let Some(value_id) = value_id {
+        // Java pushes the setlocal value reference;
+        // share the arena slot instead of deep-cloning it.
+        ctx.stack
+            .push(alloc_current(Box::new(SharedItem::new_id(value_id))));
+    }
+    true
+}
+
+/// Java segment: output tail `IncLocal`/`DecLocal` for
+/// this register becomes pre-increment/decrement.
+fn splice_inc_dec(ctx: &mut InsTranslateCtx, reg_id: i32, result: &LocalRegAvm2Item) -> bool {
+    let Some(last_id) = ctx.output.last().copied() else {
+        return false;
+    };
+    let (is_inc, reg_matches, type_item) = {
+        let Some(arena) = current_arena() else {
+            return false;
+        };
+        let arena = arena.borrow();
+        if let Some(inc_item) = arena.get(last_id).as_item::<IncLocalAvm2Item>() {
+            (true, inc_item.reg_index == reg_id, inc_item.type_item)
+        } else if let Some(dec_item) = arena.get(last_id).as_item::<DecLocalAvm2Item>() {
+            (false, dec_item.reg_index == reg_id, dec_item.type_item)
+        } else {
+            return false;
+        }
+    };
+    if !reg_matches {
+        return false;
+    }
+    let Some(tail_id) = ctx.output.pop() else {
+        return false;
+    };
+    let src = current_arena().and_then(|arena| typed_src_of(arena.borrow().get(tail_id)));
+    ctx.stack.move_to_stack(ctx.output);
+    let result_box = Box::new(result.arena_copy());
+    if is_inc {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(PreIncrementAvm2Item::new(
+                src,
+                ctx.line_start_instruction.clone(),
+                alloc_current(result_box),
+                type_item,
+            ))),
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
+            ffdec_graph::ir::Dialect::As3,
+        );
+    } else {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(PreDecrementAvm2Item::new(
+                src,
+                ctx.line_start_instruction.clone(),
+                alloc_current(result_box),
+                type_item,
+            ))),
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
+            ffdec_graph::ir::Dialect::As3,
+        );
+    }
+    true
+}
+
+/// Register-zero (`this`) arm of [`translate_get_local`].
+fn translate_get_local_zero(ctx: &mut InsTranslateCtx, ins_rc: Rc<Avm2Instruction>) {
+    let class_index = ctx.local_data.shared.class_index;
+    if class_index == -1 {
+        ctx.stack.push_auto(
+            alloc_current(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::parse_no_suffix(Some("global"))),
+                false,
+                false,
+            ))),
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
+            ffdec_graph::ir::Dialect::As3,
+        );
+        return;
+    }
+    let instance_name = ctx.local_data.shared.abc.as_ref().and_then(|abc| {
+        abc.instances
+            .get(usize::try_from(class_index).ok()?)
+            .map(|instance| instance.name)
+    });
+    let Some(instance_name) = instance_name else {
+        // Java: classIndex >= size -> OBJECT this.
+        ctx.stack.push_auto(
+            alloc_current(Box::new(ThisAvm2Item::new(
+                Some(ins_rc),
+                ctx.line_start_instruction.clone(),
+                Some(DottedChain::object()),
+                false,
+                false,
+            ))),
+            &ctx.local_data.shared,
+            &ctx.local_data.state,
+            ffdec_graph::ir::Dialect::As3,
+        );
+        return;
+    };
+    if ctx.is_static {
+        ctx.stack.push(alloc_current(Box::new(
+            ClassAvm2Item::new_with_multiname_index(instance_name.cast_signed()),
+        )));
+        return;
+    }
+    let class_name = ctx.local_data.shared.constants_avm2.as_deref().map_or_else(
+        DottedChain::empty,
+        |constants| {
+            constants.multiname_get_name_with_namespace(
+                instance_name.cast_signed(),
+                &ctx.local_data.state.used_deobfuscations,
+                true,
+            )
+        },
+    );
+    ctx.stack.push_auto(
+        alloc_current(Box::new(ThisAvm2Item::new(
+            Some(ins_rc),
+            ctx.line_start_instruction.clone(),
+            Some(class_name),
+            ctx.this_has_default_to_primitive,
+            false,
+        ))),
+        &ctx.local_data.shared,
+        &ctx.local_data.state,
+        ffdec_graph::ir::Dialect::As3,
+    );
+}

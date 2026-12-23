@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (debug_file_ins, debug_ins, debug_line_ins) — .
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
+
+pub mod debug_file_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.debug.DebugFileIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::DebugFile;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// DebugFileIns instruction behavior (Java `DebugFileIns`).
+    pub struct DebugFileIns;
+
+    impl InsBehavior for DebugFileIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(DebugFile)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DebugFile))
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            Ok(true)
+        }
+    }
+}
+
+pub mod debug_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.debug.DebugIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::Debug as Avm2InstructionsDebug;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// DebugIns instruction behavior (Java `DebugIns`).
+    pub struct DebugIns;
+
+    impl InsBehavior for DebugIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(Avm2InstructionsDebug)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(Avm2InstructionsDebug))
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            Ok(true)
+        }
+    }
+}
+
+pub mod debug_line_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.debug.DebugLineIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::avm2_instructions::DebugLine;
+    use crate::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use crate::abc::avm2::instructions::instruction_set_at;
+
+    /// DebugLineIns instruction behavior (Java `DebugLineIns`).
+    pub struct DebugLineIns;
+
+    impl InsBehavior for DebugLineIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(DebugLine)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DebugLine))
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            Ok(true)
+        }
+    }
+}

@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (if_eq_ins, if_false_ins, if_ge_ins, if_gt_ins) — .
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
+
+pub mod if_eq_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.jumps.IfEqIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::if_type_ins::IfTypeIns;
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx, pop_operand};
+
+    use crate::abc::avm2::instructions::avm2_instructions::IfEq;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
+    use crate::abc::avm2::model::operations::neq_avm2_item::NeqAvm2Item;
+    use ffdec_graph::ecma::ecma_equals;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// IfEqIns instruction behavior (Java `IfEqIns`).
+    pub struct IfEqIns;
+
+    impl InsBehavior for IfEqIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(IfEq)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfEq))
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(EqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            let right = pop_operand(lda);
+            let left = pop_operand(lda);
+            if ecma_equals(&left, &right) {
+                lda.jump = Some(ins.get_param_as_long(constants, 0));
+            }
+            Ok(true)
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            2
+        }
+    }
+
+    impl IfTypeIns for IfEqIns {
+        fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(NeqAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+    }
+}
+
+pub mod if_false_ins {
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.jumps.IfFalseIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+    use ffdec_graph::item_arena::must_with_item;
+
+    use crate::abc::avm2::instructions::avm2_instructions::IfFalse;
+    use crate::abc::avm2::instructions::if_type_ins::IfTypeIns;
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx, pop_operand};
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use ffdec_graph::item_arena::SourceId;
+
+    use ffdec_graph::unit_arena::alloc_source_current;
+
+    /// IfFalse instruction behavior (Java `IfFalseIns`).
+    pub struct IfFalseIns;
+
+    impl InsBehavior for IfFalseIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(IfFalse)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfFalse))
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            let ins_rc: SourceId = alloc_source_current(ctx.ins_rc());
+            ctx.stack
+                .push(must_with_item(v1, |item| item.invert(Some(ins_rc), v1)));
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            let value = pop_operand(lda);
+            if !value.to_boolean() {
+                lda.jump = Some(ins.get_param_as_long(constants, 0));
+            }
+            Ok(true)
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+    }
+
+    impl IfTypeIns for IfFalseIns {
+        // Java translateInverted body is commented out upstream (no-op).
+    }
+}
+
+pub mod if_ge_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.jumps.IfGeIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::if_type_ins::IfTypeIns;
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx, pop_operand};
+
+    use crate::abc::avm2::instructions::avm2_instructions::IfGe;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
+    use crate::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
+    use ffdec_graph::ecma::ecma_compare;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// IfGeIns instruction behavior (Java `IfGeIns`).
+    pub struct IfGeIns;
+
+    impl InsBehavior for IfGeIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(IfGe)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfGe))
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(GeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            let right = pop_operand(lda);
+            let left = pop_operand(lda);
+            let cmp = ecma_compare(&left, &right);
+            if cmp.is_some_and(|c| c != -1) {
+                lda.jump = Some(ins.get_param_as_long(constants, 0));
+            }
+            Ok(true)
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            2
+        }
+    }
+
+    impl IfTypeIns for IfGeIns {
+        fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(LtAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+    }
+}
+
+pub mod if_gt_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.jumps.IfGtIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::if_type_ins::IfTypeIns;
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx, pop_operand};
+
+    use crate::abc::avm2::instructions::avm2_instructions::IfGt;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
+    use crate::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
+    use ffdec_graph::ecma::ecma_compare;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// IfGtIns instruction behavior (Java `IfGtIns`).
+    pub struct IfGtIns;
+
+    impl InsBehavior for IfGtIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(IfGt)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(IfGt))
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(GtAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            let right = pop_operand(lda);
+            let left = pop_operand(lda);
+            let cmp = ecma_compare(&left, &right);
+            if cmp == Some(1) {
+                lda.jump = Some(ins.get_param_as_long(constants, 0));
+            }
+            Ok(true)
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            2
+        }
+    }
+
+    impl IfTypeIns for IfGtIns {
+        fn translate_inverted(&self, ctx: &mut InsTranslateCtx) {
+            let (v2, _v2_ir) = ctx.pop_entry_required();
+            let (v1, _v1_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(LeAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    v1,
+                    v2,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+    }
+}

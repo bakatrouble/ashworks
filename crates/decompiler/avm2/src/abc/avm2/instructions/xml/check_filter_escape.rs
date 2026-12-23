@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Grouped InsBehavior bodies (check_filter_ins, dxns_ins, dxns_late_ins, esc_x_attr_ins, esc_x_elem_ins) — .
+//! Each inline module is the former per-class file; enum dispatch in `behavior`.
+
+pub mod check_filter_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.CheckFilterIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::abc::avm2::instructions::avm2_instructions::CheckFilter;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// CheckFilter instruction behavior (Java
+    /// `CheckFilterIns`).
+    pub struct CheckFilterIns;
+
+    impl InsBehavior for CheckFilterIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(CheckFilter)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(CheckFilter))
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java: body is a comment ("if pop() is not
+            // XML|XMLList throw") returning false; the trait
+            // default ports it (documented anchor here).
+            Ok(false)
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (obj, _obj_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(FilteredCheckAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    obj,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+    }
+}
+
+pub mod dxns_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.DXNSIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::abc::avm2::instructions::avm2_instructions::DXNS;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
+    use crate::abc::avm2::model::string_avm2_item::StringAvm2Item;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// DXNS instruction behavior (Java `DXNSIns`).
+    pub struct DxnsIns;
+
+    impl InsBehavior for DxnsIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(DXNS)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DXNS))
+        }
+
+        fn execute(
+            &self,
+            _lda: &mut LocalDataArea,
+            constants: &Avm2ConstantPool,
+            ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java prints "Set default XML space ..." to
+            // stdout (side effect not ported); the string
+            // lookup itself is preserved.
+            let str_index = i32::try_from(ins.get_param_as_long(constants, 0)).unwrap_or(0);
+            let _ = constants.get_string(str_index);
+            Ok(true)
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            // FIXME upstream: search namespace. The string
+            // comes from the constant pool (empty when no
+            // pool is wired; Java NPEs then).
+            let value = ctx
+                .local_data
+                .shared
+                .constants_avm2
+                .as_ref()
+                .map_or_else(String::new, |constants| {
+                    constants.get_string(ctx.operand(0))
+                });
+            ctx.stack
+                .add_to_output(alloc_current(Box::new(DefaultXmlNamespace::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    alloc_current(Box::new(StringAvm2Item::new(
+                        Some(ctx.ins_rc()),
+                        ctx.line_start_instruction.clone(),
+                        value,
+                    ))),
+                ))));
+        }
+    }
+}
+
+pub mod dxns_late_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.DXNSLateIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::abc::avm2::instructions::ins_behavior::pop_operand;
+
+    use crate::abc::avm2::instructions::avm2_instructions::DXNSLate;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// DXNSLate instruction behavior (Java `DXNSLateIns`).
+    pub struct DxnsLateIns;
+
+    impl InsBehavior for DxnsLateIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(DXNSLate)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(DXNSLate))
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java prints the popped value to stdout (side
+            // effect not ported).
+            let _ = pop_operand(lda);
+            Ok(true)
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (xmlns, _xmlns_ir) = ctx.pop_entry_required();
+            ctx.stack
+                .add_to_output(alloc_current(Box::new(DefaultXmlNamespace::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    xmlns,
+                ))));
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+    }
+}
+
+pub mod esc_x_attr_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.EscXAttrIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::abc::avm2::instructions::ins_behavior::pop_operand;
+
+    use crate::abc::avm2::instructions::avm2_instructions::EscXAttr;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
+    use ffdec_graph::eval_value::EcmaValue;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// EscXAttrIns instruction behavior (Java `EscXAttrIns`).
+    pub struct EscXAttrIns;
+
+    impl InsBehavior for EscXAttrIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(EscXAttr)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(EscXAttr))
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java: toString(pop) (escape is a todo
+            // upstream), push result.
+            let value = pop_operand(lda);
+            lda.operand_stack
+                .push(EcmaValue::Str(value.to_string_value()));
+            Ok(true)
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(EscapeXAttrAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+    }
+}
+
+pub mod esc_x_elem_ins {
+
+    // SPDX-License-Identifier: LGPL-3.0-or-later
+    //! Port of
+    //! `com.jpexs.decompiler.flash.abc.avm2.instructions.xml.EscXElemIns.java`.
+
+    use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use crate::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
+    use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+    use crate::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
+
+    use crate::abc::avm2::instructions::ins_behavior::pop_operand;
+
+    use crate::abc::avm2::instructions::avm2_instructions::EscXElem;
+    use crate::abc::avm2::instructions::instruction_set_at;
+    use crate::abc::avm2::model::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
+    use ffdec_graph::eval_value::EcmaValue;
+    use ffdec_graph::item_arena::alloc_current;
+
+    /// EscXElemIns instruction behavior (Java `EscXElemIns`).
+    pub struct EscXElemIns;
+
+    impl InsBehavior for EscXElemIns {
+        fn definition(&self) -> InstructionDefinition {
+            instruction_set_at(EscXElem)
+                .cloned()
+                .unwrap_or_else(|| InstructionDefinition::unknown(EscXElem))
+        }
+
+        fn execute(
+            &self,
+            lda: &mut LocalDataArea,
+            _constants: &Avm2ConstantPool,
+            _ins: &Avm2Instruction,
+        ) -> Result<bool, Avm2ExecutionException> {
+            // Java: toString(pop) (escape is a todo
+            // upstream), push result.
+            let value = pop_operand(lda);
+            lda.operand_stack
+                .push(EcmaValue::Str(value.to_string_value()));
+            Ok(true)
+        }
+
+        fn translate(&self, ctx: &mut InsTranslateCtx) {
+            let (value, _value_ir) = ctx.pop_entry_required();
+            ctx.stack.push_auto(
+                alloc_current(Box::new(EscapeXElemAvm2Item::new(
+                    Some(ctx.ins_rc()),
+                    ctx.line_start_instruction.clone(),
+                    value,
+                ))),
+                &ctx.local_data.shared,
+                &ctx.local_data.state,
+                ffdec_graph::ir::Dialect::As3,
+            );
+        }
+
+        fn stack_pop_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+
+        fn stack_push_count(
+            &self,
+            _ins: &Avm2Instruction,
+            _abc: Option<&ash_abc_core::structured::Abc>,
+        ) -> i32 {
+            1
+        }
+    }
+}

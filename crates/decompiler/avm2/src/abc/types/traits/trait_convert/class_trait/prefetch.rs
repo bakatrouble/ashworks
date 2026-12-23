@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Parallel class method-body prefetch split from `class_body`
+//! (layout limit).
+
+use crate::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
+use ffdec_graph::trait_convert_hooks::{PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs};
+
+/// Collects the class's method trait bodies and pre-renders them
+/// on the batch pool during the pre-pass.
+pub(crate) fn prefetch_class_methods(
+    inputs: &PrefetchClassMethodsInputs<'_>,
+    outputs: &mut PrefetchClassMethodsOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let class = inputs.class;
+    let instance = inputs.instance;
+    let is_interface = inputs.is_interface;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let swf_version = inputs.swf_version;
+    let fully_qualified_names = inputs.fully_qualified_names;
+    let convert_data = &mut *outputs.convert_data;
+    if !convert_data.prepass || is_interface {
+        return;
+    }
+    let mut method_traits: Vec<(ash_abc_core::structured::Trait, bool)> = Vec::new();
+    for trait_ in &class.traits {
+        if matches!(trait_.tag(), 1..=3 | 5) {
+            method_traits.push((trait_.clone(), true));
+        }
+    }
+    for trait_ in &instance.traits {
+        if matches!(trait_.tag(), 1..=3 | 5) {
+            method_traits.push((trait_.clone(), false));
+        }
+    }
+    prefetch_method_bodies(
+        abc,
+        convert_data,
+        script_index,
+        class_index,
+        swf_version,
+        fully_qualified_names,
+        &method_traits,
+    );
+}

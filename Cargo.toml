@@ -25,6 +25,7 @@ members = [
     "crates/resolve",
     "crates/config",
     "crates/css",
+    "crates/decompiler/avm2",
     "crates/decompiler/graph",
     "crates/decompiler/swf",
     "crates/ffdec-lib",
@@ -159,6 +160,7 @@ ash-xfl-compile = { path = "crates/xfl-compile" }
 ffdec-lib = { path = "crates/ffdec-lib" }
 ffdec-swf = { path = "crates/decompiler/swf" }
 ffdec-graph = { path = "crates/decompiler/graph" }
+ffdec-avm2 = { path = "crates/decompiler/avm2" }
 ash-inspect = { path = "crates/inspect" }
 ash-avmasm = { path = "crates/avmasm" }
 ash-verify = { path = "crates/verify" }

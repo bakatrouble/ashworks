@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Shared dup-chain probe for the TestIncDec4/6/10
+//! segments (split from `incdec_dup` for the
+//! layout limit).
+
+use crate::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
+use ffdec_graph::graph_target_item::GraphTargetItem;
+
+use ffdec_graph::model::duplicate_item::DuplicateItem;
+use ffdec_graph::model::duplicate_source_item::DuplicateSourceItem;
+use ffdec_graph::model::push_item::PushItem;
+use ffdec_graph::model::set_temporary_item::SetTemporaryItem;
+
+use super::incdec_local::{output_set_local, set_local_value, unpack_set_local_incdec};
+use ffdec_graph::item_arena::ItemId;
+use ffdec_graph::item_arena::current_arena;
+use ffdec_graph::item_arena::with_item;
+use ffdec_graph::unit_arena::must_rc;
+
+/// Shared dup-chain probe for TestIncDec4/6/10: output[-3]
+/// SetTemporary(same temp) hit as (is_increment, inc/dec item, value box).
+pub(super) type DupChainHit = (bool, ItemId, ItemId);
+
+pub(super) fn dup_chain_probe(ctx: &InsTranslateCtx) -> Option<DupChainHit> {
+    let saved = output_set_local(ctx, 0)?;
+    let (is_increment, inner) = unpack_set_local_incdec(&saved)?;
+    let inner_rc = must_rc(inner);
+    let dup = inner_rc.as_item::<DuplicateItem>()?;
+    let dup_temp = dup.temp_index;
+    if ctx.output.len() < 2 {
+        return None;
+    }
+    let push_ds = ctx
+        .output
+        .get(ctx.output.len() - 2)
+        .and_then(|id| {
+            with_item(*id, |item| {
+                item.as_item::<PushItem>()
+                    .and_then(|push| push.base().value)
+            })
+            .flatten()
+        })
+        .and_then(|vid| {
+            must_rc(vid)
+                .as_item::<DuplicateSourceItem>()
+                .map(|ds| ds.temp_index)
+        })?;
+    if push_ds != dup_temp || ctx.output.len() < 3 {
+        return None;
+    }
+    let set_temp = {
+        {
+            {
+                ctx.output.get(ctx.output.len() - 3).and_then(|id| {
+                    current_arena().and_then(|arena| {
+                        arena
+                            .borrow()
+                            .get(*id)
+                            .as_item::<SetTemporaryItem>()
+                            .map(SetTemporaryItem::arena_copy)
+                    })
+                })
+            }
+        }
+    }?;
+    if set_temp.temp_index != dup_temp {
+        return None;
+    }
+    let temp_value = set_temp.base().value?;
+    let inc_item = set_local_value(&saved)?;
+    Some((is_increment, inc_item, temp_value))
+}
