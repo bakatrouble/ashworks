@@ -58,6 +58,25 @@ pub struct ActionLocalData {
     /// `secondPassData` reference; kept beside the
     /// base payload, synced by `translateViaGraph`).
     pub action_second_pass_data: Option<ActionSecondPassData>,
+    /// Wait-translation hooks installed by the flash
+    /// driver (Java `translateWaitActions` tail).
+    pub wait_hooks: Option<Rc<dyn WaitTranslateHooks>>,
+}
+
+/// Dialect-side wait-action translation (Java
+/// `ActionGraph.translateWaitActions`).
+pub trait WaitTranslateHooks: std::fmt::Debug {
+    /// Translates stored skipped wait actions via nested
+    /// graph translation.
+    fn translate_wait_actions(
+        &self,
+        local_data: &dyn BaseLocalData,
+        skipped: &[Box<dyn crate::graph::action::Action>],
+        version: i32,
+        charset: &str,
+        static_operation: i32,
+        path: &str,
+    ) -> Vec<crate::graph::ir::Stmt>;
 }
 
 impl std::fmt::Debug for ActionLocalData {
@@ -124,6 +143,7 @@ impl ActionLocalData {
             line_start_action: None,
             inside_do_init_action,
             action_second_pass_data: None,
+            wait_hooks: None,
         }
     }
 
@@ -153,6 +173,7 @@ impl ActionLocalData {
             line_start_action: None,
             inside_do_init_action,
             action_second_pass_data: None,
+            wait_hooks: None,
         }
     }
 
@@ -183,6 +204,31 @@ impl ActionLocalData {
             line_start_action: None,
             inside_do_init_action,
             action_second_pass_data: None,
+            wait_hooks: None,
+        }
+    }
+
+    /// Wait-action translation through the installed
+    /// hooks (empty body when uninstalled).
+    pub fn translate_wait_actions_via_hooks(
+        &self,
+        local_data: &dyn BaseLocalData,
+        skipped: &[Box<dyn crate::graph::action::Action>],
+        version: i32,
+        charset: &str,
+        static_operation: i32,
+        path: &str,
+    ) -> Vec<crate::graph::ir::Stmt> {
+        match &self.wait_hooks {
+            Some(hooks) => hooks.translate_wait_actions(
+                local_data,
+                skipped,
+                version,
+                charset,
+                static_operation,
+                path,
+            ),
+            None => Vec::new(),
         }
     }
 }

@@ -19,7 +19,6 @@ use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 use crate::swf_input_stream::SwfInputStream;
 
-use crate::flash::action::action_graph::wait_actions::translate_wait_actions;
 use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
 use crate::graph::action_special::ActionStore;
 use crate::graph::item_arena::alloc_current;
@@ -262,8 +261,7 @@ impl Action for ActionWaitForFrame {
                 Ok(v) => crate::ir::Lit::Int(v, std::rc::Rc::from(v.to_string().as_str()), false),
                 Err(_) => crate::ir::Lit::Number(count_f64_i64(frame_value)),
             }));
-        let body = translate_wait_actions(
-            local_data,
+        let body = local_data.translate_wait_actions(
             &self.skipped,
             self.swf_version,
             &self.base.charset.clone(),

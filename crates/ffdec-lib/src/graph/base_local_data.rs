@@ -10,7 +10,9 @@
 
 use std::collections::HashSet;
 
+use crate::graph::action::Action;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::ir::Stmt;
 use crate::graph::item_arena::SourceId;
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::second_pass_data::SecondPassData;
@@ -66,6 +68,34 @@ pub trait BaseLocalData {
 
     /// Concrete type as mutable `Any`.
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
+
+    /// Translates stored wait-frame actions via nested
+    /// graph translation (Java `translateWaitActions`
+    /// tail): AS2 local data delegates to its installed
+    /// wait hooks; other local data yields no body.
+    fn translate_wait_actions(
+        &self,
+        skipped: &[Box<dyn Action>],
+        version: i32,
+        charset: &str,
+        static_operation: i32,
+        path: &str,
+    ) -> Vec<Stmt> {
+        match self
+            .as_any()
+            .downcast_ref::<crate::graph::action_local_data::ActionLocalData>()
+        {
+            Some(data) => data.translate_wait_actions_via_hooks(
+                data,
+                skipped,
+                version,
+                charset,
+                static_operation,
+                path,
+            ),
+            None => Vec::new(),
+        }
+    }
 
     /// Whether this is AVM2 local data (Java
     /// `localData instanceof AVM2LocalData`); the AVM2

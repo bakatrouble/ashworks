@@ -23,6 +23,7 @@
 use crate::flash::action::action_graph::container::{
     HandleContainerInputs, HandleContainerOutputs,
 };
+use crate::flash::action::action_graph::wait_actions::install_wait_hooks;
 use crate::flash::action::action_local_data::NewWithAllInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -109,6 +110,7 @@ fn make_inner_cell(
             switch_cases: Vec::new(),
         },
     );
+    install_wait_hooks(&mut inner);
     inner.action_second_pass_data = spd_action;
     if let Some(stack_data) = &stack.local_data {
         let max_temp = stack_data.borrow().max_temp_index().get_val();

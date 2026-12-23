@@ -8,10 +8,10 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::traits::trait_convert::class_trait::TraitKindFilter;
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::{ConvertData, TraitKey};
+use crate::graph::decl_tokens::TraitKindFilter;
 use crate::ir::Stmt;
 
 use super::class_decl::{ClassTraitStmtInputs, class_trait_stmt};

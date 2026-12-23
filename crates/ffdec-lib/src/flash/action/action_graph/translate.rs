@@ -13,6 +13,7 @@
 //! is deferred (see the module doc).
 
 use crate::flash::action::action_graph::MakeGraphInputs;
+use crate::flash::action::action_graph::wait_actions::install_wait_hooks;
 use crate::flash::action::action_local_data::NewWithAllInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -223,6 +224,7 @@ fn translate_via_graph_once(
             switch_cases: Vec::new(),
         },
     );
+    install_wait_hooks(&mut local_data);
     local_data.action_second_pass_data = params
         .second_pass_data
         .as_ref()

@@ -98,3 +98,34 @@ pub(crate) fn translate_wait_actions(
         }
     }
 }
+
+/// Flash-side wait-translation hooks (stateless).
+#[derive(Debug)]
+pub struct FlashWaitHooks;
+
+impl crate::graph::action_local_data::WaitTranslateHooks for FlashWaitHooks {
+    fn translate_wait_actions(
+        &self,
+        local_data: &dyn BaseLocalData,
+        skipped: &[Box<dyn Action>],
+        version: i32,
+        charset: &str,
+        static_operation: i32,
+        path: &str,
+    ) -> Vec<crate::graph::ir::Stmt> {
+        translate_wait_actions(
+            local_data,
+            skipped,
+            version,
+            charset,
+            static_operation,
+            path,
+        )
+    }
+}
+
+/// Installs the flash wait-translation hooks on fresh
+/// AS2 local data (driver entries).
+pub fn install_wait_hooks(local_data: &mut ActionLocalData) {
+    local_data.wait_hooks = Some(Rc::new(FlashWaitHooks));
+}
