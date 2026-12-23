@@ -48,7 +48,6 @@ borrowed-bundle|graph/graph/handle_switch.rs|1|pending dissolution in graph/grap
 borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 borrowed-bundle|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
-borrowed-bundle|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/graph/print_branches_detect.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/print_if_branch.rs
 borrowed-bundle|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in graph/graph/print_if_branch_helpers.rs
@@ -363,7 +362,7 @@ mech-name|graph/graph/mod.rs|14|pending dissolution in graph/graph/mod.rs
 mech-name|graph/graph/part_bitset.rs|2|pending dissolution in graph/graph/part_bitset.rs
 mech-name|graph/graph/populate.rs|1|pending dissolution in graph/graph/populate.rs
 mech-name|graph/graph/print_branches.rs|2|pending dissolution in graph/graph/print_branches.rs
-mech-name|graph/graph/print_branches_detect.rs|2|pending dissolution in graph/graph/print_branches_detect.rs
+mech-name|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/graph/print_branches_detect.rs
 mech-name|graph/graph/print_graph.rs|1|pending dissolution in graph/graph/print_graph.rs
 mech-name|graph/graph/print_graph_args.rs|2|pending dissolution in graph/graph/print_graph_args.rs
 mech-name|graph/graph/print_graph_tail.rs|1|pending dissolution in graph/graph/print_graph_tail.rs
@@ -527,7 +526,6 @@ mega:DefineFont3Tag|flash/tags/define_font3_tag.rs|1|pending dissolution in flas
 mega:DefineMorphShape2Tag|flash/tags/define_morph_shape2_tag.rs|1|pending dissolution in flash/tags/define_morph_shape2_tag.rs
 mega:DepthCollapseWalk|flash/xfl/converter/timeline/depth_collapse.rs|1|pending dissolution in flash/xfl/converter/timeline/depth_collapse.rs
 mega:DepthState|flash/timeline/depth_state.rs|1|pending dissolution in flash/timeline/depth_state.rs
-mega:DetectBreakCreateArgs|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/graph/print_branches_detect.rs
 mega:DirectValueActionItem|flash/action/model/direct_value_action_item/mod.rs|1|pending dissolution in flash/action/model/direct_value_action_item/mod.rs
 mega:DottedChain|graph/dotted_chain/mod.rs|1|pending dissolution in graph/dotted_chain/mod.rs
 mega:EdgeWalk|flash/exporters/shape/shape_export_data.rs|1|pending dissolution in flash/exporters/shape/shape_export_data.rs

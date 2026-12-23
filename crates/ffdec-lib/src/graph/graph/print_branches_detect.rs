@@ -185,47 +185,49 @@ pub(super) fn detect_break_resolve_common(
     n2
 }
 
-/// Arguments for [`detect_break_create_loop`].
-pub(super) struct DetectBreakCreateArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
-    pub(super) state: &'a mut PrintState,
+/// Read-only inputs of [`detect_break_create_loop`].
+pub(super) struct BreakCreateInputs<'a> {
     pub(super) part: &'a GraphPartRef,
     pub(super) next_part: &'a GraphPartRef,
-    pub(super) current_ret: &'a mut StmtList,
-    pub(super) ret_local: &'a mut StmtList,
     pub(super) stop_part: &'a [GraphPartRef],
     pub(super) stop_part_kind: &'a [StopPartKind],
     pub(super) code: &'a dyn GraphSource,
     pub(super) n2: Option<GraphPartRef>,
+    pub(super) recursion_level: i32,
+}
+
+/// Mutable outputs of [`detect_break_create_loop`].
+pub(super) struct BreakCreateOutputs<'a> {
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) ret_local: &'a mut StmtList,
     pub(super) ig: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
     pub(super) part_reachable: &'a mut Option<PartBitSet>,
     pub(super) stack: &'a mut Vec<GraphPartRef>,
     pub(super) visited: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
-    pub(super) recursion_level: i32,
 }
 
 /// Loop creation of [`detect_always_break_loops`];
 /// `true` restarts the walk.
-pub(super) fn detect_break_create_loop(args: DetectBreakCreateArgs) -> bool {
-    let DetectBreakCreateArgs {
-        graph,
-        cx,
-        state,
-        part,
-        next_part,
-        current_ret,
-        ret_local,
-        stop_part,
-        stop_part_kind,
-        code,
-        n2,
-        ig,
-        part_reachable,
-        stack,
-        visited,
-        recursion_level,
-    } = args;
+pub(super) fn detect_break_create_loop(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    inputs: &BreakCreateInputs<'_>,
+    outputs: &mut BreakCreateOutputs<'_>,
+) -> bool {
+    let part = inputs.part;
+    let next_part = inputs.next_part;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let code = inputs.code;
+    let n2 = inputs.n2.clone();
+    let recursion_level = inputs.recursion_level;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
+    let ig = &mut *outputs.ig;
+    let part_reachable = &mut *outputs.part_reachable;
+    let stack = &mut *outputs.stack;
+    let visited = &mut *outputs.visited;
     let Some(n2_part) = n2 else {
         return false;
     };

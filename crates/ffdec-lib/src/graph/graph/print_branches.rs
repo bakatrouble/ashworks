@@ -15,8 +15,9 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 
 use super::print_branches_detect::{
-    DetectBreakCommonArgs, DetectBreakCreateArgs, detect_break_create_loop, detect_break_key_sets,
-    detect_break_reachable, detect_break_ref_ok, detect_break_resolve_common,
+    BreakCreateInputs, BreakCreateOutputs, DetectBreakCommonArgs, detect_break_create_loop,
+    detect_break_key_sets, detect_break_reachable, detect_break_ref_ok,
+    detect_break_resolve_common,
 };
 
 use super::hooks::part_is_switch;
@@ -195,24 +196,28 @@ pub fn detect_always_break_loops(
                             shared_exit: shared_exit.as_ref(),
                         },
                     );
-                    if detect_break_create_loop(DetectBreakCreateArgs {
-                        graph: &mut *graph,
-                        cx: &mut *cx,
-                        state: &mut *state,
-                        part,
-                        next_part: &next_part,
-                        current_ret: &mut *current_ret,
-                        ret_local: &mut *ret_local,
-                        stop_part,
-                        stop_part_kind,
-                        recursion_level,
-                        code: code.as_ref(),
-                        n2,
-                        ig: &mut ig,
-                        part_reachable: &mut part_reachable,
-                        stack: &mut stack,
-                        visited: &mut visited,
-                    }) {
+                    if detect_break_create_loop(
+                        &mut *graph,
+                        &mut *cx,
+                        &mut *state,
+                        &BreakCreateInputs {
+                            part,
+                            next_part: &next_part,
+                            stop_part,
+                            stop_part_kind,
+                            code: code.as_ref(),
+                            n2,
+                            recursion_level,
+                        },
+                        &mut BreakCreateOutputs {
+                            current_ret: &mut *current_ret,
+                            ret_local: &mut *ret_local,
+                            ig: &mut ig,
+                            part_reachable: &mut part_reachable,
+                            stack: &mut stack,
+                            visited: &mut visited,
+                        },
+                    ) {
                         continue 'loops;
                     }
                 }
