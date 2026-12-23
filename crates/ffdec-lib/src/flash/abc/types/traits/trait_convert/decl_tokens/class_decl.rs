@@ -3,7 +3,9 @@
 //! (split from `decl_tokens::class` for the layout limit;
 //! Java `TraitClass.toString`).
 
-use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::PrefetchClassMethodsArgs;
+use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::{
+    PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs,
+};
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitsStmtsArgs;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::class_setup::CachedInitializersArgs;
 use std::collections::HashSet;
@@ -74,17 +76,19 @@ fn class_setup(
             false,
         )
         .to_raw_string();
-    prefetch_class_methods(PrefetchClassMethodsArgs {
-        abc,
-        convert_data,
-        class: &class,
-        instance: &instance,
-        is_interface,
-        script_index,
-        class_index,
-        swf_version,
-        fully_qualified_names,
-    });
+    prefetch_class_methods(
+        &PrefetchClassMethodsInputs {
+            abc,
+            class: &class,
+            instance: &instance,
+            is_interface,
+            script_index,
+            class_index,
+            swf_version,
+            fully_qualified_names,
+        },
+        &mut PrefetchClassMethodsOutputs { convert_data },
+    );
     let caches = cached_initializers(CachedInitializersArgs {
         abc,
         abc_index,

@@ -18,8 +18,12 @@
 //!   `ApplyType` unwrapping collapses to the
 //!   base chain.
 
-use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
-use crate::flash::exporters::script::dependency_parser::scan::ScanInstructionsArgs;
+use crate::flash::abc::types::traits::trait_convert::dependencies::{
+    TraitsGetDependenciesInputs, TraitsGetDependenciesOutputs,
+};
+use crate::flash::exporters::script::dependency_parser::scan::{
+    ScanInstructionsInputs, ScanInstructionsOutputs,
+};
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
@@ -42,35 +46,40 @@ fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
     Some(Avm2Code::from_code_bytes(&body.code, Some(body)))
 }
 
-/// Arguments for [`parse_dependencies_from_new_functions`].
-pub struct ParseDependenciesFromNewFunctionsArgs<'a> {
+/// Read-only inputs of [`parse_dependencies_from_new_functions`].
+pub struct ParseDependenciesFromNewFunctionsInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
+}
+
+/// Mutable outputs of [`parse_dependencies_from_new_functions`].
+pub struct ParseDependenciesFromNewFunctionsOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
 
 /// Dependencies from nested newfunction bodies
 /// (Java `parseDependenciesFromNewFunctionsInMethodInfo`).
-pub fn parse_dependencies_from_new_functions(args: ParseDependenciesFromNewFunctionsArgs) {
-    let ParseDependenciesFromNewFunctionsArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        is_static,
-        dependencies,
-        ignore_package,
-        method_index,
-        uses,
-        number_context,
-    } = args;
+pub fn parse_dependencies_from_new_functions(
+    inputs: &ParseDependenciesFromNewFunctionsInputs<'_>,
+    outputs: &mut ParseDependenciesFromNewFunctionsOutputs<'_>,
+) {
+    let abc_index = inputs.abc_index;
+    let abc = inputs.abc;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let is_static = inputs.is_static;
+    let ignore_package = inputs.ignore_package;
+    let method_index = inputs.method_index;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
     if method_index < 0 || usize::try_from(method_index).unwrap_or(usize::MAX) >= abc.methods.len()
     {
         return;
@@ -84,34 +93,42 @@ pub fn parse_dependencies_from_new_functions(args: ParseDependenciesFromNewFunct
         if ins.definition.code == op::NewFunction {
             let target = ins.operands.first().copied().unwrap_or(0);
             if target != i32::try_from(method_u32).unwrap_or(-1) && !visited.contains(&target) {
-                parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-                    abc_index,
-                    abc,
-                    script_index,
-                    class_index,
-                    is_static,
-                    dependencies,
-                    ignore_package,
-                    method_index: target,
-                    uses,
-                    number_context,
-                    visited_methods: &mut visited,
-                });
+                parse_dependencies_from_method_info(
+                    &ParseDependenciesFromMethodInfoInputs {
+                        abc_index,
+                        abc,
+                        script_index,
+                        class_index,
+                        is_static,
+                        ignore_package,
+                        method_index: target,
+                    },
+                    &mut ParseDependenciesFromMethodInfoOutputs {
+                        dependencies,
+                        uses,
+                        number_context,
+                        visited_methods: &mut visited,
+                    },
+                );
             }
         }
     }
 }
 
-/// Arguments for [`parse_dependencies_from_method_info`].
-pub struct ParseDependenciesFromMethodInfoArgs<'a> {
+/// Read-only inputs of [`parse_dependencies_from_method_info`].
+pub struct ParseDependenciesFromMethodInfoInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
+}
+
+/// Mutable outputs of [`parse_dependencies_from_method_info`].
+pub struct ParseDependenciesFromMethodInfoOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
     pub visited_methods: &'a mut Vec<i32>,
@@ -119,20 +136,19 @@ pub struct ParseDependenciesFromMethodInfoArgs<'a> {
 
 /// Dependencies from a method signature and
 /// body (Java `parseDependenciesFromMethodInfo`).
-pub fn parse_dependencies_from_method_info(args: ParseDependenciesFromMethodInfoArgs) {
-    let ParseDependenciesFromMethodInfoArgs {
+pub fn parse_dependencies_from_method_info(
+    inputs: &ParseDependenciesFromMethodInfoInputs<'_>,
+    outputs: &mut ParseDependenciesFromMethodInfoOutputs<'_>,
+) {
+    let ParseDependenciesFromMethodInfoInputs {
         abc_index,
         abc,
         script_index,
         class_index,
-        is_static,
-        dependencies,
+        is_static: _is_static,
         ignore_package,
         method_index,
-        uses,
-        number_context,
-        visited_methods,
-    } = args;
+    } = *inputs;
     let Some(method) = abc
         .methods
         .get(usize::try_from(method_index).unwrap_or(usize::MAX))
@@ -140,18 +156,18 @@ pub fn parse_dependencies_from_method_info(args: ParseDependenciesFromMethodInfo
         return;
     };
     let method = method.clone();
-    visited_methods.push(method_index);
+    outputs.visited_methods.push(method_index);
     if method.return_type != 0 {
         super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
             abc_index,
             abc,
             script_index,
             class_index,
-            dependencies,
+            dependencies: &mut *outputs.dependencies,
             multiname_index: i32::try_from(method.return_type).unwrap_or(0),
             ignore_package,
             dependency_type: DependencyType::Signature,
-            uses,
+            uses: &mut *outputs.uses,
         });
     }
     for param in &method.params {
@@ -161,32 +177,58 @@ pub fn parse_dependencies_from_method_info(args: ParseDependenciesFromMethodInfo
                 abc,
                 script_index,
                 class_index,
-                dependencies,
+                dependencies: &mut *outputs.dependencies,
                 multiname_index: i32::try_from(*param).unwrap_or(0),
                 ignore_package,
                 dependency_type: DependencyType::Signature,
-                uses,
+                uses: &mut *outputs.uses,
             });
         }
     }
 
+    parse_method_body_deps(inputs, outputs);
+}
+
+/// Body/exception dependency phases of
+/// [`parse_dependencies_from_method_info`].
+fn parse_method_body_deps(
+    inputs: &ParseDependenciesFromMethodInfoInputs<'_>,
+    outputs: &mut ParseDependenciesFromMethodInfoOutputs<'_>,
+) {
+    let ParseDependenciesFromMethodInfoInputs {
+        abc_index,
+        abc,
+        script_index,
+        class_index,
+        is_static,
+        ignore_package,
+        method_index,
+    } = *inputs;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
+    let visited_methods = &mut *outputs.visited_methods;
     let method_u32 = u32::try_from(method_index).unwrap_or(0);
     let Some(body) = find_body(abc, method_u32).cloned() else {
         return;
     };
-    traits_get_dependencies(TraitsGetDependenciesArgs {
-        abc,
-        abc_index,
-        traits: &body.traits,
-        script_index,
-        class_index,
-        is_static,
-        custom_namespace: None,
-        dependencies,
-        ignore_package,
-        uses,
-        number_context,
-    });
+    traits_get_dependencies(
+        &TraitsGetDependenciesInputs {
+            abc,
+            abc_index,
+            traits: &body.traits,
+            script_index,
+            class_index,
+            is_static,
+            custom_namespace: None,
+            ignore_package,
+        },
+        &mut TraitsGetDependenciesOutputs {
+            dependencies,
+            uses,
+            number_context,
+        },
+    );
     for exception in &body.exceptions {
         super::parse_dependencies_from_multiname(super::ParseDependenciesFromMultinameArgs {
             abc_index,
@@ -202,19 +244,23 @@ pub fn parse_dependencies_from_method_info(args: ParseDependenciesFromMethodInfo
     }
 
     if let Some(code) = decode(abc, method_u32) {
-        super::scan::scan_instructions(ScanInstructionsArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index,
-            is_static,
-            dependencies,
-            ignore_package,
-            method_index,
-            uses,
-            number_context,
-            visited_methods,
-            code: &code,
-        });
+        super::scan::scan_instructions(
+            &ScanInstructionsInputs {
+                abc_index,
+                abc,
+                script_index,
+                class_index,
+                is_static,
+                ignore_package,
+                method_index,
+                code: &code,
+            },
+            &mut ScanInstructionsOutputs {
+                dependencies,
+                uses,
+                number_context,
+                visited_methods,
+            },
+        );
     }
 }

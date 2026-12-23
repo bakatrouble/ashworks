@@ -113,33 +113,37 @@ pub(super) fn cleanup_temp(
     }
 }
 
-/// Arguments for [`handle_set_member`].
-pub struct HandleSetMemberArgs<'a> {
+/// Read-only inputs of [`handle_set_member`].
+pub struct HandleSetMemberInputs<'a> {
     pub setter: bool,
     pub value: ItemId,
     pub member_name: ItemId,
     pub object: ItemId,
     pub src: &'a Option<SourceId>,
     pub line: &'a Option<SourceId>,
+}
+
+/// Mutable outputs of [`handle_set_member`].
+pub struct HandleSetMemberOutputs<'a> {
     pub local_data: &'a mut dyn BaseLocalData,
-    pub stack: &'a mut TranslateStack,
     pub output: &'a mut Vec<ItemId>,
 }
 
 /// Java `ActionSetMember.handleSetMember` (setter =
 /// the `__set__` CallMethod form).
-pub fn handle_set_member(args: HandleSetMemberArgs) {
-    let HandleSetMemberArgs {
-        setter,
-        value,
-        member_name,
-        object,
-        src,
-        line,
-        local_data,
-        stack,
-        output,
-    } = args;
+pub fn handle_set_member(
+    stack: &mut TranslateStack,
+    inputs: &HandleSetMemberInputs<'_>,
+    outputs: &mut HandleSetMemberOutputs<'_>,
+) {
+    let setter = inputs.setter;
+    let value = inputs.value;
+    let member_name = inputs.member_name;
+    let object = inputs.object;
+    let src = inputs.src;
+    let line = inputs.line;
+    let local_data = &mut *outputs.local_data;
+    let output = &mut *outputs.output;
     let value_rc = must_rc(value);
     // Pre-try increment/decrement stack-top branches.
     for increment in [true, false] {
@@ -212,15 +216,16 @@ pub fn set_member(
         with_item(value_id, |item| item.get_through_duplicate(value_id)).unwrap_or(value_id);
     let member_name = pop_required(stack);
     let object = pop_required(stack);
-    handle_set_member(HandleSetMemberArgs {
-        setter: false,
-        value,
-        member_name,
-        object,
-        src,
-        line,
-        local_data,
+    handle_set_member(
         stack,
-        output,
-    });
+        &HandleSetMemberInputs {
+            setter: false,
+            value,
+            member_name,
+            object,
+            src,
+            line,
+        },
+        &mut HandleSetMemberOutputs { local_data, output },
+    );
 }

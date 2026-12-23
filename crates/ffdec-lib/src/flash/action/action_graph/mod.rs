@@ -27,6 +27,7 @@ pub mod make_commands;
 pub mod parts_to_tree;
 pub mod registers_up;
 pub mod second_pass;
+pub(super) mod second_pass_chain;
 pub mod short_circuit;
 pub mod tell_target;
 pub mod translate;

@@ -14,7 +14,7 @@
 use std::rc::Rc;
 
 use super::print_if_branch_helpers::{
-    IfBranchesPrintArgs, IfFinishArgs, handle_if_finish, handle_if_make_all,
+    IfBranchesPrintInputs, IfFinishInputs, IfFinishOutputs, handle_if_finish, handle_if_make_all,
     handle_if_print_branches, handle_if_ternar_phase,
 };
 use super::print_if_setup::{
@@ -62,35 +62,36 @@ pub(super) fn expr_contains_pop(expr: &ExprRef, seen: &mut Vec<usize>) -> bool {
             .any(|child| expr_contains_pop(child, seen))
 }
 
-/// Arguments for [`handle_if_branch`].
-pub struct HandleIfBranchArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`handle_if_branch`].
+pub struct HandleIfBranchInputs<'a> {
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
-    pub current_ret: &'a mut StmtList,
-    pub ret_local: &'a mut StmtList,
-    pub expression_stack_join: &'a mut Option<GraphPartRef>,
     pub recursion_level: i32,
 }
 
-pub fn handle_if_branch(args: HandleIfBranchArgs) {
-    let HandleIfBranchArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        part,
-        stop_part,
-        stop_part_kind,
-        current_ret,
-        ret_local,
-        expression_stack_join,
-        recursion_level,
-    } = args;
+/// Mutable outputs of [`handle_if_branch`].
+pub struct HandleIfBranchOutputs<'a> {
+    pub current_ret: &'a mut StmtList,
+    pub ret_local: &'a mut StmtList,
+    pub expression_stack_join: &'a mut Option<GraphPartRef>,
+}
+
+pub fn handle_if_branch(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &HandleIfBranchInputs<'_>,
+    outputs: &mut HandleIfBranchOutputs<'_>,
+) {
+    let part = inputs.part;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let recursion_level = inputs.recursion_level;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
+    let expression_stack_join = &mut *outputs.expression_stack_join;
     let Some(setup) = super::print_if_setup::phase_if_setup(graph, cx, stack, part, current_ret)
     else {
         return;
@@ -136,20 +137,22 @@ pub fn handle_if_branch(args: HandleIfBranchArgs) {
     // identity; the AVM2 override copies the local scope
     // stack, so a popscope in one branch cannot drain the
     // scope the sibling branch (or the join) still reads.
-    let (mut on_true, mut on_false) = handle_if_print_branches(IfBranchesPrintArgs {
-        graph: &mut *graph,
-        cx: &mut *cx,
-        part,
-        nps: &nps,
-        branches_empty,
-        has_on_true,
-        has_on_false,
-        true_stack: &mut true_stack,
-        false_stack: &mut false_stack,
-        stop2,
-        kinds2,
-        recursion_level,
-    });
+    let (mut on_true, mut on_false) = handle_if_print_branches(
+        &mut *graph,
+        &mut *cx,
+        &mut true_stack,
+        &mut false_stack,
+        &IfBranchesPrintInputs {
+            part,
+            nps: &nps,
+            branches_empty,
+            has_on_true,
+            has_on_false,
+            stop2,
+            kinds2,
+            recursion_level,
+        },
+    );
     handle_if_make_all(
         graph,
         cx,
@@ -167,21 +170,25 @@ pub fn handle_if_branch(args: HandleIfBranchArgs) {
         next.as_ref(),
         expression_stack_join,
     );
-    handle_if_finish(IfFinishArgs {
-        graph: &mut *graph,
-        cx: &mut *cx,
-        state: &mut *state,
-        stack: &mut *stack,
-        part,
-        current_ret,
-        expr: &mut expr,
-        on_true: &mut on_true,
-        on_false: &mut on_false,
-        nps: &nps,
-        made_ternar,
-        add_after_if,
-        next,
-    });
+    handle_if_finish(
+        &mut *graph,
+        &mut *cx,
+        &mut *state,
+        &mut *stack,
+        &IfFinishInputs {
+            part,
+            nps: &nps,
+            made_ternar,
+            add_after_if,
+            next,
+        },
+        &mut IfFinishOutputs {
+            current_ret,
+            expr: &mut expr,
+            on_true: &mut on_true,
+            on_false: &mut on_false,
+        },
+    );
 }
 
 pub(super) fn push_value_as_ternar_branch(list: &StmtList) -> Option<ExprRef> {

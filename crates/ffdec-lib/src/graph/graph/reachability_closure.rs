@@ -108,23 +108,24 @@ pub(crate) fn build_closure_region(args: BuildClosureRegionArgs) -> Option<Closu
         existing,
         blocked_override,
     } = args;
-    build_closure_region_capped(BuildClosureRegionCappedArgs {
+    build_closure_region_capped(
         graph,
-        local_data,
-        seed,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-        existing,
-        blocked_override,
-        node_cap: MAX_CLOSURE_NODES,
-    })
+        &BuildClosureRegionCappedInputs {
+            local_data,
+            seed,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+            existing,
+            blocked_override,
+            node_cap: MAX_CLOSURE_NODES,
+        },
+    )
     .ok()
 }
 
-/// Arguments for [`build_closure_region_capped`].
-struct BuildClosureRegionCappedArgs<'a> {
-    pub graph: &'a mut GraphContext,
+/// Read-only inputs of [`build_closure_region_capped`].
+struct BuildClosureRegionCappedInputs<'a> {
     pub local_data: &'a dyn BaseLocalData,
     pub seed: &'a GraphPartRef,
     pub loops: &'a [LoopRef],
@@ -295,19 +296,17 @@ impl<'a> RegionCollect<'a> {
 }
 
 fn build_closure_region_capped(
-    args: BuildClosureRegionCappedArgs,
+    graph: &mut GraphContext,
+    inputs: &BuildClosureRegionCappedInputs<'_>,
 ) -> Result<ClosureData, BuildAbort> {
-    let BuildClosureRegionCappedArgs {
-        graph,
-        local_data,
-        seed,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-        existing,
-        blocked_override,
-        node_cap,
-    } = args;
+    let local_data = inputs.local_data;
+    let seed = inputs.seed;
+    let loops = inputs.loops;
+    let throw_states = inputs.throw_states;
+    let first_can_be_loop_continue = inputs.first_can_be_loop_continue;
+    let existing = inputs.existing;
+    let blocked_override = inputs.blocked_override;
+    let node_cap = inputs.node_cap;
     let walk_ctx = walk_context(loops, throw_states);
     // `blocked_override` builds under a subset context
     // (see `closure_build_or_extend`): throw targets

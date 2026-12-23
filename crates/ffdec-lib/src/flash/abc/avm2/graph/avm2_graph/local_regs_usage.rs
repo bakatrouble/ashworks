@@ -25,33 +25,38 @@ use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part;
 
-/// Arguments for [`walk_local_regs_usage`].
-pub(super) struct WalkLocalRegsUsageArgs<'a> {
+/// Read-only inputs of [`walk_local_regs_usage`].
+pub(super) struct WalkLocalRegsUsageInputs<'a> {
     pub code: &'a [Avm2Instruction],
     pub throw_states: &'a [ThrowState],
     pub local_data: &'a Avm2LocalData,
-    pub get_local_pos: &'a mut HashSet<i32>,
     pub start_part: &'a GraphPartRef,
     pub part: &'a GraphPartRef,
-    pub visited: &'a mut Vec<GraphPartRef>,
     pub ip: i32,
     pub search_reg_id: i32,
 }
 
+/// Mutable outputs of [`walk_local_regs_usage`].
+pub(super) struct WalkLocalRegsUsageOutputs<'a> {
+    pub get_local_pos: &'a mut HashSet<i32>,
+    pub visited: &'a mut Vec<GraphPartRef>,
+}
+
 /// Walks register usages from a part (Java
 /// `walkLocalRegsUsage`).
-pub(super) fn walk_local_regs_usage(args: WalkLocalRegsUsageArgs) {
-    let WalkLocalRegsUsageArgs {
-        code,
-        throw_states,
-        local_data,
-        get_local_pos,
-        start_part,
-        part,
-        visited,
-        ip,
-        search_reg_id,
-    } = args;
+pub(super) fn walk_local_regs_usage(
+    inputs: &WalkLocalRegsUsageInputs<'_>,
+    outputs: &mut WalkLocalRegsUsageOutputs<'_>,
+) {
+    let code = inputs.code;
+    let throw_states = inputs.throw_states;
+    let local_data = inputs.local_data;
+    let start_part = inputs.start_part;
+    let part = inputs.part;
+    let ip = inputs.ip;
+    let search_reg_id = inputs.search_reg_id;
+    let get_local_pos = &mut *outputs.get_local_pos;
+    let visited = &mut *outputs.visited;
     let mut queue: VecDeque<(GraphPartRef, i32)> = VecDeque::new();
     queue.push_back((part.clone(), ip));
 
@@ -299,17 +304,21 @@ pub(super) fn calculate_local_regs_usage(
         };
         let mut usages: HashSet<i32> = HashSet::new();
         let mut visited: Vec<GraphPartRef> = Vec::new();
-        walk_local_regs_usage(WalkLocalRegsUsageArgs {
-            code,
-            throw_states,
-            local_data,
-            get_local_pos: &mut usages,
-            start_part: &part,
-            part: &part,
-            visited: &mut visited,
-            ip: ip + 1,
-            search_reg_id,
-        });
+        walk_local_regs_usage(
+            &WalkLocalRegsUsageInputs {
+                code,
+                throw_states,
+                local_data,
+                start_part: &part,
+                part: &part,
+                ip: ip + 1,
+                search_reg_id,
+            },
+            &mut WalkLocalRegsUsageOutputs {
+                get_local_pos: &mut usages,
+                visited: &mut visited,
+            },
+        );
         if let Some(entry) = set_local_pos_to_get_local_pos.get_mut(&ip) {
             entry.extend(usages);
         }

@@ -50,17 +50,21 @@ fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
     )
 }
 
-/// Arguments for [`method_trait_body`].
-pub struct MethodTraitBodyArgs<'a> {
+/// Read-only inputs of [`method_trait_body`].
+pub struct MethodTraitBodyInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
-    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`method_trait_body`].
+pub struct MethodTraitBodyOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
 }
 
 /// Converted method body with its naming context (Java
@@ -70,18 +74,19 @@ pub struct MethodTraitBodyArgs<'a> {
 /// (conversion side effects only; the statement is
 /// discarded by the prepass caller).
 #[must_use]
-pub fn method_trait_body(args: MethodTraitBodyArgs) -> Option<As3MethodBody> {
-    let MethodTraitBodyArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        fully_qualified_names,
-    } = args;
+pub fn method_trait_body(
+    inputs: &MethodTraitBodyInputs<'_>,
+    outputs: &mut MethodTraitBodyOutputs<'_>,
+) -> Option<As3MethodBody> {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let trait_ = inputs.trait_;
+    let swf_version = inputs.swf_version;
+    let is_static = inputs.is_static;
+    let class_index = inputs.class_index;
+    let script_index = inputs.script_index;
+    let fully_qualified_names = inputs.fully_qualified_names;
+    let convert_data = &mut *outputs.convert_data;
     let key = MethodCacheKey {
         method: trait_.method_info(),
         class_index,
@@ -287,17 +292,19 @@ pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
         None
     } else {
         Some(
-            method_trait_body(MethodTraitBodyArgs {
-                abc,
-                abc_index,
-                trait_,
-                convert_data,
-                swf_version,
-                is_static,
-                class_index,
-                script_index,
-                fully_qualified_names,
-            })
+            method_trait_body(
+                &MethodTraitBodyInputs {
+                    abc,
+                    abc_index,
+                    trait_,
+                    swf_version,
+                    is_static,
+                    class_index,
+                    script_index,
+                    fully_qualified_names,
+                },
+                &mut MethodTraitBodyOutputs { convert_data },
+            )
             .unwrap_or_default(),
         )
     };
@@ -365,17 +372,19 @@ pub fn function_trait_stmt(args: FunctionTraitStmtArgs) -> Stmt {
         add_kind: "",
         native_first: true,
     });
-    let body = method_trait_body(MethodTraitBodyArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        fully_qualified_names,
-    })
+    let body = method_trait_body(
+        &MethodTraitBodyInputs {
+            abc,
+            abc_index,
+            trait_,
+            swf_version,
+            is_static,
+            class_index,
+            script_index,
+            fully_qualified_names,
+        },
+        &mut MethodTraitBodyOutputs { convert_data },
+    )
     .unwrap_or_default();
     Stmt::As3Method {
         modifiers: Rc::from(modifiers.as_str()),

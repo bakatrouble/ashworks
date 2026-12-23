@@ -4,7 +4,7 @@
 //! selection, plus always-break loop recovery used by the
 //! two-way section (see `print_if_branch.rs`).
 
-use crate::graph::graph::print_if_branch::HandleIfBranchArgs;
+use crate::graph::graph::print_if_branch::{HandleIfBranchInputs, HandleIfBranchOutputs};
 use crate::graph::graph::print_switch_branch::{
     HandleSwitchBranchInputs, HandleSwitchBranchOutputs,
 };
@@ -95,19 +95,23 @@ pub fn handle_part_branches(
         );
     }
     if state.next_one_part.is_none() && next_parts.len() == 2 && !part_is_switch(graph, part) {
-        handle_if_branch(HandleIfBranchArgs {
+        handle_if_branch(
             graph,
             cx,
             state,
             stack,
-            part,
-            stop_part,
-            stop_part_kind,
-            current_ret,
-            ret_local,
-            expression_stack_join,
-            recursion_level,
-        });
+            &HandleIfBranchInputs {
+                part,
+                stop_part,
+                stop_part_kind,
+                recursion_level,
+            },
+            &mut HandleIfBranchOutputs {
+                current_ret,
+                ret_local,
+                expression_stack_join,
+            },
+        );
     }
 }
 

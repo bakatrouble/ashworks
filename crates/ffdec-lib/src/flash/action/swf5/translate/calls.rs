@@ -12,7 +12,7 @@ use crate::flash::action::model::{
     NewObjectActionItem,
 };
 use crate::flash::action::swf4::translate::pop_required;
-use crate::flash::action::swf5::translate::vars::HandleSetMemberArgs;
+use crate::flash::action::swf5::translate::vars::{HandleSetMemberInputs, HandleSetMemberOutputs};
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::model::local_data::{RenderState, SharedContext};
@@ -111,17 +111,18 @@ pub fn call_method(
             let member_name_item = Box::new(DirectValueActionItem::new_value(PushValue::Str(
                 var_name.to_string(),
             )));
-            handle_set_member(HandleSetMemberArgs {
-                setter: true,
-                value,
-                member_name: alloc_current(member_name_item),
-                object: script_object,
-                src: &src,
-                line: &line,
-                local_data,
+            handle_set_member(
                 stack,
-                output,
-            });
+                &HandleSetMemberInputs {
+                    setter: true,
+                    value,
+                    member_name: alloc_current(member_name_item),
+                    object: script_object,
+                    src: &src,
+                    line: &line,
+                },
+                &mut HandleSetMemberOutputs { local_data, output },
+            );
             return;
         }
     }

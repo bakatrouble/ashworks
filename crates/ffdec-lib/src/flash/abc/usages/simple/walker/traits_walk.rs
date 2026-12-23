@@ -3,8 +3,10 @@
 //! ABCWalker.java:214-255; split of the `walker`
 //! module for the layout limit).
 
-use crate::flash::abc::usages::simple::walker::optional::OptionalHandleClassArgs;
 use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodInfoArgs;
+use crate::flash::abc::usages::simple::walker::optional::{
+    OptionalHandleClassInputs, OptionalHandleClassOutputs,
+};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
@@ -76,18 +78,22 @@ fn walk_one_trait<S: BuildHasher + Clone>(
         4 => {
             args.walker
                 .handle_trait_class(args.abc, trait_, args.script_index, i);
-            let _ = optional_handle_class(OptionalHandleClassArgs {
-                walker: args.walker,
-                abc: args.abc,
-                handled_classes: args.handled_classes,
-                handled_bodies: args.handled_bodies,
-                handled_infos: args.handled_infos,
-                index: i32::try_from(trait_.type_or_target).unwrap_or(-1),
-                script_index: args.script_index,
-                script_trait_index: indices.script,
-                trait_index: i,
-                walk_type: args.walk_type,
-            });
+            let _ = optional_handle_class(
+                &OptionalHandleClassInputs {
+                    abc: args.abc,
+                    handled_classes: args.handled_classes,
+                    index: i32::try_from(trait_.type_or_target).unwrap_or(-1),
+                    script_index: args.script_index,
+                    script_trait_index: indices.script,
+                    trait_index: i,
+                    walk_type: args.walk_type,
+                },
+                &mut OptionalHandleClassOutputs {
+                    walker: args.walker,
+                    handled_bodies: args.handled_bodies,
+                    handled_infos: args.handled_infos,
+                },
+            );
         }
         1..=3 => {
             optional_handle_method_info(OptionalHandleMethodInfoArgs {

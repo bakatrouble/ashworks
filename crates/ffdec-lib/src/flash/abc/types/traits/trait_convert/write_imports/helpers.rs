@@ -2,8 +2,12 @@
 //! Helpers for `Trait.writeImports` (split
 //! for the layout limit).
 
-use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
-use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromNewFunctionsArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::{
+    ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
+};
+use crate::flash::exporters::script::dependency_parser::method_info::{
+    ParseDependenciesFromNewFunctionsInputs, ParseDependenciesFromNewFunctionsOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -111,17 +115,21 @@ pub(super) fn pool_string_id(pool: &Avm2ConstantPool, value: &str) -> i32 {
     -1
 }
 
-/// Arguments for [`apply_method_index_filter`].
-pub(super) struct ApplyMethodIndexFilterArgs<'a> {
+/// Read-only inputs of [`apply_method_index_filter`].
+pub(super) struct ApplyMethodIndexFilterInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub pool: &'a Avm2ConstantPool,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub method_index: i32,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
     pub ignore_package: Option<&'a DottedChain>,
+}
+
+/// Mutable outputs of [`apply_method_index_filter`].
+pub(super) struct ApplyMethodIndexFilterOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
@@ -129,52 +137,61 @@ pub(super) struct ApplyMethodIndexFilterArgs<'a> {
 /// Script-initializer deps + self-import
 /// filtering (Java `methodIndex != -1`
 /// branch of `Trait.writeImports`).
-pub(super) fn apply_method_index_filter(args: ApplyMethodIndexFilterArgs) {
-    let ApplyMethodIndexFilterArgs {
-        abc,
-        abc_index,
-        pool,
-        dependencies,
-        method_index,
-        script_index,
-        class_index,
-        is_static,
-        ignore_package,
-        uses,
-        number_context,
-    } = args;
+pub(super) fn apply_method_index_filter(
+    inputs: &ApplyMethodIndexFilterInputs<'_>,
+    outputs: &mut ApplyMethodIndexFilterOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let pool = inputs.pool;
+    let method_index = inputs.method_index;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let is_static = inputs.is_static;
+    let ignore_package = inputs.ignore_package;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
     if method_index == -1 {
         return;
     }
     let deps_from_traits: Vec<DottedChain> =
         dependencies.iter().map(|dep| dep.id().clone()).collect();
     let mut visited: Vec<i32> = Vec::new();
-    parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        is_static,
-        dependencies,
-        ignore_package,
-        method_index,
-        uses,
-        number_context,
-        visited_methods: &mut visited,
-    });
+    parse_dependencies_from_method_info(
+        &ParseDependenciesFromMethodInfoInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            is_static,
+            ignore_package,
+            method_index,
+        },
+        &mut ParseDependenciesFromMethodInfoOutputs {
+            dependencies,
+            uses,
+            number_context,
+            visited_methods: &mut visited,
+        },
+    );
     let mut new_function_dependencies: Vec<Dependency> = Vec::new();
-    parse_dependencies_from_new_functions(ParseDependenciesFromNewFunctionsArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        is_static,
-        dependencies: &mut new_function_dependencies,
-        ignore_package,
-        method_index,
-        uses,
-        number_context,
-    });
+    parse_dependencies_from_new_functions(
+        &ParseDependenciesFromNewFunctionsInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            is_static,
+            ignore_package,
+            method_index,
+        },
+        &mut ParseDependenciesFromNewFunctionsOutputs {
+            dependencies: &mut new_function_dependencies,
+            uses,
+            number_context,
+        },
+    );
     let deps_from_new_functions: Vec<DottedChain> = new_function_dependencies
         .iter()
         .map(|dep| dep.id().clone())

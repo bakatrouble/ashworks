@@ -16,13 +16,10 @@ use super::find_body_index;
 use super::traits_walk::walk_traits;
 use super::{AbcWalker, HandleMethodBodyArgs, HandleMethodInfoArgs, WalkType};
 
-/// Arguments for [`optional_handle_class`].
-pub struct OptionalHandleClassArgs<'a, S> {
-    pub walker: &'a mut dyn AbcWalker,
+/// Read-only inputs of [`optional_handle_class`].
+pub struct OptionalHandleClassInputs<'a, S> {
     pub abc: &'a Abc,
     pub handled_classes: &'a HashSet<i32, S>,
-    pub handled_bodies: &'a mut HashSet<i32, S>,
-    pub handled_infos: &'a mut HashSet<i32, S>,
     pub index: i32,
     pub script_index: i32,
     pub script_trait_index: i32,
@@ -30,23 +27,31 @@ pub struct OptionalHandleClassArgs<'a, S> {
     pub walk_type: WalkType,
 }
 
+/// Mutable outputs of [`optional_handle_class`].
+pub struct OptionalHandleClassOutputs<'a, S> {
+    pub walker: &'a mut dyn AbcWalker,
+    pub handled_bodies: &'a mut HashSet<i32, S>,
+    pub handled_infos: &'a mut HashSet<i32, S>,
+}
+
 /// Optional class handling (Java `optionalHandleClass`,
 /// ABCWalker.java:116-128; the handled set is never
 /// inserted into upstream — see `walker` module doc).
 #[must_use]
-pub fn optional_handle_class<S: BuildHasher + Clone>(args: OptionalHandleClassArgs<S>) -> bool {
-    let OptionalHandleClassArgs {
-        walker,
-        abc,
-        handled_classes,
-        handled_bodies,
-        handled_infos,
-        index,
-        script_index,
-        script_trait_index,
-        trait_index,
-        walk_type,
-    } = args;
+pub fn optional_handle_class<S: BuildHasher + Clone>(
+    inputs: &OptionalHandleClassInputs<'_, S>,
+    outputs: &mut OptionalHandleClassOutputs<'_, S>,
+) -> bool {
+    let abc = inputs.abc;
+    let handled_classes = inputs.handled_classes;
+    let index = inputs.index;
+    let script_index = inputs.script_index;
+    let script_trait_index = inputs.script_trait_index;
+    let trait_index = inputs.trait_index;
+    let walk_type = inputs.walk_type;
+    let walker = &mut *outputs.walker;
+    let handled_bodies = &mut *outputs.handled_bodies;
+    let handled_infos = &mut *outputs.handled_infos;
     if handled_classes.contains(&index) {
         return false;
     }

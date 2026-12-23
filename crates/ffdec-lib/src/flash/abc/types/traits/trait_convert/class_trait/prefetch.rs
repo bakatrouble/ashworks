@@ -10,10 +10,9 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
 use crate::graph::dotted_chain::DottedChain;
 
-/// Arguments for [`prefetch_class_methods`].
-pub(crate) struct PrefetchClassMethodsArgs<'a> {
+/// Read-only inputs of [`prefetch_class_methods`].
+pub(crate) struct PrefetchClassMethodsInputs<'a> {
     pub abc: &'a Rc<Abc>,
-    pub convert_data: &'a mut ConvertData,
     pub class: &'a ash_abc_core::structured::Class,
     pub instance: &'a ash_abc_core::structured::Instance,
     pub is_interface: bool,
@@ -23,20 +22,26 @@ pub(crate) struct PrefetchClassMethodsArgs<'a> {
     pub fully_qualified_names: &'a [DottedChain],
 }
 
+/// Mutable outputs of [`prefetch_class_methods`].
+pub(crate) struct PrefetchClassMethodsOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
+}
+
 /// Collects the class's method trait bodies and pre-renders them
 /// on the batch pool during the pre-pass.
-pub(crate) fn prefetch_class_methods(args: PrefetchClassMethodsArgs) {
-    let PrefetchClassMethodsArgs {
-        abc,
-        convert_data,
-        class,
-        instance,
-        is_interface,
-        script_index,
-        class_index,
-        swf_version,
-        fully_qualified_names,
-    } = args;
+pub(crate) fn prefetch_class_methods(
+    inputs: &PrefetchClassMethodsInputs<'_>,
+    outputs: &mut PrefetchClassMethodsOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let class = inputs.class;
+    let instance = inputs.instance;
+    let is_interface = inputs.is_interface;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let swf_version = inputs.swf_version;
+    let fully_qualified_names = inputs.fully_qualified_names;
+    let convert_data = &mut *outputs.convert_data;
     if !convert_data.prepass || is_interface {
         return;
     }

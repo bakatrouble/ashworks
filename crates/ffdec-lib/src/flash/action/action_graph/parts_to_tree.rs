@@ -57,18 +57,21 @@ use crate::graph::unit_arena::must_source_rc;
 
 type ItemList = Vec<ItemId>;
 
-/// Arguments for [`actions_part_to_tree`].
-pub struct ActionsPartToTreeArgs<'a> {
+/// Read-only inputs of [`actions_part_to_tree`].
+pub struct ActionsPartToTreeInputs<'a> {
     pub state: &'a ActionGraph,
     pub graph: &'a GraphContext,
-    pub output: &'a mut ItemList,
     pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
-    pub stack: &'a mut TranslateStack,
     pub actions: &'a SharedActions,
     pub start: i32,
     pub end: i32,
     pub static_operation: i32,
     pub path: &'a str,
+}
+
+/// Mutable outputs of [`actions_part_to_tree`].
+pub struct ActionsPartToTreeOutputs<'a> {
+    pub output: &'a mut ItemList,
 }
 
 /// Builds the inner action local data cell for one part.
@@ -279,19 +282,20 @@ impl PartTreeWalk<'_> {
 
 /// Java `Action.actionsPartToTree` (called from
 /// `ActionGraphSource.translatePart`).
-pub fn actions_part_to_tree(args: ActionsPartToTreeArgs) -> Result<(), GraphPartChangeException> {
-    let ActionsPartToTreeArgs {
-        state,
-        graph,
-        output,
-        local_data,
-        stack,
-        actions,
-        start,
-        end,
-        static_operation,
-        path,
-    } = args;
+pub fn actions_part_to_tree(
+    stack: &mut TranslateStack,
+    inputs: &ActionsPartToTreeInputs<'_>,
+    outputs: &mut ActionsPartToTreeOutputs<'_>,
+) -> Result<(), GraphPartChangeException> {
+    let state = inputs.state;
+    let graph = inputs.graph;
+    let local_data = inputs.local_data;
+    let actions = inputs.actions;
+    let start = inputs.start;
+    let end = inputs.end;
+    let static_operation = inputs.static_operation;
+    let path = inputs.path;
+    let output = &mut *outputs.output;
     let inner_cell = make_inner_cell(state, local_data, stack);
     let mut walk = PartTreeWalk {
         state,

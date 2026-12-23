@@ -3,7 +3,7 @@
 //! `handle_if_branch` (split for the layout limit).
 
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::form_if::FormIfOrShortCircuitArgs;
+use crate::graph::graph::form_if::{FormIfOrShortCircuitInputs, FormIfOrShortCircuitOutputs};
 use crate::graph::graph::handle_loop::invert_cond;
 use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -130,53 +130,57 @@ pub(super) fn handle_if_ternar_phase(
     (add_after_if, made_ternar)
 }
 
-/// Arguments for [`handle_if_finish`].
-pub(super) struct IfFinishArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
-    pub(super) state: &'a mut PrintState,
-    pub(super) stack: &'a mut TranslateStack,
+/// Read-only inputs of [`handle_if_finish`].
+pub(super) struct IfFinishInputs<'a> {
     pub(super) part: &'a GraphPartRef,
-    pub(super) current_ret: &'a mut StmtList,
-    pub(super) expr: &'a mut ExprRef,
-    pub(super) on_true: &'a mut StmtList,
-    pub(super) on_false: &'a mut StmtList,
     pub(super) nps: &'a [GraphPartRef],
     pub(super) made_ternar: bool,
     pub(super) add_after_if: Option<Stmt>,
     pub(super) next: Option<GraphPartRef>,
 }
 
+/// Mutable outputs of [`handle_if_finish`].
+pub(super) struct IfFinishOutputs<'a> {
+    pub(super) current_ret: &'a mut StmtList,
+    pub(super) expr: &'a mut ExprRef,
+    pub(super) on_true: &'a mut StmtList,
+    pub(super) on_false: &'a mut StmtList,
+}
+
 /// Finish tail of [`handle_if_branch`].
-pub(super) fn handle_if_finish(args: IfFinishArgs) {
-    let IfFinishArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        part,
-        current_ret,
-        expr,
-        on_true,
-        on_false,
-        nps,
-        made_ternar,
-        add_after_if,
-        next,
-    } = args;
+pub(super) fn handle_if_finish(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &IfFinishInputs<'_>,
+    outputs: &mut IfFinishOutputs<'_>,
+) {
+    let part = inputs.part;
+    let nps = inputs.nps;
+    let made_ternar = inputs.made_ternar;
+    let add_after_if = inputs.add_after_if.clone();
+    let next = inputs.next.clone();
+    let current_ret = &mut *outputs.current_ret;
+    let expr = &mut *outputs.expr;
+    let on_true = &mut *outputs.on_true;
+    let on_false = &mut *outputs.on_false;
     if !made_ternar {
-        form_if_or_short_circuit(FormIfOrShortCircuitArgs {
+        form_if_or_short_circuit(
             graph,
             cx,
-            state,
             stack,
-            part,
-            current_ret,
-            expr,
-            on_true,
-            on_false,
-            nps,
-        });
+            &FormIfOrShortCircuitInputs {
+                part,
+                current_ret,
+                nps,
+            },
+            &mut FormIfOrShortCircuitOutputs {
+                expr,
+                on_true,
+                on_false,
+            },
+        );
     }
     if let Some(after) = add_after_if {
         sl_push(current_ret, after);
@@ -201,38 +205,34 @@ pub(super) fn handle_if_make_all(
     let _ = branches_leave_values;
 }
 
-/// Arguments for [`handle_if_print_branches`].
-pub(super) struct IfBranchesPrintArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`handle_if_print_branches`].
+pub(super) struct IfBranchesPrintInputs<'a> {
     pub(super) part: &'a GraphPartRef,
     pub(super) nps: &'a [GraphPartRef],
     pub(super) branches_empty: bool,
     pub(super) has_on_true: bool,
     pub(super) has_on_false: bool,
-    pub(super) true_stack: &'a mut TranslateStack,
-    pub(super) false_stack: &'a mut TranslateStack,
     pub(super) stop2: Vec<GraphPartRef>,
     pub(super) kinds2: Vec<StopPartKind>,
     pub(super) recursion_level: i32,
 }
 
 /// Both-branch printing of [`handle_if_branch`].
-pub(super) fn handle_if_print_branches(args: IfBranchesPrintArgs) -> (StmtList, StmtList) {
-    let IfBranchesPrintArgs {
-        graph,
-        cx,
-        part,
-        nps,
-        branches_empty,
-        has_on_true,
-        has_on_false,
-        true_stack,
-        false_stack,
-        stop2,
-        kinds2,
-        recursion_level,
-    } = args;
+pub(super) fn handle_if_print_branches(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    true_stack: &mut TranslateStack,
+    false_stack: &mut TranslateStack,
+    inputs: &IfBranchesPrintInputs<'_>,
+) -> (StmtList, StmtList) {
+    let part = inputs.part;
+    let nps = inputs.nps;
+    let branches_empty = inputs.branches_empty;
+    let has_on_true = inputs.has_on_true;
+    let has_on_false = inputs.has_on_false;
+    let stop2 = inputs.stop2.clone();
+    let kinds2 = inputs.kinds2.clone();
+    let recursion_level = inputs.recursion_level;
     let mut on_true = stmt_list_new();
     if !branches_empty && has_on_true {
         on_true = handle_if_print_one_branch(IfBranchPrintArgs {

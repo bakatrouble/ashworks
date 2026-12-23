@@ -90,40 +90,41 @@ pub(crate) fn walk_context(loops: &[LoopRef], throw_states: &[ThrowState]) -> Wa
     }
 }
 
-/// Arguments for [`has_path_to`].
-pub struct HasPathToArgs<'a> {
+/// Read-only inputs of [`has_path_to`].
+pub struct HasPathToInputs<'a> {
     pub local_data: &'a dyn BaseLocalData,
-    pub gr: &'a mut GraphContext,
-    pub code: &'a dyn GraphSource,
     pub prev: Option<&'a GraphPartRef>,
     pub from: &'a GraphPartRef,
     pub part: Option<&'a GraphPartRef>,
-    pub visited: &'a mut VisitedGraphParts,
-    pub reachable_parts: Option<&'a mut PartBitSet>,
     pub loops: &'a [LoopRef],
     pub throw_states: &'a [ThrowState],
     pub first_can_be_loop_continue: bool,
+}
+
+/// Mutable outputs of [`has_path_to`].
+pub struct HasPathToOutputs<'a> {
+    pub reachable_parts: Option<&'a mut PartBitSet>,
+    pub visited: &'a mut VisitedGraphParts,
 }
 
 /// Whether a path exists from `from` to `part` (or reachable-set
 /// collection when `part` is `None` and `reachable_parts` is
 /// `Some`) — Java `hasPathTo`.
 #[must_use]
-pub fn has_path_to(args: HasPathToArgs) -> bool {
-    let HasPathToArgs {
-        local_data,
-        gr,
-        code: _code,
-        prev,
-        from,
-        part,
-        visited,
-        reachable_parts,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-    } = args;
-    let mut reachable_parts = reachable_parts;
+pub fn has_path_to(
+    gr: &mut GraphContext,
+    inputs: &HasPathToInputs<'_>,
+    outputs: &mut HasPathToOutputs<'_>,
+) -> bool {
+    let local_data = inputs.local_data;
+    let prev = inputs.prev;
+    let from = inputs.from;
+    let part = inputs.part;
+    let loops = inputs.loops;
+    let throw_states = inputs.throw_states;
+    let first_can_be_loop_continue = inputs.first_can_be_loop_continue;
+    let visited = &mut *outputs.visited;
+    let mut reachable_parts = outputs.reachable_parts.as_deref_mut();
     let mut todo: Vec<GraphPartRef> = vec![from.clone()];
     let mut first = first_can_be_loop_continue; // Java: "big HACK of how to get always-break working"
 
@@ -212,19 +213,22 @@ pub fn get_reachable_parts(
 ) -> PartBitSet {
     let mut reachable_parts = PartBitSet::new();
     let mut visited = VisitedGraphParts::new(code.size());
-    let _ = has_path_to(HasPathToArgs {
-        local_data,
+    let _ = has_path_to(
         gr,
-        code,
-        prev: None,
-        from,
-        part: None,
-        visited: &mut visited,
-        reachable_parts: Some(&mut reachable_parts),
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-    });
+        &HasPathToInputs {
+            local_data,
+            prev: None,
+            from,
+            part: None,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+        },
+        &mut HasPathToOutputs {
+            reachable_parts: Some(&mut reachable_parts),
+            visited: &mut visited,
+        },
+    );
     reachable_parts
 }
 
@@ -321,17 +325,20 @@ pub fn leads_to(args: LeadsToArgs) -> bool {
         }
     }
     let mut visited = VisitedGraphParts::new(code.size());
-    has_path_to(HasPathToArgs {
-        local_data,
+    has_path_to(
         gr,
-        code,
-        prev: None,
-        from,
-        part: Some(part),
-        visited: &mut visited,
-        reachable_parts: None,
-        loops,
-        throw_states,
-        first_can_be_loop_continue,
-    })
+        &HasPathToInputs {
+            local_data,
+            prev: None,
+            from,
+            part: Some(part),
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+        },
+        &mut HasPathToOutputs {
+            reachable_parts: None,
+            visited: &mut visited,
+        },
+    )
 }

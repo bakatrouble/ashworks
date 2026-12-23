@@ -12,7 +12,12 @@
 //! Java `==` identity checks on parts are `Rc::ptr_eq`;
 //! list/set membership is `(start, end)` equality.
 
-use crate::graph::graph::finalize::FinalizeLoopArgs;
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::GraphContext;
+use crate::graph::graph::finalize::{FinalizeLoopInputs, FinalizeLoopOutputs};
+use crate::graph::graph_source::GraphSource;
+use crate::graph::loop_::LoopRef;
+use crate::graph::throw_state::ThrowState;
 use std::rc::Rc;
 
 use super::finalize::finalize_loop;
@@ -30,7 +35,8 @@ pub(super) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
 
 use super::get_loops_args::{GetLoopsWalkArgs, WalkBranchesArgs};
 use super::get_loops_try::{
-    GetLoopsTryArgs, GetLoopsTryOutcome, get_loops_last_p1, get_loops_try_block,
+    GetLoopsTryInputs, GetLoopsTryOutcome, GetLoopsTryOutputs, get_loops_last_p1,
+    get_loops_try_block,
 };
 
 pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs) {
@@ -63,18 +69,22 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs) {
             is_loop,
             current_loop,
             early_return,
-        } = get_loops_try_block(GetLoopsTryArgs {
-            graph: &mut *graph,
-            code,
-            local_data,
-            part: &part,
-            loops: &mut *loops,
-            throw_states: &mut *throw_states,
-            stop_part,
-            last_p1: &last_p1,
-            can_be_candidate,
-            level,
-        });
+        } = get_loops_try_block(
+            &mut *graph,
+            &GetLoopsTryInputs {
+                code,
+                local_data,
+                part: &part,
+                stop_part,
+                last_p1: &last_p1,
+                can_be_candidate,
+                level,
+            },
+            &mut GetLoopsTryOutputs {
+                loops: &mut *loops,
+                throw_states: &mut *throw_states,
+            },
+        );
         for ts in throw_states.iter_mut() {
             if contains_part(&ts.throwing_parts, &part) {
                 ts.state = 1;
@@ -84,27 +94,17 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs) {
             return;
         }
 
-        let throw_targets: Vec<GraphPartRef> = throw_states
-            .iter()
-            .filter(|ts| contains_part(&ts.throwing_parts, &part))
-            .filter_map(|ts| ts.target_part.clone())
-            .collect();
-        for target in throw_targets {
-            if !contains_part(visited, &target) {
-                get_loops_walk(GetLoopsWalkArgs {
-                    graph,
-                    code,
-                    local_data,
-                    part_in: &target,
-                    loops,
-                    throw_states,
-                    stop_part,
-                    first: false,
-                    visited,
-                    level,
-                });
-            }
-        }
+        walk_throw_targets(&mut ThrowTargetWalk {
+            graph: &mut *graph,
+            code,
+            local_data,
+            throw_states: &mut *throw_states,
+            stop_part,
+            visited: &mut *visited,
+            level,
+            part: &part,
+            loops: &mut *loops,
+        });
 
         if let Some(tail) = walk_branches(WalkBranchesArgs {
             graph,
@@ -125,19 +125,63 @@ pub(crate) fn get_loops_walk(args: GetLoopsWalkArgs) {
         }
 
         if is_loop && let Some(current) = current_loop.clone() {
-            finalize_loop(FinalizeLoopArgs {
+            finalize_loop(
                 graph,
-                code,
-                local_data,
-                current_loop: &current,
-                loops,
-                throw_states,
-                stop_part,
-                visited,
-                level,
-            });
+                &FinalizeLoopInputs {
+                    code,
+                    local_data,
+                    current_loop: &current,
+                    stop_part,
+                    level,
+                },
+                &mut FinalizeLoopOutputs {
+                    loops,
+                    throw_states,
+                    visited,
+                },
+            );
         }
         break;
+    }
+}
+
+/// Throw-target recursion parameters of
+/// [`get_loops_walk`].
+struct ThrowTargetWalk<'a> {
+    graph: &'a mut GraphContext,
+    code: &'a Rc<dyn GraphSource>,
+    local_data: &'a dyn BaseLocalData,
+    throw_states: &'a mut [ThrowState],
+    stop_part: Option<&'a [GraphPartRef]>,
+    visited: &'a mut Vec<GraphPartRef>,
+    level: i32,
+    part: &'a GraphPartRef,
+    loops: &'a mut Vec<LoopRef>,
+}
+
+/// Recurses into throw-target parts not yet visited.
+fn walk_throw_targets(ctx: &mut ThrowTargetWalk<'_>) {
+    let throw_targets: Vec<GraphPartRef> = ctx
+        .throw_states
+        .iter()
+        .filter(|ts| contains_part(&ts.throwing_parts, ctx.part))
+        .filter_map(|ts| ts.target_part.clone())
+        .collect();
+    for target in throw_targets {
+        if !contains_part(&*ctx.visited, &target) {
+            get_loops_walk(GetLoopsWalkArgs {
+                graph: &mut *ctx.graph,
+                code: ctx.code,
+                local_data: ctx.local_data,
+                part_in: &target,
+                loops: &mut *ctx.loops,
+                throw_states: &mut *ctx.throw_states,
+                stop_part: ctx.stop_part,
+                first: false,
+                visited: &mut *ctx.visited,
+                level: ctx.level,
+            });
+        }
     }
 }
 

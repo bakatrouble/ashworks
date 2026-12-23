@@ -81,31 +81,35 @@ pub(crate) fn find_parts_outside_try(
     }
 }
 
-/// Arguments for [`finalize_loop`].
-pub(crate) struct FinalizeLoopArgs<'a> {
-    pub graph: &'a mut GraphContext,
+/// Read-only inputs of [`finalize_loop`].
+pub(crate) struct FinalizeLoopInputs<'a> {
     pub code: &'a Rc<dyn GraphSource>,
     pub local_data: &'a dyn BaseLocalData,
     pub current_loop: &'a LoopRef,
-    pub loops: &'a mut Vec<LoopRef>,
-    pub throw_states: &'a mut [ThrowState],
     pub stop_part: Option<&'a [GraphPartRef]>,
-    pub visited: &'a mut Vec<GraphPartRef>,
     pub level: i32,
 }
 
-pub(crate) fn finalize_loop(args: FinalizeLoopArgs) {
-    let FinalizeLoopArgs {
-        graph,
-        code,
-        local_data,
-        current_loop,
-        loops,
-        throw_states,
-        stop_part,
-        visited,
-        level,
-    } = args;
+/// Mutable outputs of [`finalize_loop`].
+pub(crate) struct FinalizeLoopOutputs<'a> {
+    pub loops: &'a mut Vec<LoopRef>,
+    pub throw_states: &'a mut [ThrowState],
+    pub visited: &'a mut Vec<GraphPartRef>,
+}
+
+pub(crate) fn finalize_loop(
+    graph: &mut GraphContext,
+    inputs: &FinalizeLoopInputs<'_>,
+    outputs: &mut FinalizeLoopOutputs<'_>,
+) {
+    let code = inputs.code;
+    let local_data = inputs.local_data;
+    let current_loop = inputs.current_loop;
+    let stop_part = inputs.stop_part;
+    let level = inputs.level;
+    let loops = &mut *outputs.loops;
+    let throw_states = &mut *outputs.throw_states;
+    let visited = &mut *outputs.visited;
     let mut st = super::finalize_phases::phase_collect_candidates(
         graph,
         local_data,

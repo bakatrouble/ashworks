@@ -52,17 +52,21 @@ pub(super) fn get_loops_last_p1(
 }
 
 /// Arguments for [`get_loops_try_block`].
-pub(super) struct GetLoopsTryArgs<'a> {
-    pub(super) graph: &'a mut GraphContext,
+/// Read-only inputs of [`get_loops_try_candidate`].
+pub(super) struct GetLoopsTryInputs<'a> {
     pub(super) code: &'a Rc<dyn GraphSource>,
     pub(super) local_data: &'a dyn BaseLocalData,
     pub(super) part: &'a GraphPartRef,
-    pub(super) loops: &'a mut Vec<LoopRef>,
-    pub(super) throw_states: &'a mut [ThrowState],
     pub(super) stop_part: Option<&'a [GraphPartRef]>,
     pub(super) last_p1: &'a Option<LoopRef>,
     pub(super) can_be_candidate: bool,
     pub(super) level: i32,
+}
+
+/// Mutable outputs of [`get_loops_try_candidate`].
+pub(super) struct GetLoopsTryOutputs<'a> {
+    pub(super) loops: &'a mut Vec<LoopRef>,
+    pub(super) throw_states: &'a mut [ThrowState],
 }
 
 /// Outcome of [`get_loops_try_block`].
@@ -74,17 +78,18 @@ pub(super) struct GetLoopsTryOutcome {
 
 /// Break-candidate probe of [`get_loops_try_block`];
 /// `true` sets early return.
-pub(super) fn get_loops_try_candidate(args: GetLoopsTryArgs, last_loop: &LoopRef) -> bool {
-    let GetLoopsTryArgs {
-        graph,
-        code,
-        local_data,
-        part,
-        loops,
-        throw_states,
-        level,
-        ..
-    } = args;
+pub(super) fn get_loops_try_candidate(
+    graph: &mut GraphContext,
+    inputs: &GetLoopsTryInputs<'_>,
+    outputs: &mut GetLoopsTryOutputs<'_>,
+    last_loop: &LoopRef,
+) -> bool {
+    let code = inputs.code;
+    let local_data = inputs.local_data;
+    let part = inputs.part;
+    let level = inputs.level;
+    let loops = &mut *outputs.loops;
+    let throw_states = &mut *outputs.throw_states;
     if contains_part(&last_loop.borrow().break_candidates, part) {
         let mut borrowed = last_loop.borrow_mut();
         borrowed.break_candidates.push(part.clone());
@@ -129,43 +134,30 @@ pub(super) fn get_loops_try_candidate(args: GetLoopsTryArgs, last_loop: &LoopRef
 }
 
 /// Try block of [`get_loops_walk`].
-pub(super) fn get_loops_try_block(args: GetLoopsTryArgs) -> GetLoopsTryOutcome {
-    let GetLoopsTryArgs {
-        graph,
-        code,
-        local_data,
-        part,
-        loops,
-        throw_states,
-        stop_part,
-        last_p1,
-        can_be_candidate,
-        level,
-    } = args;
+pub(super) fn get_loops_try_block(
+    graph: &mut GraphContext,
+    inputs: &GetLoopsTryInputs<'_>,
+    outputs: &mut GetLoopsTryOutputs<'_>,
+) -> GetLoopsTryOutcome {
+    let code = inputs.code;
+    let local_data = inputs.local_data;
+    let part = inputs.part;
+    let stop_part = inputs.stop_part;
+    let last_p1 = inputs.last_p1;
+    let can_be_candidate = inputs.can_be_candidate;
+    let level = inputs.level;
     let mut is_loop = false;
     let mut current_loop: Option<LoopRef> = None;
     let mut early_return = false;
     // Java try block (finally restores ts.state = 1).
     if let Some(last_loop) = last_p1.clone()
         && can_be_candidate
-        && can_be_break_candidate(graph, local_data, part, throw_states)
+        && can_be_break_candidate(graph, local_data, part, &*outputs.throw_states)
     {
-        early_return = get_loops_try_candidate(
-            GetLoopsTryArgs {
-                graph: &mut *graph,
-                code,
-                local_data,
-                part,
-                loops: &mut *loops,
-                throw_states: &mut *throw_states,
-                stop_part,
-                last_p1,
-                can_be_candidate,
-                level,
-            },
-            &last_loop,
-        );
+        early_return = get_loops_try_candidate(graph, inputs, outputs, &last_loop);
     }
+    let loops = &mut *outputs.loops;
+    let throw_states = &mut *outputs.throw_states;
 
     if !early_return {
         for el in loops.iter() {

@@ -9,7 +9,7 @@
 //! live in `final_process`/`for_in`; the switch
 //! `check` hook lives in `check_hook`.
 
-use crate::flash::action::action_graph::check_hook::CheckImplArgs;
+use crate::flash::action::action_graph::check_hook::CheckImplInputs;
 use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
 use std::any::Any;
 use std::cell::RefCell;
@@ -50,27 +50,26 @@ impl GraphHooksCheck for ActionGraph {
             current_ret,
             code,
             stack,
-            parent,
+            parent: _parent,
             part,
             stop_part,
             stop_part_kind,
             output,
-            current_loop,
+            current_loop: _current_loop,
         } = args;
-        super::check_hook::check_impl(CheckImplArgs {
-            state: self,
+        super::check_hook::check_impl(
             graph,
             cx,
-            current_ret,
-            code,
             stack,
-            parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            output,
-            current_loop,
-        })
+            &CheckImplInputs {
+                current_ret,
+                code,
+                part,
+                stop_part,
+                stop_part_kind,
+                output,
+            },
+        )
     }
 
     fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {

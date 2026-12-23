@@ -10,9 +10,7 @@ use super::print_helpers::get_short_circuit_left_side;
 use super::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::invert_cond;
-use crate::graph::graph::print_state::{
-    PrintCx, PrintState, is_block_stmt, is_exit_stmt, through_duplicate,
-};
+use crate::graph::graph::print_state::{PrintCx, is_block_stmt, is_exit_stmt, through_duplicate};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::pop_item::PopItem;
@@ -88,18 +86,18 @@ fn sub_blk_block(stmt: &Stmt) -> bool {
     all_sub_push && at_least_one
 }
 
-/// Arguments for [`form_if_or_short_circuit`].
-pub(crate) struct FormIfOrShortCircuitArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`form_if_or_short_circuit`].
+pub(crate) struct FormIfOrShortCircuitInputs<'a> {
     pub part: &'a GraphPartRef,
     pub current_ret: &'a StmtList,
+    pub nps: &'a [GraphPartRef],
+}
+
+/// Mutable outputs of [`form_if_or_short_circuit`].
+pub(crate) struct FormIfOrShortCircuitOutputs<'a> {
     pub expr: &'a mut ExprRef,
     pub on_true: &'a mut StmtList,
     pub on_false: &'a mut StmtList,
-    pub nps: &'a [GraphPartRef],
 }
 
 /// Short-circuit preparation bundle.
@@ -268,19 +266,19 @@ fn try_short_circuit_form(args: FormShortCircuitArgs) -> bool {
     is_if
 }
 
-pub(crate) fn form_if_or_short_circuit(args: FormIfOrShortCircuitArgs) {
-    let FormIfOrShortCircuitArgs {
-        graph,
-        cx,
-        state: _state,
-        stack,
-        part,
-        current_ret,
-        expr,
-        on_true,
-        on_false,
-        nps,
-    } = args;
+pub(crate) fn form_if_or_short_circuit(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &FormIfOrShortCircuitInputs<'_>,
+    outputs: &mut FormIfOrShortCircuitOutputs<'_>,
+) {
+    let part = inputs.part;
+    let current_ret = inputs.current_ret;
+    let nps = inputs.nps;
+    let expr = &mut *outputs.expr;
+    let on_true = &mut *outputs.on_true;
+    let on_false = &mut *outputs.on_false;
     let line_start = cx.inputs.local_data.borrow().line_start_instruction();
     let prep = prepare_short_circuit(graph, current_ret, stack, expr, on_true, on_false);
     let ShortCircuitPrep {

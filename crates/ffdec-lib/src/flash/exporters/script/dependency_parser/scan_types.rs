@@ -79,31 +79,36 @@ pub(super) fn parse_outer_scope(
     }
 }
 
-/// Arguments for [`parse_call_property_return_type`].
-pub(super) struct ParseCallPropertyReturnTypeArgs<'a> {
+/// Read-only inputs of [`parse_call_property_return_type`].
+pub(super) struct ParseCallPropertyReturnTypeInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
-    pub uses: &'a mut NamespaceUses,
     pub prev_ins: &'a Avm2Instruction,
     pub call_ins: &'a Avm2Instruction,
 }
 
-pub(super) fn parse_call_property_return_type(args: ParseCallPropertyReturnTypeArgs) {
-    let ParseCallPropertyReturnTypeArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        ignore_package,
-        uses,
-        prev_ins,
-        call_ins,
-    } = args;
+/// Mutable outputs of [`parse_call_property_return_type`].
+pub(super) struct ParseCallPropertyReturnTypeOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub uses: &'a mut NamespaceUses,
+}
+
+pub(super) fn parse_call_property_return_type(
+    inputs: &ParseCallPropertyReturnTypeInputs<'_>,
+    outputs: &mut ParseCallPropertyReturnTypeOutputs<'_>,
+) {
+    let abc_index = inputs.abc_index;
+    let abc = inputs.abc;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let ignore_package = inputs.ignore_package;
+    let prev_ins = inputs.prev_ins;
+    let call_ins = inputs.call_ins;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
     let _ = script_index;
     let pool = Avm2ConstantPool::new(abc.clone());
     let class_pos = usize::try_from(class_index).unwrap_or(usize::MAX);

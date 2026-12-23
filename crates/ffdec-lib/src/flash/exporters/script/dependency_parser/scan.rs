@@ -5,9 +5,13 @@
 //! gate; see `super::method_info` module doc).
 
 use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameMemberArgs;
-use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::{
+    ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
+};
 use crate::flash::exporters::script::dependency_parser::namespace::ParseDependenciesFromNsArgs;
-use crate::flash::exporters::script::dependency_parser::scan_types::ParseCallPropertyReturnTypeArgs;
+use crate::flash::exporters::script::dependency_parser::scan_types::{
+    ParseCallPropertyReturnTypeInputs, ParseCallPropertyReturnTypeOutputs,
+};
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::Multiname as PoolMultiname;
@@ -40,39 +44,44 @@ fn is_multiname_l(pool: &Avm2ConstantPool, index: i32) -> bool {
     )
 }
 
-/// Arguments for [`scan_instructions`].
-pub(super) struct ScanInstructionsArgs<'a> {
+/// Read-only inputs of [`scan_instructions`].
+pub(super) struct ScanInstructionsInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
     pub method_index: i32,
+    pub code: &'a Avm2Code,
+}
+
+/// Mutable outputs of [`scan_instructions`].
+pub(super) struct ScanInstructionsOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
     pub visited_methods: &'a mut Vec<i32>,
-    pub code: &'a Avm2Code,
 }
 
 /// Instruction scan (Java loop body of
 /// `parseDependenciesFromMethodInfo`).
-pub(super) fn scan_instructions(args: ScanInstructionsArgs) {
-    let ScanInstructionsArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        is_static,
-        dependencies,
-        ignore_package,
-        method_index,
-        uses,
-        number_context,
-        visited_methods,
-        code,
-    } = args;
+pub(super) fn scan_instructions(
+    inputs: &ScanInstructionsInputs<'_>,
+    outputs: &mut ScanInstructionsOutputs<'_>,
+) {
+    let abc_index = inputs.abc_index;
+    let abc = inputs.abc;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let is_static = inputs.is_static;
+    let ignore_package = inputs.ignore_package;
+    let method_index = inputs.method_index;
+    let code = inputs.code;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
+    let visited_methods = &mut *outputs.visited_methods;
     let instructions = &code.code;
     let last_new_class = instructions
         .iter()
@@ -125,6 +134,37 @@ struct ScanWalk<'a> {
     prev_index: Option<usize>,
 }
 
+/// Class-parent/alchemy head pre-checks of
+/// [`scan_instruction_head`]; `true` skips the
+/// instruction (and its prev update).
+fn scan_head_class_and_alchemy(walk: &mut ScanWalk, index: usize) -> bool {
+    let ins_code = walk.instructions[index].definition.code;
+    // Do not parse walk.dependencies from class
+    // parent chain (Java `continue` also
+    // skips the prevIns update).
+    if walk.class_index == -1 && walk.has_new_class && !walk.was_new_class {
+        if ins_code == op::NewClass {
+            walk.was_new_class = true;
+        }
+        return true;
+    }
+    // Ignore class parents in script
+    // initializer.
+    if ins_code == op::GetLex && i32::try_from(index).unwrap_or(i32::MAX) < walk.last_new_class {
+        return true;
+    }
+
+    if is_alchemy_type(ins_code) {
+        let nimport =
+            alchemy_package().add_with_suffix(Some(walk.instructions[index].definition.name));
+        let dep_exp = Dependency::new(nimport, DependencyType::Expression);
+        if !walk.dependencies.contains(&dep_exp) {
+            walk.dependencies.push(dep_exp);
+        }
+    }
+    false
+}
+
 /// Per-instruction head checks of [`scan_instructions`];
 /// `false` skips the instruction (and its prev update).
 fn scan_instruction_head(walk: &mut ScanWalk, index: usize) -> bool {
@@ -135,44 +175,29 @@ fn scan_instruction_head(walk: &mut ScanWalk, index: usize) -> bool {
         .get(index + 1)
         .map(|next| next.definition.code);
 
-    // Do not parse walk.dependencies from class
-    // parent chain (Java `continue` also
-    // skips the prevIns update).
-    if walk.class_index == -1 && walk.has_new_class && !walk.was_new_class {
-        if ins_code == op::NewClass {
-            walk.was_new_class = true;
-        }
+    if scan_head_class_and_alchemy(walk, index) {
         return false;
-    }
-    // Ignore class parents in script
-    // initializer.
-    if ins_code == op::GetLex && i32::try_from(index).unwrap_or(i32::MAX) < walk.last_new_class {
-        return false;
-    }
-
-    if is_alchemy_type(ins_code) {
-        let nimport = alchemy_package().add_with_suffix(Some(ins.definition.name));
-        let dep_exp = Dependency::new(nimport, DependencyType::Expression);
-        if !walk.dependencies.contains(&dep_exp) {
-            walk.dependencies.push(dep_exp);
-        }
     }
     if ins_code == op::NewFunction && next_code != Some(op::Pop) {
         let target = ins.operands.first().copied().unwrap_or(0);
         if target != walk.method_index && !walk.visited_methods.contains(&target) {
-            parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-                abc_index: walk.abc_index,
-                abc: walk.abc,
-                script_index: walk.script_index,
-                class_index: walk.class_index,
-                is_static: walk.is_static,
-                dependencies: walk.dependencies,
-                ignore_package: walk.ignore_package,
-                method_index: target,
-                uses: walk.uses,
-                number_context: walk.number_context,
-                visited_methods: walk.visited_methods,
-            });
+            parse_dependencies_from_method_info(
+                &ParseDependenciesFromMethodInfoInputs {
+                    abc_index: walk.abc_index,
+                    abc: walk.abc,
+                    script_index: walk.script_index,
+                    class_index: walk.class_index,
+                    is_static: walk.is_static,
+                    ignore_package: walk.ignore_package,
+                    method_index: target,
+                },
+                &mut ParseDependenciesFromMethodInfoOutputs {
+                    dependencies: walk.dependencies,
+                    uses: walk.uses,
+                    number_context: walk.number_context,
+                    visited_methods: walk.visited_methods,
+                },
+            );
         }
     }
     if ins_code == op::ConstructProp {
@@ -205,17 +230,21 @@ fn scan_instruction_head(walk: &mut ScanWalk, index: usize) -> bool {
     {
         let prev = walk.prev_index.and_then(|pos| walk.instructions.get(pos));
         if let Some(prev) = prev {
-            parse_call_property_return_type(ParseCallPropertyReturnTypeArgs {
-                abc_index: walk.abc_index,
-                abc: walk.abc,
-                script_index: walk.script_index,
-                class_index: walk.class_index,
-                dependencies: walk.dependencies,
-                ignore_package: walk.ignore_package,
-                uses: walk.uses,
-                prev_ins: prev,
-                call_ins: ins,
-            });
+            parse_call_property_return_type(
+                &ParseCallPropertyReturnTypeInputs {
+                    abc_index: walk.abc_index,
+                    abc: walk.abc,
+                    script_index: walk.script_index,
+                    class_index: walk.class_index,
+                    ignore_package: walk.ignore_package,
+                    prev_ins: prev,
+                    call_ins: ins,
+                },
+                &mut ParseCallPropertyReturnTypeOutputs {
+                    dependencies: walk.dependencies,
+                    uses: walk.uses,
+                },
+            );
         }
     }
     if walk.class_index > -1 && ins_code == op::GetOuterScope {

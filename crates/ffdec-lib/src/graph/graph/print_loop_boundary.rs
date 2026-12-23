@@ -9,7 +9,7 @@ use super::hooks::can_handle_loop;
 use super::hooks_dispatch::{CheckPartWithOutputArgs, check_part_with_output};
 use super::print_helpers::is_loop_break_target;
 use super::print_stmt_connected::make_all_commands_cmd;
-use super::print_stop_visited::{CheckStopAndVisitedArgs, check_stop_and_visited};
+use super::print_stop_visited::{CheckStopAndVisitedInputs, check_stop_and_visited};
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
@@ -166,12 +166,8 @@ fn check_loop_break_targets(
     false
 }
 
-/// Arguments for [`entry_checks`].
-pub(crate) struct EntryChecksArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`entry_checks`].
+pub(crate) struct EntryChecksInputs<'a> {
     pub ret_local: &'a StmtList,
     pub parent: Option<&'a GraphPartRef>,
     pub part_in_loop: &'a Option<GraphPartRef>,
@@ -192,19 +188,19 @@ pub(crate) enum EntryOutcome {
 /// Entry checks of one `printGraph` iteration:
 /// part-output check, loop boundaries, stop and
 /// visited checks.
-pub(crate) fn entry_checks(args: EntryChecksArgs) -> EntryOutcome {
-    let EntryChecksArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        ret_local,
-        parent,
-        part_in_loop,
-        stop_part,
-        stop_part_kind,
-        code,
-    } = args;
+pub(crate) fn entry_checks(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &EntryChecksInputs<'_>,
+) -> EntryOutcome {
+    let ret_local = inputs.ret_local;
+    let parent = inputs.parent;
+    let part_in_loop = inputs.part_in_loop;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let code = inputs.code;
     let Some(current_part) = part_in_loop.clone() else {
         return EntryOutcome::Break;
     };
@@ -237,18 +233,20 @@ pub(crate) fn entry_checks(args: EntryChecksArgs) -> EntryOutcome {
     }) {
         return EntryOutcome::Break;
     }
-    if check_stop_and_visited(CheckStopAndVisitedArgs {
+    if check_stop_and_visited(
         graph,
         cx,
         state,
-        stop_part,
-        stop_part_kind,
-        ret_local,
-        part: &part,
-        code,
-        local_line_start: local_line_start.as_ref(),
         stack,
-    }) {
+        &CheckStopAndVisitedInputs {
+            stop_part,
+            stop_part_kind,
+            ret_local,
+            part: &part,
+            code,
+            local_line_start: local_line_start.as_ref(),
+        },
+    ) {
         return EntryOutcome::Break;
     }
     EntryOutcome::Proceed {

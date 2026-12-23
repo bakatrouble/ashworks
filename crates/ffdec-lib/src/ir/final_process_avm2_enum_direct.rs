@@ -115,34 +115,38 @@ pub(super) fn direct_next_parts(
     })
 }
 
-/// Arguments for [`rewrite_direct_for_in`].
-pub(super) struct DirectRewriteArgs<'a, 'b> {
-    pub list: &'a mut Vec<Stmt>,
-    pub loop_index: &'a mut usize,
+/// Read-only inputs of [`rewrite_direct_for_in`].
+pub(super) struct DirectRewriteInputs<'a> {
     pub hn_obj: &'a ExprRef,
     pub hn_index: &'a ExprRef,
-    pub ctx: &'a mut Avm2FinalCtx<'b>,
     pub label: Option<i64>,
     pub loop_id: i64,
     pub hn_addr: i32,
-    pub parts: DirectParts,
     pub body: Vec<Stmt>,
 }
 
+/// Mutable outputs of [`rewrite_direct_for_in`].
+pub(super) struct DirectRewriteOutputs<'a, 'c> {
+    pub list: &'a mut Vec<Stmt>,
+    pub loop_index: &'a mut usize,
+    pub ctx: &'a mut Avm2FinalCtx<'c>,
+}
+
 /// Rewrites a direct enumeration loop as for-in.
-pub(super) fn rewrite_direct_for_in(args: DirectRewriteArgs) {
-    let DirectRewriteArgs {
-        list,
-        loop_index,
-        hn_obj,
-        hn_index,
-        ctx,
-        label,
-        loop_id,
-        hn_addr,
-        parts,
-        body,
-    } = args;
+pub(super) fn rewrite_direct_for_in(
+    parts: DirectParts,
+    inputs: &DirectRewriteInputs<'_>,
+    outputs: &mut DirectRewriteOutputs<'_, '_>,
+) {
+    let hn_obj = inputs.hn_obj;
+    let hn_index = inputs.hn_index;
+    let label = inputs.label;
+    let loop_id = inputs.loop_id;
+    let hn_addr = inputs.hn_addr;
+    let body = inputs.body.clone();
+    let list = &mut *outputs.list;
+    let loop_index = &mut *outputs.loop_index;
+    let ctx = &mut *outputs.ctx;
     let DirectParts {
         is_value,
         gti,

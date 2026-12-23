@@ -2,8 +2,12 @@
 //! Port (core) of `Trait.writeImports` +
 //! `getAllClassTraitNames`.
 
-use crate::flash::abc::types::traits::trait_convert::dependencies::TraitGetDependenciesArgs;
-use crate::flash::abc::types::traits::trait_convert::write_imports::helpers::ApplyMethodIndexFilterArgs;
+use crate::flash::abc::types::traits::trait_convert::dependencies::{
+    TraitGetDependenciesInputs, TraitGetDependenciesOutputs,
+};
+use crate::flash::abc::types::traits::trait_convert::write_imports::helpers::{
+    ApplyMethodIndexFilterInputs, ApplyMethodIndexFilterOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -283,33 +287,41 @@ pub fn build_imports(args: args::BuildImportsArgs) -> ImportBlock {
                 .multiname_simple_namespace_name(name_idx)
                 .map(|chain| chain.to_raw_string());
         }
-        trait_get_dependencies(TraitGetDependenciesArgs {
+        trait_get_dependencies(
+            &TraitGetDependenciesInputs {
+                abc,
+                abc_index,
+                trait_,
+                script_index,
+                class_index,
+                is_static,
+                custom_namespace: custom_ns.as_deref(),
+                ignore_package,
+            },
+            &mut TraitGetDependenciesOutputs {
+                dependencies: &mut dependencies,
+                uses: &mut uses,
+                number_context: &mut number_context,
+            },
+        );
+    }
+    apply_method_index_filter(
+        &ApplyMethodIndexFilterInputs {
             abc,
             abc_index,
-            trait_,
+            pool: &pool,
+            method_index,
             script_index,
             class_index,
             is_static,
-            custom_namespace: custom_ns.as_deref(),
-            dependencies: &mut dependencies,
             ignore_package,
+        },
+        &mut ApplyMethodIndexFilterOutputs {
+            dependencies: &mut dependencies,
             uses: &mut uses,
             number_context: &mut number_context,
-        });
-    }
-    apply_method_index_filter(ApplyMethodIndexFilterArgs {
-        abc,
-        abc_index,
-        pool: &pool,
-        dependencies: &mut dependencies,
-        method_index,
-        script_index,
-        class_index,
-        is_static,
-        ignore_package,
-        uses: &mut uses,
-        number_context: &mut number_context,
-    });
+        },
+    );
     let (imports, imported_names) = phase_filter_imports(
         abc,
         abc_index,

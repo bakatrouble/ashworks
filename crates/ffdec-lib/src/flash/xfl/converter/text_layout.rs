@@ -138,36 +138,40 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     };
     match tag {
         ResolvedTag::DefineFont2(t) => {
-            fill_layout(FillLayoutArgs {
-                info: &mut info,
-                name: &t.font_name,
-                flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
-                    | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
-                    | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
-                    | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
-                ascent: t.font_ascent,
-                descent: t.font_descent,
-                leading: t.font_leading,
-                advances: &t.font_advance_table,
-                kerning: &t.font_kerning_table,
-                codes: &t.code_table,
-            });
+            fill_layout(
+                &FillLayoutInputs {
+                    name: &t.font_name,
+                    flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+                        | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
+                        | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
+                        | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
+                    ascent: t.font_ascent,
+                    descent: t.font_descent,
+                    leading: t.font_leading,
+                    advances: &t.font_advance_table,
+                    kerning: &t.font_kerning_table,
+                    codes: &t.code_table,
+                },
+                &mut FillLayoutOutputs { info: &mut info },
+            );
         }
         ResolvedTag::DefineFont3(t) => {
-            fill_layout(FillLayoutArgs {
-                info: &mut info,
-                name: &t.font_name,
-                flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
-                    | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
-                    | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
-                    | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
-                ascent: t.font_ascent,
-                descent: t.font_descent,
-                leading: t.font_leading,
-                advances: &t.font_advance_table,
-                kerning: &t.font_kerning_table,
-                codes: &t.code_table,
-            });
+            fill_layout(
+                &FillLayoutInputs {
+                    name: &t.font_name,
+                    flags: FontStyleFlags::bit(t.font_flags_bold, FontStyleFlags::BOLD)
+                        | FontStyleFlags::bit(t.font_flags_italic, FontStyleFlags::ITALIC)
+                        | FontStyleFlags::bit(t.font_flags_small_text, FontStyleFlags::SMALL)
+                        | FontStyleFlags::bit(t.font_flags_has_layout, FontStyleFlags::HAS_LAYOUT),
+                    ascent: t.font_ascent,
+                    descent: t.font_descent,
+                    leading: t.font_leading,
+                    advances: &t.font_advance_table,
+                    kerning: &t.font_kerning_table,
+                    codes: &t.code_table,
+                },
+                &mut FillLayoutOutputs { info: &mut info },
+            );
         }
         ResolvedTag::DefineFont4(t) => {
             // DefineFont4 carries external font data
@@ -206,9 +210,8 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     info
 }
 
-/// Arguments for [`fill_layout`].
-struct FillLayoutArgs<'a> {
-    pub info: &'a mut FontInfo,
+/// Read-only inputs of [`fill_layout`].
+struct FillLayoutInputs<'a> {
     pub name: &'a str,
     pub flags: FontStyleFlags,
     pub ascent: i32,
@@ -219,18 +222,21 @@ struct FillLayoutArgs<'a> {
     pub codes: &'a [i32],
 }
 
-fn fill_layout(args: FillLayoutArgs) {
-    let FillLayoutArgs {
-        info,
-        name,
-        flags,
-        ascent,
-        descent,
-        leading,
-        advances,
-        kerning,
-        codes,
-    } = args;
+/// Mutable outputs of [`fill_layout`].
+struct FillLayoutOutputs<'a> {
+    pub info: &'a mut FontInfo,
+}
+
+fn fill_layout(inputs: &FillLayoutInputs<'_>, outputs: &mut FillLayoutOutputs<'_>) {
+    let name = inputs.name;
+    let flags = inputs.flags;
+    let ascent = inputs.ascent;
+    let descent = inputs.descent;
+    let leading = inputs.leading;
+    let advances = inputs.advances;
+    let kerning = inputs.kerning;
+    let codes = inputs.codes;
+    let info = &mut *outputs.info;
     if info.name == DEFAULT_FONT_NAME && !name.is_empty() {
         info.name.clear();
         info.name.push_str(name);

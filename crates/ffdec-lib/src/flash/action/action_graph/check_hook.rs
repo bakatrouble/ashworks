@@ -20,7 +20,6 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
-use crate::graph::loop_::LoopRef;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
@@ -31,7 +30,6 @@ use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Stmt};
 
 use super::super::action_local_data::ActionLocalData;
 use super::super::swf4::ActionJump;
-use super::ActionGraph;
 use crate::flash::action::action_second_pass::ActionSecondPassData;
 use crate::graph::graph::handle_switch::handle_switch;
 use crate::graph::graph::hooks::make_all_commands_stmt;
@@ -85,37 +83,28 @@ fn store_value(stmt: &Stmt) -> Option<ExprRef> {
     }
 }
 
-/// Arguments for [`check_impl`].
-pub(super) struct CheckImplArgs<'a, 'b> {
-    pub state: &'a ActionGraph,
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`check_impl`].
+pub(super) struct CheckImplInputs<'a> {
     pub current_ret: &'a StmtList,
     pub code: &'a Rc<dyn GraphSource>,
-    pub stack: &'a mut TranslateStack,
-    pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
     pub output: &'a StmtList,
-    pub current_loop: Option<&'a LoopRef>,
 }
 
-pub(super) fn check_impl(args: CheckImplArgs) -> Option<Vec<Stmt>> {
-    let CheckImplArgs {
-        state: _state,
-        graph,
-        cx,
-        current_ret,
-        code,
-        stack,
-        parent: _parent,
-        part,
-        stop_part,
-        stop_part_kind,
-        output,
-        current_loop: _current_loop,
-    } = args;
+pub(super) fn check_impl(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &CheckImplInputs<'_>,
+) -> Option<Vec<Stmt>> {
+    let current_ret = inputs.current_ret;
+    let code = inputs.code;
+    let part = inputs.part;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let output = inputs.output;
     let _ = current_ret;
     let ld = cx.inputs.ir_ld();
     let dialect = cx.inputs.dialect();

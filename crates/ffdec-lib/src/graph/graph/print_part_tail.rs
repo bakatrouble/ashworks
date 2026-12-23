@@ -124,6 +124,27 @@ pub(crate) struct LinearResetArgs<'a> {
     pub expression_stack_join: &'a mut Option<GraphPartRef>,
 }
 
+/// [`reset_linear_window`] over plain arguments.
+pub(crate) fn reset_linear_window_for(
+    state: &PrintState,
+    parent: Option<&GraphPartRef>,
+    part: &GraphPartRef,
+    current_ret: &StmtList,
+    linear_output_start: &mut usize,
+    last_translated_part: &mut Option<GraphPartRef>,
+    expression_stack_join: &mut Option<GraphPartRef>,
+) {
+    reset_linear_window(&mut LinearResetArgs {
+        is_loop: state.is_loop,
+        parent,
+        part,
+        current_ret,
+        linear_output_start,
+        last_translated_part,
+        expression_stack_join,
+    });
+}
+
 /// Linear-window reset + current-parts clear.
 pub(crate) fn reset_linear_window(args: &mut LinearResetArgs) {
     if linear_output_reset_needed(

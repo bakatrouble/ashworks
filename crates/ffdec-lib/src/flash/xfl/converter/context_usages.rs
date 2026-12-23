@@ -4,7 +4,7 @@
 //! non-library shapes, small shapes, placed
 //! characters, multi-usage morph shapes).
 
-use crate::flash::xfl::converter::context_place::UsagePlaceArgs;
+use crate::flash::xfl::converter::context_place::{UsagePlaceInputs, UsagePlaceOutputs};
 use std::collections::{BTreeMap, HashSet};
 
 use ash_xfl::RawAttrs;
@@ -135,21 +135,25 @@ fn walk_shape_usages(tags: &[ResolvedTag], usages: &mut BTreeMap<i32, i64>) {
             | ResolvedTag::PlaceObject3(_)
             | ResolvedTag::PlaceObject4(_) => {
                 if let Some(args) = place_usage_args(tag) {
-                    super::context_place::usage_place(UsagePlaceArgs {
-                        depth: args.0,
-                        flags: PlaceFlags::bit(args.1, PlaceFlags::MOVE)
-                            | PlaceFlags::bit(args.2, PlaceFlags::NAME)
-                            | PlaceFlags::bit(args.3, PlaceFlags::COLOR)
-                            | PlaceFlags::bit(args.4, PlaceFlags::CACHE_BITMAP)
-                            | PlaceFlags::bit(args.5, PlaceFlags::MATRIX),
-                        character_id: args.6,
-                        depth_map: &mut depth_map,
-                        depth_name: &mut depth_name,
-                        depth_color: &mut depth_color,
-                        depth_cache: &mut depth_cache,
-                        depth_matrix: &mut depth_matrix,
-                        usages,
-                    });
+                    super::context_place::usage_place(
+                        &UsagePlaceInputs {
+                            depth: args.0,
+                            flags: PlaceFlags::bit(args.1, PlaceFlags::MOVE)
+                                | PlaceFlags::bit(args.2, PlaceFlags::NAME)
+                                | PlaceFlags::bit(args.3, PlaceFlags::COLOR)
+                                | PlaceFlags::bit(args.4, PlaceFlags::CACHE_BITMAP)
+                                | PlaceFlags::bit(args.5, PlaceFlags::MATRIX),
+                            character_id: args.6,
+                        },
+                        &mut UsagePlaceOutputs {
+                            depth_map: &mut depth_map,
+                            depth_name: &mut depth_name,
+                            depth_color: &mut depth_color,
+                            depth_cache: &mut depth_cache,
+                            depth_matrix: &mut depth_matrix,
+                            usages,
+                        },
+                    );
                 }
             }
             _ => {}

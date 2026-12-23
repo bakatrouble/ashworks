@@ -22,10 +22,11 @@
 use crate::graph::graph::GraphContext;
 use std::rc::Rc;
 
-use super::print_loop_header::{IterationEntryArgs, IterationEntryOutcome, iteration_entry};
+use super::print_loop_header::{
+    IterationEntryInputs, IterationEntryOutcome, IterationEntryOutputs, iteration_entry,
+};
 use super::print_part_tail::{
-    LinearResetArgs, PhaseTailInputs, PhaseTailOutputs, finish_loops, part_tail,
-    reset_linear_window,
+    PhaseTailInputs, PhaseTailOutputs, finish_loops, part_tail, reset_linear_window_for,
 };
 use super::print_translate::{TranslateCheckInputs, TranslateOutcome, translate_and_check};
 use crate::graph::graph::loop_local_data::LoopLocalData;
@@ -42,6 +43,30 @@ use crate::ir::print_arena::{StmtList, stmt_list_new};
 
 use super::print_graph_args::PrintGraphInnerArgs;
 use super::print_graph_tail::PrintBudgetGuard;
+
+/// One iteration's translate step: `Ok(parse_next)`
+/// to proceed, `Err(restart_part)` to restart the
+/// walk at the returned part.
+fn translate_iteration(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack_ref: &mut StackRef<'_>,
+    current_ret: &StmtList,
+    last_translated_part: &mut Option<GraphPartRef>,
+    inputs: &TranslateCheckInputs<'_>,
+) -> Result<bool, GraphPartRef> {
+    match translate_and_check(
+        graph,
+        cx,
+        stack_ref.as_mut(),
+        current_ret,
+        last_translated_part,
+        inputs,
+    ) {
+        TranslateOutcome::Restart(restart) => Err(restart),
+        TranslateOutcome::Proceed(parse_next) => Ok(parse_next),
+    }
+}
 
 /// Recursion-level budget check (Java
 /// `Graph.java:4748` throw; panicking surfaces as
@@ -63,16 +88,6 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
         return session.original_ret;
     };
 
-    let mut loop_stack: Vec<LoopLocalData> = Vec::new();
-    let mut last_translated_part: Option<GraphPartRef> = None;
-    let mut expression_stack_join: Option<GraphPartRef> = None;
-    let mut linear_output_start: usize = 0;
-
-    let mut state = PrintState::new();
-    // Assigned from ret_local at each iteration start
-    // (before any read).
-    let mut current_ret = stmt_list_new();
-
     let mut stack_ref = StackRef::Borrowed(session.stack_in);
 
     'loop_print_graph: loop {
@@ -84,64 +99,66 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
         // instead of aborting the process.
         check_recursion_level(session.recursion_level, session.cx.inputs.all_parts.len());
         let part = match iteration_entry(
-            IterationEntryArgs {
-                graph: session.graph,
-                cx: session.cx,
-                state: &mut state,
+            session.graph,
+            session.cx,
+            &mut session.state,
+            &mut stack_ref,
+            &IterationEntryInputs {
                 ret_local: &session.ret_local,
-                current_ret: &mut current_ret,
                 parent: session.parent.as_ref(),
                 part_in_loop: &session.part_in_loop,
-                stop_part: &mut session.stop_part,
-                stop_part_kind: &mut session.stop_part_kind,
                 code: &code,
                 recursion_level: session.recursion_level,
             },
-            &mut stack_ref,
+            &mut IterationEntryOutputs {
+                current_ret: &mut session.current_ret,
+                stop_part: &mut session.stop_part,
+                stop_part_kind: &mut session.stop_part_kind,
+            },
         ) {
             IterationEntryOutcome::Proceed(part) => part,
             IterationEntryOutcome::Break => break 'loop_print_graph,
             IterationEntryOutcome::Continue => continue 'loop_print_graph,
         };
 
-        reset_linear_window(&mut LinearResetArgs {
-            is_loop: state.is_loop,
-            parent: session.parent.as_ref(),
-            part: &part,
-            current_ret: &current_ret,
-            linear_output_start: &mut linear_output_start,
-            last_translated_part: &mut last_translated_part,
-            expression_stack_join: &mut expression_stack_join,
-        });
+        reset_linear_window_for(
+            &session.state,
+            session.parent.as_ref(),
+            &part,
+            &session.current_ret,
+            &mut session.linear_output_start,
+            &mut session.last_translated_part,
+            &mut session.expression_stack_join,
+        );
 
-        let parse_next = match translate_and_check(
+        let parse_next = match translate_iteration(
             session.graph,
             session.cx,
-            stack_ref.as_mut(),
-            &current_ret,
-            &mut last_translated_part,
+            &mut stack_ref,
+            &session.current_ret,
+            &mut session.last_translated_part,
             &TranslateCheckInputs {
                 part: &part,
                 parent: session.parent.as_ref(),
                 stop_part: &session.stop_part,
                 stop_part_kind: &session.stop_part_kind,
                 code: &code,
-                linear_output_start,
-                current_loop: state.current_loop.as_ref(),
+                linear_output_start: session.linear_output_start,
+                current_loop: session.state.current_loop.as_ref(),
                 recursion_level: session.recursion_level,
             },
         ) {
-            TranslateOutcome::Restart(restart) => {
+            Ok(parse_next) => parse_next,
+            Err(restart) => {
                 session.part_in_loop = Some(restart);
                 continue 'loop_print_graph;
             }
-            TranslateOutcome::Proceed(parse_next) => parse_next,
         };
 
         if let Some((next_parent, next_part, next_ret)) = part_tail(
             session.graph,
             session.cx,
-            &mut state,
+            &mut session.state,
             stack_ref.as_mut(),
             &part,
             &PhaseTailInputs {
@@ -151,10 +168,10 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
             &mut PhaseTailOutputs {
                 stop_part: &mut session.stop_part,
                 stop_part_kind: &mut session.stop_part_kind,
-                current_ret: &mut current_ret,
+                current_ret: &mut session.current_ret,
                 ret_local: &mut session.ret_local,
-                expression_stack_join: &mut expression_stack_join,
-                loop_stack: &mut loop_stack,
+                expression_stack_join: &mut session.expression_stack_join,
+                loop_stack: &mut session.loop_stack,
             },
         ) {
             session.parent = Some(next_parent);
@@ -168,7 +185,7 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
     finish_loops(
         session.graph,
         session.cx,
-        &mut loop_stack,
+        &mut session.loop_stack,
         session.recursion_level,
     );
     session.original_ret
@@ -190,6 +207,12 @@ struct PrintSession<'a, 'b> {
     part_in_loop: Option<GraphPartRef>,
     parent: Option<GraphPartRef>,
     recursion_level: i32,
+    loop_stack: Vec<LoopLocalData>,
+    last_translated_part: Option<GraphPartRef>,
+    expression_stack_join: Option<GraphPartRef>,
+    linear_output_start: usize,
+    state: PrintState,
+    current_ret: StmtList,
 }
 
 /// Seeds the print session (depth counters, list
@@ -227,5 +250,13 @@ fn print_session_setup<'a, 'b>(args: PrintGraphInnerArgs<'a, 'b>) -> PrintSessio
         part_in_loop: part_in,
         parent: parent_in,
         recursion_level,
+        loop_stack: Vec::new(),
+        last_translated_part: None,
+        expression_stack_join: None,
+        linear_output_start: 0,
+        state: PrintState::new(),
+        // Assigned from ret_local at each iteration start
+        // (before any read).
+        current_ret: stmt_list_new(),
     }
 }

@@ -2,7 +2,9 @@
 //! Stack-based finally-switch scan split of
 //! `getIgnoredSwitches` (the `foundIps` loop).
 
-use crate::flash::abc::avm2::graph::avm2_graph::local_regs_usage::WalkLocalRegsUsageArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::local_regs_usage::{
+    WalkLocalRegsUsageInputs, WalkLocalRegsUsageOutputs,
+};
 use std::collections::HashSet;
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -118,17 +120,21 @@ pub(super) fn scan_stack_based_switch(args: ScanStackBasedSwitchArgs) -> Option<
             let mut usages: HashSet<i32> = HashSet::new();
             {
                 let mut visited: Vec<GraphPartRef> = Vec::new();
-                walk_local_regs_usage(WalkLocalRegsUsageArgs {
-                    code,
-                    throw_states,
-                    local_data,
-                    get_local_pos: &mut usages,
-                    start_part: &save_part,
-                    part: &save_part,
-                    visited: &mut visited,
-                    ip: ip + 1,
-                    search_reg_id: register,
-                });
+                walk_local_regs_usage(
+                    &WalkLocalRegsUsageInputs {
+                        code,
+                        throw_states,
+                        local_data,
+                        start_part: &save_part,
+                        part: &save_part,
+                        ip: ip + 1,
+                        search_reg_id: register,
+                    },
+                    &mut WalkLocalRegsUsageOutputs {
+                        get_local_pos: &mut usages,
+                        visited: &mut visited,
+                    },
+                );
             }
             if usages.len() == 1 {
                 let usage_ip = usages.iter().next().copied().unwrap_or(-1);

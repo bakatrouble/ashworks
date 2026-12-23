@@ -6,7 +6,8 @@
 
 use super::final_process_avm2::{Avm2FinalCtx, strip_not_coerced};
 use super::final_process_avm2_enum_direct::{
-    DirectOutcome, DirectRewriteArgs, direct_next_parts, rewrite_direct_for_in,
+    DirectOutcome, DirectRewriteInputs, DirectRewriteOutputs, direct_next_parts,
+    rewrite_direct_for_in,
 };
 use super::final_process_avm2_find::find_and_mark_next_stmt;
 use super::{Expr, ExprKind, ExprRef, Stmt};
@@ -112,18 +113,22 @@ fn check_enumeration_loop_ir(
             return loop_index;
         }
         DirectOutcome::Direct(parts) => {
-            rewrite_direct_for_in(DirectRewriteArgs {
-                list,
-                loop_index: &mut loop_index,
-                hn_obj,
-                hn_index,
-                ctx,
-                label,
-                loop_id,
-                hn_addr,
+            rewrite_direct_for_in(
                 parts,
-                body,
-            });
+                &DirectRewriteInputs {
+                    hn_obj,
+                    hn_index,
+                    label,
+                    loop_id,
+                    hn_addr,
+                    body,
+                },
+                &mut DirectRewriteOutputs {
+                    list,
+                    loop_index: &mut loop_index,
+                    ctx,
+                },
+            );
             return loop_index;
         }
         DirectOutcome::Visitor => {}

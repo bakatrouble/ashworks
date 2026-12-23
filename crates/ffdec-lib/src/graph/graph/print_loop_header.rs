@@ -12,7 +12,7 @@ use crate::graph::stop_part_kind::StopPartKind;
 use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
 
 use super::print_graph_tail::loop_precontinue_walk;
-use super::print_loop_boundary::{EntryChecksArgs, EntryOutcome, entry_checks};
+use super::print_loop_boundary::{EntryChecksInputs, EntryOutcome, entry_checks};
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 /// Outcome of the loop-header setup.
@@ -57,17 +57,18 @@ pub(crate) fn loop_header_stmt(
     LoopHeaderOutcome::Header
 }
 
-/// Arguments for [`loop_entry`].
-pub(crate) struct LoopEntryArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
+/// Read-only inputs of [`loop_entry`].
+pub(crate) struct LoopEntryInputs<'a> {
     pub ret_local: &'a StmtList,
+    pub local_line_start: Option<SourceId>,
+    pub recursion_level: i32,
+}
+
+/// Mutable outputs of [`loop_entry`].
+pub(crate) struct LoopEntryOutputs<'a> {
     pub current_ret: &'a mut StmtList,
     pub stop_part: &'a mut Vec<GraphPartRef>,
     pub stop_part_kind: &'a mut Vec<StopPartKind>,
-    pub local_line_start: Option<SourceId>,
-    pub recursion_level: i32,
 }
 
 /// Outcome of [`loop_entry`].
@@ -78,18 +79,20 @@ pub(crate) enum LoopEntryOutcome {
 
 /// Iteration entry: command-list aliasing, loop
 /// header setup, and precontinue walk.
-pub(crate) fn loop_entry(args: LoopEntryArgs, stack_ref: &mut StackRef) -> LoopEntryOutcome {
-    let LoopEntryArgs {
-        graph,
-        cx,
-        state,
-        ret_local,
-        current_ret,
-        stop_part,
-        stop_part_kind,
-        local_line_start,
-        recursion_level,
-    } = args;
+pub(crate) fn loop_entry(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack_ref: &mut StackRef<'_>,
+    inputs: &LoopEntryInputs<'_>,
+    outputs: &mut LoopEntryOutputs<'_>,
+) -> LoopEntryOutcome {
+    let ret_local = inputs.ret_local;
+    let local_line_start = inputs.local_line_start;
+    let recursion_level = inputs.recursion_level;
+    let current_ret = &mut *outputs.current_ret;
+    let stop_part = &mut *outputs.stop_part;
+    let stop_part_kind = &mut *outputs.stop_part_kind;
     // Java aliases currentRet = ret here.
     *current_ret = ret_local.clone();
     state.s_pre_loop = Some(stack_ref.as_mut().clone());
@@ -114,19 +117,20 @@ pub(crate) fn loop_entry(args: LoopEntryArgs, stack_ref: &mut StackRef) -> LoopE
     LoopEntryOutcome::Header
 }
 
-/// Arguments for [`iteration_entry`].
-pub(crate) struct IterationEntryArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
+/// Read-only inputs of [`iteration_entry`].
+pub(crate) struct IterationEntryInputs<'a> {
     pub ret_local: &'a StmtList,
-    pub current_ret: &'a mut StmtList,
     pub parent: Option<&'a GraphPartRef>,
     pub part_in_loop: &'a Option<GraphPartRef>,
-    pub stop_part: &'a mut Vec<GraphPartRef>,
-    pub stop_part_kind: &'a mut Vec<StopPartKind>,
     pub code: &'a std::rc::Rc<dyn GraphSource>,
     pub recursion_level: i32,
+}
+
+/// Mutable outputs of [`iteration_entry`].
+pub(crate) struct IterationEntryOutputs<'a> {
+    pub current_ret: &'a mut StmtList,
+    pub stop_part: &'a mut Vec<GraphPartRef>,
+    pub stop_part_kind: &'a mut Vec<StopPartKind>,
 }
 
 /// Outcome of [`iteration_entry`].
@@ -139,53 +143,56 @@ pub(crate) enum IterationEntryOutcome {
 /// Entry checks followed by loop-entry setup of
 /// one iteration.
 pub(crate) fn iteration_entry(
-    args: IterationEntryArgs,
-    stack_ref: &mut StackRef,
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack_ref: &mut StackRef<'_>,
+    inputs: &IterationEntryInputs<'_>,
+    outputs: &mut IterationEntryOutputs<'_>,
 ) -> IterationEntryOutcome {
-    let IterationEntryArgs {
-        graph,
-        cx,
-        state,
-        ret_local,
-        current_ret,
-        parent,
-        part_in_loop,
-        stop_part,
-        stop_part_kind,
-        code,
-        recursion_level,
-    } = args;
+    let ret_local = inputs.ret_local;
+    let parent = inputs.parent;
+    let part_in_loop = inputs.part_in_loop;
+    let code = inputs.code;
+    let recursion_level = inputs.recursion_level;
+    let current_ret = &mut *outputs.current_ret;
+    let stop_part = &mut *outputs.stop_part;
+    let stop_part_kind = &mut *outputs.stop_part_kind;
     let EntryOutcome::Proceed {
         part,
         local_line_start,
-    } = entry_checks(EntryChecksArgs {
+    } = entry_checks(
         graph,
         cx,
         state,
-        stack: stack_ref.as_mut(),
-        ret_local,
-        parent,
-        part_in_loop,
-        stop_part,
-        stop_part_kind,
-        code,
-    })
+        stack_ref.as_mut(),
+        &EntryChecksInputs {
+            ret_local,
+            parent,
+            part_in_loop,
+            stop_part,
+            stop_part_kind,
+            code,
+        },
+    )
     else {
         return IterationEntryOutcome::Break;
     };
     let LoopEntryOutcome::Header = loop_entry(
-        LoopEntryArgs {
-            graph,
-            cx,
-            state,
+        graph,
+        cx,
+        state,
+        stack_ref,
+        &LoopEntryInputs {
             ret_local,
-            current_ret,
-            stop_part,
-            stop_part_kind,
             local_line_start,
             recursion_level,
         },
-        stack_ref,
+        &mut LoopEntryOutputs {
+            current_ret,
+            stop_part,
+            stop_part_kind,
+        },
     ) else {
         return IterationEntryOutcome::Continue;
     };

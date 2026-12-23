@@ -4,7 +4,9 @@
 
 use std::collections::HashSet;
 
-use crate::flash::action::action_graph::parts_to_tree::ActionsPartToTreeArgs;
+use crate::flash::action::action_graph::parts_to_tree::{
+    ActionsPartToTreeInputs, ActionsPartToTreeOutputs,
+};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source::{GraphSource, GraphSourceError, TranslatePartArgs};
 
@@ -144,18 +146,20 @@ impl GraphSource for ActionGraphSource {
         if let Some(hooks) = &graph.hooks
             && let Some(state) = hooks.as_any().downcast_ref::<ActionGraph>()
         {
-            return actions_part_to_tree(ActionsPartToTreeArgs {
-                state,
-                graph,
-                output,
-                local_data,
+            return actions_part_to_tree(
                 stack,
-                actions: &self.actions,
-                start,
-                end,
-                static_operation,
-                path: path.unwrap_or(""),
-            });
+                &ActionsPartToTreeInputs {
+                    state,
+                    graph,
+                    local_data,
+                    actions: &self.actions,
+                    start,
+                    end,
+                    static_operation,
+                    path: path.unwrap_or(""),
+                },
+                &mut ActionsPartToTreeOutputs { output },
+            );
         }
         // Minimal sequential delegation (see the module
         // doc). Range is clamped to the action list.

@@ -3,9 +3,11 @@
 //! (ABCWalker.java:75-100; split of the `walker`
 //! module for the layout limit).
 
-use crate::flash::abc::usages::simple::walker::optional::OptionalHandleClassArgs;
 use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodBodyArgs;
 use crate::flash::abc::usages::simple::walker::optional::OptionalHandleMethodInfoArgs;
+use crate::flash::abc::usages::simple::walker::optional::{
+    OptionalHandleClassInputs, OptionalHandleClassOutputs,
+};
 use crate::flash::abc::usages::simple::walker::traits_walk::WalkTraitsArgs;
 use std::collections::HashSet;
 
@@ -91,18 +93,22 @@ pub fn walk_abc(walker: &mut dyn AbcWalker, abc: &Abc, walk_orphan_items: bool) 
             });
         }
         for class_pos in 0..abc.instances.len() {
-            let _ = optional_handle_class(OptionalHandleClassArgs {
-                walker,
-                abc,
-                handled_classes: &handled_classes,
-                handled_bodies: &mut handled_bodies,
-                handled_infos: &mut handled_infos,
-                index: i32::try_from(class_pos).unwrap_or(i32::MAX),
-                script_index: -1,
-                script_trait_index: -1,
-                trait_index: -1,
-                walk_type: WalkType::Orphan,
-            });
+            let _ = optional_handle_class(
+                &OptionalHandleClassInputs {
+                    abc,
+                    handled_classes: &handled_classes,
+                    index: i32::try_from(class_pos).unwrap_or(i32::MAX),
+                    script_index: -1,
+                    script_trait_index: -1,
+                    trait_index: -1,
+                    walk_type: WalkType::Orphan,
+                },
+                &mut OptionalHandleClassOutputs {
+                    walker,
+                    handled_bodies: &mut handled_bodies,
+                    handled_infos: &mut handled_infos,
+                },
+            );
         }
     }
 }

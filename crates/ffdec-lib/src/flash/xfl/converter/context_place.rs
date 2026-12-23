@@ -34,11 +34,15 @@ impl std::ops::BitOr for PlaceFlags {
     }
 }
 
-/// Arguments for [`usage_place`].
-pub(super) struct UsagePlaceArgs<'a> {
+/// Read-only inputs of [`usage_place`].
+pub(super) struct UsagePlaceInputs {
     pub depth: i32,
     pub flags: PlaceFlags,
     pub character_id: i32,
+}
+
+/// Mutable outputs of [`usage_place`].
+pub(super) struct UsagePlaceOutputs<'a> {
     pub depth_map: &'a mut BTreeMap<i32, i32>,
     pub depth_name: &'a mut BTreeMap<i32, bool>,
     pub depth_color: &'a mut BTreeMap<i32, bool>,
@@ -47,18 +51,16 @@ pub(super) struct UsagePlaceArgs<'a> {
     pub usages: &'a mut BTreeMap<i32, i64>,
 }
 
-pub(super) fn usage_place(args: UsagePlaceArgs) {
-    let UsagePlaceArgs {
-        depth,
-        flags,
-        character_id,
-        depth_map,
-        depth_name,
-        depth_color,
-        depth_cache,
-        depth_matrix,
-        usages,
-    } = args;
+pub(super) fn usage_place(inputs: &UsagePlaceInputs, outputs: &mut UsagePlaceOutputs<'_>) {
+    let depth = inputs.depth;
+    let flags = inputs.flags;
+    let character_id = inputs.character_id;
+    let depth_map = &mut *outputs.depth_map;
+    let depth_name = &mut *outputs.depth_name;
+    let depth_color = &mut *outputs.depth_color;
+    let depth_cache = &mut *outputs.depth_cache;
+    let depth_matrix = &mut *outputs.depth_matrix;
+    let usages = &mut *outputs.usages;
     let flag_move = flags.contains(PlaceFlags::MOVE);
     let has_name = flags.contains(PlaceFlags::NAME);
     let has_color = flags.contains(PlaceFlags::COLOR);

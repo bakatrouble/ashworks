@@ -19,33 +19,29 @@ use crate::ir::Stmt;
 use crate::ir::print_arena::sl_extend_plain;
 use crate::ir::print_arena::{StmtList, sl_last, sl_len, sl_push};
 
-/// Arguments for [`check_stop_and_visited`].
-pub(crate) struct CheckStopAndVisitedArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
+/// Read-only inputs of [`check_stop_and_visited`].
+pub(crate) struct CheckStopAndVisitedInputs<'a> {
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
     pub ret_local: &'a StmtList,
     pub part: &'a GraphPartRef,
     pub code: &'a Rc<dyn GraphSource>,
     pub local_line_start: Option<&'a SourceId>,
-    pub stack: &'a mut TranslateStack,
 }
 
-pub(crate) fn check_stop_and_visited(args: CheckStopAndVisitedArgs) -> bool {
-    let CheckStopAndVisitedArgs {
-        graph,
-        cx,
-        state,
-        stop_part,
-        stop_part_kind,
-        ret_local,
-        part,
-        code,
-        local_line_start,
-        stack,
-    } = args;
+pub(crate) fn check_stop_and_visited(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &CheckStopAndVisitedInputs<'_>,
+) -> bool {
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let ret_local = inputs.ret_local;
+    let part = inputs.part;
+    let code = inputs.code;
+    let local_line_start = inputs.local_line_start;
     if contains_part(stop_part, part) {
         let mut is_real_stop_part = false;
         for idx in (0..stop_part_kind.len()).rev() {

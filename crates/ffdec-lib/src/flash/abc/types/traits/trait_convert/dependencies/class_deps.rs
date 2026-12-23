@@ -3,9 +3,13 @@
 //! `dependencies` for the layout limit).
 
 use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenciesArgs;
-use crate::flash::abc::types::traits::trait_convert::dependencies::TraitsGetDependenciesArgs;
+use crate::flash::abc::types::traits::trait_convert::dependencies::{
+    TraitsGetDependenciesInputs, TraitsGetDependenciesOutputs,
+};
 use crate::flash::exporters::script::dependency_parser::ParseDependenciesFromMultinameArgs;
-use crate::flash::exporters::script::dependency_parser::method_info::ParseDependenciesFromMethodInfoArgs;
+use crate::flash::exporters::script::dependency_parser::method_info::{
+    ParseDependenciesFromMethodInfoInputs, ParseDependenciesFromMethodInfoOutputs,
+};
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Class, Instance, Trait};
@@ -25,7 +29,6 @@ use crate::graph::dotted_chain::DottedChain;
 use super::base_dependencies;
 use super::traits_get_dependencies;
 
-/// Arguments for [`class_dependencies`].
 /// Arguments for [`class_hierarchy_deps`].
 struct ClassHierarchyDepsArgs<'a> {
     pub abc: &'a Rc<Abc>,
@@ -79,20 +82,25 @@ fn class_hierarchy_deps(
     }
 }
 
-pub(super) struct ClassDependenciesArgs<'a> {
+/// Read-only inputs of [`class_dependencies`].
+pub(super) struct ClassDependenciesInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
     pub script_index: i32,
     pub outer_class_index: i32,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub effective_ignore: Option<&'a DottedChain>,
+}
+
+/// Mutable outputs of [`class_dependencies`].
+pub(super) struct ClassDependenciesOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
 
-/// Arguments for [`class_member_deps`].
-struct ClassMemberDepsArgs<'a> {
+/// Read-only inputs of [`class_member_deps`].
+pub(super) struct ClassMemberDepsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
@@ -101,23 +109,28 @@ struct ClassMemberDepsArgs<'a> {
     pub instance: &'a Instance,
     pub class: &'a Class,
     pub package_name: &'a Option<DottedChain>,
+}
+
+/// Mutable outputs of [`class_member_deps`].
+pub(super) struct ClassMemberDepsOutputs<'a> {
     pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
 
-pub(super) fn class_dependencies(args: ClassDependenciesArgs) {
-    let ClassDependenciesArgs {
-        abc,
-        abc_index,
-        trait_,
-        script_index,
-        outer_class_index,
-        dependencies,
-        effective_ignore,
-        uses,
-        number_context,
-    } = args;
+pub(super) fn class_dependencies(
+    inputs: &ClassDependenciesInputs<'_>,
+    outputs: &mut ClassDependenciesOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let trait_ = inputs.trait_;
+    let script_index = inputs.script_index;
+    let outer_class_index = inputs.outer_class_index;
+    let effective_ignore = inputs.effective_ignore;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
     base_dependencies(BaseDependenciesArgs {
         abc_index,
         abc,
@@ -140,26 +153,30 @@ pub(super) fn class_dependencies(args: ClassDependenciesArgs) {
         .multiname_namespace(i32::try_from(instance.name).unwrap_or(0))
         .map(|(_, name_idx)| pool.namespace_name(name_idx));
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
-    class_member_deps(ClassMemberDepsArgs {
-        abc,
-        abc_index,
-        script_index,
-        outer_class_index,
-        class_index,
-        instance: &instance,
-        class: &class,
-        package_name: &package_name,
-        dependencies,
-        uses,
-        number_context,
-    });
+    class_member_deps(
+        &ClassMemberDepsInputs {
+            abc,
+            abc_index,
+            script_index,
+            outer_class_index,
+            class_index,
+            instance: &instance,
+            class: &class,
+            package_name: &package_name,
+        },
+        &mut ClassMemberDepsOutputs {
+            dependencies,
+            uses,
+            number_context,
+        },
+    );
 }
 
 /// Member dependency phases of [`class_dependencies`]:
 /// hierarchy, trait walks, and initializers for the
 /// class and instance sides.
-fn class_member_deps(args: ClassMemberDepsArgs) {
-    let ClassMemberDepsArgs {
+fn class_member_deps(inputs: &ClassMemberDepsInputs<'_>, outputs: &mut ClassMemberDepsOutputs<'_>) {
+    let ClassMemberDepsInputs {
         abc,
         abc_index,
         script_index,
@@ -168,112 +185,101 @@ fn class_member_deps(args: ClassMemberDepsArgs) {
         instance,
         class,
         package_name,
-        dependencies,
-        uses,
-        number_context,
-    } = args;
+    } = *inputs;
     class_hierarchy_deps(
         ClassHierarchyDepsArgs {
             abc,
             abc_index,
             script_index,
             outer_class_index,
-            dependencies: &mut *dependencies,
-            uses: &mut *uses,
+            dependencies: &mut *outputs.dependencies,
+            uses: &mut *outputs.uses,
         },
         instance,
         package_name.as_ref(),
     );
-    traits_get_dependencies(TraitsGetDependenciesArgs {
-        abc,
-        abc_index,
-        traits: &class.traits,
-        script_index,
-        class_index,
-        is_static: true,
-        custom_namespace: None,
-        dependencies,
-        ignore_package: package_name.as_ref(),
-        uses,
-        number_context,
-    });
+    traits_get_dependencies(
+        &TraitsGetDependenciesInputs {
+            abc,
+            abc_index,
+            traits: &class.traits,
+            script_index,
+            class_index,
+            is_static: true,
+            custom_namespace: None,
+            ignore_package: package_name.as_ref(),
+        },
+        &mut TraitsGetDependenciesOutputs {
+            dependencies: &mut *outputs.dependencies,
+            uses: &mut *outputs.uses,
+            number_context: &mut *outputs.number_context,
+        },
+    );
     // Static initializer.
-    parse_initialiser(ParseInitialiserArgs {
-        abc,
-        abc_index,
-        script_index,
-        class_index,
-        is_static: true,
-        method: class.init_method,
-        dependencies,
-        ignore_package: package_name.as_ref(),
-        uses,
-        number_context,
-    });
-    traits_get_dependencies(TraitsGetDependenciesArgs {
-        abc,
-        abc_index,
-        traits: &instance.traits,
-        script_index,
-        class_index,
-        is_static: false,
-        custom_namespace: None,
-        dependencies,
-        ignore_package: package_name.as_ref(),
-        uses,
-        number_context,
-    });
-    // Instance initializer.
-    parse_initialiser(ParseInitialiserArgs {
-        abc,
-        abc_index,
-        script_index,
-        class_index,
-        is_static: false,
-        method: instance.init_method,
-        dependencies,
-        ignore_package: package_name.as_ref(),
-        uses,
-        number_context,
-    });
-    parse_script_init_static_vars(ParseScriptInitStaticVarsArgs {
-        abc,
-        abc_index,
-        script_index,
-        class_index,
-        traits: &class.traits,
-        dependencies,
-        ignore_package: package_name.as_ref(),
-        uses,
-        number_context,
-    });
+    parse_initialiser(
+        &ParseInitialiserInputs {
+            abc,
+            abc_index,
+            script_index,
+            class_index,
+            is_static: true,
+            method: class.init_method,
+            ignore_package: package_name.as_ref(),
+        },
+        &mut ParseInitialiserOutputs {
+            dependencies: &mut *outputs.dependencies,
+            uses: &mut *outputs.uses,
+            number_context: &mut *outputs.number_context,
+        },
+    );
+    super::class_member_deps::class_instance_deps(inputs, outputs);
+    parse_script_init_static_vars(
+        &ParseScriptInitStaticVarsInputs {
+            abc,
+            abc_index,
+            script_index,
+            class_index,
+            traits: &class.traits,
+            ignore_package: package_name.as_ref(),
+        },
+        &mut ParseScriptInitStaticVarsOutputs {
+            dependencies: &mut *outputs.dependencies,
+            uses: &mut *outputs.uses,
+            number_context: &mut *outputs.number_context,
+        },
+    );
 }
 
-/// Arguments for [`parse_script_init_static_vars`].
-struct ParseScriptInitStaticVarsArgs<'a> {
+/// Read-only inputs of [`parse_script_init_static_vars`].
+struct ParseScriptInitStaticVarsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub class_index: i32,
     pub traits: &'a [Trait],
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
+}
+
+/// Mutable outputs of [`parse_script_init_static_vars`].
+struct ParseScriptInitStaticVarsOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
 
-fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs) {
-    let ParseScriptInitStaticVarsArgs {
-        abc,
-        abc_index,
-        script_index,
-        class_index,
-        traits,
-        dependencies,
-        ignore_package,
-        uses,
-        number_context,
-    } = args;
+fn parse_script_init_static_vars(
+    inputs: &ParseScriptInitStaticVarsInputs<'_>,
+    outputs: &mut ParseScriptInitStaticVarsOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let traits = inputs.traits;
+    let ignore_package = inputs.ignore_package;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
     // Haxe initializes static vars in the
     // script initializer.
     if let Some(script) = abc
@@ -282,63 +288,76 @@ fn parse_script_init_static_vars(args: ParseScriptInitStaticVarsArgs) {
         && script_initializer_sets_static_var(abc, script.init_method, traits)
     {
         let mut visited: Vec<i32> = Vec::new();
-        parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-            abc_index,
-            abc,
-            script_index,
-            class_index,
-            is_static: true,
-            dependencies,
-            ignore_package,
-            method_index: i32::try_from(script.init_method).unwrap_or(-1),
-            uses,
-            number_context,
-            visited_methods: &mut visited,
-        });
+        parse_dependencies_from_method_info(
+            &ParseDependenciesFromMethodInfoInputs {
+                abc_index,
+                abc,
+                script_index,
+                class_index,
+                is_static: true,
+                ignore_package,
+                method_index: i32::try_from(script.init_method).unwrap_or(-1),
+            },
+            &mut ParseDependenciesFromMethodInfoOutputs {
+                dependencies,
+                uses,
+                number_context,
+                visited_methods: &mut visited,
+            },
+        );
     }
 }
 
-/// Arguments for [`parse_initialiser`].
-struct ParseInitialiserArgs<'a> {
+/// Read-only inputs of [`parse_initialiser`].
+pub(super) struct ParseInitialiserInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
     pub class_index: i32,
     pub is_static: bool,
     pub method: u32,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub ignore_package: Option<&'a DottedChain>,
+}
+
+/// Mutable outputs of [`parse_initialiser`].
+pub(super) struct ParseInitialiserOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
     pub uses: &'a mut NamespaceUses,
     pub number_context: &'a mut Option<i32>,
 }
 
-fn parse_initialiser(args: ParseInitialiserArgs) {
-    let ParseInitialiserArgs {
-        abc,
-        abc_index,
-        script_index,
-        class_index,
-        is_static,
-        method,
-        dependencies,
-        ignore_package,
-        uses,
-        number_context,
-    } = args;
+pub(super) fn parse_initialiser(
+    inputs: &ParseInitialiserInputs<'_>,
+    outputs: &mut ParseInitialiserOutputs<'_>,
+) {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let is_static = inputs.is_static;
+    let method = inputs.method;
+    let ignore_package = inputs.ignore_package;
+    let dependencies = &mut *outputs.dependencies;
+    let uses = &mut *outputs.uses;
+    let number_context = &mut *outputs.number_context;
     let mut visited: Vec<i32> = Vec::new();
-    parse_dependencies_from_method_info(ParseDependenciesFromMethodInfoArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        is_static,
-        dependencies,
-        ignore_package,
-        method_index: i32::try_from(method).unwrap_or(-1),
-        uses,
-        number_context,
-        visited_methods: &mut visited,
-    });
+    parse_dependencies_from_method_info(
+        &ParseDependenciesFromMethodInfoInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            is_static,
+            ignore_package,
+            method_index: i32::try_from(method).unwrap_or(-1),
+        },
+        &mut ParseDependenciesFromMethodInfoOutputs {
+            dependencies,
+            uses,
+            number_context,
+            visited_methods: &mut visited,
+        },
+    );
 }
 
 /// Whether the script initializer writes a
