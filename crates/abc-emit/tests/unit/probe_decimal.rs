@@ -25,9 +25,9 @@ use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::op::{OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHSHORT};
 use ash_abc_core::reader::{Error, Reader, Writer};
 use ash_abc_core::structured::Abc;
-use ash_abc_core::verify::{MethodBody, MethodInfo, VerifyError, verify_body};
+use ash_abc_core::verify::{MethodBody, MethodInfo, VerifyError, verify_method};
 
-use super::emitter_helpers::emit_src;
+use super::emitter_fixtures::emit_src;
 use super::merge_support as sup;
 
 /// One crafted IEEE-128 representation from its hex form (the exact
@@ -76,7 +76,7 @@ fn crafted_ieee_reps_survive_pool_round_trip() {
     pool.decimals.as_mut().expect("decimals").extend(entries);
     let mut w = Writer::new();
     pool.encode(&mut w);
-    let bytes = w.into_inner();
+    let bytes = w.into_bytes();
     let mut r = Reader::new(&bytes);
     let back = ConstantPool::decode(&mut r, true).expect("decode");
     assert_eq!(back, pool, "crafted reps must round-trip byte-exactly");
@@ -84,7 +84,7 @@ fn crafted_ieee_reps_survive_pool_round_trip() {
     // Re-encoding the decoded pool is byte-identical.
     let mut w = Writer::new();
     back.encode(&mut w);
-    assert_eq!(w.into_inner(), bytes, "re-encode must be identical");
+    assert_eq!(w.into_bytes(), bytes, "re-encode must be identical");
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn decimal_pool_count_conventions() {
         let pool = empty_pool(decimals.clone());
         let mut w = Writer::new();
         pool.encode(&mut w);
-        let bytes = w.into_inner();
+        let bytes = w.into_bytes();
         let mut r = Reader::new(&bytes);
         let back = ConstantPool::decode(&mut r, true).expect("decode");
         assert_eq!(back.decimals, decimals, "count convention round-trip");
@@ -149,10 +149,10 @@ fn verify_pushdecimal_bounds_decimal_pool() {
     };
     let push = |index: u8| vec![0x33, index, 0x29, 0x47]; // pushdecimal i; pop; returnvoid
     assert!(
-        verify_body(&pool, &method, &body(push(1)), 4, 2).is_ok(),
+        verify_method(&pool, &method, &body(push(1)), 4, 2).is_ok(),
         "pushdecimal 1 in bounds"
     );
-    match verify_body(&pool, &method, &body(push(2)), 4, 2) {
+    match verify_method(&pool, &method, &body(push(2)), 4, 2) {
         Err(VerifyError::PoolIndexOutOfBounds {
             kind,
             index,
@@ -166,7 +166,7 @@ fn verify_pushdecimal_bounds_decimal_pool() {
         other => panic!("pushdecimal 2 must be out of bounds, got {other:?}"),
     }
     pool.decimals = None;
-    match verify_body(&pool, &method, &body(push(1)), 4, 2) {
+    match verify_method(&pool, &method, &body(push(1)), 4, 2) {
         Err(VerifyError::PoolIndexOutOfBounds {
             kind,
             index,

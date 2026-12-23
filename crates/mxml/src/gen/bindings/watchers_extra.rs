@@ -223,9 +223,9 @@ impl Codegen<'_> {
             if walk.creations.is_empty()
                 && let Some(class) = walk.class_base.as_deref()
             {
-                fr_segment_classed(method, &info, &self.eval_part(args), Some(class))
+                fr_segment_classed(method, &info, &self.eval_watcher_segment(args), Some(class))
             } else {
-                fr_segment(method, &info, &self.eval_part(args))
+                fr_segment(method, &info, &self.eval_watcher_segment(args))
             }
         })
     }
@@ -245,9 +245,9 @@ impl Codegen<'_> {
         if walk.creations.is_empty()
             && let Some(class) = walk.class_base.as_deref()
         {
-            fr_segment_classed(method, &info, &self.eval_part(args), Some(class))
+            fr_segment_classed(method, &info, &self.eval_watcher_segment(args), Some(class))
         } else {
-            fr_segment(method, &info, &self.eval_part(args))
+            fr_segment(method, &info, &self.eval_watcher_segment(args))
         }
     }
 

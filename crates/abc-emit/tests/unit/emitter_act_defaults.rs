@@ -6,7 +6,7 @@
 //! references not counting as reads. Probe-verified against the
 //! reference compiler.
 
-use super::emitter_helpers::{op_sequence, ruffle_abc};
+use super::emitter_fixtures::{op_sequence, ruffle_abc};
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Multiname;
 use swf::avm2::types::Namespace;

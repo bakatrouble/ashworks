@@ -16,15 +16,15 @@ fn fixture_databinding_watcher_chains() {
     assert_eq!(
         plans[0].steps,
         vec![
-            databinding::WatcherStep::Property("user".into()),
-            databinding::WatcherStep::Property("addresses".into()),
-            databinding::WatcherStep::ArrayElement("[0]".into()),
-            databinding::WatcherStep::Property("city".into()),
+            databinding::WatcherLink::Property("user".into()),
+            databinding::WatcherLink::Property("addresses".into()),
+            databinding::WatcherLink::ArrayElement("[0]".into()),
+            databinding::WatcherLink::Property("city".into()),
         ]
     );
     assert_eq!(
         plans[1].steps,
-        vec![databinding::WatcherStep::FunctionReturn("total".into())]
+        vec![databinding::WatcherLink::FunctionReturn("total".into())]
     );
     let setup = databinding::second_pass("Doc", &plans);
     assert_eq!(setup.class_name, "Doc_watcherSetupUtil");

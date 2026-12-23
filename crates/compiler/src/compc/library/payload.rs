@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::config::Config;
 use crate::compc::roots::Roots;
 
@@ -24,7 +24,7 @@ fn norm_defs(unit: &ash_resolve::CompilationUnit) -> Vec<String> {
     reason = "payload inputs threaded verbatim (roots + generated root + bench/stdout sinks)"
 )]
 pub(super) fn compile_payloads(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
     root_class: &str,

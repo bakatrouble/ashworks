@@ -2,7 +2,7 @@
 //! `flex-config` resolution, built from the derive groups'
 //! resolved accessors (short spellings win, as before).
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use ash_config::{CliOverrides, LocaleOccurrence};
 
 impl MxmlcArgs {

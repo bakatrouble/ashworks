@@ -3,8 +3,8 @@
 //! concatenating and scalars replacing (keep-as3-metadata unions;
 //! `locale` replaces, the Java plain-layer rule —).
 
-use ash_compiler::mxmlc::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::merge::{apply_env, merge_over, resolved_flexlib};
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 use super::config_parse::argv;
 

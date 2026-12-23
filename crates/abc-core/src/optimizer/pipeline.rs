@@ -74,7 +74,7 @@ impl BodyOutcome {
 
 /// Pure per-body work of the serial loop: same calls, same
 /// fallback structure, no shared mutation.
-fn pipeline_body(
+fn pipeline_one_method(
     pool: &ConstantPool,
     abc: &Abc,
     ir: &IrMethod,
@@ -138,7 +138,7 @@ fn run_pipeline_parallel(
         let pool_ref = &abc.pool;
         irs.par_iter()
             .enumerate()
-            .map(|(i, ir)| pipeline_body(pool_ref, &abc, ir, i, selection))
+            .map(|(i, ir)| pipeline_one_method(pool_ref, &abc, ir, i, selection))
             .collect()
     });
     let mut stats = OptimizeStats {

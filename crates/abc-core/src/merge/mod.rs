@@ -133,7 +133,7 @@ impl Default for MergeOptions {
 }
 
 /// One remapped method body (slice 15 parallel merge).
-pub(crate) type RemappedBody = Result<(Vec<u8>, Vec<crate::model::Exception>), MergeError>;
+pub(crate) type RemappedMethodResult = Result<(Vec<u8>, Vec<crate::model::Exception>), MergeError>;
 
 /// Merge failure.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
@@ -239,11 +239,11 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
         )
     };
     let pool = resolve_pool(options.jobs, total_bodies);
-    let results: Vec<RemappedBody> = {
+    let results: Vec<RemappedMethodResult> = {
         use rayon::prelude::*;
         pool.install(|| flat.par_iter().map(&remap_one).collect())
     };
-    let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
+    let mut remapped: Vec<Vec<Option<RemappedMethodResult>>> = merger
         .files
         .iter()
         .map(|f| (0..f.bodies.len()).map(|_| None).collect())
@@ -257,7 +257,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     w.write_u16(minor);
     w.write_u16(major);
     emit::write_merged(&mut w, &mut merger, minor, precomputed)?;
-    Ok(w.into_inner())
+    Ok(w.into_bytes())
 }
 
 /// Resolve the pool for a seam (`jobs == 0` = rayon

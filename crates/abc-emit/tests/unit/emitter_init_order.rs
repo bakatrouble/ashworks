@@ -8,7 +8,7 @@
 //! initializers precede bare statements regardless of source
 //! interleaving.
 
-use super::emitter_helpers::{emit_src, ruffle_abc, ruffle_dotted};
+use super::emitter_fixtures::{emit_src, ruffle_abc, ruffle_dotted};
 use swf::avm2::types::AbcFile;
 use swf::avm2::types::{Multiname, Op, TraitKind};
 

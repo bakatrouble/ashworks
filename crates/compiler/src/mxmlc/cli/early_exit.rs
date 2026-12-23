@@ -3,7 +3,7 @@
 
 use std::process::ExitCode;
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::help::version_string;
 
 /// Collect bare `-help word` values clap may have placed in file_specs

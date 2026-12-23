@@ -24,7 +24,7 @@ pub(crate) use super::config_entries::{
     config_include_entries, has_config_external_library_declaration,
 };
 use super::paths::resolve_entry;
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// One resolved library-path entry: the display path plus its file/dir.
 #[derive(Debug, Clone)]

@@ -49,7 +49,7 @@ const MULTI_CTOR_MSG: &str = "\u{1}Multiple constructor definitions found. Const
 /// Interface redefinition internal errors (probed ×2).
 pub(crate) const FA_SLOT_MSG: &str = "internal error in FA::InterfaceDefinitionNode has no slot";
 
-pub(crate) fn conflict_body(name: &str) -> String {
+pub(crate) fn conflict_message(name: &str) -> String {
     format!("A conflict exists with definition {name} in namespace internal.")
 }
 
@@ -166,7 +166,7 @@ impl MemberFrame {
             return;
         }
         if entry.any() {
-            conflict_ref(surface, offset, conflict_body(name));
+            conflict_ref(surface, offset, conflict_message(name));
         }
         entry.var_ = true;
     }

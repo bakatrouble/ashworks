@@ -3,7 +3,7 @@
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::reader::Writer;
 use ash_abc_core::verify::{
-    ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_abc, verify_body,
+    ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_abc, verify_method,
 };
 
 /// strings: 1="void", 2="x", 3="y"; namespaces: 1=public;
@@ -53,7 +53,7 @@ fn body(code: Vec<u8>, max_stack: u32, max_regs: u32) -> MethodBody {
 }
 
 fn check(method: MethodInfo, b: &MethodBody) -> Result<ash_abc_core::VerifyReport, VerifyError> {
-    verify_body(&pool(), &method, b, 4, 2)
+    verify_method(&pool(), &method, b, 4, 2)
 }
 
 #[test]
@@ -334,7 +334,7 @@ fn abc_bytes(bodies: &[(u32, Vec<u8>, u32)], methods: u32, ret: u32) -> Vec<u8> 
         w.write_u30(0); // exceptions
         w.write_u30(0); // traits
     }
-    w.into_inner()
+    w.into_bytes()
 }
 
 #[test]

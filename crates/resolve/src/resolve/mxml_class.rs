@@ -180,7 +180,7 @@ fn service_member_type(local: &str, line: u32) -> String {
 
 /// Split one Script body into hoisted import paths and the member
 /// text that stays inside the synthesized class.
-fn split_script_body(body: &str, imports: &mut Vec<String>, members: &mut Vec<String>) {
+fn split_script_text(body: &str, imports: &mut Vec<String>, members: &mut Vec<String>) {
     let mut kept: Vec<&str> = Vec::new();
     for line in body.lines() {
         let trimmed = line.trim();
@@ -245,7 +245,7 @@ pub(super) fn mxml_superclass(location: &str, canonical: &str) -> Option<MxmlSup
     let mut imports: Vec<String> = Vec::new();
     let mut members: Vec<String> = Vec::new();
     for body in &scripts {
-        split_script_body(body, &mut imports, &mut members);
+        split_script_text(body, &mut imports, &mut members);
     }
     let import_map: HashMap<String, String> = imports
         .iter()

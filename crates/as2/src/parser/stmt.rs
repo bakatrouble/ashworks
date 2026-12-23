@@ -33,7 +33,7 @@ use chumsky::prelude::*;
 pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Statement> {
     recursive::<'a, 'a, &'a [Token<'a>], Statement, crate::parser::Extra<'_>, _, _>(|stmt| {
         let stmt_b: BP<'a, Statement> = stmt.boxed();
-        stmt_body(expr.clone(), stmt_b).boxed()
+        statement_dispatch(expr.clone(), stmt_b).boxed()
     })
     .boxed()
 }
@@ -41,7 +41,7 @@ pub(crate) fn stmt_parser<'a>(expr: BP<'a, Expr>) -> BP<'a, Statement> {
 /// Statement dispatch (upstream `statement` match).
 /// arms (`do`, timeline handlers, `intrinsic`) are contextual
 /// identifiers tried before the expression fallback.
-fn stmt_body<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
+fn statement_dispatch<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     var_stmt(expr.clone())
         .or(return_stmt(expr.clone()))
         .or(throw_stmt(expr.clone()))

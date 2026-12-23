@@ -115,7 +115,7 @@ fn convert_instr(
     clippy::too_many_lines,
     reason = "decode pipeline: gates, exceptions, targets, frames, blocks (see optimizer-ir.md)"
 )]
-pub fn decode_method_body(
+pub fn decode_method_to_ir(
     pool: &ConstantPool,
     minor: u16,
     local_floor: u32,

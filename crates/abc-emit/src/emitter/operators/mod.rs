@@ -160,7 +160,7 @@ impl super::Emitter<'_> {
             fr.op0(OP_DUP, 1);
             let t = fr.tmp();
             fr.setlocal(t);
-            self.store_tail(fr, &shape);
+            self.emit_store_for_shape(fr, &shape);
             fr.getlocal(t);
             fr.asm.u8(OP_KILL);
             fr.asm.u30(t);

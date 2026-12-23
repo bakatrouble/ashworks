@@ -8,7 +8,9 @@
 //! Modified for this repository: split for the layout gate; bodies unchanged.
 
 use super::func::gen_function;
-use super::ops::{gen_binary_op, gen_call, gen_init_array, gen_init_object, gen_new, gen_unary_op};
+use super::ops::{
+    gen_binary_op, gen_call, gen_init_array, gen_init_object, gen_new_expr, gen_unary_op,
+};
 use crate::codegen::access::VariableAccess;
 use crate::codegen::builder::CodeBuilder;
 use crate::codegen::context::ScriptContext;
@@ -54,7 +56,7 @@ pub fn gen_expr(
             VariableAccess::for_constant(context, builder, constant).get_value(builder);
         }
         ExprKind::Call { name, args } => gen_call(context, builder, name, args),
-        ExprKind::New { name, args } => gen_new(context, builder, name, args),
+        ExprKind::New { name, args } => gen_new_expr(context, builder, name, args),
         ExprKind::BinaryOperator(op, left, right) => {
             gen_binary_op(context, builder, *op, left, right, will_discard_result);
         }

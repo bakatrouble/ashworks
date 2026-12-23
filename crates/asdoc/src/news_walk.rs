@@ -36,7 +36,7 @@ impl<'ast> Visit<'ast> for NewsWalker<'_> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
         match &expr.kind {
             ExprKind::New { callee, args } => {
-                crate::negarg::neg_uint_new(
+                crate::negarg::record_negative_uint_new_forms(
                     self.pkg,
                     self.imports,
                     callee,

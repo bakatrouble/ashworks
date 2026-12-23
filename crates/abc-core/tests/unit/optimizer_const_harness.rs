@@ -6,11 +6,11 @@
 )]
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::emit::encode_method_from_ir;
 use ash_abc_core::optimizer::ir::IrMethod;
-use ash_abc_core::optimizer::ir::decode_method_body;
+use ash_abc_core::optimizer::ir::decode_method_to_ir;
 use ash_abc_core::reader::Writer;
-use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
+use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_method};
 
 pub(crate) fn pool() -> ConstantPool {
     ConstantPool {
@@ -49,14 +49,14 @@ pub(crate) fn body_code(code: Vec<u8>) -> MethodBody {
     }
 }
 pub(crate) fn decode(b: &MethodBody) -> IrMethod {
-    decode_method_body(&pool(), 16, 1, b).expect("decode")
+    decode_method_to_ir(&pool(), 16, 1, b).expect("decode")
 }
 pub(crate) fn ops(ir: &IrMethod) -> Vec<u8> {
     ir.instrs.iter().map(|i| i.op).collect()
 }
 pub(crate) fn emit_code(info: MethodInfo, ir: &IrMethod) -> Vec<u8> {
-    let emitted = emit_method_body(&pool(), ir).expect("emit");
-    verify_body(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
+    let emitted = encode_method_from_ir(&pool(), ir).expect("emit");
+    verify_method(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
     emitted.code
 }
 pub(crate) fn exc(from: u32, to: u32, target: u32) -> ExceptionEntry {
@@ -75,7 +75,7 @@ pub(crate) fn pshort(v: i32) -> Vec<u8> {
     let mut w = Writer::new();
     w.write_u30(v as u32);
     let mut out = vec![0x25];
-    out.extend_from_slice(&w.into_inner());
+    out.extend_from_slice(&w.into_bytes());
     out
 }
 pub(crate) fn code_of(parts: &[&[u8]], tail: u8) -> Vec<u8> {
@@ -111,5 +111,5 @@ pub(crate) fn file_bytes(code: &[u8]) -> Vec<u8> {
     w.write_bytes(code);
     w.write_u30(0);
     w.write_u30(0);
-    w.into_inner()
+    w.into_bytes()
 }

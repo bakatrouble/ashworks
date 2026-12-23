@@ -203,7 +203,7 @@ impl VariableAccess {
         clippy::unimplemented,
         reason = "upstream unreachable VariableAccess arms"
     )]
-    pub fn call_new(self, builder: &mut CodeBuilder, num_args: i32) {
+    pub fn emit_new_action(self, builder: &mut CodeBuilder, num_args: i32) {
         match self {
             VariableAccess::Variable => {
                 builder.action_with_stack_delta(Action::NewObject, -num_args - 1);

@@ -60,7 +60,7 @@ impl super::super::Emitter<'_> {
                 }
             }
             A::SelectorKind::Name(name) if self.direct_super_is_object() => {
-                let ids = self.scope_ns_ids_inner(true);
+                let ids = self.scope_ns_ids_for_super_protected(true);
                 match ids {
                     Some(ids) => {
                         let set = self.pool.ns_set(&ids);

@@ -3,14 +3,14 @@
 //! alias both parse (the reference `compc -help compiler` lists the
 //! pair; bare is true, `=false` reads false).
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(ToString::to_string).collect()
 }
 
-fn parse_ok(raw: &[&str]) -> CompcArgs {
-    CompcArgs::parse(&argv(raw))
+fn parse_ok(raw: &[&str]) -> CompcInvocation {
+    CompcInvocation::parse(&argv(raw))
         .unwrap_or_else(|e| panic!("expected accept for {raw:?}, got: {}", e.line))
 }
 

@@ -1,5 +1,5 @@
 use ash_abc_core::verify::{MethodBody, MethodInfo};
-use ash_abc_core::{ConstantPool, VerifyError, verify_body};
+use ash_abc_core::{ConstantPool, VerifyError, verify_method};
 use ash_verify::{Check, verify_abc_bytes, verify_swf_bytes};
 
 fn pool() -> ConstantPool {
@@ -28,7 +28,7 @@ fn body(code: Vec<u8>, max_registers: u32) -> MethodBody {
 }
 
 fn check(code: Vec<u8>, max_registers: u32) -> Result<(), VerifyError> {
-    verify_body(
+    verify_method(
         &pool(),
         &MethodInfo {
             return_type: 0,

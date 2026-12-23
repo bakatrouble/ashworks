@@ -9,10 +9,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::args::push_list;
 use crate::diagnostics::Diagnostics;
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// Which CLI pipeline a project runs through.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -201,7 +201,7 @@ impl Project {
     /// Typed application groups equivalent to [`Project::argv`]
     /// (no argv round-trip on the `extra_args`-free path).
     #[must_use]
-    pub(crate) fn application_args(&self) -> MxmlcArgs {
+    pub(crate) fn application_groups(&self) -> MxmlcArgs {
         let mut args = MxmlcArgs::default();
         args.tokens.flexlib = self.flexlib.as_ref().map(|p| shown(p));
         args.invocation.load_config = self.load_config.iter().map(|p| shown(p)).collect();
@@ -227,8 +227,8 @@ impl Project {
     /// Typed library groups equivalent to [`Project::argv`]
     /// (comma lists expanded like compc's argv conversion).
     #[must_use]
-    pub(crate) fn library_args(&self) -> CompcArgs {
-        CompcArgs {
+    pub(crate) fn library_groups(&self) -> CompcInvocation {
+        CompcInvocation {
             output: self.output.as_ref().map(|p| shown(p)),
             directory: self.directory,
             include_classes: expanded(
@@ -248,7 +248,7 @@ impl Project {
             flexlib: self.flexlib.as_ref().map(|p| shown(p)),
             load_config: self.load_config.iter().map(|p| shown(p)).collect(),
             check: self.check_only.then_some(true),
-            ..CompcArgs::default()
+            ..CompcInvocation::default()
         }
     }
 

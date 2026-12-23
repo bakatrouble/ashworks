@@ -7,7 +7,7 @@
 //! member accesses (`Bar.counter;`) and bare static-var references
 //! keep their load+pop.
 
-use super::emitter_helpers::{emit_src, ruffle_abc, ruffle_dotted};
+use super::emitter_fixtures::{emit_src, ruffle_abc, ruffle_dotted};
 use swf::avm2::types::Op;
 
 fn cinit_ops(bytes: &[u8], class: &str) -> Vec<Op> {

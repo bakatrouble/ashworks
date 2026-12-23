@@ -20,16 +20,16 @@ mod casts;
 mod chain_seg;
 mod class_roots;
 mod compound;
-mod eval_part;
+mod eval_watcher_segment;
 mod fx_entry;
 mod index_expr;
 mod member_call;
 mod plain_elements;
 mod repeatable;
 mod repeater;
+mod reverse_links;
 mod script_vars;
 mod seg_info;
-mod setup_tail;
 mod sim;
 mod sim_member_call;
 mod source_fn;
@@ -256,7 +256,7 @@ impl Codegen<'_> {
             }
             idx += 1;
         }
-        Self::emit_setup_tail(e, idx, &pairs, &attr_pending);
+        Self::emit_two_way_reverse_links(e, idx, &pairs, &attr_pending);
     }
 }
 

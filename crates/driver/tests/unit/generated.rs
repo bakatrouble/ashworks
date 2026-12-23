@@ -255,7 +255,7 @@ fn styles_body_legacy_gate_selects_template() {
         .into_iter()
         .collect();
     let make = |advanced: bool| {
-        ash_prelink::codegen::styles_body(&ash_prelink::codegen::StyleBodyInput {
+        ash_prelink::codegen::styles_output(&ash_prelink::codegen::StyleBodyInput {
             class_name: "_App_Styles",
             sheets: &sheets,
             manifest: &manifest,

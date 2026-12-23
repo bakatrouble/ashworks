@@ -69,7 +69,7 @@ impl super::Emitter<'_> {
                 self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
-                self.store_tail(fr, &shape);
+                self.emit_store_for_shape(fr, &shape);
             }
         } else if let A::ExprKind::Member { base, selector } = &target.kind
             && let A::SelectorKind::Name(n) = &selector.kind

@@ -210,7 +210,7 @@ pub(crate) fn tell_target_stmt<'a>(
 }
 
 /// One catch clause step (upstream `try_catch_finally` loop arm).
-enum CatchStep {
+enum CatchArm {
     Typed(Spanned<String>, Catch),
     CatchAll(Catch),
 }
@@ -234,8 +234,8 @@ pub(crate) fn try_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
                 body,
             };
             let step = match type_name {
-                Some(type_name) => CatchStep::Typed(type_name, catch),
-                None => CatchStep::CatchAll(catch),
+                Some(type_name) => CatchArm::Typed(type_name, catch),
+                None => CatchArm::CatchAll(catch),
             };
             (step, close.span)
         })
@@ -260,10 +260,10 @@ pub(crate) fn try_stmt(stmt: BP<'_, Statement>) -> BP<'_, Statement> {
                 for (step, close_span) in catches {
                     end = close_span;
                     match step {
-                        CatchStep::Typed(type_name, catch) => {
+                        CatchArm::Typed(type_name, catch) => {
                             typed_catches.push((type_name, catch));
                         }
-                        CatchStep::CatchAll(catch) => {
+                        CatchArm::CatchAll(catch) => {
                             if catch_all.is_some() {
                                 return Err(Rich::custom(span, "multiple catch-all clauses"));
                             }

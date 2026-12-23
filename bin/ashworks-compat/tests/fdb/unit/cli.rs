@@ -22,7 +22,7 @@ fn parse_args_covers_process_args_spellings() {
     .map(str::to_string)
     .collect();
     let mut err = String::new();
-    let startup = ashworks_compat::fdb::parse_args(&args, &mut err);
+    let startup = ashworks_compat::fdb::parse_fdb_argv(&args, &mut err);
     assert!(err.is_empty(), "stderr: {err}");
     assert!(startup.unit);
     assert!(startup.fullname);
@@ -36,7 +36,7 @@ fn parse_args_covers_process_args_spellings() {
 #[test]
 fn parse_args_reports_unknown_option_verbatim() {
     let mut err = String::new();
-    let startup = ashworks_compat::fdb::parse_args(&["-bogus".to_string()], &mut err);
+    let startup = ashworks_compat::fdb::parse_fdb_argv(&["-bogus".to_string()], &mut err);
     assert_eq!(err, "Unknown command-line argument: -bogus\n");
     assert_eq!(startup.run_lines, Vec::<String>::new());
 }

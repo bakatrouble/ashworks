@@ -124,7 +124,11 @@ impl Codegen<'_> {
         path: &str,
         args: &[String],
     ) -> Option<(usize, usize)> {
-        let fr_seg = fr_segment(path, &self.bare_call_fr_info(path), &self.eval_part(args));
+        let fr_seg = fr_segment(
+            path,
+            &self.bare_call_fr_info(path),
+            &self.eval_watcher_segment(args),
+        );
         let fr_id = sim.fresh();
         let chain_idx = out.len();
         out.push((bid, vec![format!("{fr_seg}:{fr_id}")]));

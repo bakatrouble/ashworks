@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use ash_config::FlexConfig;
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// `-dump-config` side effect (dumps the config, then links).
 /// Returns `Some(code)` when the driver should stop.

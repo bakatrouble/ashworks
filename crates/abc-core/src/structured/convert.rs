@@ -33,7 +33,7 @@ pub fn to_legacy(m: model::Abc) -> Abc {
                 traits: s.traits.into_iter().map(from_trait).collect(),
             })
             .collect(),
-        bodies: m.bodies.into_iter().map(from_body).collect(),
+        bodies: m.bodies.into_iter().map(from_model_method).collect(),
     }
 }
 
@@ -63,7 +63,7 @@ pub fn from_legacy(a: Abc) -> model::Abc {
                 traits: s.traits.into_iter().map(to_trait).collect(),
             })
             .collect(),
-        bodies: a.bodies.into_iter().map(to_body).collect(),
+        bodies: a.bodies.into_iter().map(to_model_method).collect(),
     }
 }
 
@@ -170,7 +170,7 @@ fn to_instance(i: Instance) -> model::Instance {
     }
 }
 
-fn from_body(b: model::MethodBody) -> MethodBody {
+fn from_model_method(b: model::MethodBody) -> MethodBody {
     MethodBody {
         method: b.method.raw(),
         max_stack: b.max_stack,
@@ -193,7 +193,7 @@ fn from_body(b: model::MethodBody) -> MethodBody {
     }
 }
 
-fn to_body(b: MethodBody) -> model::MethodBody {
+fn to_model_method(b: MethodBody) -> model::MethodBody {
     model::MethodBody {
         method: model::MethodIdx(b.method),
         max_locals: b.max_locals,

@@ -32,7 +32,7 @@ fn pool_round_trip() {
     let pool = sample_pool();
     let mut w = Writer::new();
     pool.encode(&mut w);
-    let bytes = w.into_inner();
+    let bytes = w.into_bytes();
     let mut r = Reader::new(&bytes);
     let back = ConstantPool::decode(&mut r, false).unwrap();
     assert_eq!(pool, back);
@@ -53,7 +53,7 @@ fn empty_pool_round_trip() {
     };
     let mut w = Writer::new();
     pool.encode(&mut w);
-    let bytes = w.into_inner();
+    let bytes = w.into_bytes();
     assert_eq!(bytes, vec![0; 7]);
     let mut r = Reader::new(&bytes);
     assert_eq!(ConstantPool::decode(&mut r, false).unwrap(), pool);
@@ -65,7 +65,7 @@ fn decimal_pool_gated_by_flag() {
     pool.decimals = Some(vec![[0u8; 16], [7u8; 16]]);
     let mut w = Writer::new();
     pool.encode(&mut w);
-    let bytes = w.into_inner();
+    let bytes = w.into_bytes();
     let mut r = Reader::new(&bytes);
     assert_eq!(ConstantPool::decode(&mut r, true).unwrap(), pool);
 }

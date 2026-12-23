@@ -62,7 +62,7 @@ pub(crate) type ClassPieces = (
 );
 
 /// One class-body step (upstream loop arms).
-enum ClassStep {
+enum ClassArm {
     Attr(ClassMemberAttribute, Span),
     Member(Box<Spanned<ClassMember>>),
 }
@@ -71,7 +71,10 @@ enum ClassStep {
 /// implements, `{ members }`. Returns the pieces plus the inner
 /// span (`name..close-brace`), mirroring upstream `class`
 /// (the statement wrapper adds the keyword span).
-pub(crate) fn class_body<'a>(stmt: BP<'a, Statement>, expr: BP<'a, Expr>) -> BP<'a, ClassPieces> {
+pub(crate) fn class_definition<'a>(
+    stmt: BP<'a, Statement>,
+    expr: BP<'a, Expr>,
+) -> BP<'a, ClassPieces> {
     let extends = kw(Keyword::Extends)
         .ignore_then(dot_separated_identifiers())
         .or_not();
@@ -80,7 +83,7 @@ pub(crate) fn class_body<'a>(stmt: BP<'a, Statement>, expr: BP<'a, Expr>) -> BP<
         .or_not()
         .map(Option::unwrap_or_default);
     let member_func = class_function(stmt.clone()).map(|f| {
-        ClassStep::Member(Box::new(Spanned::new(
+        ClassArm::Member(Box::new(Spanned::new(
             f.span,
             ClassMember::Function(f.value),
         )))
@@ -88,19 +91,19 @@ pub(crate) fn class_body<'a>(stmt: BP<'a, Statement>, expr: BP<'a, Expr>) -> BP<
     let member_var = kw(Keyword::Var)
         .then(declaration(expr))
         .map(|(var_tok, decl)| {
-            ClassStep::Member(Box::new(Spanned::new(
+            ClassArm::Member(Box::new(Spanned::new(
                 Span::encompassing(var_tok.span, decl.span),
                 ClassMember::Variable(decl.value),
             )))
         });
     let attr_static =
-        kw(Keyword::Static).map(|t| ClassStep::Attr(ClassMemberAttribute::Static, t.span));
+        kw(Keyword::Static).map(|t| ClassArm::Attr(ClassMemberAttribute::Static, t.span));
     let attr_public =
-        kw(Keyword::Public).map(|t| ClassStep::Attr(ClassMemberAttribute::Public, t.span));
+        kw(Keyword::Public).map(|t| ClassArm::Attr(ClassMemberAttribute::Public, t.span));
     let attr_private =
-        kw(Keyword::Private).map(|t| ClassStep::Attr(ClassMemberAttribute::Private, t.span));
+        kw(Keyword::Private).map(|t| ClassArm::Attr(ClassMemberAttribute::Private, t.span));
     let attr_intrinsic =
-        ident_is("intrinsic").map(|t| ClassStep::Attr(ClassMemberAttribute::Intrinsic, t.span));
+        ident_is("intrinsic").map(|t| ClassArm::Attr(ClassMemberAttribute::Intrinsic, t.span));
     let step = seps()
         .ignore_then(
             member_func
@@ -129,7 +132,7 @@ fn fold_class_steps<'t>(
     name: Spanned<String>,
     extends: Option<Spanned<String>>,
     implements: Vec<Spanned<String>>,
-    steps: Vec<ClassStep>,
+    steps: Vec<ClassArm>,
     close_span: Span,
     err_span: SimpleSpan,
 ) -> Result<ClassPieces, Rich<'t, Token<'t>, SimpleSpan>> {
@@ -138,7 +141,7 @@ fn fold_class_steps<'t>(
     let mut attributes: HashMap<ClassMemberAttribute, Span> = HashMap::new();
     for step in steps {
         match step {
-            ClassStep::Attr(attr, span) => {
+            ClassArm::Attr(attr, span) => {
                 let ok = match attr {
                     ClassMemberAttribute::Static | ClassMemberAttribute::Intrinsic => {
                         !attributes.contains_key(&attr)
@@ -156,7 +159,7 @@ fn fold_class_steps<'t>(
                 }
                 attributes.insert(attr, span);
             }
-            ClassStep::Member(member) => {
+            ClassArm::Member(member) => {
                 members.push((*member, std::mem::take(&mut attributes)));
             }
         }

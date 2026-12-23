@@ -122,13 +122,13 @@ fn is_mechanical_name(name: &str) -> bool {
 }
 
 /// Mech-name offenders permitted now.
-const EXPECTED_MECH: usize = 762;
+const EXPECTED_MECH: usize = 605;
 
 /// Lifetime offenders permitted now.
 const EXPECTED_LIFETIME: usize = 0;
 
 /// Big-bundle-struct offenders permitted now.
-const EXPECTED_BIGSTRUCT: usize = 26;
+const EXPECTED_BIGSTRUCT: usize = 23;
 
 fn allowlist_path() -> PathBuf {
     workspace_root().join("crates/ffdec-lib/tests/name_allowlist.txt")

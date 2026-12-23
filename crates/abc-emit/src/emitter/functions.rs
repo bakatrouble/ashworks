@@ -262,7 +262,7 @@ impl super::Emitter<'_> {
         } else {
             self.act_traits_for(&fr.act_slot_list)
         };
-        self.set_body(
+        self.store_method_record(
             method_idx,
             BodyRec {
                 method_idx,

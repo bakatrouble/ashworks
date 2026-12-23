@@ -188,7 +188,7 @@ impl SurfaceWalker<'_> {
                 );
                 let empty_locals: HashSet<String> = HashSet::new();
                 let empty_types: HashMap<String, String> = HashMap::new();
-                crate::body::walk_function_body(
+                crate::body::walk_function_in_scope(
                     self.src,
                     &self.pkg,
                     &self.imports,
@@ -361,7 +361,7 @@ impl SurfaceWalker<'_> {
         crate::lint::script_function_namespace_warning(&mut self.surface, fun, class, is_ctor);
         let empty_locals: HashSet<String> = HashSet::new();
         let empty_types: HashMap<String, String> = HashMap::new();
-        crate::body::walk_function_body(
+        crate::body::walk_function_in_scope(
             self.src,
             "",
             &self.imports,

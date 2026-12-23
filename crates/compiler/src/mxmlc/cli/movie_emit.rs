@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use ash_config::FlexConfig;
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::drive::Driven;
 use super::framework;
 use crate::mxmlc::movie;

@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use ash_compiler::compc::args::CompcArgs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 use super::resolve::ResolvedTarget;
 
@@ -109,7 +109,7 @@ fn pair_strings(values: Option<&[i64]>) -> Option<Vec<String>> {
 /// options, derived output, and the `-include-classes` root —
 /// the typed counterpart of the pipeline project's
 /// `compc_argv_for_target`).
-pub(crate) fn library_base_groups(target: &ResolvedTarget) -> CompcArgs {
+pub(crate) fn library_base_groups(target: &ResolvedTarget) -> CompcInvocation {
     let opts = &target.compiler;
     let output = target.output.clone().unwrap_or_else(|| {
         Path::new(&target.main)
@@ -122,7 +122,7 @@ pub(crate) fn library_base_groups(target: &ResolvedTarget) -> CompcArgs {
     if let Some(source) = &added_source {
         source_path.extend(expanded(std::slice::from_ref(source)));
     }
-    CompcArgs {
+    CompcInvocation {
         output: Some(output),
         flexlib: target.flexlib.clone(),
         load_config: opts.load_config.clone(),
@@ -139,7 +139,7 @@ pub(crate) fn library_base_groups(target: &ResolvedTarget) -> CompcArgs {
         include_libraries: expanded(&opts.include_libraries),
         include_classes: vec![class],
         keep_as3_metadata: expanded(&opts.keep_as3_metadata),
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     }
 }
 
@@ -182,9 +182,9 @@ fn library_root(target: &ResolvedTarget) -> (String, Option<String>) {
 /// The compc subset of a CLI segment's application groups (the
 /// typed counterpart of the pipeline project's compc flag
 /// filter: mxmlc-only flags drop instead of reaching compc).
-pub(crate) fn segment_lib_groups(segment: &MxmlcArgs) -> CompcArgs {
+pub(crate) fn segment_lib_groups(segment: &MxmlcArgs) -> CompcInvocation {
     let shown = |p: &PathBuf| p.to_string_lossy().into_owned();
-    CompcArgs {
+    CompcInvocation {
         flexlib: segment.tokens.flexlib.clone(),
         configname: segment.tokens.configname.clone(),
         load_config: segment.invocation.load_config.clone(),
@@ -211,7 +211,7 @@ pub(crate) fn segment_lib_groups(segment: &MxmlcArgs) -> CompcArgs {
         locale_scan: ash_config::locale_occurrences_from_raw(&segment.paths.locale),
         namespaces: segment.paths.namespace.clone(),
         keep_as3_metadata: expanded(&segment.compiler.compiler_keep_as3_metadata),
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     }
 }
 

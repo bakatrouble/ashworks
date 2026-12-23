@@ -23,7 +23,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::args::AsdocArgs;
+use crate::args::AsdocConfig;
 use crate::discover::{self, DiscoverError};
 use crate::model::{Document, TypeDef};
 use crate::resolve::referenced_names;
@@ -60,7 +60,7 @@ pub enum SelectFailure {
 
 /// Select and extract every documented source for `args`.
 pub fn collect<S: std::hash::BuildHasher>(
-    args: &AsdocArgs,
+    args: &AsdocConfig,
     namespace_map: &BTreeMap<String, String>,
     swc_classes: &HashSet<String, S>,
     swc_tables: &ash_swc::LibraryMemberTables,
@@ -253,7 +253,7 @@ fn reference_candidates(owner: &TypeDef, token: &str) -> Vec<String> {
 /// Apply `-exclude-classes` (dotted names as in the reference),
 /// `[ExcludeClass]` metadata, package description overrides, and
 /// collect the reference `NotFound` warnings for unused names.
-fn apply_exclusions_and_descriptions(args: &AsdocArgs, selection: &mut Selection) {
+fn apply_exclusions_and_descriptions(args: &AsdocConfig, selection: &mut Selection) {
     let original_classes: HashSet<String> = selection
         .document
         .packages

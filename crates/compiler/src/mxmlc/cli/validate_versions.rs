@@ -1,6 +1,6 @@
 //! Version-flag validation split from `validate.rs` (layout cap).
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::{validate::CliError, validate_stage::find_tag_values};
 
 /// `-compiler.mxml.compatibility-version`, `-compiler.minimum-supported-`

@@ -23,7 +23,7 @@ pub(super) fn call_in_context_params() -> Vec<Param> {
 }
 
 /// Shared `callInContext` body (`PreLink.java:1880-1888`).
-pub(super) fn call_in_context_body() -> Vec<Stmt> {
+pub(super) fn call_in_context_stmts() -> Vec<Stmt> {
     let apply = || {
         call_stmt(
             member(ident("fn"), "apply"),
@@ -43,7 +43,7 @@ pub(super) fn call_in_context_body() -> Vec<Stmt> {
 /// Shared `create()` body (`PreLink.java:1891-1905`): the
 /// `mainClassName` declaration differs between the application and
 /// library shapes and is supplied by the caller.
-pub(super) fn create_body(
+pub(super) fn loader_create_stmts(
     data: &LoaderData,
     main_class_name_decl: Stmt,
     include_apply_guard: bool,

@@ -23,7 +23,7 @@ use ash_css::r#gen::{CodegenOptions, emit_style_def_class};
 use ash_css::model::{CssValue, Declaration, Rule, StyleSheet};
 use ash_css::selector::SelectorAst;
 
-/// Inputs to [`styles_body`].
+/// Inputs to [`styles_output`].
 pub struct StyleBodyInput<'a> {
     /// Qualified class name of the styles unit (`_Main_Styles`).
     pub class_name: &'a str,
@@ -60,14 +60,14 @@ pub struct EmbedClass {
 
 /// The styles source plus the embed classes its body references.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StylesBody {
+pub struct StylesOutput {
     pub code: String,
     pub embed_classes: Vec<EmbedClass>,
 }
 
 /// Emit the `_<Main>_Styles` source and its embed classes.
 #[must_use]
-pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
+pub fn styles_output(input: &StyleBodyInput<'_>) -> StylesOutput {
     let resolve = |uri: &str, name: &str| {
         input
             .manifest
@@ -138,7 +138,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         allow_duplicate_default_style_declarations: false,
         module_name: input.class_name.to_string(),
     };
-    StylesBody {
+    StylesOutput {
         code: emit_style_def_class(input.class_name, &sheet, &opts).code,
         embed_classes,
     }

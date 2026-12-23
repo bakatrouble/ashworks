@@ -5,7 +5,7 @@
 //! `ActionBlockEmitter.java:7103,7162,8443`).  It must not collapse to
 //! `callproperty`/`callpropvoid`.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {

@@ -168,7 +168,7 @@ impl super::super::Emitter<'_> {
     /// Object-super shape already uses; under `-strict=false` every
     /// named `super` access takes this set (probe-verified).
     pub(super) fn super_scope_ns_ids(&mut self) -> Option<Vec<u32>> {
-        self.scope_ns_ids_inner(true)
+        self.scope_ns_ids_for_super_protected(true)
     }
 
     /// Protected-namespace entry for a scope set: the enclosing

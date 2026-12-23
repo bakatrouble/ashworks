@@ -15,7 +15,7 @@ use super::emit::{
     EmitOutput, Gen, assign, bin_op, call_stmt, fn_stmt, ident, if_stmt, member, var_stmt,
 };
 use super::ir::StyleDefIr;
-use super::module_bodies::{advanced_body, legacy_body};
+use super::module_bodies::{emit_advanced_style_defs, emit_legacy_style_defs};
 use super::scaffold::{embed_vars, module_vars, unload_scaffolding};
 use ash_ast::as3::ast::Attrs;
 use ash_ast::as3::ast::Import;
@@ -146,9 +146,9 @@ fn set_style_declarations(
         body.push(var_stmt(name, Some(ty), None, &[], Vec::new()));
     }
     if opts.advanced {
-        advanced_body(g, defs, &mut body);
+        emit_advanced_style_defs(g, defs, &mut body);
     } else {
-        legacy_body(g, defs, &mut body);
+        emit_legacy_style_defs(g, defs, &mut body);
     }
     for embed in font_embeds {
         body.push(call_stmt(

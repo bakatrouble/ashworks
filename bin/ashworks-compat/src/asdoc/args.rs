@@ -1,6 +1,6 @@
 //! Legacy `asdoc` argv grammar: clap parsing
 //! over normalized Java spellings into the library's
-//! typed config (`ash_asdoc::args::AsdocArgs`), plus the
+//! typed config (`ash_asdoc::args::AsdocConfig`), plus the
 //! `-version`/`-help` presence triggers the reference
 //! checks before the pipeline runs.
 //!
@@ -9,7 +9,7 @@
 //! variables the asdoc pipeline reads are modelled —
 //! unknown names are reported like the reference
 //! (`command line: Error: unknown configuration variable`).
-//! Parsing itself is `clap` derive (see [`super::clap_args`]):
+//! Parsing itself is `clap` derive (see [`super::java_flags`]):
 //! single-dash Java spellings are rewritten first via the
 //! shared `ash_config::normalize` (as in `compc`), and
 //! boolean flags use `require_equals` (a boolean never
@@ -20,9 +20,9 @@
 /// argv-presence triggers handled by the adapter's `run`.
 use crate::asdoc::help::HELP_SUFFIX;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParsedArgs {
+pub struct ParsedInvocation {
     /// Typed configuration for `ash_asdoc::generate`.
-    pub config: ash_asdoc::args::AsdocArgs,
+    pub config: ash_asdoc::args::AsdocConfig,
     /// `-version` present (any boolean value triggers, as in
     /// `Mxmlc.processConfiguration`'s `getVar("version") != null`).
     pub version: bool,
@@ -36,15 +36,15 @@ pub struct ParsedArgs {
 
 /// Parse argv (without the program name) into the library
 /// config plus the version/help triggers.
-pub fn parse(raw: &[String]) -> Result<ParsedArgs, ParseError> {
+pub fn parse(raw: &[String]) -> Result<ParsedInvocation, ParseError> {
     use clap::Parser as _;
 
     let argv =
-        std::iter::once("asdoc".to_string()).chain(super::clap_args::normalize_java_flags(raw));
-    let (config, version, help) = super::clap_args::ClapArgs::try_parse_from(argv)
-        .map(super::clap_args::ClapArgs::into_asdoc)
+        std::iter::once("asdoc".to_string()).chain(super::java_flags::normalize_java_flags(raw));
+    let (config, version, help) = super::java_flags::ClapArgs::try_parse_from(argv)
+        .map(super::java_flags::ClapArgs::into_asdoc)
         .map_err(|error| parse_error(&error))?;
-    Ok(ParsedArgs {
+    Ok(ParsedInvocation {
         config,
         version,
         help_present: help.is_some(),

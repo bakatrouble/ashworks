@@ -39,7 +39,7 @@ pub(crate) struct AttrEmbed {
 
 /// Split `@Embed(...)` arguments on top-level commas and parse each
 /// `key=value` / positional value (`MetaDataParser.parse` shape).
-fn parse_args(inner: &str) -> Vec<(Option<String>, String)> {
+fn split_embed_arguments(inner: &str) -> Vec<(Option<String>, String)> {
     let mut args = Vec::new();
     let mut current = String::new();
     let mut quote: Option<char> = None;
@@ -180,7 +180,7 @@ pub(crate) fn parse_at_embed(
     if !inner[close + 1..].trim().is_empty() {
         return None;
     }
-    let args = parse_args(&inner[..close]);
+    let args = split_embed_arguments(&inner[..close]);
     if args.is_empty() {
         return None;
     }

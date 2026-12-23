@@ -257,7 +257,7 @@ fn depth_check(prog: Program) -> (Option<Program>, Option<ParseError>) {
 /// Parse one expression from `src` with the chumsky grammar.
 /// Returns the recovered expression (when the parser produced one)
 /// and every diagnostic, lexical first by position.
-fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseError>) {
+fn run_expr_grammar(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().expr.clone());
     let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
@@ -291,7 +291,7 @@ fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseE
     (output, merge(lex, errors))
 }
 
-pub(crate) fn parse_unit_inner(
+pub(crate) fn run_unit_grammar(
     ctx: Ctx,
     lex: Vec<ParseError>,
     seed_class_block: bool,
@@ -315,7 +315,7 @@ pub(crate) fn parse_unit_inner(
     (output, merge(lex, errors))
 }
 
-fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
+fn run_program_grammar(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().program.clone());
     let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
@@ -346,19 +346,19 @@ fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Ve
 #[must_use]
 pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
-    on_worker(move || parse_expr_inner(ctx, lex))
+    on_worker(move || run_expr_grammar(ctx, lex))
 }
 
 /// Parse a whole compilation unit with the chumsky grammar.
 #[must_use]
 pub fn parse_unit(src: &str) -> (Option<Program>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
-    on_worker(move || parse_unit_inner(ctx, lex, false, &[]))
+    on_worker(move || run_unit_grammar(ctx, lex, false, &[]))
 }
 
 /// Parse a script-level statement sequence with the chumsky grammar.
 #[must_use]
 pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
-    on_worker(move || parse_program_inner(ctx, lex))
+    on_worker(move || run_program_grammar(ctx, lex))
 }

@@ -24,9 +24,9 @@
 
 pub(crate) use ash_cli_kit::flags::{effective_jobs_value, jobs_error};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 
-impl CompcArgs {
+impl CompcInvocation {
     /// Effective `-jobs` worker count (delegates to the shared
     /// value resolution in `ash_cli_kit::flags`; the definition
     /// lives on the `Toggles` derive group).

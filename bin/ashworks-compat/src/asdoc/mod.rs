@@ -5,17 +5,17 @@
 //! `ash_asdoc::generate`. This module is the historical
 //! binary's front end only: the `+token` argv scan
 //! ([`config`]), the clap argv grammar ([`args`] /
-//! [`clap_args`]), the reference help/version text
+//! [`java_flags`]), the reference help/version text
 //! ([`help`]), and rendering the library's
 //! `ash_asdoc::Outcome` to the reference stderr shapes
 //! and exit codes. Behavior map and Java citations live
 //! in.
 
 pub mod args;
-pub(crate) mod clap_args;
 pub mod config;
 pub mod help;
 pub mod help_vars;
+pub(crate) mod java_flags;
 
 use std::process::ExitCode;
 

@@ -9,7 +9,7 @@
 
 use std::path::PathBuf;
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
@@ -39,10 +39,10 @@ fn build_catalog(tag: &str, files: &[(&str, &str, &str, &str)]) -> String {
         });
     }
     let out = dir.join("out");
-    let args = CompcArgs {
+    let args = CompcInvocation {
         output: Some(out.to_string_lossy().into_owned()),
         directory: true,
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
@@ -87,11 +87,11 @@ fn build_once(
     roots: Vec<RootSource>,
 ) -> (Duration, Result<String, String>) {
     let out = dir.join(format!("out-{tag}"));
-    let args = CompcArgs {
+    let args = CompcInvocation {
         output: Some(out.to_string_lossy().into_owned()),
         directory: true,
         jobs: jobs.map(str::to_string),
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let config = Config {
         flexlib: dir.join("no-flexlib").to_string_lossy().into_owned(),

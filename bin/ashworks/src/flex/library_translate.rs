@@ -28,7 +28,7 @@ pub(crate) fn library_argv(parsed: &LibraryArgs) -> Vec<String> {
     push_head_toggles(&mut argv, parsed);
     push_paths(&mut argv, parsed);
     push_includes(&mut argv, parsed);
-    push_tail(&mut argv, parsed);
+    push_output_and_toggles(&mut argv, parsed);
     argv
 }
 
@@ -105,7 +105,7 @@ fn push_includes(argv: &mut Vec<String>, parsed: &LibraryArgs) {
 }
 
 /// Output remainder, trailing toggles, diagnostics and check.
-fn push_tail(argv: &mut Vec<String>, parsed: &LibraryArgs) {
+fn push_output_and_toggles(argv: &mut Vec<String>, parsed: &LibraryArgs) {
     let remainder = &parsed.output_remainder;
     push_bool(argv, "directory", remainder.directory);
     if let Some(value) = &remainder.size_report {

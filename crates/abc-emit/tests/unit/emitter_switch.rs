@@ -3,7 +3,7 @@
 //! `lookupswitch`, and the temp killed before the table. The assertions are
 //! on op shapes over synthetic source, not on a frozen reference byte dump.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::AbcFile;

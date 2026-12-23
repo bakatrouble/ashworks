@@ -6,19 +6,19 @@
 //! Driver-level behavior is covered by the other unit suites
 //! through `ash_compiler::compc::run`.
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(ToString::to_string).collect()
 }
 
-fn parse_ok(raw: &[&str]) -> CompcArgs {
-    CompcArgs::parse(&argv(raw))
+fn parse_ok(raw: &[&str]) -> CompcInvocation {
+    CompcInvocation::parse(&argv(raw))
         .unwrap_or_else(|e| panic!("expected accept for {raw:?}, got: {}", e.line))
 }
 
 fn parse_err(raw: &[&str], needle: &str) {
-    let error = match CompcArgs::parse(&argv(raw)) {
+    let error = match CompcInvocation::parse(&argv(raw)) {
         Ok(a) => panic!("expected rejection for {raw:?}, got {a:?}"),
         Err(error) => error,
     };
@@ -181,8 +181,8 @@ fn check_flag_spellings_match_mxmlc() {
         assert_eq!(parsed.check, expected, "raw: {raw:?}");
         assert_eq!(parsed.is_check_mode(), expected.unwrap_or(false));
     }
-    assert_eq!(CompcArgs::default().check, None);
-    assert!(!CompcArgs::default().is_check_mode());
+    assert_eq!(CompcInvocation::default().check, None);
+    assert!(!CompcInvocation::default().is_check_mode());
 }
 
 #[test]

@@ -25,7 +25,7 @@ pub(crate) fn scrape_mxml_embeds(text: &str) -> Vec<EmbedMeta> {
         let Some(close) = match_paren(text, j) else {
             break;
         };
-        let (args, positional) = split_embed_args(&text[j + 1..close]);
+        let (args, positional) = split_embed_params(&text[j + 1..close]);
         out.push(EmbedMeta {
             line: 0,
             col: 0,
@@ -69,7 +69,7 @@ fn match_paren(text: &str, open: usize) -> Option<usize> {
 
 /// Split an `@Embed(...)` argument list into named and positional params
 /// (top-level commas, quote-aware; surrounding quotes stripped).
-fn split_embed_args(inner: &str) -> (Vec<(String, String)>, Vec<String>) {
+fn split_embed_params(inner: &str) -> (Vec<(String, String)>, Vec<String>) {
     let mut args = Vec::new();
     let mut positional = Vec::new();
     for piece in split_top_level(inner, b',') {

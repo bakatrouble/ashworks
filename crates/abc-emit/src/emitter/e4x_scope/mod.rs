@@ -94,10 +94,10 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn scope_ns_ids(&mut self) -> Option<Vec<u32>> {
-        self.scope_ns_ids_inner(false)
+        self.scope_ns_ids_for_super_protected(false)
     }
 
-    fn scope_ns_ids_inner(&mut self, super_prot: bool) -> Option<Vec<u32>> {
+    fn scope_ns_ids_for_super_protected(&mut self, super_prot: bool) -> Option<Vec<u32>> {
         let cur = self.cur_class.as_ref()?;
         let pkg_uri = cur.pkg_uri.clone();
         let short = cur.short.clone();

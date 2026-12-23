@@ -167,7 +167,7 @@ fn is_void_mn(pool: &ConstantPool, mn: &Multiname) -> bool {
 /// Verify one body against its pool, declared method and table sizes.
 /// Fails fast on the first error (in check order: owner, decode,
 /// operands, branches, exceptions, stack flow).
-pub fn verify_body(
+pub fn verify_method(
     pool: &ConstantPool,
     method: &MethodInfo,
     body: &MethodBody,
@@ -251,7 +251,7 @@ pub fn verify_abc(bytes: &[u8]) -> Result<VerifyReport, VerifyError> {
                 })
                 .collect(),
         };
-        match verify_body(&decoded.pool, &method, &body, method_count, class_count) {
+        match verify_method(&decoded.pool, &method, &body, method_count, class_count) {
             Ok(r) => {
                 report.instructions_checked += r.instructions_checked;
                 report.max_stack_seen = report.max_stack_seen.max(r.max_stack_seen);

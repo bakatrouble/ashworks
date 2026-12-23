@@ -226,7 +226,7 @@ pub(crate) fn neg_uint_call(
 /// Record constructor-argument forms of `NegativeUintLiteral`
 /// for `new Type(...)` callees spelled as plain or dotted
 /// type names.
-pub(crate) fn neg_uint_new(
+pub(crate) fn record_negative_uint_new_forms(
     pkg: &str,
     imports: &[String],
     callee: &Expr,

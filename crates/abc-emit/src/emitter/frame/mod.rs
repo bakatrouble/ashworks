@@ -128,7 +128,7 @@ impl Asm {
             // (`Encoder.java:3033`, `:3059`).
             self.buf.write_s24_at(p.pos, off as i32);
         }
-        Ok(self.buf.into_inner())
+        Ok(self.buf.into_bytes())
     }
 }
 

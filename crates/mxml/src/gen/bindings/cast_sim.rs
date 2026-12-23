@@ -121,7 +121,7 @@ impl Codegen<'_> {
                     let seg = fr_segment_classed(
                         method,
                         &fr_info,
-                        &self.eval_part(args),
+                        &self.eval_watcher_segment(args),
                         Some(&prefix.ty),
                     );
                     out.push((bid, vec![format!("{seg}:{fr_id}")]));
@@ -314,8 +314,11 @@ impl Codegen<'_> {
                         .as_deref()
                         .map_or_else(FrInfo::default, |t| self.member_call_fr_info(t, method));
                     let included = fr_info.written() || ti + 1 < toks.len();
-                    let seg =
-                        super::watchers_extra::fr_segment(method, &fr_info, &self.eval_part(args));
+                    let seg = super::watchers_extra::fr_segment(
+                        method,
+                        &fr_info,
+                        &self.eval_watcher_segment(args),
+                    );
                     evs.push(Ev::Fr(seg, included, args.clone()));
                     *ty = ty
                         .as_deref()

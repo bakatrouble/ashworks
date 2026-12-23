@@ -66,7 +66,7 @@ pub(crate) fn resolve_system_font(asset: &crate::embed::EmbedAsset) -> Option<St
 
 /// Embed args for a resolved `systemFont` asset: the `systemFont`
 /// entry becomes the staging `source` (the resolved file path).
-pub(crate) fn system_font_args(
+pub(crate) fn system_font_embed_entries(
     asset: &crate::embed::EmbedAsset,
     path: &str,
 ) -> Vec<(ash_ids::Symbol, String)> {

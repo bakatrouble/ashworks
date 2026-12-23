@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use ash_config::{LocaleOccurrence, TokenContext};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::driver::{LoadedConfigParts, LoadedDriverConfig, run_after_parse};
 use super::is_interspersed;
 use super::layer::token_context;

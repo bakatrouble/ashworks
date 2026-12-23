@@ -135,7 +135,7 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
         Some("*"),
         &["public"],
         Vec::new(),
-        super::call_in_context_body(),
+        super::call_in_context_stmts(),
     ));
     // `codegenAddPreloadedRSLStub` (PreLink.java:2600-2619).
     members.push(stub_comment());
@@ -187,7 +187,7 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
         Some("Object"),
         &["public"],
         Vec::new(),
-        super::create_body(
+        super::loader_create_stmts(
             data,
             var_stmt(
                 "mainClassName",

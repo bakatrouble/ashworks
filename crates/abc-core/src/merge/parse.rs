@@ -86,7 +86,7 @@ fn parse_switch(
     // s24s are rebuilt at emit (relative to the opcode).
     let mut w = Writer::new();
     w.write_u30(case_count);
-    instr.raw = w.into_inner();
+    instr.raw = w.into_bytes();
     Ok(())
 }
 

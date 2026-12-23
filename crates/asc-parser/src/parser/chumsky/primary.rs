@@ -2,11 +2,11 @@
 //! `parse_new_or_primary`): literals, composites, leaf dispatch.
 
 use super::error::SpikeError;
-use super::postfix::{apply_steps, args_parser, element_parser, postfix_step};
+use super::postfix::{apply_steps, args_parser, element_parser, postfix_parser};
 use super::tokens::{BP, Ctx, SpikeExtra, Tok, expect_insert, kind_is, peek_map, thru};
-use super::types::type_args;
+use super::types::type_argument_list;
 
-pub(crate) use super::qualified::{at_qualified_tail, member_text, qualified_tail};
+pub(crate) use super::qualified::{at_qualified_name, member_text, qualified_name_suffix};
 use crate::ast::{Expr, ExprKind, QNameRef, Qualified, TypeRef};
 use crate::lexer::{Span, Token, TokenKind, XmlCode, XmlMark};
 use ash_ast::xml::XmlDoc;
@@ -214,7 +214,7 @@ fn primary<'a>(
     let function_expr =
         super::composite::function_expr_parser(ctx, self_expr.clone(), stmt_b.clone());
     let at_primary = kind_is(&TokenKind::At)
-        .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
+        .ignore_then(at_qualified_name(ctx, self_expr.clone()))
         .map_with(|qualified: Qualified, extra| {
             let span = extra.span();
             let ctx = super::tokens::state_ctx(extra.state());
@@ -255,7 +255,7 @@ fn new_or_primary<'a>(
     recursive::<'a, 'a, &'a [Token], Expr, SpikeExtra, _, _>(|nop| {
         let nop_b: BP<'a, Expr> = super::tokens::guarded(nop.boxed());
         let vector = kind_is(&TokenKind::Lt)
-            .ignore_then(type_args(ctx))
+            .ignore_then(type_argument_list(ctx))
             .then_ignore(kind_is(&TokenKind::LBracket))
             .then(
                 element_parser(ctx, self_expr.clone())
@@ -291,7 +291,7 @@ fn new_or_primary<'a>(
         let operand = apply_steps(
             ctx,
             operand,
-            postfix_step(ctx, self_expr.clone(), false),
+            postfix_parser(ctx, self_expr.clone(), false),
             false,
         );
         let call_parser = kind_is(&TokenKind::LParen)
@@ -349,5 +349,5 @@ pub(crate) fn atom_parser<'a>(
         }
     })
     .boxed();
-    apply_steps(ctx, base, postfix_step(ctx, self_expr, true), true)
+    apply_steps(ctx, base, postfix_parser(ctx, self_expr, true), true)
 }

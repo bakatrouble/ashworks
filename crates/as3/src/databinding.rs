@@ -7,7 +7,7 @@
 //! emits a `_watcherSetupUtil` class (`WatcherSetupUtil.vm`).
 //!
 //! Spike model: each [`BindingExpr`] source string is split into
-//! [`WatcherStep`]s; [`second_pass`] turns them into a setup-util
+//! [`WatcherLink`]s; [`second_pass`] turns them into a setup-util
 //! descriptor (class name + ordered watcher/bottom wiring).
 
 use crate::ast::Program;
@@ -15,7 +15,7 @@ use crate::passes::Diag;
 
 /// One link of a watcher chain.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WatcherStep {
+pub enum WatcherLink {
     /// `foo` — plain property.
     Property(String),
     /// `[expr]` index access.
@@ -26,14 +26,14 @@ pub enum WatcherStep {
     Xml(String),
 }
 
-impl WatcherStep {
+impl WatcherLink {
     #[must_use]
     pub fn kind(&self) -> &'static str {
         match self {
-            WatcherStep::Property(_) => "Property",
-            WatcherStep::ArrayElement(_) => "ArrayElement",
-            WatcherStep::FunctionReturn(_) => "FunctionReturn",
-            WatcherStep::Xml(_) => "XML",
+            WatcherLink::Property(_) => "Property",
+            WatcherLink::ArrayElement(_) => "ArrayElement",
+            WatcherLink::FunctionReturn(_) => "FunctionReturn",
+            WatcherLink::Xml(_) => "XML",
         }
     }
 }
@@ -44,7 +44,7 @@ impl WatcherStep {
 pub struct BindingPlan {
     pub binding_id: usize,
     pub source: String,
-    pub steps: Vec<WatcherStep>,
+    pub steps: Vec<WatcherLink>,
     pub commit_events: Vec<String>,
 }
 
@@ -81,7 +81,7 @@ pub fn first_pass(program: &Program) -> (Vec<BindingPlan>, Vec<Diag>) {
     (plans, diags)
 }
 
-fn parse_steps(source: &str) -> Vec<WatcherStep> {
+fn parse_steps(source: &str) -> Vec<WatcherLink> {
     let mut steps = vec![];
     for seg in source.split('.') {
         let seg = seg.trim();
@@ -89,18 +89,18 @@ fn parse_steps(source: &str) -> Vec<WatcherStep> {
             continue;
         }
         if seg.starts_with('@') {
-            steps.push(WatcherStep::Xml(seg.to_string()));
+            steps.push(WatcherLink::Xml(seg.to_string()));
         } else if seg.ends_with(')') {
             let name = seg.split('(').next().unwrap_or(seg).to_string();
-            steps.push(WatcherStep::FunctionReturn(name));
+            steps.push(WatcherLink::FunctionReturn(name));
         } else if let Some(bracket) = seg.find('[') {
             let base = seg[..bracket].to_string();
             if !base.is_empty() {
-                steps.push(WatcherStep::Property(base));
+                steps.push(WatcherLink::Property(base));
             }
-            steps.push(WatcherStep::ArrayElement(seg[bracket..].to_string()));
+            steps.push(WatcherLink::ArrayElement(seg[bracket..].to_string()));
         } else {
-            steps.push(WatcherStep::Property(seg.to_string()));
+            steps.push(WatcherLink::Property(seg.to_string()));
         }
     }
     steps

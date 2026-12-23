@@ -347,13 +347,13 @@ fn close_over_pool(pool: &ConstantPool, live: &mut LiveSets) -> Result<(), &'sta
 /// Whole-file pool-cleanup decision (`irs` must align with `abc.bodies`).
 #[must_use]
 pub fn analyze(abc: &Abc, irs: &[IrMethod]) -> PoolDecision {
-    match analyze_inner(abc, irs) {
+    match analyze_checked(abc, irs) {
         Ok(plan) => plan,
         Err(reason) => PoolDecision::Skip(reason),
     }
 }
 
-fn analyze_inner(abc: &Abc, irs: &[IrMethod]) -> Result<PoolDecision, &'static str> {
+fn analyze_checked(abc: &Abc, irs: &[IrMethod]) -> Result<PoolDecision, &'static str> {
     if irs.len() != abc.bodies.len() || abc.instances.len() != abc.classes.len() {
         return Err(SKIP_BODY_TABLE);
     }

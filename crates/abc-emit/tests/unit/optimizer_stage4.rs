@@ -69,7 +69,7 @@ fn abc_bytes(bodies: &[BodySpec]) -> Vec<u8> {
         }
         w.write_u30(0);
     }
-    w.into_inner()
+    w.into_bytes()
 }
 
 /// nop; jump->j2; nop; j2: jump->ret; pushnull; ret: returnvoid; dead

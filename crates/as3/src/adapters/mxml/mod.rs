@@ -145,7 +145,7 @@ impl SubCompiler for MxmlAdapter {
         }))
     }
 
-    fn parse1_tail(
+    fn parse1_before_registration(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,

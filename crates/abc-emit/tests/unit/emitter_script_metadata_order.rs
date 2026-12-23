@@ -6,7 +6,7 @@
 //! class-publish dance. Metadata therefore interns after strings
 //! minted by later items' class builds, not at its definition site.
 
-use super::emitter_helpers::emit_src;
+use super::emitter_fixtures::emit_src;
 use super::emitter_metadata::{find_trait, pool_str};
 use ash_abc_core::structured::{Abc, decode_abc};
 

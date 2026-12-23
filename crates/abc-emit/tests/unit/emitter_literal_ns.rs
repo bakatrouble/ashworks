@@ -8,7 +8,7 @@
 //! identifier keeps the `PackageNamespace` kind. `new "uri"::C()`
 //! must emit `findpropstrict` + `constructprop` on that QName.
 
-use super::emitter_helpers::{emit_src, qname_parts, ruffle_abc};
+use super::emitter_fixtures::{emit_src, qname_parts, ruffle_abc};
 use swf::avm2::types::ConstantPool;
 use swf::avm2::types::Op;
 

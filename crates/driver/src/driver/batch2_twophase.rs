@@ -136,7 +136,12 @@ impl Driver<'_> {
                         }
                         Some(compiler) => {
                             match compiler
-                                .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
+                                .parse1_before_registration(
+                                    &sources[si],
+                                    &mut units[idx],
+                                    symbols,
+                                    payload,
+                                )
                                 .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))
                             {
                                 Ok(()) => {

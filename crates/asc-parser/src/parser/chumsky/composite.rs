@@ -2,7 +2,7 @@
 
 use super::decl::function_head;
 use super::error::SpikeError;
-use super::stmt::block_body;
+use super::stmt::braced_statements;
 use super::tokens::{BP, Ctx, Tok, expect_insert, kind_is};
 use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey};
 use crate::lexer::string::decode_string_escapes;
@@ -117,7 +117,7 @@ pub(crate) fn function_expr_parser<'a>(
         .then(function_head(ctx, self_expr.clone(), false))
         .then(
             super::postfix::push_block(BlockKind::Function)
-                .ignore_then(block_body(ctx, stmt_b.clone())),
+                .ignore_then(braced_statements(ctx, stmt_b.clone())),
         )
         .then_ignore(super::postfix::pop_block())
         .map_with(

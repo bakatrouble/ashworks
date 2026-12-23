@@ -26,7 +26,7 @@
 
 use swf::avm2::types::DefaultValue;
 
-use super::emitter_helpers::{emit_src, qname_parts, ruffle_abc};
+use super::emitter_fixtures::{emit_src, qname_parts, ruffle_abc};
 use swf::avm2::types::TraitKind;
 
 /// `(kind-tag, pool value)` of the `n`th parameter default of method

@@ -30,7 +30,7 @@ impl super::Emitter<'_> {
                     fr.setlocal(t);
                     Self::store_head(fr, &shape);
                     fr.getlocal(t);
-                    self.store_tail(fr, &shape);
+                    self.emit_store_for_shape(fr, &shape);
                     fr.free_tmp(t);
                 }
             }
@@ -84,7 +84,7 @@ impl super::Emitter<'_> {
                     fr.setlocal(t);
                     Self::store_head(fr, &shape);
                     fr.getlocal(t);
-                    self.store_tail(fr, &shape);
+                    self.emit_store_for_shape(fr, &shape);
                     fr.free_tmp(t);
                 }
                 Ok(())
@@ -227,7 +227,7 @@ impl super::Emitter<'_> {
                     let shape = self.bare_store_shape(name);
                     Self::store_head(fr, &shape);
                     self.gen_rhs(fr, target, value, keep)?;
-                    self.store_tail(fr, &shape);
+                    self.emit_store_for_shape(fr, &shape);
                 }
                 Ok(())
             }
@@ -253,7 +253,7 @@ impl super::Emitter<'_> {
                     };
                     Self::store_head(fr, &shape);
                     self.gen_rhs(fr, target, value, keep)?;
-                    self.store_tail(fr, &shape);
+                    self.emit_store_for_shape(fr, &shape);
                     return Ok(());
                 }
                 match &selector.kind {

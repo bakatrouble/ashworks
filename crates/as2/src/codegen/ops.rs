@@ -307,7 +307,7 @@ pub(super) fn gen_call(
     clippy::cast_possible_wrap,
     reason = "argument count fits AVM1 stack operands in practice (upstream)"
 )]
-pub(super) fn gen_new(
+pub(super) fn gen_new_expr(
     context: &mut ScriptContext,
     builder: &mut CodeBuilder,
     name: &Expr,
@@ -319,5 +319,5 @@ pub(super) fn gen_new(
     let num_args = args.len() as i32;
     builder.push(num_args);
     let access = VariableAccess::for_expr(context, builder, name);
-    access.call_new(builder, num_args);
+    access.emit_new_action(builder, num_args);
 }

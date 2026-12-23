@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::roots::{self, RootError};
 
 fn scratch(name: &str) -> PathBuf {
@@ -12,11 +12,11 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn parse(raw: &[String]) -> CompcArgs {
-    CompcArgs::parse(raw).expect("parse")
+fn parse(raw: &[String]) -> CompcInvocation {
+    CompcInvocation::parse(raw).expect("parse")
 }
 
-fn args_for(dir: &Path, include: &str) -> CompcArgs {
+fn args_for(dir: &Path, include: &str) -> CompcInvocation {
     parse(&[
         format!("-source-path={}", dir.display()),
         include.to_string(),

@@ -69,7 +69,7 @@ pub struct ResourceModuleData {
     pub bundles: Vec<String>,
 }
 
-fn bundle_loop_body() -> Vec<Stmt> {
+fn bundle_loop_stmts() -> Vec<Stmt> {
     vec![
         var_stmt(
             "resourceBundleClass",
@@ -98,7 +98,7 @@ fn bundle_loop_body() -> Vec<Stmt> {
     ]
 }
 
-fn resource_bundles_body() -> Vec<Stmt> {
+fn resource_bundles_stmts() -> Vec<Stmt> {
     vec![
         if_block(
             Expr::spanless(ExprKind::Unary {
@@ -135,7 +135,7 @@ fn resource_bundles_body() -> Vec<Stmt> {
                         op: UnOp::PostInc,
                         operand: Box::new(ident("i")),
                     })),
-                    body: Box::new(block(bundle_loop_body())),
+                    body: Box::new(block(bundle_loop_stmts())),
                 }),
             ],
         ),
@@ -164,7 +164,7 @@ pub fn emit_resource_module(data: &ResourceModuleData) -> String {
         Vec::new(),
         vec![super_call(Vec::new())],
     );
-    let getter_body = resource_bundles_body();
+    let getter_body = resource_bundles_stmts();
     let members: Vec<Stmt> = vec![
         var_stmt(
             "resourceBundleClassNames",

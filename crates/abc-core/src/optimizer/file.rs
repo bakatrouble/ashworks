@@ -14,10 +14,10 @@
 
 use crate::constant_pool::ConstantPool;
 use crate::model::{Abc, MethodBody as StructuredBody};
-use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
+use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_method};
 
-use super::emit::emit_method_body;
-use super::ir::{IrError, IrMethod, decode_method_body};
+use super::emit::encode_method_from_ir;
+use super::ir::{IrError, IrMethod, decode_method_to_ir};
 use super::passes::{PASS_POOL_CLEANUP, PASS_TREE_SHAKING, PassSelection};
 use super::reach::{SKIP_CANDIDATE_REJECTED, ShakeDecision};
 pub use super::report::OptimizeStats;
@@ -28,7 +28,7 @@ use super::selection::OptimizePass;
 /// bounded reporting; `skipped_bodies` still counts every body).
 pub(in crate::optimizer) const MAX_REPORTED_SKIPS: usize = 32;
 
-fn to_verify_body(b: &StructuredBody) -> MethodBody {
+fn to_model_method(b: &StructuredBody) -> MethodBody {
     MethodBody {
         method: b.method.raw(),
         max_stack: b.max_stack,
@@ -79,7 +79,7 @@ pub(super) fn decode_abc_ir_with_jobs(
     let abc = crate::model::decode(bytes).map_err(|e| IrError::File(e.to_string()))?;
     let decode_one = |b: &crate::model::MethodBody| {
         let floor = local_floor(&abc, b.method.raw())?;
-        decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
+        decode_method_to_ir(&abc.pool, abc.minor, floor, &to_model_method(b))
     };
     let pool = crate::merge::resolve_pool(jobs, abc.bodies.len());
     let results: Vec<Result<IrMethod, IrError>> = {
@@ -113,13 +113,13 @@ pub(super) fn emit_verified(
     ir: &IrMethod,
     index: usize,
 ) -> Result<MethodBody, IrError> {
-    let emitted = emit_method_body(pool, ir)?;
+    let emitted = encode_method_from_ir(pool, ir)?;
     let info = method_info(abc, ir.method)?;
     let method_count = u32::try_from(abc.methods.len()).unwrap_or(u32::MAX);
     let class_count = u32::try_from(abc.instances.len()).unwrap_or(u32::MAX);
-    verify_body(pool, &info, &emitted, method_count, class_count)
+    verify_method(pool, &info, &emitted, method_count, class_count)
         .map_err(|e| IrError::File(format!("body {index} failed post-emit verify: {e}")))?;
-    let again = decode_method_body(pool, ir.minor, ir.local_floor, &emitted)
+    let again = decode_method_to_ir(pool, ir.minor, ir.local_floor, &emitted)
         .map_err(|e| IrError::File(format!("body {index} failed post-emit decode: {e}")))?;
     if !ir.same_instructions(&again) {
         return Err(IrError::File(format!(
@@ -267,7 +267,7 @@ pub fn optimize_abc_with_root_set_jobs(
     roots: &TreeShakeRoots,
     jobs: usize,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let (out, mut stats) = optimize_abc_inner(bytes, selection, roots, jobs)?;
+    let (out, mut stats) = optimize_abc_selected(bytes, selection, roots, jobs)?;
     if !selection.contains(OptimizePass::PoolCleanup) {
         return Ok((out, stats));
     }
@@ -291,7 +291,7 @@ pub fn optimize_abc_with_root_set_jobs(
     }
 }
 
-fn optimize_abc_inner(
+fn optimize_abc_selected(
     bytes: &[u8],
     selection: PassSelection,
     roots: &TreeShakeRoots,

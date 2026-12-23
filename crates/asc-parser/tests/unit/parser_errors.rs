@@ -1,6 +1,6 @@
 //! Reference-shaped syntax diagnostics (Java `Parser`/`Scanner` wordings).
 
-use ash_asc_parser::parser::{parse, parse_script_body};
+use ash_asc_parser::parser::{parse, parse_mxml_script};
 
 fn message(src: &str) -> (u32, u32, String) {
     let err = parse(src).unwrap_err();
@@ -26,7 +26,7 @@ fn script_body_parses_as_class_fragment() {
         parse(src).is_err(),
         "bare program must reject top-level public"
     );
-    let program = parse_script_body(src).expect("script body parses as class fragment");
+    let program = parse_mxml_script(src).expect("script body parses as class fragment");
     let names: Vec<String> = program
         .statements
         .iter()

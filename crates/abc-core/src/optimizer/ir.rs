@@ -270,4 +270,4 @@ fn instr_semantics(
     (i.op, &i.operands, i.branch, i.switch.as_ref(), i.debug)
 }
 
-pub use super::decode::decode_method_body;
+pub use super::decode::decode_method_to_ir;

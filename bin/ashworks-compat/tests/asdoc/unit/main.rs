@@ -17,7 +17,7 @@ mod castwarn;
 mod cli;
 mod coercion;
 mod compile;
-mod compile_new;
+mod compile_missing_references;
 mod conflict;
 mod conflict2;
 mod conflict3;

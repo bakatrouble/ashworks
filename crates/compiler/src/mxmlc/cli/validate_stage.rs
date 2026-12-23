@@ -185,7 +185,7 @@ fn strip_xml_comments(text: &str) -> String {
 }
 
 pub(crate) fn include_library_error(
-    args: &super::config_args::mxmlc_args::MxmlcArgs,
+    args: &super::arg_defs::mxmlc_arg_defs::MxmlcArgs,
 ) -> Option<String> {
     for value in &args.swc_rsl.compiler_include_libraries {
         for piece in value.split(',') {
@@ -279,7 +279,7 @@ pub(crate) fn managed_definition_errors(
 #[must_use]
 pub(crate) fn swc_version_check(
     symbols: &ash_resolve::SymbolTable,
-    args: &super::config_args::mxmlc_args::MxmlcArgs,
+    args: &super::arg_defs::mxmlc_arg_defs::MxmlcArgs,
 ) -> (String, Vec<(String, String)>) {
     let compat = args
         .compiler

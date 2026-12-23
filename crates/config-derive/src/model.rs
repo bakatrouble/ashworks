@@ -148,7 +148,7 @@ pub struct FieldSpec {
     clippy::struct_excessive_bools,
     reason = "list/union/replace/skip are independent per-field merge/surface flags, not a state machine"
 )]
-struct FlexArgs {
+struct FlexAttrFields {
     compat: Option<String>,
     gnu: Option<String>,
     aliases: Vec<String>,
@@ -168,7 +168,7 @@ struct FlexArgs {
     possible: Vec<String>,
 }
 
-impl Parse for FlexArgs {
+impl Parse for FlexAttrFields {
     fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
         let mut args = Self::default();
         while !input.is_empty() {
@@ -315,7 +315,7 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
                     format!("flex: field '{ident}' must carry #[flex(...)]"),
                 )
             })?;
-        let args: FlexArgs = flex_attr.parse_args()?;
+        let args: FlexAttrFields = flex_attr.parse_args()?;
         let kind = classify(&field.ty)?;
         if args.env.is_some() && kind != Kind::OptString {
             return Err(syn::Error::new(

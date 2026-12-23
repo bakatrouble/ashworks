@@ -15,8 +15,8 @@
 //! must be bare identifiers; anything else is a loud parse error
 //! (upstream silently miscompiled these constructs as call+block).
 
-use super::class::{class_body, class_statement};
-use super::decl::{declaration_list, import_parser, interface_body};
+use super::class::{class_definition, class_statement};
+use super::decl::{declaration_list, import_parser, interface_definition};
 use super::expr::expr_list;
 use super::recover::stmt_list;
 use super::{BP, ident_is, ident_tok, kind_is, kw, skip_nl, tok};
@@ -290,7 +290,7 @@ pub(crate) fn timeline_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> 
 /// `class …` (upstream `Class` arm).
 pub(crate) fn class_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     kw(Keyword::Class)
-        .then(class_body(stmt, expr))
+        .then(class_definition(stmt, expr))
         .map(|(kw_tok, pieces)| class_statement(kw_tok.span, false, pieces))
         .boxed()
 }
@@ -303,7 +303,7 @@ pub(crate) fn dynamic_class_stmt<'a>(
 ) -> BP<'a, Statement> {
     kw(Keyword::Dynamic)
         .then_ignore(kw(Keyword::Class))
-        .then(class_body(stmt, expr))
+        .then(class_definition(stmt, expr))
         .map(|(dyn_tok, pieces)| class_statement(dyn_tok.span, false, pieces))
         .boxed()
 }
@@ -312,7 +312,7 @@ pub(crate) fn dynamic_class_stmt<'a>(
 pub(crate) fn intrinsic_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) -> BP<'a, Statement> {
     ident_is("intrinsic")
         .then_ignore(kw(Keyword::Class))
-        .then(class_body(stmt, expr))
+        .then(class_definition(stmt, expr))
         .map(|(intr_tok, pieces)| class_statement(intr_tok.span, true, pieces))
         .boxed()
 }
@@ -320,7 +320,7 @@ pub(crate) fn intrinsic_stmt<'a>(expr: BP<'a, Expr>, stmt: BP<'a, Statement>) ->
 /// `interface …` (upstream `Interface` arm).
 pub(crate) fn interface_stmt<'a>() -> BP<'a, Statement> {
     kw(Keyword::Interface)
-        .then(interface_body())
+        .then(interface_definition())
         .map(|(kw_tok, (name, extends, body, inner_span))| {
             Statement::new(
                 Span::encompassing(kw_tok.span, inner_span),

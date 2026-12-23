@@ -168,7 +168,7 @@ impl SubCompiler for CssAdapter {
         }))
     }
 
-    fn parse1_tail(
+    fn parse1_before_registration(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,

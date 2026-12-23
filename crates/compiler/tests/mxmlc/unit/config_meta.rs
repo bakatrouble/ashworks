@@ -5,9 +5,9 @@
 
 use std::collections::BTreeSet;
 
-use ash_compiler::mxmlc::cli::config_args::all_metadata;
-use ash_compiler::mxmlc::cli::config_args::all_option_defs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::all_metadata;
+use ash_compiler::mxmlc::cli::arg_defs::all_option_defs;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use ash_config::option_def::{Arity, Merge, ValueKind};
 
 #[test]

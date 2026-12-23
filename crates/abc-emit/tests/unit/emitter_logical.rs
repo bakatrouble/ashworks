@@ -1,7 +1,7 @@
 //! Nested-logical `coerce_a` insertion shapes (reference
 //! branch-test lowering, probe-pinned).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 
 /// Raw code bytes of method `f` in `src`.
 fn f_body_code(src: &str) -> Vec<u8> {

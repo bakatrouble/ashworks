@@ -9,7 +9,7 @@ use ash_swc::{
 };
 
 use super::Unit;
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::assets::ExtraFile;
 use crate::compc::order;
 use crate::compc::roots::Roots;
@@ -136,7 +136,7 @@ pub(super) fn catalog_components(roots: &Roots) -> Vec<CatalogComponent> {
     reason = "export tail needs the assembled catalog pieces; a request struct would only rename them"
 )]
 pub(super) fn write_output(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     output: &str,
     sink: Option<&crate::compile_api::ArtifactSink>,
     scripts: &[CatalogScript],

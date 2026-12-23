@@ -16,7 +16,7 @@
 //! - Function declarations nested in blocks (built lazily, not
 //!   prebuilt) are still nested closures: no `this` prologue push.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::AbcFile;

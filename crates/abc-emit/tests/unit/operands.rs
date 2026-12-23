@@ -1,7 +1,7 @@
 //! Operand layout table: frozen rendering checksum, version gates,
 //! and a decode-walk over a real emitted body.
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use ash_abc_core::op::*;
 use ash_abc_core::operands::{
     PoolDomain, Width, is_branch, is_lookupswitch, is_representable, is_version_gated_numeric,

@@ -7,14 +7,14 @@
 
 use ash_resolve::CompileConfig;
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::config::Config;
 
 /// Driver config for `compile_payloads`: the previous
 /// `CompileConfig::default()` pipeline plus the jobs knob
 /// and the two cache fields. With the cache flag absent the cache
 /// hook stays inert and the pipeline is byte-identical to before.
-pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {
+pub(super) fn driver_config(args: &CompcInvocation, config: &Config) -> CompileConfig {
     let incremental_options = format!(
         "debug={};optimize={};strict={};omit_trace={};flexlib={};target_player={};\
          source_path={:?};keep_as3_metadata={:?};locales={:?};library_path={:?}",

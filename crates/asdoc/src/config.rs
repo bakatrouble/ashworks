@@ -16,13 +16,13 @@
 
 use ash_config::{CliOverrides, FlexConfig, TokenContext};
 
-use crate::args::AsdocArgs;
+use crate::args::AsdocConfig;
 
 /// Resolve the token context: `-flexlib`/`+flexlib` >
 /// `$FLEX_HOME/frameworks` > `"."`; configname defaults to
 /// `"flex"` (`ash_config::compat`, as in `compc`).
 #[must_use]
-pub fn token_context(args: &AsdocArgs, custom: &[(String, String)]) -> TokenContext {
+pub fn token_context(args: &AsdocConfig, custom: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib = ash_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
     let configname = args
@@ -35,7 +35,7 @@ pub fn token_context(args: &AsdocArgs, custom: &[(String, String)]) -> TokenCont
 /// Expand `${token}` sequences (depth-limited, unknown tokens
 /// left verbatim — the strict reference walker rejects them;
 /// documented gap) in the path-valued CLI variables.
-pub fn expand_args(args: &mut AsdocArgs, tokens: &TokenContext) {
+pub fn expand_path_tokens(args: &mut AsdocConfig, tokens: &TokenContext) {
     for list in [
         &mut args.doc_sources,
         &mut args.source_path,
@@ -88,7 +88,7 @@ pub fn absolutize(path: &str) -> String {
 /// Returns the resolved `compiler.library-path` (CLI wins over
 /// file layers). `Err(line)` is the full stderr error line.
 pub fn resolve_library_path(
-    args: &AsdocArgs,
+    args: &AsdocConfig,
     tokens: &TokenContext,
     stdout: &mut dyn std::fmt::Write,
     _stderr: &mut dyn std::fmt::Write,

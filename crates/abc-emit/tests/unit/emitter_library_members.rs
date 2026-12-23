@@ -1,7 +1,7 @@
 //! Compiled-library member resolution: inherited protected bare stores
 //! initialize, and a Boolean-typed static member needs no test conversion.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 

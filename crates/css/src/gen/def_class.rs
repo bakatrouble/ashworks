@@ -9,7 +9,7 @@ use ash_ids::Symbol;
 use crate::model::StyleSheet;
 
 use super::CodegenOptions;
-use super::def_bodies::{advanced_decl, legacy_body};
+use super::def_bodies::{advanced_decl, emit_legacy_style_defs};
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 use super::emit::{EmitOutput, Gen, fn_stmt, ident, member, var_stmt};
@@ -86,9 +86,9 @@ pub fn emit_style_def_class(
         Vec::new(),
     )];
     if opts.advanced {
-        advanced_body(&defs, allow_dup, &mut init_body);
+        emit_advanced_style_defs(&defs, allow_dup, &mut init_body);
     } else {
-        legacy_body(&defs, allow_dup, &mut init_body);
+        emit_legacy_style_defs(&defs, allow_dup, &mut init_body);
     }
     members.push(fn_stmt(
         "init",
@@ -111,7 +111,7 @@ pub fn emit_style_def_class(
     Gen::new().finish(&program)
 }
 
-fn advanced_body(defs: &[StyleDefIr], allow_dup: bool, body: &mut Vec<Stmt>) {
+fn emit_advanced_style_defs(defs: &[StyleDefIr], allow_dup: bool, body: &mut Vec<Stmt>) {
     let mut first = true;
     for def in defs {
         for decl in &def.declarations {

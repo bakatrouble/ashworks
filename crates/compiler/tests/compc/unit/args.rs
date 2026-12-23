@@ -1,10 +1,10 @@
 //! CLI parsing fixtures: list expansion, boolean flags, unknown variables.
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 
-fn parse(raw: &[&str]) -> CompcArgs {
+fn parse(raw: &[&str]) -> CompcInvocation {
     let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
-    CompcArgs::parse(&owned).expect("parse")
+    CompcInvocation::parse(&owned).expect("parse")
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn locale_occurrences_preserve_alias_interleave_and_append() {
 #[test]
 fn unknown_variable_is_an_error() {
     let owned: Vec<String> = vec!["-nope=1".to_string()];
-    let error = CompcArgs::parse(&owned).expect_err("unknown");
+    let error = CompcInvocation::parse(&owned).expect_err("unknown");
     assert!(error.line.contains("unknown configuration variable 'nope'"));
     assert!(error.line.contains("Use 'compc -help'"));
 }
@@ -106,7 +106,7 @@ fn duplicate_scalar_is_single_set_error() {
     // (`ConfigurationBuffer.java:304-307`): a non-multiple variable set
     // twice from the command line is `IllegalMultipleSet`.
     let owned: Vec<String> = vec!["-output=a.swc".to_string(), "-output=b.swc".to_string()];
-    let error = CompcArgs::parse(&owned).expect_err("duplicate output");
+    let error = CompcInvocation::parse(&owned).expect_err("duplicate output");
     assert!(
         error
             .line
@@ -137,7 +137,7 @@ fn missing_scalar_value_is_argument_count_error() {
     // (`ConfigurationException_en.properties:25`, thrown at
     // `CommandLineConfigurator.java:295`).
     let owned: Vec<String> = vec!["-output".to_string()];
-    let error = CompcArgs::parse(&owned).expect_err("missing value");
+    let error = CompcInvocation::parse(&owned).expect_err("missing value");
     assert!(
         error
             .line
@@ -150,7 +150,7 @@ fn missing_scalar_value_is_argument_count_error() {
 #[test]
 fn invalid_bool_value_message_preserved() {
     let owned: Vec<String> = vec!["-debug=maybe".to_string()];
-    let error = CompcArgs::parse(&owned).expect_err("invalid bool");
+    let error = CompcInvocation::parse(&owned).expect_err("invalid bool");
     assert!(
         error
             .line

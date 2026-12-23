@@ -36,7 +36,7 @@ pub(crate) fn expr_parser<'a>() -> BP<'a, Expr> {
     recursive::<'a, 'a, &'a [Token<'a>], Expr, crate::parser::Extra<'_>, _, _>(|expr| {
         let expr_b: BP<'a, Expr> = expr.boxed();
         let stmt_b = super::stmt::stmt_parser(expr_b.clone());
-        expr_body(expr_b, stmt_b).boxed()
+        expression_dispatch(expr_b, stmt_b).boxed()
     })
     .boxed()
 }
@@ -241,7 +241,7 @@ fn primary_parser(expr: BP<'_, Expr>) -> BP<'_, Expr> {
 
 /// The expression body (upstream `expression` dispatch). Each
 /// alternative mirrors one upstream arm, spans included.
-fn expr_body<'a>(expr: BP<'a, Expr>, stmt_b: BP<'a, Statement>) -> BP<'a, Expr> {
+fn expression_dispatch<'a>(expr: BP<'a, Expr>, stmt_b: BP<'a, Statement>) -> BP<'a, Expr> {
     // Constants, then suffixes.
     let constant_tok = skip_nl()
         .ignore_then(

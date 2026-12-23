@@ -49,7 +49,7 @@ pub(crate) fn colon_form(dotted: &str) -> String {
 }
 
 /// One base candidate's outcome in the level-wise walk.
-enum CandidateStep {
+enum CandidateOutcome {
     Found(Found),
     /// Resolved; continue with these next-level candidates
     /// (the flag upgrades the walk to multi-branch).
@@ -212,12 +212,17 @@ impl<'a> Index<'a> {
         })
     }
 
-    fn step_candidate(&self, candidate: &str, decl: &MemberDecl, owner_pkg: &str) -> CandidateStep {
+    fn step_candidate(
+        &self,
+        candidate: &str,
+        decl: &MemberDecl,
+        owner_pkg: &str,
+    ) -> CandidateOutcome {
         if let Some(def) = self.parsed.get(candidate) {
             if let Some(found) = Self::search_parsed(def, decl, owner_pkg) {
-                return CandidateStep::Found(found);
+                return CandidateOutcome::Found(found);
             }
-            return CandidateStep::Next(
+            return CandidateOutcome::Next(
                 Self::parsed_bases(def),
                 def.kind == crate::model::TypeKind::Interface,
             );
@@ -227,7 +232,7 @@ impl<'a> Index<'a> {
             || self.tables.interfaces.contains_key(candidate)
         {
             if let Some(found) = self.search_swc(candidate, decl, owner_pkg) {
-                return CandidateStep::Found(found);
+                return CandidateOutcome::Found(found);
             }
             let next = self
                 .tables
@@ -236,11 +241,11 @@ impl<'a> Index<'a> {
                 .cloned()
                 .into_iter()
                 .collect();
-            return CandidateStep::Next(next, self.tables.interfaces.contains_key(candidate));
+            return CandidateOutcome::Next(next, self.tables.interfaces.contains_key(candidate));
         }
         if self.builtins.contains_key(candidate) {
             if let Some(found) = self.search_builtin(candidate, decl) {
-                return CandidateStep::Found(found);
+                return CandidateOutcome::Found(found);
             }
             let next = self
                 .builtins
@@ -249,12 +254,12 @@ impl<'a> Index<'a> {
                 .cloned()
                 .into_iter()
                 .collect();
-            return CandidateStep::Next(next, false);
+            return CandidateOutcome::Next(next, false);
         }
         if candidate == "Object" {
-            CandidateStep::Resolved
+            CandidateOutcome::Resolved
         } else {
-            CandidateStep::Open
+            CandidateOutcome::Open
         }
     }
 
@@ -283,8 +288,8 @@ impl<'a> Index<'a> {
                     continue;
                 }
                 match self.step_candidate(&candidate, decl, &owner_def.package) {
-                    CandidateStep::Found(found) => return Lookup::Found(found),
-                    CandidateStep::Next(step_next, upgrade) => {
+                    CandidateOutcome::Found(found) => return Lookup::Found(found),
+                    CandidateOutcome::Next(step_next, upgrade) => {
                         resolved_any = true;
                         multi |= upgrade;
                         next.extend(step_next);
@@ -292,13 +297,13 @@ impl<'a> Index<'a> {
                             break;
                         }
                     }
-                    CandidateStep::Resolved => {
+                    CandidateOutcome::Resolved => {
                         resolved_any = true;
                         if !multi {
                             break;
                         }
                     }
-                    CandidateStep::Open => {
+                    CandidateOutcome::Open => {
                         if multi {
                             saw_open = true;
                         }

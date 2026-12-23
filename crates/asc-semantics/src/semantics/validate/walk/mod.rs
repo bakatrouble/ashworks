@@ -31,7 +31,7 @@ pub(crate) struct Walker<'a, 'b> {
 impl Walker<'_, '_> {
     /// `new C(...)` class name for locals inference (same-file classes only
     /// when the callee is a bare identifier).
-    pub(crate) fn infer_new(&self, e: &Expr) -> Option<String> {
+    pub(crate) fn infer_new_class_name(&self, e: &Expr) -> Option<String> {
         if let ExprKind::New { callee, .. } = &e.kind
             && let ExprKind::Ident(name) = &callee.kind
         {
@@ -85,7 +85,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
                     if let Some(init) = &b.init {
                         self.visit_expr(init);
                     }
-                    let inferred = b.init.as_ref().and_then(|e| self.infer_new(e));
+                    let inferred = b.init.as_ref().and_then(|e| self.infer_new_class_name(e));
                     let ty = b.ty.as_ref().map(TypeRef::qualified).or(inferred);
                     if let Some(ty) = ty {
                         self.declare(&b.name, ty);

@@ -140,7 +140,7 @@ impl super::super::Codegen<'_> {
                 out.push(vec![super::watchers_extra::fr_segment(
                     path,
                     &info,
-                    &self.eval_part(args),
+                    &self.eval_watcher_segment(args),
                 )]);
             }
         }

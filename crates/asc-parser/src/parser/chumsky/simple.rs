@@ -153,14 +153,18 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
 
 pub(crate) fn namespace_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     kind_is(&TokenKind::KwNamespace)
-        .ignore_then(namespace_body(ctx, expr, false))
+        .ignore_then(namespace_definition(ctx, expr, false))
         .boxed()
 }
 
 /// Namespace definition body after the keyword (`name[= value];`;
 /// `config namespace` takes no value in production — the
 /// chumsky parser accepts the same optional value shape for both spellings).
-pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool) -> BP<'a, Stmt> {
+pub(crate) fn namespace_definition<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    is_config: bool,
+) -> BP<'a, Stmt> {
     let value = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
     ident_tok()
         .then(value)

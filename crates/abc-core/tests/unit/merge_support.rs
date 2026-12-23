@@ -154,13 +154,13 @@ pub(crate) fn assemble_minor(
         w.write_u30(0); // exceptions
         w.write_u30(0); // traits
     }
-    w.into_inner()
+    w.into_bytes()
 }
 
 pub(crate) fn u30_bytes(v: u32) -> Vec<u8> {
     let mut w = Writer::new();
     w.write_u30(v);
-    w.into_inner()
+    w.into_bytes()
 }
 
 pub(crate) fn pushstring(idx: u32) -> Vec<u8> {

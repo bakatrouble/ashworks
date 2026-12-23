@@ -66,7 +66,7 @@ pub(crate) fn locale_library_path_error(
 /// external/library entries, then `{locale}` expansions. `true` when
 /// the compile must stop (the report already printed the block).
 pub(crate) fn report_commit_path_errors(
-    parsed: &super::config_args::mxmlc_args::MxmlcArgs,
+    parsed: &super::arg_defs::mxmlc_arg_defs::MxmlcArgs,
     config: &ash_config::FlexConfig,
     config_texts: &[String],
     loaded: &[String],

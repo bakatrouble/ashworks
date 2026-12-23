@@ -36,7 +36,7 @@ pub struct Startup {
 /// Parse argv following `processArgs`: `-` options consumed inline,
 /// anything else is a URI to run. Unknown `-` options are reported on
 /// `stderr` verbatim (`Unknown command-line argument: <arg>`).
-pub fn parse_args(args: &[String], stderr: &mut dyn std::fmt::Write) -> Startup {
+pub fn parse_fdb_argv(args: &[String], stderr: &mut dyn std::fmt::Write) -> Startup {
     let mut startup = Startup::default();
     let mut index = 0;
     while index < args.len() {
@@ -85,7 +85,7 @@ pub fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let startup = parse_args(args, stderr);
+    let startup = parse_fdb_argv(args, stderr);
     let _ = write!(stdout, "{}", ash_fdb::help::BANNER);
     let working_directory = startup.cd_path.clone().unwrap_or_else(|| {
         std::env::current_dir().map_or_else(

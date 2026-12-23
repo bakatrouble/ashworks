@@ -4,7 +4,7 @@ use super::attrs::{attrs_parser, qualifier_attrs};
 use super::decl::function_head;
 use super::error::SpikeError;
 use super::postfix::{pop_block, push_block};
-use super::stmt::{block_body, skip_element, stmt_list};
+use super::stmt::{braced_statements, skip_element, stmt_list};
 use super::tokens::{
     BP, Ctx, SpikeExtra, choice_bp, cursor_index, emit_now, expect_insert, ident_text, ident_tok,
     kind_is, peek_if, peek_kind, peek_map, separated1, skip_to_match, terminator,
@@ -22,7 +22,7 @@ pub(crate) fn function_decl_stmt<'a>(
 ) -> BP<'a, Stmt> {
     let body_block = peek_kind(&TokenKind::LBrace)
         .ignore_then(push_block(BlockKind::Function))
-        .ignore_then(block_body(ctx, stmt_b.clone()))
+        .ignore_then(braced_statements(ctx, stmt_b.clone()))
         .then_ignore(pop_block())
         .map(|(stmts, close)| (Some(stmts), Some(close)));
     let body_semi =
@@ -164,7 +164,7 @@ pub(crate) fn interface_stmt<'a>(
     stmt_b: BP<'a, Stmt>,
 ) -> BP<'a, Stmt> {
     let init_block = peek_kind(&TokenKind::LBrace)
-        .ignore_then(block_body(ctx, stmt_b.clone()))
+        .ignore_then(braced_statements(ctx, stmt_b.clone()))
         .map(|(stmts, _close)| InterfaceMember::Init(stmts));
     let method = attrs_parser(ctx, expr.clone())
         .then(qualifier_attrs(ctx))

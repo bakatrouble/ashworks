@@ -66,7 +66,7 @@ impl super::Emitter<'_> {
     /// plain-`Namespace(uri)` QName (the generated-document-class
     /// form of a `generateResolvedIdentifier` constructor).
     /// `Ok(true)` when handled.
-    pub(super) fn try_gen_literal_new(
+    pub(super) fn try_gen_new_literal_expr(
         &mut self,
         fr: &mut Frame,
         callee: &A::Expr,

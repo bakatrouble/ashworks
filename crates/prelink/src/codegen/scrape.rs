@@ -75,7 +75,7 @@ pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
             rest = &rest[open + 1..];
             continue;
         };
-        let Some((inside, tail)) = take_paren_args(args) else {
+        let Some((inside, tail)) = split_paren_list(args) else {
             break;
         };
         let ty = if kind == 0 {
@@ -95,7 +95,7 @@ pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
 }
 
 /// `(args, tail)` of a parenthesized list, honoring quoted strings.
-fn take_paren_args(args: &str) -> Option<(&str, &str)> {
+fn split_paren_list(args: &str) -> Option<(&str, &str)> {
     let mut quote: Option<char> = None;
     let mut depth = 0usize;
     for (i, c) in args.char_indices() {
@@ -240,7 +240,7 @@ pub fn scrape_license_reqs(text: &str) -> Vec<(String, String)> {
             rest = after;
             continue;
         };
-        let Some((inside, tail)) = take_paren_args(args) else {
+        let Some((inside, tail)) = split_paren_list(args) else {
             break;
         };
         if let Some(class) = annotated_class_name(tail) {

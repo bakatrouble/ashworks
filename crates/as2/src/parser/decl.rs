@@ -196,7 +196,7 @@ pub(crate) type InterfacePieces = (
 
 /// Interface body after the `interface` keyword (upstream
 /// `interface`): name, optional single extends, `{ signatures }`.
-pub(crate) fn interface_body<'a>() -> BP<'a, InterfacePieces> {
+pub(crate) fn interface_definition<'a>() -> BP<'a, InterfacePieces> {
     let extends = kw(Keyword::Extends)
         .ignore_then(dot_separated_identifiers())
         .or_not();

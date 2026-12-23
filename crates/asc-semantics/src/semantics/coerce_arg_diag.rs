@@ -2,7 +2,7 @@
 //! value types, `Context.java:765-789`, plus the Null/Boolean
 //! Lint warnings of `LintEvaluator.java:1310-1325`).
 
-use super::coerce_args::{is_numeric, is_value_type, printed_type};
+use super::argument_coercions::{is_numeric, is_value_type, printed_type};
 use super::coerce_infer::unwrapped;
 use super::core::Resolver;
 use super::symbols::{Diagnostic, Severity};

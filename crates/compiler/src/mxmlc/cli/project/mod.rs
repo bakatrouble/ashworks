@@ -37,7 +37,7 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use argv::{argv_for_target, explicit_scalars};
 use ash_config::normalize::normalize_java_flags;
 use compc::compc_argv_for_target;
@@ -147,7 +147,7 @@ pub fn maybe_run_project(
                 )
             },
             || {
-                run_project_body(
+                run_project_iteration(
                     &project_path,
                     &project_dir,
                     &shown,
@@ -162,7 +162,7 @@ pub fn maybe_run_project(
             },
         ));
     }
-    Some(run_project_body(
+    Some(run_project_iteration(
         &project_path,
         &project_dir,
         &shown,
@@ -184,7 +184,7 @@ pub fn maybe_run_project(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
 )]
-fn run_project_body(
+fn run_project_iteration(
     project_path: &Path,
     project_dir: &Path,
     shown: &str,

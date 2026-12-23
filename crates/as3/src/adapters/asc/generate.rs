@@ -106,7 +106,7 @@ impl AscAdapter {
         //  union: serial generate probes ride the payload
         // (overwrites analyze records; analyze delta already stored).
         let session = ash_resolve::resolve::ProbeSession::start();
-        let result = self.generate_with_inner(source, unit);
+        let result = self.generate_with_parsed_program(source, unit);
         let probes = session.finish();
         if result.is_ok() {
             unit.parse_probes = probes;
@@ -114,7 +114,7 @@ impl AscAdapter {
         result
     }
 
-    fn generate_with_inner(
+    fn generate_with_parsed_program(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
@@ -136,14 +136,14 @@ impl AscAdapter {
         //  union: record-phase probes via the prepared
         // entry (worker-thread session, applied at replay).
         let session = ash_resolve::resolve::ProbeSession::start();
-        let result = self.prepare_generate_inner(source, unit);
+        let result = self.prepare_generate_snapshot(source, unit);
         let probes = session.finish();
         let mut prepared = result?;
         prepared.probes = probes;
         Ok(prepared)
     }
 
-    fn prepare_generate_inner(
+    fn prepare_generate_snapshot(
         &self,
         source: &Source,
         unit: &CompilationUnit,

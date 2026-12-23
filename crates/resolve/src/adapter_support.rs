@@ -36,10 +36,10 @@ pub fn fail_kind(
 /// is the identical tree a fresh parse would produce. Bounded
 /// FIFO; sits below the cross-run cache gates.
 pub struct ParseMemo<V> {
-    inner: Mutex<ParseMemoInner<V>>,
+    inner: Mutex<ParseMemoState<V>>,
 }
 
-struct ParseMemoInner<V> {
+struct ParseMemoState<V> {
     map: HashMap<u64, Arc<V>>,
     order: VecDeque<u64>,
     hits: u64,
@@ -52,7 +52,7 @@ impl<V> ParseMemo<V> {
     #[must_use]
     pub fn new() -> Self {
         ParseMemo {
-            inner: Mutex::new(ParseMemoInner {
+            inner: Mutex::new(ParseMemoState {
                 map: HashMap::new(),
                 order: VecDeque::new(),
                 hits: 0,
@@ -61,7 +61,7 @@ impl<V> ParseMemo<V> {
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, ParseMemoInner<V>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, ParseMemoState<V>> {
         self.inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

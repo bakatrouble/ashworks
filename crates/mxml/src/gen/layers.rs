@@ -199,7 +199,7 @@ impl Codegen<'_> {
             layer.line,
         )?;
         self.record_factory(&member, &fname);
-        let (body, named_spans, methods) = self.fn_body(
+        let (body, named_spans, methods) = self.factory_function_lines(
             "mx.core.DesignLayer",
             "DesignLayer",
             n,

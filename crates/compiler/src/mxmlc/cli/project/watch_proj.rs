@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use ash_driver::watch::{WatchSpec, absolutize_lexical};
 
 use super::{TargetConfig, parse_project_str};
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::mxmlc::cli::layer::token_context;
 
 /// Remove every `--watch` flag (bare and `=value` forms) occurring

@@ -42,7 +42,7 @@ fn expand(input: TokenStream) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
     let clap_impls = clap_gen::gen_clap_impls(&specs, name);
     let serde_impls = serde_gen::gen_serde_impls(&specs, name);
-    let group_impl = glue_gen::gen_group_impl(&specs, name);
+    let group_impl = glue_gen::gen_group_block(&specs, name);
     Ok(quote! {
         #clap_impls
         #serde_impls

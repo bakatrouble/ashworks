@@ -23,7 +23,7 @@ pub fn encode(abc: &Abc) -> Result<Vec<u8>, Error> {
     encode_instances(&mut w, abc)?;
     encode_scripts(&mut w, &abc.scripts)?;
     encode_bodies(&mut w, abc)?;
-    Ok(w.into_inner())
+    Ok(w.into_bytes())
 }
 
 fn count(w: &mut Writer, n: usize) -> Result<(), Error> {

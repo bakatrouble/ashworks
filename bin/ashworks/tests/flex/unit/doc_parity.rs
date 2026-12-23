@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use ash_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocConfig;
 
 use super::{exit_n, run_flex, scratch};
 
@@ -66,7 +66,7 @@ fn render_legacy(
     }
 }
 
-fn run_legacy(config: &AsdocArgs) -> (ExitCode, String, String) {
+fn run_legacy(config: &AsdocConfig) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
     let outcome = ash_asdoc::generate(config, &[], &mut out, &mut err);
@@ -99,7 +99,7 @@ fn tree(root: &Path) -> Vec<(String, Vec<u8>)> {
     out
 }
 
-fn compare(tag: &str, legacy_config: &AsdocArgs, modern: &[&str], dir_l: &Path, dir_m: &Path) {
+fn compare(tag: &str, legacy_config: &AsdocConfig, modern: &[&str], dir_l: &Path, dir_m: &Path) {
     let (code_l, out_l, err_l) = run_legacy(legacy_config);
     let argv: Vec<String> = modern
         .iter()
@@ -143,11 +143,11 @@ fn compare(tag: &str, legacy_config: &AsdocArgs, modern: &[&str], dir_l: &Path, 
 fn doc_basic_skip_xsl_matches_legacy() {
     let (dir_l, _src_l) = fixture("doc-legacy");
     let (dir_m, _src_m) = fixture("doc-modern");
-    let config = AsdocArgs {
+    let config = AsdocConfig {
         doc_sources: vec![dir_l.join("src").display().to_string()],
         output: Some(dir_l.join("out").display().to_string()),
         skip_xsl: true,
-        ..AsdocArgs::default()
+        ..AsdocConfig::default()
     };
     compare(
         "doc-basic",
@@ -169,13 +169,13 @@ fn doc_basic_skip_xsl_matches_legacy() {
 fn doc_html_and_titles_match_legacy() {
     let (dir_l, _src_l) = fixture("doc-html-legacy");
     let (dir_m, _src_m) = fixture("doc-html-modern");
-    let config = AsdocArgs {
+    let config = AsdocConfig {
         doc_sources: vec![dir_l.join("src").display().to_string()],
         output: Some(dir_l.join("out").display().to_string()),
         main_title: Some("My API".to_string()),
         window_title: Some("My Window".to_string()),
         footer: Some("My Footer".to_string()),
-        ..AsdocArgs::default()
+        ..AsdocConfig::default()
     };
     compare(
         "doc-html",
@@ -203,11 +203,11 @@ fn doc_config_error_matches_legacy() {
     let (dir_l, _src_l) = fixture("doc-err-legacy");
     let (dir_m, _src_m) = fixture("doc-err-modern");
     let missing_l = dir_l.join("no-templates").display().to_string();
-    let config = AsdocArgs {
+    let config = AsdocConfig {
         doc_sources: vec![dir_l.join("src").display().to_string()],
         output: Some(dir_l.join("out").display().to_string()),
         templates_path: Some(missing_l),
-        ..AsdocArgs::default()
+        ..AsdocConfig::default()
     };
     // Templates validation message names the given path; run
     // both shapes and compare with per-dir substitution.
@@ -257,12 +257,12 @@ fn doc_json_mode() {
 fn doc_air_sets_air_configname() {
     let (dir_l, _src_l) = fixture("doc-air-legacy");
     let (dir_m, _src_m) = fixture("doc-air-modern");
-    let config = AsdocArgs {
+    let config = AsdocConfig {
         doc_sources: vec![dir_l.join("src").display().to_string()],
         output: Some(dir_l.join("out").display().to_string()),
         skip_xsl: true,
         configname: Some("air".to_string()),
-        ..AsdocArgs::default()
+        ..AsdocConfig::default()
     };
     compare(
         "doc-air",

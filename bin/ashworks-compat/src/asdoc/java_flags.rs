@@ -15,7 +15,7 @@
 use clap::Parser;
 
 use crate::asdoc::args::{push_list, push_path_list};
-use ash_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocConfig;
 
 /// Long flags the Java launcher spells with one dash (covered set +
 /// accepted-and-ignored set). Single-char alphas stay clap shorts.
@@ -64,7 +64,7 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
 }
 
 /// `asdoc` command-line surface (covered subset), clap derive mirror
-/// of [`AsdocArgs`]. Disabled built-in help/version: `-help`/`-version`
+/// of [`AsdocConfig`]. Disabled built-in help/version: `-help`/`-version`
 /// are reference triggers handled by the caller.
 #[derive(Debug, Parser)]
 #[command(
@@ -233,16 +233,16 @@ fn expanded_paths(values: &[String]) -> Vec<String> {
 }
 
 impl ClapArgs {
-    /// Convert the clap mirror into the public [`AsdocArgs`]
+    /// Convert the clap mirror into the public [`AsdocConfig`]
     /// config plus the `-version`/`-help` triggers: comma-list
     /// variables expand; path variables split on `,` and `:`
     /// (Java `File.pathSeparatorChar`,
     /// `CommandLineConfigurator.java:186-192`).
-    pub(crate) fn into_asdoc(self) -> (AsdocArgs, bool, Option<Vec<String>>) {
+    pub(crate) fn into_asdoc(self) -> (AsdocConfig, bool, Option<Vec<String>>) {
         let version = self.version.is_some();
         let help = self.help.clone();
         (
-            AsdocArgs {
+            AsdocConfig {
                 doc_sources: expanded_paths(&self.doc_sources),
                 doc_classes: expanded(&self.doc_classes),
                 doc_namespaces: expanded(&self.doc_namespaces),

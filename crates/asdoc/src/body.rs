@@ -36,7 +36,7 @@ use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, type_refs};
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]
-pub(crate) fn walk_function_body(
+pub(crate) fn walk_function_in_scope(
     src: &str,
     pkg: &str,
     imports: &[String],

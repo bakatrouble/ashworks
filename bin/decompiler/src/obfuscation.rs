@@ -184,7 +184,7 @@ fn is_transparent(code: i32) -> bool {
 /// Scans one decoded body (addresses already marked)
 /// for the four patterns; each count is 0 or 1.
 #[must_use]
-pub fn scan_body(code: &[Avm2Instruction]) -> ObfuscationCounts {
+pub fn scan_obfuscation_patterns(code: &[Avm2Instruction]) -> ObfuscationCounts {
     let codes: Vec<i32> = code.iter().map(|ins| ins.definition.code).collect();
     let mut flags = ObfuscationCounts::default();
 
@@ -270,7 +270,7 @@ pub fn scan_blocks(blocks: &[Vec<u8>]) -> ObfuscationCounts {
                     let flags = catch_unwind(AssertUnwindSafe(|| {
                         let mut code = Avm2Code::from_code_bytes(&body.code, Some(body));
                         code.mark_offsets();
-                        scan_body(&code.code)
+                        scan_obfuscation_patterns(&code.code)
                     }));
                     if let Ok(flags) = flags {
                         counts.dupbinop += flags.dupbinop;

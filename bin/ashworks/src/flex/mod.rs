@@ -33,14 +33,14 @@
 
 pub mod args;
 pub mod compiler_flags;
-pub mod config_args;
+pub mod config_defs;
 pub(crate) mod diag_render;
 pub mod fmt_lint;
 pub(crate) mod groups;
 pub(crate) mod groups_merge;
 pub(crate) mod kit_bridge;
 pub(crate) mod legacy;
-pub mod library_args;
+pub mod library_config_defs;
 pub(crate) mod library_translate;
 pub mod project;
 pub mod tool_asc;
@@ -159,7 +159,7 @@ pub fn run(
     let stdin = std::io::stdin();
     let locked = stdin.lock();
     let mut lines = std::io::BufRead::lines(locked).map_while(Result::ok);
-    run_inner(raw, &mut lines, stdout, stderr)
+    run_command(raw, &mut lines, stdout, stderr)
 }
 
 /// [`run`] with an injected stdin line source (the `debug`
@@ -171,7 +171,7 @@ pub fn run_with_stdin(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    run_inner(raw, input, stdout, stderr)
+    run_command(raw, input, stdout, stderr)
 }
 
 /// Legacy-argv forwarding for the folded standalone tools
@@ -199,7 +199,7 @@ fn legacy_forward(
     }
 }
 
-fn run_inner(
+fn run_command(
     raw: &[String],
     input: &mut dyn Iterator<Item = String>,
     stdout: &mut dyn std::fmt::Write,

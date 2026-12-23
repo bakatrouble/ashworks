@@ -177,14 +177,14 @@ impl SourcePath {
     /// source-path directory holding the class wins; the hit is stored
     /// in the `sources` cache (`:157`).
     pub fn find_file(&self, qname: &str) -> Result<Option<PathBuf>, MoreThanOneComponent> {
-        let result = self.find_file_inner(qname);
+        let result = self.find_file_search(qname);
         // Slice 9: record the outcome for the enclosing probe
         // session (MXML parse1), if any.
         super::probe::record_probe(qname, &result);
         result
     }
 
-    fn find_file_inner(&self, qname: &str) -> Result<Option<PathBuf>, MoreThanOneComponent> {
+    fn find_file_search(&self, qname: &str) -> Result<Option<PathBuf>, MoreThanOneComponent> {
         let rel = qname_to_relpath(qname);
         let rel_str = rel.to_string_lossy().into_owned();
         for dir in &self.directories {
@@ -204,7 +204,7 @@ impl SourcePath {
     /// (`:207-209`) and the scan continues.
     #[must_use]
     pub fn has_definition(&self, qname: &str) -> bool {
-        let found = self.has_definition_inner(qname);
+        let found = self.has_definition_lookup(qname);
         super::probe::record_has_definition(qname, found);
         if found && super::probe::is_recording() {
             // Record the resolved file too (slice 10): the bool
@@ -215,7 +215,7 @@ impl SourcePath {
         found
     }
 
-    fn has_definition_inner(&self, qname: &str) -> bool {
+    fn has_definition_lookup(&self, qname: &str) -> bool {
         let key = class_name_key(qname);
         if self.misses.lock().is_ok_and(|m| m.contains(&key)) {
             return false;
@@ -246,12 +246,12 @@ impl SourcePath {
     /// package directory must exist under some source-path dir.
     #[must_use]
     pub fn has_package(&self, package: &str) -> bool {
-        let found = self.has_package_inner(package);
+        let found = self.has_package_lookup(package);
         super::probe::record_has_package(package, found);
         found
     }
 
-    fn has_package_inner(&self, package: &str) -> bool {
+    fn has_package_lookup(&self, package: &str) -> bool {
         if package.is_empty() {
             return true;
         }

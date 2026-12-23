@@ -180,7 +180,7 @@ fn library_argv_is_compc_shaped() {
 
 #[test]
 fn jobs_key_merges_and_reaches_effective_jobs() {
-    use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+    use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
     let effective = |text: &str| {
         let file = parse_project_str(text).expect("parse project");

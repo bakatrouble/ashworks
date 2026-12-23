@@ -19,7 +19,7 @@ pub(crate) fn member_text(tok: &Token) -> ash_ids::Symbol {
 
 /// Qualified tail after `::` or `@`: `[expr]` or a member name.
 /// The qualifier (if any) is filled in by the caller.
-pub(crate) fn qualified_tail<'a>(
+pub(crate) fn qualified_name_suffix<'a>(
     ctx: &Ctx,
     self_expr: BP<'a, Expr>,
     is_attr: bool,
@@ -45,7 +45,7 @@ pub(crate) fn qualified_tail<'a>(
 /// `@…` qualified tail (mirrors `parse_at_qualified`): additionally
 /// accepts the `ns::name` / `ns::[expr]` forms where the qualifier is
 /// a standalone identifier expression.
-pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Qualified> {
+pub(crate) fn at_qualified_name<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Qualified> {
     let ns_name = token_if("identifier", is_member_name).map_with({
         move |tok, extra| {
             Expr::new(
@@ -57,10 +57,10 @@ pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a
     let ns_form = ns_name
         .then_ignore(peek_kind(&TokenKind::ColonColon))
         .then_ignore(kind_is(&TokenKind::ColonColon))
-        .then(qualified_tail(ctx, self_expr.clone(), true))
+        .then(qualified_name_suffix(ctx, self_expr.clone(), true))
         .map(|(qualifier, mut tail)| {
             tail.qualifier = Some(Box::new(qualifier));
             tail
         });
-    choice_bp![ns_form.boxed(), qualified_tail(ctx, self_expr, true),]
+    choice_bp![ns_form.boxed(), qualified_name_suffix(ctx, self_expr, true),]
 }

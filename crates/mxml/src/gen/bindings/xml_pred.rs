@@ -139,7 +139,11 @@ impl Codegen<'_> {
             if !is_builtin_call_path(&path) {
                 let info = self.bare_call_fr_info(&path);
                 if info.written() {
-                    out.push(vec![fr_segment(&path, &info, &self.eval_part(&args))]);
+                    out.push(vec![fr_segment(
+                        &path,
+                        &info,
+                        &self.eval_watcher_segment(&args),
+                    )]);
                 }
             }
             for arg in &args {
@@ -254,7 +258,7 @@ impl Codegen<'_> {
                         let info = self.bare_call_fr_info(&path);
                         if info.written() {
                             let id = sim.fresh();
-                            let seg = fr_segment(&path, &info, &self.eval_part(&args));
+                            let seg = fr_segment(&path, &info, &self.eval_watcher_segment(&args));
                             extras.push((bid, vec![format!("{seg}:{id}")]));
                         } else {
                             sim.fresh();

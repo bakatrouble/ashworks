@@ -9,19 +9,19 @@
 //! accepts them — probes C1-C13 in;
 //! adding fields to `compc` is a feature slice, not this collapse).
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(ToString::to_string).collect()
 }
 
-fn parse_ok(raw: &[&str]) -> CompcArgs {
-    CompcArgs::parse(&argv(raw))
+fn parse_ok(raw: &[&str]) -> CompcInvocation {
+    CompcInvocation::parse(&argv(raw))
         .unwrap_or_else(|e| panic!("expected accept for {raw:?}, got: {}", e.line))
 }
 
 fn parse_err_contains(raw: &[&str], needle: &str) {
-    let error = CompcArgs::parse(&argv(raw)).expect_err("expected rejection");
+    let error = CompcInvocation::parse(&argv(raw)).expect_err("expected rejection");
     assert!(
         error.line.contains(needle),
         "expected {needle:?} in rejection for {raw:?}, got: {}",

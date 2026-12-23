@@ -22,7 +22,7 @@ fn reachable() -> HashSet<String> {
 }
 
 fn body(sheets: &[(String, String, Vec<String>, usize)], advanced: bool) -> String {
-    ash_prelink::codegen::styles_body(&ash_prelink::codegen::StyleBodyInput {
+    ash_prelink::codegen::styles_output(&ash_prelink::codegen::StyleBodyInput {
         class_name: "_App_Styles",
         sheets,
         manifest: &manifest(),

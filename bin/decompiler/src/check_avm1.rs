@@ -44,7 +44,7 @@ pub struct Avm1Failure {
 }
 
 /// One collected AVM1 action body.
-pub(crate) struct Avm1Body {
+pub(crate) struct Avm1ActionStream {
     /// Raw action bytes.
     pub bytes: Vec<u8>,
     /// `DoInitAction` bodies convert with the
@@ -60,7 +60,7 @@ pub(crate) struct Avm1Block {
     /// Tag name.
     pub tag: &'static str,
     /// Action bodies (never empty).
-    pub bodies: Vec<Avm1Body>,
+    pub bodies: Vec<Avm1ActionStream>,
 }
 
 /// Code kind of a parsed file from block
@@ -120,24 +120,26 @@ pub(crate) fn collect_avm1_blocks(swf: &Swf) -> Vec<Avm1Block> {
             ResolvedTag::DoAction(tag) => push_block(
                 &mut blocks,
                 "DoAction",
-                one_body(tag.action_bytes.get_range_data(), false),
+                wrap_action_stream(tag.action_bytes.get_range_data(), false),
             ),
             ResolvedTag::DoInitAction(tag) => push_block(
                 &mut blocks,
                 "DoInitAction",
-                one_body(tag.action_bytes.get_range_data(), true),
+                wrap_action_stream(tag.action_bytes.get_range_data(), true),
             ),
             ResolvedTag::DefineButton(tag) => push_block(
                 &mut blocks,
                 "DefineButton",
-                one_body(tag.action_bytes.get_range_data(), false),
+                wrap_action_stream(tag.action_bytes.get_range_data(), false),
             ),
             ResolvedTag::DefineButton2(tag) => push_block(
                 &mut blocks,
                 "DefineButton2",
                 tag.actions
                     .iter()
-                    .flat_map(|action| one_body(action.action_bytes.get_range_data(), false))
+                    .flat_map(|action| {
+                        wrap_action_stream(action.action_bytes.get_range_data(), false)
+                    })
                     .collect(),
             ),
             ResolvedTag::PlaceObject2(tag) => push_block(
@@ -154,14 +156,14 @@ pub(crate) fn collect_avm1_blocks(swf: &Swf) -> Vec<Avm1Block> {
                 let payload = stub
                     .payload_range()
                     .map_or_else(Vec::new, |range| range.get_range_data());
-                push_block(&mut blocks, "DoAction", one_body(payload, false));
+                push_block(&mut blocks, "DoAction", wrap_action_stream(payload, false));
             }
             ResolvedTag::Error(stub) if stub.tag.id == 59 => {
                 let payload = stub
                     .payload_range()
                     .map_or_else(Vec::new, |range| range.get_range_data());
                 let bytes = payload.get(2..).unwrap_or_default().to_vec();
-                push_block(&mut blocks, "DoInitAction", one_body(bytes, true));
+                push_block(&mut blocks, "DoInitAction", wrap_action_stream(bytes, true));
             }
             _ => {}
         }
@@ -209,31 +211,31 @@ pub(crate) fn decompile_avm1_blocks(
     (attempted, failures)
 }
 
-fn one_body(bytes: Vec<u8>, inside_do_init_action: bool) -> Vec<Avm1Body> {
+fn wrap_action_stream(bytes: Vec<u8>, inside_do_init_action: bool) -> Vec<Avm1ActionStream> {
     // 0x00 is the End opcode: an empty stream
     // or one starting with it carries no
     // actions (empty decoy blocks).
     match bytes.first() {
         None | Some(0) => Vec::new(),
-        Some(_) => vec![Avm1Body {
+        Some(_) => vec![Avm1ActionStream {
             bytes,
             inside_do_init_action,
         }],
     }
 }
 
-fn clip_bodies(clip_actions: Option<&ClipActions>, version: i32) -> Vec<Avm1Body> {
+fn clip_bodies(clip_actions: Option<&ClipActions>, version: i32) -> Vec<Avm1ActionStream> {
     let Some(clip_actions) = clip_actions else {
         return Vec::new();
     };
     clip_actions
         .records(version)
         .into_iter()
-        .flat_map(|record| one_body(record.action_bytes.get_range_data(), false))
+        .flat_map(|record| wrap_action_stream(record.action_bytes.get_range_data(), false))
         .collect()
 }
 
-fn push_block(blocks: &mut Vec<Avm1Block>, tag: &'static str, bodies: Vec<Avm1Body>) {
+fn push_block(blocks: &mut Vec<Avm1Block>, tag: &'static str, bodies: Vec<Avm1ActionStream>) {
     if bodies.is_empty() {
         return;
     }

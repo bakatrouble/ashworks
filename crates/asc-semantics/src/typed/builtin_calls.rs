@@ -4,7 +4,7 @@
 //! [`BUILTIN_CALLS`] inventories the compiler-known top-level intrinsics
 //! with fixed signatures: bare-call arity bounds and the lowering
 //! [`BuiltinKind`]. Both diagnostic passes (the resolver coercion walk
-//! in `semantics/coerce_args.rs` and the validate walker in
+//! in `semantics/argument_coercions.rs` and the validate walker in
 //! `semantics/validate/walk_call.rs`) read arity verdicts from here via
 //! [`BuiltinCall::violation`], and [`super::CallSite::builtin`] publishes the
 //! kind for the lowering. Bounds mirror the `playerglobal.swc`

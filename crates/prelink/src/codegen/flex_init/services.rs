@@ -188,7 +188,7 @@ fn channel_definition_node(
     }
     // Raw `<properties>` inner markup rides as a verbatim node
     // (trusted source text, as before).
-    let properties = element_inner(def_body, "properties").unwrap_or_default();
+    let properties = first_element_text(def_body, "properties").unwrap_or_default();
     let mut properties_body: Vec<XmlNode<String>> = vec![text("\n")];
     if !properties.is_empty() {
         properties_body.push(raw(&properties));
@@ -256,7 +256,7 @@ fn element_open_tag(text: &str, name: &str) -> Option<String> {
 }
 
 /// Inner raw text of the first `<name>…</name>`, trimmed.
-fn element_inner(text: &str, name: &str) -> Option<String> {
+fn first_element_text(text: &str, name: &str) -> Option<String> {
     let (_, body) = element_blocks(text, name)?.into_iter().next()?;
     Some(body.trim().to_string())
 }

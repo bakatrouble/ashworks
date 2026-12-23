@@ -2,7 +2,7 @@
 //! `stmt.rs` if/while/do/for/switch/try productions).
 
 use super::error::SpikeError;
-use super::stmt::{block_body, stmt_list};
+use super::stmt::{braced_statements, stmt_list};
 use super::tokens::{BP, Ctx, expect_insert, ident_text, kind_is, terminator};
 
 use super::types::type_parser;
@@ -184,7 +184,7 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
                 .or_not(),
         )
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
-        .then(block_body(ctx, stmt_b.clone()))
+        .then(braced_statements(ctx, stmt_b.clone()))
         .map(|parts| {
             let (((_lparen, name_tok), ty), (body, _close)) = parts;
             Catch {
@@ -201,11 +201,11 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, expr_b: BP<'a, Expr>, stmt_b: BP<'a, Stmt>
             }
         });
     let finally_alt = kind_is(&TokenKind::KwFinally)
-        .ignore_then(block_body(ctx, stmt_b.clone()))
+        .ignore_then(braced_statements(ctx, stmt_b.clone()))
         .map(|(stmts, _close)| Box::new(Stmt::new(StmtKind::Block(stmts))));
     let catches_p = catch_alt.repeated().collect::<Vec<_>>().boxed();
     let finally_p = finally_alt.or_not().boxed();
-    let body_p = block_body(ctx, stmt_b).boxed();
+    let body_p = braced_statements(ctx, stmt_b).boxed();
     // Naked-try recovery (mirrors `recover_try_cascade`): the missing
     // catch/finally diagnostic, then the following expression is
     // parsed as try-block content and a terminating `;` raises the

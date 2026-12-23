@@ -11,7 +11,7 @@ impl Codegen<'_> {
     /// identifiers/calls, `this` prints as `target`, statics stay
     /// bare; `PrefixedPrettyPrinter.java:50-107`,
     /// `EvaluationWatcher.java:46-62`).
-    pub(super) fn eval_part(&self, args: &[String]) -> String {
+    pub(super) fn eval_watcher_segment(&self, args: &[String]) -> String {
         args.iter()
             .map(|a| self.eval_expr(a.trim()))
             .collect::<Vec<_>>()

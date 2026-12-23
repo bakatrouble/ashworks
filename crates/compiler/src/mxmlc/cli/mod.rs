@@ -38,6 +38,7 @@
 
 pub mod adapters;
 pub mod all_warnings;
+pub mod arg_defs;
 pub mod asc_blocks;
 pub mod assemble;
 mod assemble_roots;
@@ -46,7 +47,6 @@ pub mod check_validate;
 pub mod closure;
 pub mod compile;
 pub mod component_warn;
-pub mod config_args;
 pub mod diagnostics;
 pub mod drive;
 pub mod drive_errors;
@@ -145,7 +145,7 @@ pub fn run(
     if let Some(code) = project::maybe_run_project(&filtered, stdout, stderr, &custom_tokens) {
         return code;
     }
-    driver::run_inner(&filtered, stdout, stderr, !had_bare, &custom_tokens)
+    driver::run_after_prescan(&filtered, stdout, stderr, !had_bare, &custom_tokens)
 }
 
 /// `bin/amxmlc` equivalent: the reference launcher execs

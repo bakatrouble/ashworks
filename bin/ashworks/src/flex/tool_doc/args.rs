@@ -1,11 +1,11 @@
 //! `ashworks doc` argument surface (see [`super`] for the run
 //! path): the clap mirror of the legacy `asdoc` variable set
-//! (`ash_asdoc::args::AsdocArgs`).
+//! (`ash_asdoc::args::AsdocConfig`).
 
-use ash_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocConfig;
 use clap::Args as ClapArgs;
 
-/// `ashworks doc` arguments (the `AsdocArgs` variable set).
+/// `ashworks doc` arguments (the `AsdocConfig` variable set).
 #[derive(Debug, ClapArgs)]
 pub struct DocArgs {
     /// Source directories/files of `.as`/`.mxml` to document
@@ -277,8 +277,8 @@ fn expanded_paths(values: &[String]) -> Vec<String> {
 }
 
 /// The typed library config for one modern invocation.
-pub(crate) fn library_config(args: &DocArgs) -> AsdocArgs {
-    AsdocArgs {
+pub(crate) fn library_config(args: &DocArgs) -> AsdocConfig {
+    AsdocConfig {
         doc_sources: expanded_paths(&args.doc_sources),
         doc_classes: expanded(&args.doc_classes),
         doc_namespaces: expanded(&args.doc_namespaces),

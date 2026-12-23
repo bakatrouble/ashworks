@@ -80,7 +80,7 @@ fn exc_index(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(0)
 }
 
-enum ClauseBody<'a> {
+enum ClauseKind<'a> {
     Stmt(&'a A::Stmt),
     /// Synthetic `throw;` (bare rethrow of the on-stack exception).
     Throw,
@@ -134,12 +134,12 @@ impl super::super::Emitter<'_> {
         let base = exc_index(fr.exceptions.len());
         let mut entries: Vec<PendingExc> = Vec::new();
         let l_after = fr.asm.label();
-        let clauses: Vec<(Option<&A::Param>, ClauseBody<'_>)> = if synthetic {
-            vec![(None, ClauseBody::Throw)]
+        let clauses: Vec<(Option<&A::Param>, ClauseKind<'_>)> = if synthetic {
+            vec![(None, ClauseKind::Throw)]
         } else {
             catches
                 .iter()
-                .map(|c| (Some(&c.param), ClauseBody::Stmt(&c.body)))
+                .map(|c| (Some(&c.param), ClauseKind::Stmt(&c.body)))
                 .collect()
         };
         let clause_count = clauses.len();
@@ -178,7 +178,7 @@ impl super::super::Emitter<'_> {
                 (p.name, saved)
             });
             match body_kind {
-                ClauseBody::Stmt(stmt) => {
+                ClauseKind::Stmt(stmt) => {
                     // Abrupt exits out of the handler tear this scope
                     // down first (see `gen_return`/`gen_break`).
                     fr.catch_temps.push(temp);
@@ -198,7 +198,7 @@ impl super::super::Emitter<'_> {
                     }
                     r?;
                 }
-                ClauseBody::Throw => {
+                ClauseKind::Throw => {
                     fr.op0(OP_THROW, -1);
                 }
             }

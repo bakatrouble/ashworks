@@ -30,7 +30,7 @@ impl DependencyPreLink {
             owned_config,
             bundle_names,
             mixin_hits,
-            styles_body,
+            styles_output,
             flex_init_harvest,
             external_bundles,
         ) = self.harvest_inputs(role, units);
@@ -52,7 +52,7 @@ impl DependencyPreLink {
                 watcher_chains.as_ref(),
                 factory_class,
                 LoaderKind::Named(factory_class.clone()),
-                styles_body,
+                styles_output,
                 &mixin_hits,
                 &flex_init_harvest,
                 &external_bundles,
@@ -73,7 +73,7 @@ impl DependencyPreLink {
                 &mut batch,
             ),
             MainRole::Css { stem } => {
-                css_batch(config, &bundle_names, stem, styles_body, &mut batch);
+                css_batch(config, &bundle_names, stem, styles_output, &mut batch);
             }
             MainRole::As { window } => {
                 as_factory(config, &bundle_names, window.as_deref(), &mut batch);
@@ -108,7 +108,7 @@ impl DependencyPreLink {
         PreLinkConfig,
         Vec<String>,
         Vec<String>,
-        Option<codegen::StylesBody>,
+        Option<codegen::StylesOutput>,
         FlexInitHarvest,
         Vec<String>,
     ) {
@@ -120,14 +120,14 @@ impl DependencyPreLink {
         }
         harvest_loader_config(&mut owned_config, units, self.swc.as_ref());
         // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
-        let styles_body = match role {
+        let styles_output = match role {
             MainRole::MxmlLoader { class, .. } => self.styles_text(class, units),
             MainRole::Css { stem } => self.styles_text(stem, units),
             MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
         };
         // Generated embed-class imports are not in `root_deps` yet; seed
         // them so the SWC metadata harvest sees the first-batch snapshot.
-        let mut styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
+        let mut styles_roots = harvest_roots(styles_output.as_ref(), &owned_config.include_classes);
         styles_roots.extend(codegen::embed_class_import_roots(units));
         // The generated FlexInit is in the reference inventory before
         // `processInitClass`/`processResourceBundleNames` run
@@ -178,7 +178,7 @@ impl DependencyPreLink {
             owned_config,
             bundle_names,
             mixin_hits,
-            styles_body,
+            styles_output,
             flex_init_harvest,
             external_bundles,
         )
@@ -243,7 +243,7 @@ fn mxml_batch(
     watcher_chains: Option<&Vec<(usize, Vec<String>)>>,
     base: &str,
     kind: LoaderKind,
-    styles_text: Option<codegen::StylesBody>,
+    styles_text: Option<codegen::StylesOutput>,
     extra_mixins: &[String],
     flex_init_harvest: &FlexInitHarvest,
     external_bundles: &[String],

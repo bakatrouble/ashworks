@@ -118,7 +118,7 @@ fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32, resolved_
     if !value.starts_with("Embed(") {
         return;
     }
-    let args = embed_args(value);
+    let args = split_embed_params(value);
     if embeds
         .iter()
         .any(|embed| embed_attrs_key(&embed.attrs) == embed_attrs_key(&args))
@@ -228,7 +228,7 @@ fn embed_attrs_key(attrs: &[(String, String)]) -> String {
 /// args use `=` (spaces optional); a leading positional arg is the
 /// source, an optional second positional is the symbol (mirrors
 /// `AtEmbed.createEmbedNode` positional handling).
-fn embed_args(value: &str) -> Vec<(String, String)> {
+fn split_embed_params(value: &str) -> Vec<(String, String)> {
     let inner = value
         .strip_prefix("Embed(")
         .and_then(|rest| rest.strip_suffix(')'))

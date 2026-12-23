@@ -187,7 +187,7 @@ impl Codegen<'_> {
             let _ = self.ensure_layers(chain)?;
             (lines, Vec::new(), Vec::new())
         } else {
-            self.fn_body(
+            self.factory_function_lines(
                 &class,
                 &short,
                 n,

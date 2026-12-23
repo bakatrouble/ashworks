@@ -1,7 +1,7 @@
 //! Structured diagnostics for `compc` (shared `--diagnostics-format`
 //! seam with `mxmlc`): records, exit code and text parity.
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
@@ -60,7 +60,7 @@ fn missing_output_error_is_structured_with_same_exit_code() {
 
 #[test]
 fn diagnostics_flags_parse() {
-    let parsed = CompcArgs::parse(&[
+    let parsed = CompcInvocation::parse(&[
         "-diagnostics-format=sarif".to_string(),
         "-diagnostics-output=out.sarif".to_string(),
         "-output=out.swc".to_string(),

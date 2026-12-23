@@ -58,7 +58,7 @@ impl super::Emitter<'_> {
             let mut fr = self.new_frame(0, true);
             fr.op0(OP_RETURNVOID, 0);
             let code = fr.asm.finish()?;
-            self.set_body(
+            self.store_method_record(
                 cinit,
                 BodyRec {
                     method_idx: cinit,
@@ -200,7 +200,7 @@ impl super::Emitter<'_> {
             let region = self.region_path();
             let dbg = qualify_debug(
                 &region,
-                self.member_ns_part(attrs, Some(iface_ns)).as_deref(),
+                self.debug_ns_prefix(attrs, Some(iface_ns)).as_deref(),
                 &fname,
                 *is_get,
                 *is_set,

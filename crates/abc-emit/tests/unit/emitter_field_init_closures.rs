@@ -10,7 +10,7 @@
 //! closure's method index and the field closure itself was never
 //! emitted.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::AbcFile;

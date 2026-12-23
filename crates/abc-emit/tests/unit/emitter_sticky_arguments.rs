@@ -6,7 +6,7 @@
 //! path). The emitter pre-pass applies that sequence to
 //! AST-built document units; text units keep per-function flags.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::MethodFlags;
 

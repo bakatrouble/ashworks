@@ -1,7 +1,7 @@
 //! `-metadata.*` / `-raw-metadata` CLI folding (extracted from
 //! [`super::framework`] so both files stay under the layout cap).
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::mxmlc::movie;
 
 /// Fold `-metadata.*` / `-raw-metadata` into the metadata configuration

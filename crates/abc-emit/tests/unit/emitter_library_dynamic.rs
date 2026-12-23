@@ -5,7 +5,7 @@
 //! dotref path; dynamic = no sealed flag,
 //! `ActionBlockEmitter.java:738-739`).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Index;
 use swf::avm2::types::Multiname;

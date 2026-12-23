@@ -6,7 +6,7 @@
 //! (`Context.java:682-700`). An untyped (`*`) return keeps the
 //! common-branch-type conversion instead.
 
-use super::emitter_helpers::{emit_f_body, op_sequence};
+use super::emitter_fixtures::{emit_f_body, op_sequence};
 
 #[test]
 fn return_conditional_branches_coerce_to_return_type() {

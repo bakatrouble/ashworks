@@ -16,7 +16,7 @@ pub mod toggles;
 
 use clap::Parser;
 
-use crate::compc::args::{CompcArgs, push_list};
+use crate::compc::args::{CompcInvocation, push_list};
 
 /// `compc` command-line surface (covered subset), composed from the
 /// shared `ash_config::defs` groups plus the `compc`-only groups.
@@ -92,8 +92,8 @@ impl ClapArgs {
     /// Convert the grouped definition into the public [`CompcArgs`]
     /// shape: comma-list variables expand, pair/raw variables stay
     /// verbatim.
-    pub(crate) fn into_compc(self) -> CompcArgs {
-        CompcArgs {
+    pub(crate) fn into_compc(self) -> CompcInvocation {
+        CompcInvocation {
             output: self.output.output,
             directory: self.output_remainder.directory.unwrap_or(false),
             include_classes: expanded(&self.include.classes),

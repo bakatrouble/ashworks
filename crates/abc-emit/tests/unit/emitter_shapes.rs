@@ -2,7 +2,7 @@
 //! package-internal namespace fallback, iinit field-init order, dotted
 //! conversion calls, and class-body namespace definitions.
 
-use super::emitter_helpers::{emit_src, prop_ops, qname_parts, ruffle_abc};
+use super::emitter_fixtures::{emit_src, prop_ops, qname_parts, ruffle_abc};
 use ash_abc_core::UnifiedAbc;
 
 /// Single-program emission (no sibling `namespace nsA;` unit indexed):
@@ -11,7 +11,7 @@ use ash_abc_core::UnifiedAbc;
 /// the defining unit is present (`NSHelp`/`nsA` shape).
 #[test]
 fn user_ns_attr_falls_back_when_unindexed() {
-    use super::emitter_helpers::emit_src;
+    use super::emitter_fixtures::emit_src;
     use ash_abc_core::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
     let src = "package {\npublic class NSHelp {\nnsA function getV():int { return 42; }\n}\n}\n";
     let (bytes, _) = emit_src(src);
@@ -202,6 +202,6 @@ fn class_namespace_def_qualifies_traits_and_accesses() {
         "no bare-shorthand namespace remains: {trait_parts:?}"
     );
     let ops = prop_ops(&file);
-    super::emitter_helpers::has_op(&ops, "get", "PackageInternal", "Main/NS1", "nsv");
-    super::emitter_helpers::has_op(&ops, "set", "PackageInternal", "Main/NS1", "nsv");
+    super::emitter_fixtures::has_op(&ops, "get", "PackageInternal", "Main/NS1", "nsv");
+    super::emitter_fixtures::has_op(&ops, "set", "PackageInternal", "Main/NS1", "nsv");
 }

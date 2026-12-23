@@ -4,8 +4,8 @@
 //! (the argv composition the project layer previously built
 //! as strings; precedence).
 
-use ash_compiler::compc::args::CompcArgs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 fn replace<T: Clone>(slot: &mut Option<T>, upper: Option<&T>) {
     if let Some(value) = upper {
@@ -86,12 +86,12 @@ pub(crate) fn merge_cli_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
         &mut base.paths.compiler_services,
         &upper.paths.compiler_services,
     );
-    merge_cli_tail(base, upper);
+    merge_compiler_and_default_groups(base, upper);
 }
 
 /// Compiler/defaults/SWC/dotted/optimizer tail of
 /// `merge_cli_over` (split for the line cap).
-fn merge_cli_tail(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
+fn merge_compiler_and_default_groups(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     let b = &mut base.compiler;
     let u = &upper.compiler;
     replace(&mut b.debug, u.debug.as_ref());
@@ -160,12 +160,12 @@ fn merge_cli_tail(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
         u.default_script_limits.as_ref(),
     );
     replace(&mut b.default_frame_rate, u.default_frame_rate.as_ref());
-    merge_cli_rest(base, upper);
+    merge_swc_rsl_groups(base, upper);
 }
 
 /// SWC/RSL/dotted/optimizer tail of `merge_cli_tail`
 /// (split for the line cap).
-fn merge_cli_rest(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
+fn merge_swc_rsl_groups(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     let b = &mut base.swc_rsl;
     let u = &upper.swc_rsl;
     extend(
@@ -216,7 +216,7 @@ fn merge_cli_rest(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     }
 }
 
-pub(crate) fn merge_lib_over(base: &mut CompcArgs, upper: &CompcArgs) {
+pub(crate) fn merge_lib_over(base: &mut CompcInvocation, upper: &CompcInvocation) {
     replace(&mut base.flexlib, upper.flexlib.as_ref());
     replace(&mut base.configname, upper.configname.as_ref());
     extend(&mut base.load_config, &upper.load_config);

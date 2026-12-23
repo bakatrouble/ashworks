@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 
@@ -134,14 +134,14 @@ fn flag_spelling_matches_mxmlc() {
         &["--incremental-cache-dir", "/tmp/cache"][..],
     ] {
         let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
-        let parsed = CompcArgs::parse(&owned).expect("parse cache flag");
+        let parsed = CompcInvocation::parse(&owned).expect("parse cache flag");
         assert_eq!(
             parsed.incremental_cache_dir.as_deref(),
             Some("/tmp/cache"),
             "raw: {raw:?}"
         );
     }
-    assert_eq!(CompcArgs::default().incremental_cache_dir, None);
+    assert_eq!(CompcInvocation::default().incremental_cache_dir, None);
 }
 
 #[test]

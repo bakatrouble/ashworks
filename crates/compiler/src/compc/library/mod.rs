@@ -13,7 +13,7 @@ use std::path::Path;
 
 use ash_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::assets::{self, ExtraFile};
 use crate::compc::config::Config;
 use crate::compc::order::{self, UnitDefs};
@@ -166,7 +166,7 @@ fn unit_catalog_script(unit: &Unit) -> ash_swc::CatalogScript {
 /// benchmark was created); `--check` keeps its port-only tail
 /// suppression.
 pub fn build(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
     stdout: &mut dyn std::fmt::Write,
@@ -179,7 +179,7 @@ pub fn build(
 /// `Some` captures the primary output in memory instead of
 /// writing it; `None` is the legacy disk path.
 pub(crate) fn build_with_sink(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
     sink: Option<&crate::compile_api::ArtifactSink>,
@@ -187,9 +187,9 @@ pub(crate) fn build_with_sink(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
     let mut session = bench_wire::BenchSession::new(config.benchmark);
-    let result = build_inner(args, config, roots, sink, stdout, stderr, session.bench());
+    let result = build_library(args, config, roots, sink, stdout, stderr, session.bench());
     if result.is_err() && !args.is_check_mode() {
-        bench_wire::finish_error_tail(session.bench(), stdout);
+        bench_wire::finish_benchmark_on_error(session.bench(), stdout);
     }
     result
 }
@@ -199,8 +199,8 @@ pub(crate) fn build_with_sink(
     clippy::too_many_lines,
     reason = "linear library pipeline (catalog → payloads → export → benchmark tail) split only by the stage helpers it calls"
 )]
-fn build_inner(
-    args: &CompcArgs,
+fn build_library(
+    args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
     sink: Option<&crate::compile_api::ArtifactSink>,
@@ -331,7 +331,7 @@ fn build_inner(
         )?;
         export::write_placeholder(args.link_report.as_deref(), "<report>\n</report>\n");
         export::write_placeholder(args.size_report.as_deref(), "");
-        bench_wire::finish_tail(bench, stdout);
+        bench_wire::finish_benchmark(bench, stdout);
     }
     Ok(())
 }

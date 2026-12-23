@@ -74,7 +74,7 @@ impl FlagScan {
                 }
             }
             A::SelectorKind::Descendants(inner) | A::SelectorKind::NullCond(inner) => {
-                self.selector_inner(inner);
+                self.selector_kind_exprs(inner);
             }
             A::SelectorKind::Filter(es) => {
                 // The filter loop evaluates predicates under `pushwith`:
@@ -90,7 +90,7 @@ impl FlagScan {
         }
     }
 
-    fn selector_inner(&mut self, sel: &A::SelectorKind) {
+    fn selector_kind_exprs(&mut self, sel: &A::SelectorKind) {
         match sel {
             A::SelectorKind::Name(name) => {
                 if self.depth == 0 && name == "arguments" {
@@ -110,7 +110,7 @@ impl FlagScan {
                 }
             }
             A::SelectorKind::Descendants(next) | A::SelectorKind::NullCond(next) => {
-                self.selector_inner(next);
+                self.selector_kind_exprs(next);
             }
             A::SelectorKind::Filter(es) => {
                 self.with_or_try = true;

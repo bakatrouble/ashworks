@@ -72,7 +72,7 @@ impl Emitted {
 pub(crate) fn u30_bytes(v: u32) -> Vec<u8> {
     let mut w = crate::reader::Writer::new();
     w.write_u30(v);
-    w.into_inner()
+    w.into_bytes()
 }
 
 /// Decode the first `u30` of an opaque operand (`0` when absent).

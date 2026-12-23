@@ -8,10 +8,10 @@ use std::path::PathBuf;
 
 use ash_config::LocaleOccurrence;
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compile_api_artifacts::{app_primary_paths, collect_artifacts_memory, lib_primary};
 use crate::diagnostics::{Diagnostic, Diagnostics, OUTPUT_UNREADABLE_CODE, Severity};
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::project::{Project, TargetKind};
 
 pub(crate) use crate::compile_api_artifacts::{ArtifactSink, write_primary};
@@ -31,7 +31,7 @@ pub enum CompileConfig {
     /// Application groups (`mxmlc` pipeline).
     Application(MxmlcArgs),
     /// Library groups (`compc` pipeline).
-    Library(CompcArgs),
+    Library(CompcInvocation),
 }
 
 impl Default for CompileConfig {
@@ -92,7 +92,7 @@ impl CompileRequest {
 
     /// A library request from parsed `compc` groups.
     #[must_use]
-    pub fn library(args: CompcArgs) -> Self {
+    pub fn library(args: CompcInvocation) -> Self {
         Self {
             config: CompileConfig::Library(args),
             ..Self::default()
@@ -105,8 +105,8 @@ impl CompileRequest {
     #[must_use]
     pub(crate) fn from_project(project: &Project) -> Self {
         match project.kind {
-            TargetKind::Application => Self::application(project.application_args()),
-            TargetKind::Library => Self::library(project.library_args()),
+            TargetKind::Application => Self::application(project.application_groups()),
+            TargetKind::Library => Self::library(project.library_groups()),
         }
     }
 }
@@ -177,17 +177,17 @@ pub struct CompileResult {
 ///
 /// Same [`Diagnostics`] contract as [`crate::compile`].
 pub fn compile_typed(req: &CompileRequest) -> Result<CompileResult, Diagnostics> {
-    compile_typed_inner(req, Some(&ArtifactSink::new()))
+    compile_typed_with_sink(req, Some(&ArtifactSink::new()))
 }
 
 /// Same core with the legacy disk emission: the argv/`Project`
 /// seams keep the pipelines' file writes (their consumers read
 /// the written files) and recover bytes by read-back.
 pub(crate) fn compile_typed_disk(req: &CompileRequest) -> Result<CompileResult, Diagnostics> {
-    compile_typed_inner(req, None)
+    compile_typed_with_sink(req, None)
 }
 
-fn compile_typed_inner(
+fn compile_typed_with_sink(
     req: &CompileRequest,
     sink: Option<&ArtifactSink>,
 ) -> Result<CompileResult, Diagnostics> {

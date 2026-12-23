@@ -1,6 +1,6 @@
 //! Basic `abc` emitter shapes: classes, control flow, exceptions.
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use swf::avm2::types::Index;
 use swf::avm2::types::Multiname;
 use swf::avm2::types::Namespace;

@@ -19,7 +19,7 @@
 
 pub(crate) use ash_cli_kit::flags::{effective_jobs_value, jobs_error};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 impl MxmlcArgs {
     /// Effective `-jobs` worker count (delegates to the `Compiler`

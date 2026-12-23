@@ -12,7 +12,7 @@
 //! package (`FlowAnalyzer.java:193-221`). Probe-verified against
 //! the reference (`-strict=false` vs `-strict=true` dumps).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Index;
 use swf::avm2::types::Multiname;

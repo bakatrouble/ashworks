@@ -312,7 +312,7 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn emit_package(&mut self, pkg: &A::Package) -> Result<()> {
-        emit_package_inner(self, pkg, &[])
+        emit_package_with_extra_statements(self, pkg, &[])
     }
 }
 
@@ -325,10 +325,10 @@ fn emit_package_with_statements(
     pkg: &A::Package,
     stmts: &[A::Stmt],
 ) -> Result<()> {
-    emit_package_inner(em, pkg, stmts)
+    emit_package_with_extra_statements(em, pkg, stmts)
 }
 
-fn emit_package_inner(
+fn emit_package_with_extra_statements(
     em: &mut super::Emitter<'_>,
     pkg: &A::Package,
     extra_stmts: &[A::Stmt],

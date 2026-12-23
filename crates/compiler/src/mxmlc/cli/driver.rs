@@ -5,8 +5,8 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::{CompileRequest, compile_target};
-use super::config_args::mxmlc_args::MxmlcArgs;
 use super::driver_typed::resolve_driver_targets;
 use super::early_exit::early_exit;
 use super::layer::{resolve_config, token_context};
@@ -17,7 +17,7 @@ use ash_config::{FlexConfig, TokenContext};
 
 /// Parse CLI args; on clap failure emit the reference `StartMessage` +
 /// config-variable error and return the exit code.
-pub(crate) fn parse_cli_args(
+pub(crate) fn parse_command_line(
     args: Vec<String>,
     append: bool,
     stdout: &mut dyn std::fmt::Write,
@@ -192,7 +192,7 @@ fn load_driver_config(
 
 /// Inner driver (pre-scan done): `check_raw_append` gates the `+=` probe so
 /// the recursive `+token` path skips it (it already filtered).
-pub(crate) fn run_inner(
+pub(crate) fn run_after_prescan(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -201,7 +201,7 @@ pub(crate) fn run_inner(
 ) -> ExitCode {
     let append = check_raw_append && raw.iter().any(|a| a.contains("load-config+="));
     let args = normalize_java_flags(raw);
-    let parsed = match parse_cli_args(args, append, stdout, stderr) {
+    let parsed = match parse_command_line(args, append, stdout, stderr) {
         Ok(parsed) => parsed,
         Err(code) => return code,
     };

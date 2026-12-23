@@ -16,7 +16,7 @@ use crate::flex::diag_render::ModernDiag;
 use crate::flex::groups::has_empty_path_field;
 use crate::flex::groups_merge::merge_cli_over;
 use crate::flex::groups_merge::merge_lib_over;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// The pieces of a pipeline subcommand this layer needs.
 pub(crate) struct Parts<'a> {

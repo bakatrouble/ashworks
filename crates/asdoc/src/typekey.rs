@@ -133,10 +133,10 @@ impl<S: std::hash::BuildHasher> Universe<'_, S> {
 
     fn bare_map(&mut self, key: &str) -> (HashMap<String, BareBind>, bool) {
         let mut visiting = HashSet::new();
-        self.bare_inner(key, &mut visiting)
+        self.bare_with_visiting(key, &mut visiting)
     }
 
-    fn bare_inner(
+    fn bare_with_visiting(
         &mut self,
         key: &str,
         visiting: &mut HashSet<String>,
@@ -206,7 +206,7 @@ impl<S: std::hash::BuildHasher> Universe<'_, S> {
                 closed = false;
                 break;
             };
-            let (base_map, base_closed) = self.bare_inner(&base_key, visiting);
+            let (base_map, base_closed) = self.bare_with_visiting(&base_key, visiting);
             for (name, bind) in base_map {
                 map.entry(name).or_insert(bind);
             }

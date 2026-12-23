@@ -6,10 +6,10 @@
 //! module only wires the phases and owns the exit-code contract. Error text
 //! mirrors the binary SDK 4.16.1 diagnostics.
 
+pub mod arg_defs;
 pub mod args;
 pub mod assets;
 pub mod config;
-pub mod config_args;
 pub mod deps;
 pub mod help;
 pub(crate) mod jobs_flag;
@@ -46,7 +46,7 @@ pub fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let args = match args::CompcArgs::parse(raw) {
+    let args = match args::CompcInvocation::parse(raw) {
         Ok(args) => args,
         Err(error) => {
             let _ = write!(stdout, "{}", help::start_message());
@@ -83,7 +83,7 @@ pub fn run(
 /// `sink` captures the primary output in memory;
 /// `None` keeps the legacy disk writes.
 pub(crate) fn run_parsed_typed(
-    args: &args::CompcArgs,
+    args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -104,7 +104,7 @@ pub(crate) fn run_parsed_typed(
 /// Post-parse body, split out of [`run`] so structured mode can wrap
 /// `stderr` once.
 fn run_parsed(
-    args: &args::CompcArgs,
+    args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

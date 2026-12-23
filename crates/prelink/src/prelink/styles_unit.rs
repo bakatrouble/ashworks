@@ -15,13 +15,13 @@ use ash_resolve::GeneratedKind;
 /// stylesheet batches keep the bare name.
 pub(super) fn push_styles_unit(
     config: &PreLinkConfig,
-    styles_text: Option<codegen::StylesBody>,
+    styles_text: Option<codegen::StylesOutput>,
     class: &str,
     mxml_root: bool,
     batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(class);
-    let styles_body = styles_text.map(|body| {
+    let styles_output = styles_text.map(|body| {
         for embed in body.embed_classes {
             let entry = (
                 format!("{}.as", embed.name),
@@ -33,7 +33,7 @@ pub(super) fn push_styles_unit(
         }
         body.code
     });
-    let styles_code = styles_body.unwrap_or_else(|| {
+    let styles_code = styles_output.unwrap_or_else(|| {
         codegen::emit_styles(&StylesData {
             class_name: styles.clone(),
             embeds: Vec::new(),

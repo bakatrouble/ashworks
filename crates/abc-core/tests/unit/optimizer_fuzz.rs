@@ -23,7 +23,7 @@ use ash_abc_core::optimizer::analysis::validate;
 use ash_abc_core::optimizer::const_branch::simplify_const_branches;
 use ash_abc_core::optimizer::const_fold::fold_constants;
 use ash_abc_core::optimizer::ir::CodePos;
-use ash_abc_core::optimizer::ir::{IrMethod, TargetRef, decode_method_body};
+use ash_abc_core::optimizer::ir::{IrMethod, TargetRef, decode_method_to_ir};
 use ash_abc_core::optimizer::passes::optimize_method_with;
 use ash_abc_core::optimizer::pure_pop::remove_pure_pops;
 use ash_abc_core::reader::Writer;
@@ -103,7 +103,7 @@ fn file_bytes() -> Vec<u8> {
     w.write_u30(2); // type_name
     w.write_u30(0); // name
     w.write_u30(0); // traits
-    w.into_inner()
+    w.into_bytes()
 }
 
 fn all_passes() -> PassSelection {
@@ -200,7 +200,7 @@ fn valid_ir() -> IrMethod {
             name: 0,
         }],
     };
-    decode_method_body(&pool(), 16, 1, &b).expect("seed body decodes")
+    decode_method_to_ir(&pool(), 16, 1, &b).expect("seed body decodes")
 }
 
 #[test]

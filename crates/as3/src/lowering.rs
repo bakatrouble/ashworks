@@ -362,7 +362,7 @@ impl ClassCatalog for MiniCatalog<'_> {
 /// `HostComponentExtension` uses `isSubclassOf` here
 /// (`HostComponentExtension.java:337`), so NOTYPE (`*`) never satisfies
 /// the check (`As3Class.java:410-420`).
-pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) -> bool {
+pub fn skin_part_type_assignable(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) -> bool {
     struct Adapter<'b> {
         catalog: &'b dyn ClassCatalog,
     }

@@ -5,7 +5,7 @@
 //! shape because `isClassInitializerReference` sees an `InstanceBuilder`
 //! scope there (`CodeGenerator.java:5059`).
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use swf::avm2::types::{Op, TraitKind};
 
 fn body_ops(bytes: &[u8], static_method: bool) -> Vec<Op> {

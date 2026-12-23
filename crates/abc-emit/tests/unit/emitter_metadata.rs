@@ -2,7 +2,7 @@
 //! `ActionBlockEmitter.addMetadataInfo`): entry shapes, reverse
 //! source order, dedup, Flex `Embed` stripping, debug go-to entries.
 
-use super::emitter_helpers::emit_src;
+use super::emitter_fixtures::emit_src;
 use ash_abc_core::structured::{Abc, Trait, decode_abc};
 use ash_abc_emit::{Emitter, emit_program};
 use ash_asc_parser::parser::parse;

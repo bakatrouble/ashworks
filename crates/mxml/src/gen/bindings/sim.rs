@@ -178,7 +178,11 @@ impl Codegen<'_> {
                         bid,
                         vec![format!(
                             "{}:{id}",
-                            super::watchers_extra::fr_segment(&path, &info, &self.eval_part(&args))
+                            super::watchers_extra::fr_segment(
+                                &path,
+                                &info,
+                                &self.eval_watcher_segment(&args)
+                            )
                         )],
                     ));
                 } else {

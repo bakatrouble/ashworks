@@ -33,8 +33,8 @@ use std::sync::Mutex;
 
 use ash_config::{FlexConfig, TokenContext};
 
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::{CompileRequest, compile_target};
-use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::movie::frame_abcs::cached_pool;
 
 /// Target kind for one [`TargetSpec`]. Only applications compile in
@@ -232,7 +232,7 @@ pub(crate) fn run_targets(
     let shared = Mutex::new(super::shared_loads::SharedLoads::default());
     let jobs = args.effective_jobs();
     let (pool, inner, sequential) = target_execution(specs, config, args, jobs);
-    let divided_args = (!sequential).then(|| divided_jobs_args(args, inner));
+    let divided_args = (!sequential).then(|| args_with_capped_jobs(args, inner));
     let target_args: &MxmlcArgs = divided_args.as_ref().unwrap_or(args);
     let compile_one = |spec: &TargetSpec| {
         compile_spec(
@@ -321,7 +321,7 @@ fn capped_workers(jobs: usize, applications: usize) -> (usize, usize) {
 /// so this one clone bounds all nested pools for the target.
 /// Output-invariant: jobs only changes scheduling, never
 /// collection order (argument unchanged).
-fn divided_jobs_args(args: &MxmlcArgs, inner: usize) -> MxmlcArgs {
+fn args_with_capped_jobs(args: &MxmlcArgs, inner: usize) -> MxmlcArgs {
     let mut divided = args.clone();
     divided.compiler.jobs = Some(inner.to_string());
     divided

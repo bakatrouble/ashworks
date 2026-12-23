@@ -5,7 +5,7 @@
 //! outcome (payload compile failures fall back silently), so it is
 //! not pinned here; the phase/stage/export/tail shape is.
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::config::resolve;
 use ash_compiler::compc::config::token_context;
@@ -33,7 +33,7 @@ fn run(extra: &[String]) -> (String, String) {
     let out = dir.join("out.swc");
     let mut cli: Vec<String> = vec![format!("-output={}", out.display())];
     cli.extend(extra.iter().cloned());
-    let args = CompcArgs::parse(&cli).expect("parse");
+    let args = CompcInvocation::parse(&cli).expect("parse");
     // Mirror the resolved-config layer for the CLI-only runs below
     // (file-layer runs resolve through `crate::config::resolve`).
     let benchmark = matches!(
@@ -195,7 +195,7 @@ fn run_with_config(extra: &[String], config_xml: &str, tag: &str) -> String {
         format!("-load-config={}", cfg_path.display()),
     ];
     cli.extend(extra.iter().cloned());
-    let args_bench = CompcArgs::parse(&cli).expect("parse");
+    let args_bench = CompcInvocation::parse(&cli).expect("parse");
     let tokens = token_context(&args_bench);
     let mut sink = String::new();
     let mut err_sink = String::new();
@@ -277,7 +277,7 @@ fn compc_files_counts_prelink_pulled_sources() {
         format!("-source-path={}", dir.display()),
         "-benchmark=true".to_string(),
     ];
-    let args = CompcArgs::parse(&cli).expect("parse");
+    let args = CompcInvocation::parse(&cli).expect("parse");
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
         target_player: "11.1".to_string(),
@@ -325,7 +325,7 @@ fn compc_benchmark_error_tail_prints_total_without_postcompile() {
         format!("-output={}", dir.join("out.swc").display()),
         "-benchmark=true".to_string(),
     ];
-    let args = CompcArgs::parse(&cli).expect("parse");
+    let args = CompcInvocation::parse(&cli).expect("parse");
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
         target_player: "11.1".to_string(),

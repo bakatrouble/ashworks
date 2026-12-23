@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::resolve;
 use ash_compiler::compc::config::{Config, token_context};
 use ash_compiler::compc::library;
@@ -32,7 +32,7 @@ fn resolve_debug(tag: &str, xml: &str, extra: &[&str]) -> bool {
         format!("-flexlib={}", flexlib.display()),
     ];
     cli.extend(extra.iter().map(|s| (*s).to_string()));
-    let args = CompcArgs::parse(&cli).unwrap();
+    let args = CompcInvocation::parse(&cli).unwrap();
     let tokens = token_context(&args);
     let mut stdout = String::new();
     let mut stderr = String::new();
@@ -85,7 +85,7 @@ fn resolve_omit(tag: &str, xml: &str, extra: &[&str]) -> bool {
         format!("-flexlib={}", flexlib.display()),
     ];
     cli.extend(extra.iter().map(|s| (*s).to_string()));
-    let args = CompcArgs::parse(&cli).unwrap();
+    let args = CompcInvocation::parse(&cli).unwrap();
     let tokens = token_context(&args);
     let mut stdout = String::new();
     let mut stderr = String::new();
@@ -143,10 +143,10 @@ fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
     // same-file fallback instead of bailing on the libpath scan.
     std::fs::create_dir_all(dir.join("flexlib/libs")).unwrap();
     let out = dir.join("out");
-    let args = CompcArgs {
+    let args = CompcInvocation {
         output: Some(out.to_string_lossy().into_owned()),
         directory: true,
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),

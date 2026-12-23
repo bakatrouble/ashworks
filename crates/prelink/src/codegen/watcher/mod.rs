@@ -83,7 +83,7 @@ pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
             Some("void"),
             &["public"],
             Vec::new(),
-            setup_body(data, main_class),
+            watcher_setup_stmts(data, main_class),
         ),
     ];
     let class = class_stmt(
@@ -123,7 +123,7 @@ fn watcher_imports(has_chains: bool) -> Vec<String> {
 
 /// `setup()` body: template chain emission with chains, the
 /// skeleton guard sequence without.
-fn setup_body(data: &WatcherData, main_class: &str) -> Vec<Stmt> {
+fn watcher_setup_stmts(data: &WatcherData, main_class: &str) -> Vec<Stmt> {
     if let Some(chains) = data.chains.as_deref() {
         return property_chains(chains, main_class);
     }

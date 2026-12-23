@@ -78,7 +78,7 @@ impl Codegen<'_> {
                         segs.push(ChainSeg::Raw(fr_segment(
                             method,
                             &fr_info,
-                            &self.eval_part(args),
+                            &self.eval_watcher_segment(args),
                         )));
                     }
                     for arg in args {
@@ -137,7 +137,11 @@ impl Codegen<'_> {
             segs.push(ChainSeg::Raw(fr_seg));
             (segs, ret_ty)
         } else {
-            let fr_seg = fr_segment(path, &self.bare_call_fr_info(path), &self.eval_part(args));
+            let fr_seg = fr_segment(
+                path,
+                &self.bare_call_fr_info(path),
+                &self.eval_watcher_segment(args),
+            );
             let ret_ty = self.method_return_type(&self.root_class, path);
             (vec![ChainSeg::Raw(fr_seg)], ret_ty)
         };
@@ -232,7 +236,7 @@ impl Codegen<'_> {
                 let mut segs = vec![ChainSeg::Raw(fr_segment_classed(
                     method,
                     &fr_info,
-                    &self.eval_part(args),
+                    &self.eval_watcher_segment(args),
                     Some(ty),
                 ))];
                 let mut ty2 = self.method_return_type(ty, method);

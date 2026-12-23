@@ -22,7 +22,7 @@ pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Pr
 /// against a class block (`public var` / `public function` are
 /// legal) instead of the bare-program top level, where `public`
 /// needs a package.
-pub fn parse_script_body(src: &str) -> PResult<Program> {
+pub fn parse_mxml_script(src: &str) -> PResult<Program> {
     parse_script_body_with_defines(src, &[])
 }
 

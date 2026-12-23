@@ -14,7 +14,7 @@ pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
     let parser = recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
         let expr_b: BP<'a, Expr> = super::tokens::guarded(expr.boxed());
         let stmt_b = super::stmt::stmt_parser(ctx, expr_b.clone());
-        expr_body(ctx, true, expr_b, stmt_b)
+        expression_core(ctx, true, expr_b, stmt_b)
     })
     .boxed();
     super::tokens::guarded(parser)
@@ -28,13 +28,13 @@ pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
 pub(crate) fn expr_parser_no_in<'a>(ctx: &Ctx, stmt_b: BP<'a, crate::ast::Stmt>) -> BP<'a, Expr> {
     let parser = recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
         let expr_b: BP<'a, Expr> = super::tokens::guarded(expr.boxed());
-        expr_body(ctx, false, expr_b, stmt_b.clone())
+        expression_core(ctx, false, expr_b, stmt_b.clone())
     })
     .boxed();
     super::tokens::guarded(parser)
 }
 
-fn expr_body<'a>(
+fn expression_core<'a>(
     ctx: &Ctx,
     allow_in: bool,
     self_expr: BP<'a, Expr>,
@@ -43,7 +43,7 @@ fn expr_body<'a>(
     let atom = unary_parser(ctx, self_expr.clone(), stmt_b);
     let binary = binary_parser(ctx, atom, allow_in);
     conditional_parser(ctx, binary, self_expr.clone())
-        .then(assign_tail(ctx, self_expr.clone()).or_not())
+        .then(assignment_operator_rhs(ctx, self_expr.clone()).or_not())
         .map_with(
             |parts: (Expr, Option<(AssignOp, Expr)>), extra| match parts.1 {
                 None => parts.0,
@@ -65,7 +65,7 @@ fn expr_body<'a>(
         .boxed()
 }
 
-fn assign_tail<'a>(_ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, (AssignOp, Expr)> {
+fn assignment_operator_rhs<'a>(_ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, (AssignOp, Expr)> {
     let op = super::tokens::token_if("assign", |t| {
         matches!(
             t.kind,

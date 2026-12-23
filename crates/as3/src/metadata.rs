@@ -153,7 +153,7 @@ fn parse_meta(inner: &str) -> Option<Metadata> {
     let mut args = Vec::new();
     let mut positional = Vec::new();
     if !rest.is_empty() {
-        for part in split_args(rest) {
+        for part in split_arg_list(rest) {
             let part = part.trim();
             if part.is_empty() {
                 continue;
@@ -180,7 +180,7 @@ fn parse_meta(inner: &str) -> Option<Metadata> {
 }
 
 /// Split an arg list on top-level commas (string-aware).
-fn split_args(rest: &str) -> Vec<String> {
+fn split_arg_list(rest: &str) -> Vec<String> {
     let bytes = rest.as_bytes();
     let mut parts = Vec::new();
     let mut depth = 0usize;

@@ -2,10 +2,10 @@
 //! document and deserialize back to identical values, with the
 //! `flex.toml` key spellings pinned for the project-subset fields.
 
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 use super::config_parse::argv;
-use ash_compiler::mxmlc::cli::config_args::paths::Paths;
+use ash_compiler::mxmlc::cli::arg_defs::paths::Paths;
 
 #[test]
 fn toml_roundtrip_rich_parse() {

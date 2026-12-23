@@ -11,7 +11,7 @@ impl CoerceVisitor<'_, '_> {
         clippy::too_many_lines,
         reason = "one arm per expression kind mirroring the ConstantEvaluator walk"
     )]
-    pub(crate) fn walk_expr_inner(&mut self, node: &Expr) {
+    pub(crate) fn walk_expr_by_kind(&mut self, node: &Expr) {
         match &node.kind {
             ExprKind::Null
             | ExprKind::Bool(_)
@@ -72,8 +72,13 @@ impl CoerceVisitor<'_, '_> {
                 for arg in args {
                     self.visit_expr(arg);
                 }
-                self.resolver
-                    .check_call_args(self.file, &mut self.state, callee, args, false);
+                self.resolver.coerce_call_arguments(
+                    self.file,
+                    &mut self.state,
+                    callee,
+                    args,
+                    false,
+                );
             }
             ExprKind::New { callee, args } => {
                 self.visit_expr(callee);
@@ -81,7 +86,7 @@ impl CoerceVisitor<'_, '_> {
                     self.visit_expr(arg);
                 }
                 self.resolver
-                    .check_call_args(self.file, &mut self.state, callee, args, true);
+                    .coerce_call_arguments(self.file, &mut self.state, callee, args, true);
             }
             ExprKind::Assign { target, value, op } => {
                 self.visit_expr(target);

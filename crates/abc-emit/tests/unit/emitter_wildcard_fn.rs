@@ -5,7 +5,7 @@
 //! `FlowAnalyzer.java:2547-2575`), never through a per-function name
 //! table.
 
-use super::emitter_helpers::{ruffle_abc, ruffle_dotted};
+use super::emitter_fixtures::{ruffle_abc, ruffle_dotted};
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 

@@ -9,7 +9,7 @@ use super::super::{Codegen, Emitter};
 impl Codegen<'_> {
     /// Tail of `emit_bindings_setup`: attribute two-way reverse
     /// entries, then counterpart/primary linking, then close.
-    pub(super) fn emit_setup_tail(
+    pub(super) fn emit_two_way_reverse_links(
         e: &mut Emitter,
         mut idx: usize,
         pairs: &[(usize, usize)],

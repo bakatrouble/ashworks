@@ -9,7 +9,7 @@ use super::emit::{
     assign, bin_op, class_stmt, expr_stmt, fn_stmt, ident, index_expr, line_comment, member,
     metadata, package_program, quoted, render_program, super_call, var_stmt,
 };
-use super::loader_create::{call_in_context_body, call_in_context_params, create_body};
+use super::loader_create::{call_in_context_params, call_in_context_stmts, loader_create_stmts};
 
 #[path = "loader_factory.rs"]
 mod factory;
@@ -172,7 +172,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
         Some("*"),
         &["override", "public"],
         Vec::new(),
-        call_in_context_body(),
+        call_in_context_stmts(),
     ));
     members.push(fn_stmt(
         "create",
@@ -180,7 +180,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
         Some("Object"),
         &["override", "public"],
         Vec::new(),
-        create_body(
+        loader_create_stmts(
             data,
             var_stmt(
                 "mainClassName",

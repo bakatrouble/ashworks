@@ -4,8 +4,8 @@
 //! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
 //! (exit codes, stderr) is covered by the `cli_*` suites.
 
-use ash_compiler::mxmlc::cli::config_args::merge::merge_over;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::merge::merge_over;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 pub(crate) fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(ToString::to_string).collect()

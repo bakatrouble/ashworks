@@ -20,7 +20,7 @@ fn u30_round_trip_edge_values() {
     ] {
         let mut w = Writer::new();
         w.write_u30(v);
-        let bytes = w.into_inner();
+        let bytes = w.into_bytes();
         let mut r = Reader::new(&bytes);
         assert_eq!(r.read_u30().unwrap(), v, "u30 {v}");
         assert_eq!(r.remaining(), 0);
@@ -32,7 +32,7 @@ fn int_negative_takes_five_bytes() {
     for v in [0i32, -1, -2, i32::MIN, i32::MAX, 42] {
         let mut w = Writer::new();
         w.write_int(v);
-        let bytes = w.into_inner();
+        let bytes = w.into_bytes();
         if v < 0 {
             assert_eq!(bytes.len(), 5, "negative {v} must use 5 bytes");
         }
@@ -100,7 +100,7 @@ fn u30_len_matches_the_writer() {
     ] {
         let mut w = Writer::new();
         w.write_u30(v);
-        assert_eq!(w.into_inner().len(), Reader::u30_len(v), "u30 {v}");
+        assert_eq!(w.into_bytes().len(), Reader::u30_len(v), "u30 {v}");
     }
 }
 
@@ -109,7 +109,7 @@ fn s24_writer_round_trips_and_truncates() {
     for v in [0i32, 1, -1, 0x7f_ffff, -0x80_0000, 0x12_3456, -0x12_3456] {
         let mut w = Writer::new();
         w.write_s24(v);
-        let bytes = w.into_inner();
+        let bytes = w.into_bytes();
         assert_eq!(bytes.len(), 3, "s24 {v} must be 3 bytes");
         let mut r = Reader::new(&bytes);
         assert_eq!(r.read_s24().unwrap(), v, "s24 {v}");
@@ -117,7 +117,7 @@ fn s24_writer_round_trips_and_truncates() {
     // FFDec `writeS24` keeps the low 24 bits, no range check.
     let mut w = Writer::new();
     w.write_s24(0x0123_4567);
-    assert_eq!(w.into_inner(), [0x67, 0x45, 0x23]);
+    assert_eq!(w.into_bytes(), [0x67, 0x45, 0x23]);
 }
 
 // Java `BytecodeBuffer.writeU8(pos, v)` (BytecodeBuffer.java:105):
@@ -132,7 +132,7 @@ fn write_u8_at_overwrites_in_place() {
     assert_eq!(w.as_slice(), [1, 0xff, 3]);
     w.write_u8_at(0, 0);
     w.write_u8_at(2, 0x7f);
-    assert_eq!(w.into_inner(), [0, 0xff, 0x7f]);
+    assert_eq!(w.into_bytes(), [0, 0xff, 0x7f]);
 }
 
 // Java throws ArrayIndexOutOfBoundsException past the array end; the Rust
@@ -159,14 +159,14 @@ fn write_s24_at_overwrites_low_24_bits() {
     assert_eq!(w.as_slice(), [0xaa, 0xff, 0xff, 0xff, 0xbb]);
     // Truncation to the low 24 bits, like the append form.
     w.write_s24_at(1, 0x0123_4567);
-    assert_eq!(w.into_inner(), [0xaa, 0x67, 0x45, 0x23, 0xbb]);
+    assert_eq!(w.into_bytes(), [0xaa, 0x67, 0x45, 0x23, 0xbb]);
 
     // Placeholder-then-patch (the `Asm::finish` branch pattern).
     let mut w = Writer::new();
     w.write_u8(0x10);
     w.write_s24(0);
     w.write_s24_at(1, -5);
-    let bytes = w.into_inner();
+    let bytes = w.into_bytes();
     let mut r = Reader::new(&bytes);
     assert_eq!(r.read_u8().unwrap(), 0x10);
     assert_eq!(r.read_s24().unwrap(), -5);
@@ -193,7 +193,7 @@ fn write_bytes_range_appends_subrange() {
     w.write_bytes_range(&src, 3, 3);
     w.write_bytes_range(&src, 4, 2);
     w.write_bytes_range(&src, 99, 99);
-    assert_eq!(w.into_inner(), [11, 12, 13]);
+    assert_eq!(w.into_bytes(), [11, 12, 13]);
 }
 
 #[test]

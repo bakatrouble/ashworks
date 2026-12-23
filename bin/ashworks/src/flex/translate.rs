@@ -29,7 +29,7 @@
 
 use super::args::{Command, CommonArgs};
 use super::compiler_flags::CompilerFlags;
-use super::config_args::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
+use super::config_defs::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
 
 /// Translate a parsed `ashworks` command into the `mxmlc` argv (without
 /// the program name) that [`crate::flex::run`] forwards to the pipeline.

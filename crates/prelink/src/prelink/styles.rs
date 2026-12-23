@@ -80,7 +80,7 @@ impl DependencyPreLink {
         &mut self,
         class: &str,
         units: &[CompilationUnit],
-    ) -> Option<codegen::StylesBody> {
+    ) -> Option<codegen::StylesOutput> {
         let swc = self.swc.as_ref()?;
         let manifest = reach::manifest(swc);
         // All unit dependencies root the walk (not only the
@@ -190,7 +190,7 @@ impl DependencyPreLink {
                 .position(|seen| seen == location)
                 .unwrap_or(usize::MAX)
         });
-        Some(codegen::styles_body(&codegen::StyleBodyInput {
+        Some(codegen::styles_output(&codegen::StyleBodyInput {
             class_name: &codegen::styles_class(class),
             sheets: &sheets,
             manifest: &manifest,

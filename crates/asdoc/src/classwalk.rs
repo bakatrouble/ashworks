@@ -210,7 +210,7 @@ impl SurfaceWalker<'_> {
         }
         let empty_locals: HashSet<String> = HashSet::new();
         let empty_types: HashMap<String, String> = HashMap::new();
-        crate::body::walk_function_body(
+        crate::body::walk_function_in_scope(
             self.src,
             &self.pkg,
             &self.imports,

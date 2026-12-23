@@ -2,7 +2,7 @@
 //! (see `conflict` module docs for the probed rules and
 //! Java citations).
 
-use crate::conflict::{DUP_FUNCTION_MSG, FA_SLOT_MSG, conflict_body, conflict_ref};
+use crate::conflict::{DUP_FUNCTION_MSG, FA_SLOT_MSG, conflict_message, conflict_ref};
 use crate::surface::Surface;
 
 /// Package-scope top-level class definition (duplicate check).
@@ -61,7 +61,7 @@ pub(crate) fn top_function_def(surface: &mut Surface, name: &str, offset: usize)
 pub(crate) fn top_var_binding(surface: &mut Surface, name: &str, offset: usize) {
     let any = surface.top_frame.entry(name.to_string()).or_default().any();
     if any {
-        conflict_ref(surface, offset, conflict_body(name));
+        conflict_ref(surface, offset, conflict_message(name));
     }
     surface.top_frame.entry(name.to_string()).or_default().var_ = true;
 }

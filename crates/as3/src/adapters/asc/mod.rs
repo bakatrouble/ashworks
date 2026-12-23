@@ -119,7 +119,7 @@ impl SubCompiler for AscAdapter {
                 .map(|program| Some(Box::new(program) as Box<dyn std::any::Any + Send>))
         }))
     }
-    fn parse1_tail(
+    fn parse1_before_registration(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,

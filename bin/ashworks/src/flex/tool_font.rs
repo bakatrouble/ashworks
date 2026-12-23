@@ -116,7 +116,7 @@ pub struct FontArgs {
 }
 
 /// The library's typed args for one modern invocation.
-fn library_args(args: &FontArgs) -> ash_fontswf::args::Args {
+fn library_config_defs(args: &FontArgs) -> ash_fontswf::args::Args {
     let mode = if args.define_font3 {
         ash_fontswf::args::FontMode::DefineFont3
     } else if args.define_font4 {
@@ -180,7 +180,7 @@ fn run_modern(
     diag: super::diag_render::ModernDiag,
 ) -> ExitCode {
     let started = Instant::now();
-    let parsed = library_args(args);
+    let parsed = library_config_defs(args);
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let json_error = |stdout: &mut dyn std::fmt::Write, message: &str| {
         kit_bridge::write_json_stdout(

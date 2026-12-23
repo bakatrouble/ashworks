@@ -5,15 +5,15 @@
 //! and whole-file reporting counts only verified removals.
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::emit::encode_method_from_ir;
 use ash_abc_core::optimizer::ir::Edge;
 use ash_abc_core::optimizer::ir::EdgeKind;
 use ash_abc_core::optimizer::ir::IrMethod;
-use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_body};
+use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_to_ir};
 use ash_abc_core::optimizer::passes::optimize_method_with;
 use ash_abc_core::optimizer::pure_pop::remove_pure_pops;
 use ash_abc_core::reader::Writer;
-use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_abc, verify_body};
+use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_abc, verify_method};
 use ash_abc_core::{OptimizeConfig, OptimizeOutcome, OptimizePass, PassSelection};
 
 fn pool() -> ConstantPool {
@@ -54,14 +54,14 @@ fn body(code: Vec<u8>) -> MethodBody {
     }
 }
 fn decode(b: &MethodBody) -> IrMethod {
-    decode_method_body(&pool(), 16, 1, b).expect("decode")
+    decode_method_to_ir(&pool(), 16, 1, b).expect("decode")
 }
 fn ops(ir: &IrMethod) -> Vec<u8> {
     ir.instrs.iter().map(|i| i.op).collect()
 }
 fn emit_code(info: MethodInfo, ir: &IrMethod) -> Vec<u8> {
-    let emitted = emit_method_body(&pool(), ir).expect("emit");
-    verify_body(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
+    let emitted = encode_method_from_ir(&pool(), ir).expect("emit");
+    verify_method(&pool(), &info, &emitted, 4, 2).expect("emitted must verify");
     emitted.code
 }
 fn exc(from: u32, to: u32, target: u32) -> ExceptionEntry {
@@ -320,7 +320,7 @@ fn file_bytes(code: &[u8]) -> Vec<u8> {
     w.write_bytes(code);
     w.write_u30(0);
     w.write_u30(0);
-    w.into_inner()
+    w.into_bytes()
 }
 
 #[test]

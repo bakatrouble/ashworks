@@ -154,5 +154,5 @@ pub(crate) fn assemble_minor(
         w.write_u30(0); // exceptions
         w.write_u30(0); // traits
     }
-    w.into_inner()
+    w.into_bytes()
 }

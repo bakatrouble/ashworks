@@ -4,12 +4,12 @@
 //! exits successfully; the exit-code contract is the functional part
 //! locked here.
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::output;
 
-fn parse(raw: &[&str]) -> CompcArgs {
+fn parse(raw: &[&str]) -> CompcInvocation {
     let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
-    CompcArgs::parse(&owned).expect("parse")
+    CompcInvocation::parse(&owned).expect("parse")
 }
 
 #[test]

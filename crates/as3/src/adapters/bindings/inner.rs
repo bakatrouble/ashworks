@@ -70,7 +70,7 @@ pub(super) fn declaration_only(statements: &[Stmt]) -> Vec<Stmt> {
 /// (the catalog-backed external-wildcard fallback that lets
 /// renderer-base members such as `treeListData` resolve in item
 /// renderers), but host member declarations do not.
-pub(super) fn inner_scopes(
+pub(super) fn inline_component_scopes(
     text: &str,
     scope_statements: &[Stmt],
     defines: &[(String, String)],
@@ -171,7 +171,7 @@ pub(super) fn inline_scope(
 pub(super) fn collect_wrappers(
     bindings: &[Binding],
     scope_statements: &[Stmt],
-    inner_scopes: &[Option<Vec<Stmt>>],
+    inline_component_scopes: &[Option<Vec<Stmt>>],
     syntax: &[Vec<(u32, String)>],
     resolver: &mut ash_asc_semantics::semantics::Resolver,
 ) -> Vec<Option<usize>> {
@@ -186,7 +186,7 @@ pub(super) fn collect_wrappers(
             Some(mut program) => {
                 let scope: &[Stmt] = binding
                     .inline_region
-                    .and_then(|region| inner_scopes.get(region))
+                    .and_then(|region| inline_component_scopes.get(region))
                     .and_then(|scope| scope.as_deref())
                     .unwrap_or(scope_statements);
                 // An inline `*ItemRenderer` component inherits `data`

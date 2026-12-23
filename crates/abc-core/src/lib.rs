@@ -30,4 +30,4 @@ pub use optimizer::{
     OptimizeSkip, PassSelection, TreeShakeRoots, UnknownOptimizePass,
 };
 pub use reader::{Error, Reader, Writer};
-pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};
+pub use verify::{VerifyError, VerifyReport, verify_abc, verify_method};

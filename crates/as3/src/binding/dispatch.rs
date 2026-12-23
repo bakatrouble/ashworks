@@ -97,7 +97,7 @@ pub(crate) fn ensure_instance_dispatcher(class: &mut ClassDef) {
             .iter()
             .any(|m| matches!(m, Member::Method(d) if d.name == name))
         {
-            let body = dispatcher_body(name, false);
+            let body = dispatcher_method_source(name, false);
             let full = crate::codegen::dispatcher_methods(false)
                 .into_iter()
                 .find(|d| d.contains(&format!("function {name}(")))
@@ -114,7 +114,7 @@ pub(crate) fn ensure_instance_dispatcher(class: &mut ClassDef) {
 }
 
 /// Real delegating body for one dispatcher method.
-pub(crate) fn dispatcher_body(name: &str, is_static: bool) -> String {
+pub(crate) fn dispatcher_method_source(name: &str, is_static: bool) -> String {
     let target = if is_static {
         "staticEventDispatcher"
     } else {

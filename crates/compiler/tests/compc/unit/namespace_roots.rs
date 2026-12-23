@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::help::{HELP_SUFFIX, START_MESSAGE};
 use ash_compiler::compc::roots::{self, RootError};
 
@@ -19,8 +19,8 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn parse(raw: &[String]) -> CompcArgs {
-    CompcArgs::parse(raw).expect("parse")
+fn parse(raw: &[String]) -> CompcInvocation {
+    CompcInvocation::parse(raw).expect("parse")
 }
 
 fn write_class(dir: &Path, dotted: &str) {

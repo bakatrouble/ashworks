@@ -38,15 +38,15 @@ impl ReadExt for Reader<'_> {
 /// # Errors
 /// Any malformed input.
 pub fn decode(bytes: &[u8]) -> DecResult<Abc> {
-    Ok(decode_inner(bytes, None)?.0)
+    Ok(decode_with_span_flag(bytes, None)?.0)
 }
 
 /// Decode one ABC file and also report section/body byte spans.
 pub fn decode_with_spans(bytes: &[u8]) -> DecResult<(Abc, Spans)> {
-    decode_inner(bytes, Some(()))
+    decode_with_span_flag(bytes, Some(()))
 }
 
-fn decode_inner(bytes: &[u8], want_spans: Option<()>) -> DecResult<(Abc, Spans)> {
+fn decode_with_span_flag(bytes: &[u8], want_spans: Option<()>) -> DecResult<(Abc, Spans)> {
     let mut r = Reader::new(bytes);
     let minor = r.u16()?;
     let major = r.u16()?;

@@ -3,7 +3,7 @@
 //! input. Byte identity of our own codec output is not pinned;
 //! decode-back content equality is.
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use ash_abc_core::constant_pool::ConstantPool;
 use ash_abc_core::structured::{Abc, Script, Trait, decode_abc, encode_abc};
 

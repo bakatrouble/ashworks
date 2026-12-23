@@ -96,7 +96,7 @@ fn env_arm(spec: &FieldSpec) -> Option<TokenStream> {
 }
 
 /// Generate the `FlexConfigGroup` impl for `name`.
-pub fn gen_group_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
+pub fn gen_group_block(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     let group = name.to_string();
     let metas: Vec<TokenStream> = specs.iter().map(meta_entry).collect();
     let defs: Vec<TokenStream> = specs

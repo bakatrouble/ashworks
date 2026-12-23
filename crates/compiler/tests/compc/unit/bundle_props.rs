@@ -109,7 +109,7 @@ fn embed_sources_are_harvested_in_file_order() {
 fn resolvable_embed_assets_archive_into_swc() {
     use std::io::Read as _;
 
-    use ash_compiler::compc::args::CompcArgs;
+    use ash_compiler::compc::args::CompcInvocation;
     use ash_compiler::compc::config::Config;
     use ash_compiler::compc::library;
     use ash_compiler::compc::roots::{RootSource, Roots};
@@ -137,7 +137,7 @@ fn resolvable_embed_assets_archive_into_swc() {
         "-include-resource-bundles=test".to_string(),
         "-locale=en_US".to_string(),
     ];
-    let args = CompcArgs::parse(&cli).expect("parse");
+    let args = CompcInvocation::parse(&cli).expect("parse");
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
         target_player: "11.1".to_string(),

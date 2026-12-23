@@ -1,6 +1,6 @@
 //! CLI `-source-path` validation (`CompilerConfiguration.cfgSourcePath`).
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::validate::{CliError, absolutize};
 
 /// `-source-path` / `-compiler.source-path` entries, expanded per

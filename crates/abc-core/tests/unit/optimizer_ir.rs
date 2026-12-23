@@ -3,12 +3,12 @@
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use ash_abc_core::optimizer::analysis::validate;
-use ash_abc_core::optimizer::emit::emit_method_body;
+use ash_abc_core::optimizer::emit::encode_method_from_ir;
 use ash_abc_core::optimizer::ir::Edge;
 use ash_abc_core::optimizer::ir::EdgeKind;
 use ash_abc_core::optimizer::ir::IrMethod;
-use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_body};
-use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_body};
+use ash_abc_core::optimizer::ir::{IrError, TargetRef, decode_method_to_ir};
+use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_method};
 
 /// strings: 1="void", 2="x", 3="y"; namespaces: 1=public;
 /// multinames: 1=QName(public,"void"), 2=x, 3=y, 4=RTQName("x").
@@ -34,12 +34,12 @@ const VOID: MethodInfo = MethodInfo {
     return_type: 1,
     param_count: 0,
 };
-const TYPED: MethodInfo = MethodInfo {
+pub(super) const TYPED: MethodInfo = MethodInfo {
     return_type: 2,
     param_count: 0,
 };
 
-fn body(code: Vec<u8>) -> MethodBody {
+pub(super) fn body(code: Vec<u8>) -> MethodBody {
     MethodBody {
         method: 0,
         max_stack: 9,
@@ -50,15 +50,15 @@ fn body(code: Vec<u8>) -> MethodBody {
         exceptions: Vec::new(),
     }
 }
-fn decode(b: &MethodBody) -> Result<IrMethod, IrError> {
-    decode_method_body(&pool(), 16, 1, b)
+pub(super) fn decode(b: &MethodBody) -> Result<IrMethod, IrError> {
+    decode_method_to_ir(&pool(), 16, 1, b)
 }
 /// decode→emit→verify→re-decode identity for one synthetic body.
-fn round_trip(info: MethodInfo, b: &MethodBody) {
+pub(super) fn round_trip(info: MethodInfo, b: &MethodBody) {
     let ir = decode(b).expect("decode");
     validate(&ir).expect("validate decoded IR");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
-    verify_body(&pool(), &info, &emitted, 4, 2).expect("emitted body must verify");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
+    verify_method(&pool(), &info, &emitted, 4, 2).expect("emitted body must verify");
     let again = decode(&emitted).expect("re-decode emitted");
     assert!(ir.same_instructions(&again), "instruction stream changed");
 }
@@ -73,7 +73,7 @@ fn straightline_blocks_frames_and_headers() {
     assert_eq!(ir.instr_frames[0].map(|f| f.stack_depth), Some(0));
     assert_eq!(ir.instr_frames[2].map(|f| f.stack_depth), Some(0));
     assert_eq!(ir.peaks.peak_stack, 1);
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     // Headers recomputed from the IR, not the inflated receipts (9).
     assert_eq!(emitted.max_stack, 1);
     assert_eq!(emitted.max_registers, 1); // floor 1, local 0 used
@@ -120,7 +120,7 @@ fn scope_push_pop_frames_and_headers() {
     let ir = decode(&b).expect("decode");
     assert_eq!(ir.instr_frames[2].map(|f| f.scope_depth), Some(2));
     assert_eq!(ir.peaks.peak_scope, 2);
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     assert_eq!(emitted.scope_depth, 1, "initial depth preserved");
     assert_eq!(emitted.max_scope, 2, "peak recomputed");
 }
@@ -148,7 +148,7 @@ fn exception_edges_and_handler_frame() {
     assert!(handler.reachable);
     assert_eq!(handler.frame.entry.map(|f| f.stack_depth), Some(1));
     assert!(!ir.blocks[0].covering_exceptions.is_empty());
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     assert_eq!(emitted.exceptions[0].from, 0);
     assert_eq!(emitted.exceptions[0].to, 3);
     assert_eq!(emitted.exceptions[0].target, 3);
@@ -170,37 +170,12 @@ fn exception_offsets_recomputed_after_canonicalization() {
     b.exceptions = vec![exc];
     round_trip(VOID, &b);
     let ir = decode(&b).expect("decode");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     // Decode-back: instruction stream unchanged; only offsets moved.
     let again = decode(&emitted).expect("re-decode emitted");
     assert!(ir.same_instructions(&again), "instruction stream changed");
     assert_eq!(emitted.exceptions[0].to, 3);
     assert_eq!(emitted.exceptions[0].target, 3);
-}
-
-#[test]
-fn lookupswitch_round_trip() {
-    // pushbyte 0; lookupswitch def->END cases=[END, END]; END: ret
-    let b = body(vec![
-        0x24, 0, 0x1b, 11, 0, 0, 1, 11, 0, 0, 11, 0, 0, 0x21, 0x48,
-    ]);
-    round_trip(TYPED, &b);
-    let ir = decode(&b).expect("decode");
-    let sw = ir.instrs[1].switch.as_ref().expect("switch");
-    assert_eq!(sw.cases.len(), 2);
-    assert!(sw.cases.iter().all(|c| *c == TargetRef::Instr(2)));
-}
-
-#[test]
-fn lookupswitch_unsorted_cases_rejected() {
-    // cases displacements 11 then 0 (decreasing) — decode must fail.
-    let b = body(vec![
-        0x24, 0, 0x1b, 11, 0, 0, 1, 11, 0, 0, 0, 0, 0, 0x21, 0x48,
-    ]);
-    match decode(&b) {
-        Err(IrError::InvalidIr(m)) => assert!(m.contains("unsorted"), "{m}"),
-        other => panic!("expected unsorted InvalidIr, got {other:?}"),
-    }
 }
 
 #[test]
@@ -234,19 +209,21 @@ fn implicit_locals_and_hasnext2_recompute_max_locals() {
     // getlocal3; setlocal3; returnvoid with floor 1 → max_locals 4.
     let b = body(vec![0xd3, 0xd7, 0x47]);
     let ir = decode(&b).expect("decode");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     assert_eq!(emitted.max_registers, 4);
     round_trip(VOID, &b);
     // hasnext2 r1, r2; pop; returnvoid → max_locals >= 3.
     let b = body(vec![0x32, 1, 2, 0x29, 0x47]);
     let ir = decode(&b).expect("decode");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     assert_eq!(emitted.max_registers, 3);
     round_trip(VOID, &b);
     // local_floor wins over used registers (params exist).
-    let ir2 = decode_method_body(&pool(), 16, 5, &body(vec![0x47])).expect("decode");
+    let ir2 = decode_method_to_ir(&pool(), 16, 5, &body(vec![0x47])).expect("decode");
     assert_eq!(
-        emit_method_body(&pool(), &ir2).expect("emit").max_registers,
+        encode_method_from_ir(&pool(), &ir2)
+            .expect("emit")
+            .max_registers,
         5
     );
 }
@@ -258,7 +235,7 @@ fn debug_operands_round_trip() {
     round_trip(VOID, &b);
     // Decode-back: debug operands survive emit (stream equality).
     let ir = decode(&b).expect("decode");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
     let again = decode(&emitted).expect("re-decode emitted");
     assert!(ir.same_instructions(&again), "debug instruction changed");
 }
@@ -314,9 +291,9 @@ fn malformed_and_unsupported_fail_bounded() {
         decode(&b),
         Err(IrError::UnsupportedOpcode { opcode: 0x7a, .. })
     ));
-    let ir = decode_method_body(&pool(), 17, 1, &b).expect("minor 17 convert_m_p");
-    let emitted = emit_method_body(&pool(), &ir).expect("emit");
-    verify_body(&pool(), &VOID, &emitted, 4, 2).expect("verify");
+    let ir = decode_method_to_ir(&pool(), 17, 1, &b).expect("minor 17 convert_m_p");
+    let emitted = encode_method_from_ir(&pool(), &ir).expect("emit");
+    verify_method(&pool(), &VOID, &emitted, 4, 2).expect("verify");
     // Bad exception geometry.
     let mut b = body(vec![0x24, 1, 0x29, 0x47]);
     b.exceptions = vec![ExceptionEntry {
@@ -343,12 +320,12 @@ fn unreachable_beyond_code_branch_emits_nothing() {
     // returnvoid; jump->99 (dead). Verifier tolerates dead jumps;
     // IR decode keeps the target, emit refuses rather than guessing.
     let b = body(vec![0x47, 0x10, 94, 0, 0]);
-    verify_body(&pool(), &VOID, &b, 4, 2).expect("verifier tolerates dead jump");
+    verify_method(&pool(), &VOID, &b, 4, 2).expect("verifier tolerates dead jump");
     let ir = decode(&b).expect("decode keeps unreachable target");
     assert_eq!(ir.instrs[1].branch, Some(TargetRef::BeyondCode(99)));
     assert!(!ir.blocks.iter().all(|blk| blk.reachable));
     assert!(matches!(
-        emit_method_body(&pool(), &ir),
+        encode_method_from_ir(&pool(), &ir),
         Err(IrError::BranchOutOfRange { .. })
     ));
 }
@@ -362,7 +339,7 @@ fn hand_broken_ir_fails_validation_and_emit() {
         kind: EdgeKind::Branch,
     });
     assert!(matches!(validate(&ir), Err(IrError::InvalidIr(_))));
-    assert!(emit_method_body(&pool(), &ir).is_err());
+    assert!(encode_method_from_ir(&pool(), &ir).is_err());
     // Operand arity breakage is caught too.
     let mut ir = decode(&b).expect("decode");
     ir.instrs[0].operands.clear();
@@ -393,7 +370,7 @@ fn every_truncation_fails_or_round_trips_without_panic() {
         t.code[i] ^= u8::try_from((state >> 24) & 0xff).unwrap_or(0xff) | 1;
         let _ = decode(&t);
         if let Ok(ir) = decode(&t) {
-            let _ = emit_method_body(&pool(), &ir);
+            let _ = encode_method_from_ir(&pool(), &ir);
         }
     }
 }

@@ -68,7 +68,7 @@ pub(crate) struct WalkState<'c> {
     /// top-level callees).
     pub(crate) top_funcs: HashMap<String, Vec<String>>,
     /// Transient class-view caches threaded through per-lookup
-    /// `Provider` constructions (see `coerce_args.rs`).
+    /// `Provider` constructions (see `argument_coercions.rs`).
     pub(crate) view_cache: HashMap<String, Option<ClassView>>,
     pub(crate) walker_cache: HashMap<String, Vec<String>>,
     pub(crate) alias_cache:

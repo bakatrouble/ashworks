@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use ash_asc_parser::ast::{Param, TypeRef, VarBinding};
 
-use crate::conflict::{conflict_body, conflict_ref};
+use crate::conflict::{conflict_message, conflict_ref};
 use crate::surface::Surface;
 
 /// Function-scope original slot facts for definition-conflict
@@ -54,7 +54,11 @@ pub(crate) fn local_conflict_check(
         let conflict = original.is_const
             || (original.ty.is_some() && current_ty.is_some() && original.ty != current_ty);
         if conflict {
-            conflict_ref(surface, binding.span.offset, conflict_body(&binding.name));
+            conflict_ref(
+                surface,
+                binding.span.offset,
+                conflict_message(&binding.name),
+            );
         }
     } else {
         slots.insert(

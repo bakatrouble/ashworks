@@ -5,7 +5,7 @@
 //! dance-trailing position. The closing `Return` flushes the pending
 //! position as-is (`CodeGenerator.java:4055-4067`).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Op;
 

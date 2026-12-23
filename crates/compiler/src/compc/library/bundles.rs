@@ -14,14 +14,17 @@ use ash_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 use super::Unit;
 use super::bundle_props;
 use super::export::file_modtime;
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::assets::ExtraFile;
 use crate::compc::config::Config;
 use crate::compc::roots;
 
 /// The `.properties` files to add to the archive, one per
 /// (bundle, locale) pair that resolves.
-pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<ExtraFile>, String> {
+pub(super) fn archive_files(
+    args: &CompcInvocation,
+    config: &Config,
+) -> Result<Vec<ExtraFile>, String> {
     let mut names: Vec<String> = args.include_resource_bundles.clone();
     names.sort();
     names.dedup();
@@ -144,7 +147,7 @@ fn library_dirs(config: &Config) -> Vec<PathBuf> {
 /// the dependency closure of `mx.resources.ResourceBundle` over the
 /// flexlib library path (first-newest winner, copied verbatim from the
 /// owning SWC: catalog script metadata + library.swf ABC payload).
-pub(super) fn dependency_units(args: &CompcArgs, config: &Config) -> Vec<Unit> {
+pub(super) fn dependency_units(args: &CompcInvocation, config: &Config) -> Vec<Unit> {
     if args.include_resource_bundles.is_empty() || config.locales.is_empty() {
         return Vec::new();
     }

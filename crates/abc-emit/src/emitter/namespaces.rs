@@ -279,7 +279,7 @@ impl<'a> super::Emitter<'a> {
     /// URI (empty in the default package, hence no part), public ->
     /// none (the public namespace name is empty). Interface members
     /// record as `{region}/{iface}:{name}`.
-    pub(super) fn member_ns_part(&self, attrs: &A::Attrs, iface: Option<&str>) -> Option<String> {
+    pub(super) fn debug_ns_prefix(&self, attrs: &A::Attrs, iface: Option<&str>) -> Option<String> {
         if let Some(name) = iface {
             return Some(name.to_string());
         }

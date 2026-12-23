@@ -3,7 +3,7 @@
 //! multiname kinds, nonzero scope-search multinames.
 
 use ash_abc_core::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_body};
+use ash_abc_core::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_method};
 
 /// strings: 1="void", 2="x", 3="y"; namespaces: 1=public;
 /// multinames: 1=QName(public,"void"), 2=QName(public,"x"),
@@ -45,7 +45,7 @@ fn body(code: Vec<u8>, max_stack: u32, max_regs: u32, max_scope: u32) -> MethodB
 }
 
 fn check(b: &MethodBody) -> Result<ash_abc_core::VerifyReport, VerifyError> {
-    verify_body(&pool(), &VOID, b, 4, 2)
+    verify_method(&pool(), &VOID, b, 4, 2)
 }
 
 #[test]

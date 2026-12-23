@@ -6,7 +6,7 @@
 //! names — `Parser.java:953-958`, `:6161`).
 
 use super::error::SpikeError;
-use super::stmt::block_body;
+use super::stmt::braced_statements;
 use super::tokens::{
     BP, Ctx, SpikeExtra, SpikeState, cursor_index, ident_tok, kind_is, state_ctx, take_next, tok_at,
 };
@@ -103,7 +103,7 @@ pub(crate) fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, S
     let cfg = ident_tok();
     cfg.then_ignore(kind_is(&TokenKind::ColonColon))
         .then(ident_tok())
-        .then(block_body(ctx, stmt_b))
+        .then(braced_statements(ctx, stmt_b))
         .validate(|((ns_tok, name_tok), (body, _close)), extra, emit| {
             let ns = super::tokens::ident_text(&ns_tok);
             let name = super::tokens::ident_text(&name_tok);
@@ -123,7 +123,7 @@ pub(crate) fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, S
 
 /// Definition starters (or attribute keywords/metadata) that make
 /// a preceding `ns::name` a directive attribute.
-pub(crate) fn is_directive_tail(kind: &TokenKind) -> bool {
+pub(crate) fn is_directive_starter(kind: &TokenKind) -> bool {
     matches!(
         kind,
         TokenKind::KwVar
@@ -163,7 +163,7 @@ pub(crate) fn config_directive_stmt(stmt_b: BP<'_, Stmt>) -> BP<'_, Stmt> {
                 "identifier",
             ));
         };
-        if !is_directive_tail(&tok_at(&ctx2, idx + 3).kind) {
+        if !is_directive_starter(&tok_at(&ctx2, idx + 3).kind) {
             return Err(SpikeError::expecting(
                 SimpleSpan::from(idx..idx),
                 "identifier",

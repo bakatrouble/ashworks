@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use ash_asc_parser::ast::{FunctionDef, Stmt, StmtKind};
 use ash_asc_parser::visit::Visit;
 
-use crate::body::{BodyWalker, walk_function_body};
+use crate::body::{BodyWalker, walk_function_in_scope};
 use crate::news::ExprScope;
 use crate::paramdefault::collect_param_default;
 use crate::precollect::WalkState;
@@ -50,7 +50,7 @@ pub(crate) fn walk_nested_function(
             );
         }
     }
-    walk_function_body(
+    walk_function_in_scope(
         src,
         pkg,
         imports,
@@ -106,7 +106,7 @@ pub(crate) fn walk_literal(
         }
     }
     let empty_collided: HashSet<String> = HashSet::new();
-    walk_function_body(
+    walk_function_in_scope(
         src,
         pkg,
         imports,

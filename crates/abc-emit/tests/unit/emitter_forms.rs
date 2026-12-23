@@ -1,7 +1,7 @@
 //! Binding-call multiname forms: wildcard package functions and
 //! unscoped qualified receivers.
 
-use super::emitter_helpers::{emit_src, has_op, prop_ops, ruffle_abc};
+use super::emitter_fixtures::{emit_src, has_op, prop_ops, ruffle_abc};
 use ash_abc_emit::Emitter;
 use std::collections::HashSet;
 use swf::avm2::types::Index;

@@ -21,7 +21,7 @@ impl Codegen<'_> {
             .push(ValidationError { line, message });
     }
 
-    fn record_swf_part(&mut self, key: &str, value: &str) {
+    fn record_swf_entry(&mut self, key: &str, value: &str) {
         let part = format!("{key}='{value}'");
         if !self.swf_parts.iter().any(|p| p.starts_with(key)) {
             self.swf_parts.push(part);
@@ -59,7 +59,7 @@ impl Codegen<'_> {
                 if binding {
                     self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
                 } else if let Some(parsed) = parse_uint(value, true).map(|n| n.to_string()) {
-                    self.record_swf_part(name, &parsed);
+                    self.record_swf_entry(name, &parsed);
                 } else {
                     uint_error(self, name, value);
                 }
@@ -69,7 +69,7 @@ impl Codegen<'_> {
                 if binding {
                     self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
                 } else if let Some(parsed) = parse_uint(value, false).map(|n| n.to_string()) {
-                    self.record_swf_part(name, &parsed);
+                    self.record_swf_entry(name, &parsed);
                 } else {
                     uint_error(self, name, value);
                 }
@@ -79,7 +79,7 @@ impl Codegen<'_> {
                 if binding {
                     self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
                 } else if let Some(parsed) = parse_boolean(value) {
-                    self.record_swf_part(name, if parsed { "true" } else { "false" });
+                    self.record_swf_entry(name, if parsed { "true" } else { "false" });
                 } else {
                     self.swf_error(
                         line,
@@ -89,7 +89,7 @@ impl Codegen<'_> {
                 true
             }
             "pageTitle" => {
-                self.record_swf_part(name, value);
+                self.record_swf_entry(name, value);
                 true
             }
             "usePreloader" => {
@@ -185,7 +185,7 @@ impl Codegen<'_> {
                 } else {
                     format!("{value}%")
                 };
-                self.record_swf_part(&format!("{name}Percent"), &rendered);
+                self.record_swf_entry(&format!("{name}Percent"), &rendered);
                 return true;
             }
             self.swf_error(
@@ -200,7 +200,7 @@ impl Codegen<'_> {
             _ => None,
         };
         if let Some(parsed) = parsed_int {
-            self.record_swf_part(name, &format!("{parsed}"));
+            self.record_swf_entry(name, &format!("{parsed}"));
         } else {
             self.swf_error(
                 line,

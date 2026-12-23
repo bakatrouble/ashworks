@@ -18,6 +18,7 @@ mod optimizer_const_fold;
 mod optimizer_const_harness;
 mod optimizer_fuzz;
 mod optimizer_ir;
+mod optimizer_ir_lookupswitch;
 mod optimizer_passes;
 mod optimizer_pure_pop;
 mod reader;

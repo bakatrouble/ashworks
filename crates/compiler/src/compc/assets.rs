@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::library::export::file_modtime;
 use crate::compc::roots::Roots;
 
@@ -23,7 +23,7 @@ pub struct ExtraFile {
 
 /// `-include-file=zipName,sourcePath` entries plus icons referenced by
 /// `[IconFile("…")]` (resolved beside the class source).
-pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String> {
+pub fn collect(args: &CompcInvocation, roots: &Roots) -> Result<Vec<ExtraFile>, String> {
     let mut out: Vec<ExtraFile> = Vec::new();
     for pair in &args.include_files {
         let Some((name, source)) = pair.split_once(',') else {

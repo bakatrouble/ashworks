@@ -334,7 +334,7 @@ pub(super) fn css_batch(
     config: &PreLinkConfig,
     bundle_names: &[String],
     stem: &str,
-    styles_text: Option<codegen::StylesBody>,
+    styles_text: Option<codegen::StylesOutput>,
     batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(stem);
@@ -381,7 +381,7 @@ pub(super) fn css_batch(
 /// SWC-harvest roots: compiled-`_Styles` references plus `-includes`
 /// classes (Java `getIncludeClasses` mounts them as inventory roots).
 pub(super) fn harvest_roots(
-    body: Option<&codegen::StylesBody>,
+    body: Option<&codegen::StylesOutput>,
     includes: &[String],
 ) -> Vec<String> {
     let mut roots = body.map_or_else(Vec::new, |b| styles_dep_roots(&b.code));

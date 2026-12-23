@@ -187,7 +187,7 @@ fn advanced_merged_compare(body: &mut Vec<Stmt>) {
     ));
 }
 
-pub(crate) fn legacy_body(defs: &[StyleDefIr], allow_dup: bool, body: &mut Vec<Stmt>) {
+pub(crate) fn emit_legacy_style_defs(defs: &[StyleDefIr], allow_dup: bool, body: &mut Vec<Stmt>) {
     let mut first = true;
     for def in defs {
         if first {

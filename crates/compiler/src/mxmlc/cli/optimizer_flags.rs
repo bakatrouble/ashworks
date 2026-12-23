@@ -39,8 +39,8 @@
 
 use ash_abc_core::{OptimizeConfig, PassSelection};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
-use super::config_args::optimizer::Optimizer;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
+use super::arg_defs::optimizer::Optimizer;
 
 /// Comma-split, trimmed pass names from every `-optimizer.passes`.
 fn pass_names(flags: &Optimizer) -> Vec<String> {

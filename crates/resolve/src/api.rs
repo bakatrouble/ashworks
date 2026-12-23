@@ -113,7 +113,7 @@ pub trait SubCompiler: Send + Sync {
     }
     /// Phase-B catalog tail vs the live table before
     /// registration; consumes the payload. Default: none.
-    fn parse1_tail(
+    fn parse1_before_registration(
         &self,
         _source: &Source,
         _unit: &mut CompilationUnit,

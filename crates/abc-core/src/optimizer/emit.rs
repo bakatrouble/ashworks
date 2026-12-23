@@ -101,7 +101,7 @@ fn recomputed_max_locals(ir: &IrMethod) -> u32 {
 /// to the end of the branch instruction; `lookupswitch`
 /// displacements are relative to the switch opcode (the verifier's
 /// and `Decoder`'s convention).
-pub fn emit_method_body(pool: &ConstantPool, ir: &IrMethod) -> Result<MethodBody, IrError> {
+pub fn encode_method_from_ir(pool: &ConstantPool, ir: &IrMethod) -> Result<MethodBody, IrError> {
     super::analysis::validate(ir)?;
     let frames = analyze_frames(pool, &ir.instrs, &ir.exceptions, ir.scope_depth)?;
     // Layout pass: sizes are target-independent.
@@ -146,7 +146,7 @@ pub fn emit_method_body(pool: &ConstantPool, ir: &IrMethod) -> Result<MethodBody
         max_registers: recomputed_max_locals(ir),
         scope_depth: ir.scope_depth,
         max_scope: frames.peaks.peak_scope,
-        code: w.into_inner(),
+        code: w.into_bytes(),
         exceptions,
     })
 }

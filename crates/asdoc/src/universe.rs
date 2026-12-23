@@ -218,10 +218,10 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         dotted: &str,
     ) -> (HashMap<String, MemberInfo>, bool) {
         let mut visiting = HashSet::new();
-        self.effective_inner(dotted, &mut visiting)
+        self.effective_with_visiting(dotted, &mut visiting)
     }
 
-    fn effective_inner(
+    fn effective_with_visiting(
         &mut self,
         dotted: &str,
         visiting: &mut HashSet<String>,
@@ -243,7 +243,7 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
                 break;
             };
             let (base_members, base_open) = if self.infos.contains_key(&key) {
-                self.effective_inner(&key, visiting)
+                self.effective_with_visiting(&key, visiting)
             } else {
                 (self.builtin_effective(&key), false)
             };
@@ -268,10 +268,10 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
     /// (own + ancestry; `Vector.<T>` uses the template).
     pub(crate) fn builtin_effective(&mut self, key: &str) -> HashMap<String, MemberInfo> {
         let mut visiting = HashSet::new();
-        self.builtin_effective_inner(key, &mut visiting)
+        self.builtin_effective_with_visiting(key, &mut visiting)
     }
 
-    fn builtin_effective_inner(
+    fn builtin_effective_with_visiting(
         &mut self,
         key: &str,
         visiting: &mut HashSet<String>,
@@ -292,7 +292,7 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         }
         let mut effective = info.instance.clone();
         for sup in &info.supers {
-            let base_members = self.builtin_effective_inner(sup, visiting);
+            let base_members = self.builtin_effective_with_visiting(sup, visiting);
             for (name, member) in base_members {
                 effective.entry(name).or_insert(member);
             }

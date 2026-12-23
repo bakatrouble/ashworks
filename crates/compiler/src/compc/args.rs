@@ -27,7 +27,7 @@
 /// `include-*`, `size-report`, `compute-digest`,
 /// `verbose-stacktraces` here, `project`/`swf-version` there).
 /// Verbatim from the former hand-written `clap_args` copy.
-use crate::compc::config_args::ClapArgs;
+use crate::compc::arg_defs::ClapArgs;
 use crate::compc::help::HELP_SUFFIX;
 const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
@@ -86,7 +86,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
 
 /// Parsed `compc` invocation.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct CompcArgs {
+pub struct CompcInvocation {
     pub output: Option<String>,
     pub directory: bool,
     /// `-include-classes` (dotted class names, comma lists kept raw).
@@ -186,7 +186,7 @@ pub(crate) fn push_list(target: &mut Vec<String>, value: &str) {
     }
 }
 
-impl CompcArgs {
+impl CompcInvocation {
     /// Parse argv (without the program name).
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
         use clap::Parser as _;

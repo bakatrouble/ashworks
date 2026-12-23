@@ -1,7 +1,7 @@
 //! `abc` emitter features: functions, regex, E4X, vectors, namespaces,
 //! interfaces and inheritance.
 
-use super::emitter_helpers::{emit_src, has_op, prop_ops, qname_parts, ruffle_abc};
+use super::emitter_fixtures::{emit_src, has_op, prop_ops, qname_parts, ruffle_abc};
 use swf::avm2::types::Multiname;
 
 #[test]
@@ -182,7 +182,7 @@ fn packaged_interface_traits_and_receiver_qnames() {
         .instances
         .iter()
         .find(|i| {
-            super::emitter_helpers::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
+            super::emitter_fixtures::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
                 == Some("demo.iface.IFoo".to_string())
         })
         .expect("IFoo instance");
@@ -303,7 +303,7 @@ fn packaged_class_member_visibility_namespaces() {
         .instances
         .iter()
         .find(|i| {
-            super::emitter_helpers::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
+            super::emitter_fixtures::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
                 == Some("demo.vis.V".to_string())
         })
         .expect("V instance");

@@ -24,7 +24,7 @@ impl Codegen<'_> {
         clippy::too_many_lines,
         reason = "mirrors the reference property/event/style/named/default/id ordering; splitting would obscure the emission order"
     )]
-    pub(crate) fn fn_body(
+    pub(crate) fn factory_function_lines(
         &mut self,
         class: &str,
         short: &str,

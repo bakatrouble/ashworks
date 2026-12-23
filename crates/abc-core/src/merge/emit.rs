@@ -261,7 +261,7 @@ fn emit_bodies(
     w: &mut Writer,
     merger: &mut Merger<'_>,
     minor: u16,
-    mut remapped: Option<Vec<Vec<Option<super::RemappedBody>>>>,
+    mut remapped: Option<Vec<Vec<Option<super::RemappedMethodResult>>>>,
 ) -> Result<(), MergeError> {
     let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
     write_count(w, total_bodies)?;
@@ -320,7 +320,7 @@ pub(crate) fn write_merged(
     w: &mut Writer,
     merger: &mut Merger<'_>,
     minor: u16,
-    remapped: Option<Vec<Vec<Option<super::RemappedBody>>>>,
+    remapped: Option<Vec<Vec<Option<super::RemappedMethodResult>>>>,
 ) -> Result<(), MergeError> {
     emit_pool(w, merger);
     emit_methods(w, merger)?;

@@ -7,8 +7,8 @@
 use super::attrs::{attrs_parser, qualifier_attrs};
 use super::error::SpikeError;
 use super::postfix::{pop_block, push_block};
-use super::simple::namespace_body;
-use super::stmt::{decl_body, recoverable, skip_element, stmt_body, stmt_list};
+use super::simple::namespace_definition;
+use super::stmt::{declaration_dispatch, recoverable, skip_element, statement_dispatch, stmt_list};
 use super::tokens::{
     BP, Ctx, choice_bp, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if,
 };
@@ -200,7 +200,7 @@ fn config_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     )
     .then_ignore(peek_kind(&TokenKind::KwNamespace))
     .then_ignore(kind_is(&TokenKind::KwNamespace))
-    .ignore_then(namespace_body(ctx, expr, true))
+    .ignore_then(namespace_definition(ctx, expr, true))
     .boxed()
 }
 
@@ -343,7 +343,10 @@ pub(crate) fn stmt_or_decl<'a>(
             .to(Stmt::new(StmtKind::Error("Syntax error.".to_string()))),
     )
     .boxed();
-    let decl_or_fallback = choice_bp![decl_body(ctx, expr.clone(), stmt_b.clone()), fallback,];
+    let decl_or_fallback = choice_bp![
+        declaration_dispatch(ctx, expr.clone(), stmt_b.clone()),
+        fallback,
+    ];
     let state_is = |want: bool| {
         empty::<_, super::tokens::SpikeExtra>()
             .try_map_with(move |(), extra| {
@@ -356,7 +359,12 @@ pub(crate) fn stmt_or_decl<'a>(
             .boxed()
     };
     let body_plain = state_is(false)
-        .ignore_then(dispatched_with(stmt_body(ctx, expr.clone(), noin, stmt_b)))
+        .ignore_then(dispatched_with(statement_dispatch(
+            ctx,
+            expr.clone(),
+            noin,
+            stmt_b,
+        )))
         .boxed();
     let body_attrs = state_is(true)
         .ignore_then(dispatched_with(decl_or_fallback))

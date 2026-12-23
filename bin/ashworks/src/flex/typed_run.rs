@@ -7,8 +7,8 @@
 use std::process::ExitCode;
 
 use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
-use ash_compiler::compc::args::CompcArgs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use ash_compiler::mxmlc::cli::run;
 
 /// Materialize typed-compile artifacts to disk (slice
@@ -70,7 +70,7 @@ pub(crate) fn run_typed_app(
 /// Run library groups through the typed compile API (see
 /// [`run_typed_app`]).
 pub(crate) fn run_typed_lib(
-    args: CompcArgs,
+    args: CompcInvocation,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,

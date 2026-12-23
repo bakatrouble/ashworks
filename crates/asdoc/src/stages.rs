@@ -12,7 +12,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use crate::args::AsdocArgs;
+use crate::args::AsdocConfig;
 use crate::discover;
 use crate::model::Document;
 use crate::select::SelectFailure;
@@ -36,7 +36,7 @@ pub(crate) struct FileResult {
 /// header/signature/literal-signature (barriers), field and body
 /// order. The first failing barrier stage aborts.
 pub(crate) fn check_stages<S: std::hash::BuildHasher>(
-    args: &AsdocArgs,
+    args: &AsdocConfig,
     results: &mut [FileResult],
     swc_classes: &HashSet<String, S>,
     swc_tables: &ash_swc::LibraryMemberTables,
@@ -134,7 +134,7 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
 
 /// Definition-count error blocks (source-owned units must
 /// have exactly one externally visible definition).
-fn defcount_blocks(args: &AsdocArgs, results: &[FileResult]) -> Vec<String> {
+fn defcount_blocks(args: &AsdocConfig, results: &[FileResult]) -> Vec<String> {
     let mut blocks = Vec::new();
     for result in results {
         let Some(surface) = &result.surface else {

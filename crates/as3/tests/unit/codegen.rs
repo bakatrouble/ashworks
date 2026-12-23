@@ -197,8 +197,8 @@ fn setup_util_source_parses() {
         binding_id: 0,
         source: "user.name".into(),
         steps: vec![
-            ash_as3::databinding::WatcherStep::Property("user".into()),
-            ash_as3::databinding::WatcherStep::Property("name".into()),
+            ash_as3::databinding::WatcherLink::Property("user".into()),
+            ash_as3::databinding::WatcherLink::Property("name".into()),
         ],
         commit_events: vec!["propertyChange".into()],
     }];

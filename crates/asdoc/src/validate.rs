@@ -16,9 +16,9 @@
 
 use std::path::Path;
 
-use crate::args::AsdocArgs;
+use crate::args::AsdocConfig;
 
-impl AsdocArgs {
+impl AsdocConfig {
     /// First reference-shaped error line (without the help suffix),
     /// or `None` when the invocation may proceed.
     #[must_use]

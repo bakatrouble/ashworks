@@ -17,7 +17,7 @@ pub(crate) enum Segment {
 }
 
 /// Qualified-tail tracking for cast/annotation diagnostics.
-pub(crate) struct QualifiedTail {
+pub(crate) struct QualifiedNameSuffix {
     pub(crate) tail: String,
     pub(crate) ns: String,
     pub(crate) name: String,
@@ -32,7 +32,7 @@ pub(crate) struct QualifiedTail {
 /// `*`, config tails report the name unless defined (consts defer to
 /// semantics coercion, reference-like defines stay silent).
 pub(crate) fn cast_access(
-    tail: &QualifiedTail,
+    tail: &QualifiedNameSuffix,
     first_name: &str,
     first_idx: usize,
     state: &super::tokens::SpikeState,
@@ -72,12 +72,12 @@ pub(crate) fn cast_access(
 pub(crate) fn fold_segments(
     tok: &Token,
     segments: Vec<Segment>,
-) -> (Vec<NameSegment>, Vec<TypeRef>, Option<QualifiedTail>) {
+) -> (Vec<NameSegment>, Vec<TypeRef>, Option<QualifiedNameSuffix>) {
     let first = ident_text(tok);
     let mut parts = vec![NameSegment::Segment(first)];
     let mut last_seg = first;
     let mut args = Vec::new();
-    let mut qualified: Option<QualifiedTail> = None;
+    let mut qualified: Option<QualifiedNameSuffix> = None;
     for seg in segments {
         match seg {
             Segment::Name(name) => {
@@ -96,7 +96,7 @@ pub(crate) fn fold_segments(
             }
             Segment::QualifiedName(name, idx) => {
                 parts.push(NameSegment::Qualified(name));
-                qualified = Some(QualifiedTail {
+                qualified = Some(QualifiedNameSuffix {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),
                     name: name.as_str().to_string(),
@@ -109,7 +109,7 @@ pub(crate) fn fold_segments(
             }
             Segment::QualifiedStar(idx) => {
                 parts.push(NameSegment::QualifiedStar);
-                qualified = Some(QualifiedTail {
+                qualified = Some(QualifiedNameSuffix {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),
                     name: String::new(),
@@ -121,7 +121,7 @@ pub(crate) fn fold_segments(
             }
             Segment::QualifiedBracket => {
                 parts.push(NameSegment::QualifiedBracket);
-                qualified = Some(QualifiedTail {
+                qualified = Some(QualifiedNameSuffix {
                     tail: String::new(),
                     ns: last_seg.as_str().to_string(),
                     name: String::new(),

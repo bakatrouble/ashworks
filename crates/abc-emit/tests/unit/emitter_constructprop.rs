@@ -3,7 +3,7 @@
 //! ActionBlockEmitter.java:4618): emit `constructprop dataClass,0`
 //! instead of loading the member and emitting `construct`.
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use swf::avm2::types::{Op, TraitKind};
 
 #[test]

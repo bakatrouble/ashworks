@@ -13,7 +13,7 @@ use std::process::ExitCode;
 
 use ash_config::{ConfigError, FlexConfig, LocaleOccurrence, TokenContext};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// Resolve the token context: `--flexlib` (or `+flexlib`) >
 /// `$FLEX_HOME/frameworks` > `"."` (single owner for the order is

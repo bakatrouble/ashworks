@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
@@ -51,11 +51,11 @@ fn build(mtime_secs: u64) -> (Vec<u8>, Vec<u8>) {
     set_mtime(&greeting, mtime_secs + 7);
 
     let out = dir.join("out");
-    let args = CompcArgs {
+    let args = CompcInvocation {
         output: Some(out.to_string_lossy().into_owned()),
         directory: true,
         include_files: vec![format!("GREETING,{}", greeting.display())],
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),

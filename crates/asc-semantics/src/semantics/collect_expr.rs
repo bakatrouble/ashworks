@@ -109,7 +109,7 @@ impl CollectVisitor<'_> {
                     self.collect_expr(a);
                 }
             }
-            ExprKind::New { callee, args } => self.collect_new(callee, args),
+            ExprKind::New { callee, args } => self.collect_new_callee(callee, args),
             ExprKind::Assign { op, target, value } => {
                 self.collect_assign_target(target, value, *op != ash_asc_parser::ast::AssignOp::Eq);
                 self.collect_expr(value);

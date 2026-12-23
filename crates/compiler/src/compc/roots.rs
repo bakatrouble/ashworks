@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::help::HELP_SUFFIX;
 use crate::compc::help::start_message;
 
@@ -95,7 +95,7 @@ pub fn to_colon(name: &str) -> String {
 }
 
 /// Source-path directories (`-source-path`, CLI wins) in search order.
-pub(crate) fn source_dirs(args: &CompcArgs) -> Vec<PathBuf> {
+pub(crate) fn source_dirs(args: &CompcInvocation) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     let raw = if args.source_path.is_empty() {
         vec![".".to_string()]
@@ -196,7 +196,7 @@ fn parse_manifest(text: &str) -> Vec<(String, String)> {
 
 /// Resolve `-include-classes`, `-include-sources` and `-include-namespaces`
 /// in the reference order (classes, sources, namespace components).
-pub fn resolve(args: &CompcArgs) -> Result<Roots, RootError> {
+pub fn resolve(args: &CompcInvocation) -> Result<Roots, RootError> {
     let dirs = source_dirs(args);
     let mut roots = Roots::default();
     for qname in &args.include_classes {
@@ -288,7 +288,7 @@ pub fn bundle_rel_path(name: &str) -> String {
 /// each `-source-path` element with `{locale}` substituted is a
 /// bundle directory and the file sits directly inside it.
 #[must_use]
-pub fn bundle_source(args: &CompcArgs, locale: &str, name: &str) -> Option<PathBuf> {
+pub fn bundle_source(args: &CompcInvocation, locale: &str, name: &str) -> Option<PathBuf> {
     let rel = format!("{}.properties", bundle_rel_path(name));
     for dir in source_dirs(args) {
         let expanded = PathBuf::from(dir.to_string_lossy().replace("{locale}", locale));
@@ -303,7 +303,7 @@ pub fn bundle_source(args: &CompcArgs, locale: &str, name: &str) -> Option<PathB
 /// `-include-resource-bundles` resolution: each bundle must resolve in
 /// at least one configured locale; a miss reports the colon QName
 /// (`SwcException.NoResourceBundleSource` through `NameFormatter.toColon`).
-pub fn check_resource_bundles(args: &CompcArgs, locales: &[String]) -> Result<(), RootError> {
+pub fn check_resource_bundles(args: &CompcInvocation, locales: &[String]) -> Result<(), RootError> {
     if args.include_resource_bundles.is_empty() || locales.is_empty() {
         return Ok(());
     }

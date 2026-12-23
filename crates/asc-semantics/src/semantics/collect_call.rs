@@ -94,7 +94,7 @@ impl CollectVisitor<'_> {
     /// non-dynamic base with a known type can produce
     /// `kError_Strict_UndefinedMethod`.
     /// `new` expressions: the callee collects like a bare call.
-    pub(crate) fn collect_new(&mut self, callee: &Expr, args: &[Expr]) {
+    pub(crate) fn collect_new_callee(&mut self, callee: &Expr, args: &[Expr]) {
         let file = self.file;
         let scope = self.scope;
         // Only bare identifiers take this path; member shapes

@@ -176,7 +176,7 @@ impl Extension for HostComponentExtension {
                 // `WrongSkinPartType`: both sides known and incompatible.
                 // Unknown sides stay silent (open world, like the
                 // reference's `c == null` skip).
-                if !crate::lowering::part_type_ok(skin_ty, &part.ty, &catalog) {
+                if !crate::lowering::skin_part_type_assignable(skin_ty, &part.ty, &catalog) {
                     diags.push(Diag::error(format!(
                         "{}: skin part `{}` has type {skin_ty}, expected {}",
                         class.name, part.name, part.ty

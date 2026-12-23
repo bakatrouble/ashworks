@@ -6,7 +6,7 @@
 //! getter-backed member is the `[Bindable]` var shape (accessor pair,
 //! no storage slot type on the getter name).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 

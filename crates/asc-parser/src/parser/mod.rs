@@ -23,7 +23,7 @@ pub mod define_parse;
 
 pub use crate::trivia::{parse_all_with_trivia, parse_with_trivia};
 pub use define_parse::{
-    parse_all_with_defines, parse_script_body, parse_script_body_all,
+    parse_all_with_defines, parse_mxml_script, parse_script_body_all,
     parse_script_body_all_with_defines, parse_script_body_with_defines, parse_with_defines,
 };
 

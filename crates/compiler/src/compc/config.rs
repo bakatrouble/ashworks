@@ -8,7 +8,7 @@
 
 use ash_config::{FlexConfig, TokenContext};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 
 /// Resolved settings the pipeline reads.
 #[derive(Debug, Clone)]
@@ -51,7 +51,7 @@ pub struct Config {
 
 /// Resolve the token context: `+flexlib` > `$FLEX_HOME/frameworks` > `.`.
 #[must_use]
-pub fn token_context(args: &CompcArgs) -> TokenContext {
+pub fn token_context(args: &CompcInvocation) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib = ash_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
     let configname = args
@@ -87,7 +87,7 @@ fn absolutize(path: &str) -> String {
 /// covered subset. A missing *default* config only warns (hermetic runs);
 /// an unreadable explicit layer is an error.
 pub fn resolve(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     tokens: &TokenContext,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

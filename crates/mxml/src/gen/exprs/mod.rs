@@ -200,7 +200,7 @@ pub(crate) struct StateDecl {
 /// (`StatesModel.State.generateDefinitionBody`,
 /// StatesModel.java:1194-1227).
 pub(crate) fn declared_states(children: &[Node]) -> Vec<StateDecl> {
-    fn push_new(states: &mut Vec<StateDecl>, decl: StateDecl) {
+    fn push_state_decl_unique(states: &mut Vec<StateDecl>, decl: StateDecl) {
         if !states.iter().any(|d| d.name == decl.name) {
             states.push(decl);
         }
@@ -231,7 +231,7 @@ pub(crate) fn declared_states(children: &[Node]) -> Vec<StateDecl> {
                                 .filter(|s| !s.is_empty())
                                 .collect()
                         });
-                        push_new(
+                        push_state_decl_unique(
                             &mut names,
                             StateDecl {
                                 name,
@@ -264,7 +264,7 @@ pub(crate) fn declared_states(children: &[Node]) -> Vec<StateDecl> {
             | Node::DesignLayer { children, .. }
             | Node::InlineComponent { children, .. } => {
                 for decl in declared_states(children) {
-                    push_new(&mut names, decl);
+                    push_state_decl_unique(&mut names, decl);
                 }
             }
             _ => {}

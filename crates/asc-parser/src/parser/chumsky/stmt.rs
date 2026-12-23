@@ -32,7 +32,7 @@ pub(crate) fn stmt_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
 /// Function/try/class body: `{` (insert-recovered), statements,
 /// `}` (insert-recovered). Returns the statements and the span of
 /// the closing token.
-pub(crate) fn block_body<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, (Vec<Stmt>, Span)> {
+pub(crate) fn braced_statements<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, (Vec<Stmt>, Span)> {
     let body = expect_insert(ctx, TokenKind::LBrace)
         .ignore_then(stmt_list(ctx, stmt_b, &[TokenKind::RBrace]))
         .then(expect_insert(ctx, TokenKind::RBrace))
@@ -70,7 +70,11 @@ fn is_stmt_starter(kind: &TokenKind) -> bool {
 /// arms): used when attribute keywords precede the item, where
 /// production commits to a definition production instead of trying
 /// general statements first.
-pub(crate) fn decl_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+pub(crate) fn declaration_dispatch<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    stmt_b: BP<'a, Stmt>,
+) -> BP<'a, Stmt> {
     choice_bp![
         var_stmt(ctx, expr.clone()),
         super::decl_stmt::function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
@@ -214,7 +218,7 @@ pub(crate) fn stmt_list<'a>(
     clippy::too_many_lines,
     reason = "flat first-token statement dispatch table"
 )]
-pub(crate) fn stmt_body<'a>(
+pub(crate) fn statement_dispatch<'a>(
     ctx: &Ctx,
     expr: BP<'a, Expr>,
     noin: BP<'a, Expr>,
@@ -327,7 +331,7 @@ pub(crate) fn stmt_body<'a>(
                 if config_ref.is_some() && matches!(tok_at(&ctx, idx + 3).kind, TokenKind::LBrace) {
                     inp.parse(config_s.clone())
                 } else if config_ref.is_some()
-                    && super::config_stmt::is_directive_tail(&tok_at(&ctx, idx + 3).kind)
+                    && super::config_stmt::is_directive_starter(&tok_at(&ctx, idx + 3).kind)
                 {
                     inp.parse(directive_s.clone())
                 } else if matches!(cur.kind, TokenKind::Ident(_))

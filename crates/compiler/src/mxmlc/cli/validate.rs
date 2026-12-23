@@ -8,7 +8,7 @@
 //! services files) belong to staging, not here: they print no `StartMessage`
 //! and no suffix.
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// Rendered stderr body (without trailing newline or help suffix).
 /// `source` is `command line`, or empty for the sourceless `Error:` shape.

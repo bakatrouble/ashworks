@@ -97,7 +97,7 @@ pub fn encode(instrs: &[Instr], pool: &mut ConstantPool) -> Result<Vec<u8>> {
         }
         w.write_s24_at(p.pos, off as i32);
     }
-    Ok(w.into_inner())
+    Ok(w.into_bytes())
 }
 
 /// Encode against a fresh pool (dummy entry 0 in each section,

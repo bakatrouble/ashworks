@@ -43,7 +43,7 @@ fn tiny_abc() -> Vec<u8> {
     w.write_u8(0x47);
     w.write_u30(0);
     w.write_u30(0);
-    w.into_inner()
+    w.into_bytes()
 }
 
 #[test]

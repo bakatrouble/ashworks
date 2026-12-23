@@ -4,7 +4,7 @@ use ash_config::TokenContext;
 use ash_resolve::resolve::{is_external_qname, is_primitive_type_name};
 use ash_resolve::{SwcLibpath, SymbolTable};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::mxmlc::movie::{self, meta};
 use crate::mxmlc::staging;
 

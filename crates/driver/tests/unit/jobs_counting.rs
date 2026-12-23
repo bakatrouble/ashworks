@@ -64,14 +64,14 @@ impl SubCompiler for Counting {
         }
         results
     }
-    fn parse1_tail(
+    fn parse1_before_registration(
         &self,
         s: &Source,
         u: &mut CompilationUnit,
         t: &mut SymbolTable,
         payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CE> {
-        self.inner.parse1_tail(s, u, t, payload)
+        self.inner.parse1_before_registration(s, u, t, payload)
     }
     fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
         self.inner.parse2(s, u)

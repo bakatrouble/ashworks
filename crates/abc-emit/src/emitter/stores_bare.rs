@@ -89,7 +89,7 @@ impl super::Emitter<'_> {
     }
 
     /// Emit the object/scope preamble for a store shape; the caller emits
-    /// the value next, then [`Emitter::store_tail`].
+    /// the value next, then [`Emitter::emit_store_for_shape`].
     pub(super) fn store_head(fr: &mut Frame, shape: &StoreShape) {
         match shape {
             StoreShape::ThisInit(_) | StoreShape::ThisSet(_) => {
@@ -131,7 +131,7 @@ impl super::Emitter<'_> {
 
     /// Emit the store op for a shape (value on top, object below),
     /// interning member multinames now (after the value's entries).
-    pub(super) fn store_tail(&mut self, fr: &mut Frame, shape: &StoreShape) {
+    pub(super) fn emit_store_for_shape(&mut self, fr: &mut Frame, shape: &StoreShape) {
         match shape {
             StoreShape::ThisInit(name) => {
                 let mn = self.this_member_mn(name);

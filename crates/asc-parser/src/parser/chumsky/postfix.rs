@@ -3,12 +3,12 @@
 //! computed/call steps folded over an atom.
 
 use super::error::SpikeError;
-use super::primary::{at_qualified_tail, member_text, qualified_tail};
+use super::primary::{at_qualified_name, member_text, qualified_name_suffix};
 use super::tokens::{
     BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, is_member_name, kind_is,
     member_name, peek_kind, peek_map, peek_span, thru, tok_at, token_if,
 };
-use super::types::type_args;
+use super::types::type_argument_list;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
 use crate::lexer::{Token, TokenKind};
 use crate::parser::chumsky::tokens::BlockKind;
@@ -78,7 +78,7 @@ pub(crate) fn recover_to_ident(expr: BP<'_, Expr>) -> BP<'_, Expr> {
 }
 
 /// One postfix step outcome (the base expression is the fold input).
-pub(crate) enum PostStep {
+pub(crate) enum PostfixOutcome {
     Member(SelectorKind, crate::lexer::Span),
     QualifiedStep(Qualified),
     Call(Vec<Expr>),
@@ -88,7 +88,7 @@ pub(crate) enum PostStep {
 pub(crate) fn apply_steps<'a>(
     _ctx: &Ctx,
     atom: BP<'a, Expr>,
-    step_parser: BP<'a, PostStep>,
+    step_parser: BP<'a, PostfixOutcome>,
     full: bool,
 ) -> BP<'a, Expr> {
     custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
@@ -160,7 +160,7 @@ pub(crate) fn apply_steps<'a>(
             let end = inp.span_since(&before).end;
             let start = lhs.span;
             lhs = match step {
-                PostStep::Member(kind, dot) => {
+                PostfixOutcome::Member(kind, dot) => {
                     let selector = Selector {
                         kind,
                         span: thru(&ctx, dot, end),
@@ -173,18 +173,18 @@ pub(crate) fn apply_steps<'a>(
                         thru(&ctx, start, end),
                     )
                 }
-                PostStep::QualifiedStep(mut qualified) => {
+                PostfixOutcome::QualifiedStep(mut qualified) => {
                     qualified.qualifier = Some(Box::new(lhs));
                     Expr::new(ExprKind::Qualified(qualified), thru(&ctx, start, end))
                 }
-                PostStep::Call(args) => Expr::new(
+                PostfixOutcome::Call(args) => Expr::new(
                     ExprKind::Call {
                         callee: Box::new(lhs),
                         args,
                     },
                     thru(&ctx, start, end),
                 ),
-                PostStep::IncDec(op) => Expr::new(
+                PostfixOutcome::IncDec(op) => Expr::new(
                     ExprKind::Unary {
                         op,
                         operand: Box::new(lhs),
@@ -211,10 +211,10 @@ fn dot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> 
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .map(SelectorKind::Filter);
     let apply = kind_is(&TokenKind::Lt)
-        .ignore_then(type_args(ctx))
+        .ignore_then(type_argument_list(ctx))
         .map(SelectorKind::ApplyType);
     let at_form = kind_is(&TokenKind::At)
-        .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
+        .ignore_then(at_qualified_name(ctx, self_expr.clone()))
         .map(SelectorKind::Qualified);
     let ns_name = token_if("identifier", is_member_name).map_with({
         move |tok, extra| {
@@ -226,7 +226,7 @@ fn dot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> 
     let ns_form = ns_name
         .then_ignore(peek_kind(&TokenKind::ColonColon))
         .then_ignore(kind_is(&TokenKind::ColonColon))
-        .then(qualified_tail(ctx, self_expr.clone(), false))
+        .then(qualified_name_suffix(ctx, self_expr.clone(), false))
         .map(|(qualifier, tail)| {
             let mut tail = tail;
             tail.qualifier = Some(Box::new(qualifier));
@@ -245,7 +245,7 @@ fn dot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> 
 /// Selector-kind parser after `..` (mirrors `postfix_dotdot`).
 fn dotdot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> {
     let at_form = kind_is(&TokenKind::At)
-        .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
+        .ignore_then(at_qualified_name(ctx, self_expr.clone()))
         .map(SelectorKind::Qualified);
     let inner = choice_bp![at_form.boxed(), dot_selector(ctx, self_expr),];
     inner
@@ -255,18 +255,22 @@ fn dotdot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKin
 
 /// One postfix-step parser. `full` selects the call/postfix-`++`
 /// tail over the `new`-operand (member-only) tail.
-pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -> BP<'a, PostStep> {
+pub(crate) fn postfix_parser<'a>(
+    ctx: &Ctx,
+    self_expr: BP<'a, Expr>,
+    full: bool,
+) -> BP<'a, PostfixOutcome> {
     let dot = kind_is(&TokenKind::Dot)
         .then(dot_selector(ctx, self_expr.clone()))
-        .map(|(tok, kind)| PostStep::Member(kind, tok.span))
+        .map(|(tok, kind)| PostfixOutcome::Member(kind, tok.span))
         .boxed();
     let dotdot = kind_is(&TokenKind::DotDot)
         .then(dotdot_selector(ctx, self_expr.clone()))
-        .map(|(tok, kind)| PostStep::Member(kind, tok.span))
+        .map(|(tok, kind)| PostfixOutcome::Member(kind, tok.span))
         .boxed();
     let coloncolon = kind_is(&TokenKind::ColonColon)
-        .ignore_then(qualified_tail(ctx, self_expr.clone(), false))
-        .map(PostStep::QualifiedStep)
+        .ignore_then(qualified_name_suffix(ctx, self_expr.clone(), false))
+        .map(PostfixOutcome::QualifiedStep)
         .boxed();
     let index_recovery = recover_to_ident(self_expr.clone());
     let bracket = kind_is(&TokenKind::LBracket)
@@ -275,7 +279,7 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
             TokenKind::RBracket,
             "rightbracket",
         ))
-        .map(|(tok, idx)| PostStep::Member(SelectorKind::Computed(Box::new(idx)), tok.span))
+        .map(|(tok, idx)| PostfixOutcome::Member(SelectorKind::Computed(Box::new(idx)), tok.span))
         .boxed();
     let ordinary_close = expect_insert(ctx, TokenKind::RParen).ignored().boxed();
     let array_close = super::decl::close_paren();
@@ -289,7 +293,7 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
     let call = kind_is(&TokenKind::LParen)
         .ignore_then(args_parser(ctx, self_expr.clone()))
         .then_ignore(close)
-        .map(PostStep::Call)
+        .map(PostfixOutcome::Call)
         .boxed();
     let inc_dec = token_if("plusplus", |t| {
         matches!(t.kind, TokenKind::PlusPlus | TokenKind::MinusMinus) && !t.newline_before
@@ -300,10 +304,10 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
         } else {
             UnOp::PostDec
         };
-        PostStep::IncDec(op)
+        PostfixOutcome::IncDec(op)
     })
     .boxed();
-    custom::<_, &[Token], PostStep, SpikeExtra>(move |inp| {
+    custom::<_, &[Token], PostfixOutcome, SpikeExtra>(move |inp| {
         let which = peek_map(inp, |t| match t.kind {
             TokenKind::Dot => 1_u8,
             TokenKind::DotDot => 2,

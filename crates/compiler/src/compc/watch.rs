@@ -41,7 +41,7 @@ use std::process::ExitCode;
 use ash_driver::structdiag::DiagnosticsFormat;
 use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::config::Config;
 use crate::compc::help;
 use crate::compc::{library, roots};
@@ -67,7 +67,7 @@ pub(crate) fn reject(
 /// in a non-watch run. `--check` is defined and rejected here,
 /// mirroring `mxmlc`'s watch composition.
 pub(crate) fn validate_watch_composition(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
@@ -94,7 +94,7 @@ pub(crate) fn validate_watch_composition(
 /// one-shot `Loading` lines already printed); roots, checks and
 /// the library build re-run per iteration.
 pub(crate) fn run_watch_loop(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     config: &Config,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -113,7 +113,7 @@ pub(crate) fn run_watch_loop(
 /// One watch iteration: the `run_parsed` tail (roots → checks →
 /// build) with identical output and exit semantics per iteration.
 fn compile_once(
-    args: &CompcArgs,
+    args: &CompcInvocation,
     config: &Config,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -138,7 +138,7 @@ fn compile_once(
 }
 
 /// The watched set for this invocation (see module doc).
-fn watch_spec(args: &CompcArgs, config: &Config) -> WatchSpec {
+fn watch_spec(args: &CompcInvocation, config: &Config) -> WatchSpec {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let (exclude_files, exclude_dirs) = exclusions(args);
     WatchSpec {
@@ -151,7 +151,7 @@ fn watch_spec(args: &CompcArgs, config: &Config) -> WatchSpec {
 
 /// Source-path directories `roots::resolve` searches, minus
 /// flexlib-internal trees (SDK inputs change via the SDK build).
-fn watched_dirs(args: &CompcArgs, config: &Config, cwd: &Path) -> Vec<PathBuf> {
+fn watched_dirs(args: &CompcInvocation, config: &Config, cwd: &Path) -> Vec<PathBuf> {
     let flexlib_abs = absolutize_lexical(cwd, Path::new(&config.flexlib));
     let mut dirs: Vec<PathBuf> = Vec::new();
     for dir in roots::source_dirs(args) {
@@ -167,7 +167,7 @@ fn watched_dirs(args: &CompcArgs, config: &Config, cwd: &Path) -> Vec<PathBuf> {
 
 /// Explicit file inputs: seeded root sources, `-include-file`
 /// sources, namespace manifests, and library SWC files.
-fn watched_files(args: &CompcArgs, config: &Config) -> Vec<PathBuf> {
+fn watched_files(args: &CompcInvocation, config: &Config) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
     // Seed the root sources a first resolve finds (a failed resolve
     // seeds nothing; iteration 1 re-resolves and reports, and the
@@ -202,7 +202,7 @@ fn watched_files(args: &CompcArgs, config: &Config) -> Vec<PathBuf> {
 
 /// Compile outputs never recorded: the archive file (or the
 /// `-directory` output tree), report placeholders, the cache dir.
-fn exclusions(args: &CompcArgs) -> (Vec<PathBuf>, Vec<PathBuf>) {
+fn exclusions(args: &CompcInvocation) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(output) = args.output.as_deref() {

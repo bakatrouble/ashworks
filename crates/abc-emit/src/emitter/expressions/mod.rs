@@ -159,7 +159,7 @@ impl super::Emitter<'_> {
             }
             A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q)?,
             A::ExprKind::Call { callee, args } => self.gen_call(fr, callee, args)?,
-            A::ExprKind::New { callee, args } => self.gen_new(fr, callee, args)?,
+            A::ExprKind::New { callee, args } => self.gen_new_expr(fr, callee, args)?,
             A::ExprKind::Assign { op, target, value } => {
                 self.gen_assign_value(fr, *op, target, value)?;
             }

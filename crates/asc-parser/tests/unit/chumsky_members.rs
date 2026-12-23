@@ -2,7 +2,7 @@
 //! forms and member-level recovery first-diagnostic parity
 //! against the production parser.
 
-use super::chumsky_grammar_more::{chumsky_unit_shape, prod_unit_shape};
+use super::chumsky_grammar_recovery::{chumsky_unit_shape, prod_unit_shape};
 use ash_asc_parser::ast::StmtKind;
 use ash_asc_parser::parser::chumsky::parse_unit;
 use ash_asc_parser::parser::parse_all;

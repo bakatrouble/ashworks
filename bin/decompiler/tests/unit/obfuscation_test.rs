@@ -22,7 +22,10 @@ fn dup_binop_run_threshold() {
         ins(4, op::Dup, vec![]),
         ins(5, op::Add, vec![]),
     ];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&three).dupbinop, 1);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&three).dupbinop,
+        1
+    );
     // Two pairs stay below the threshold.
     let two = vec![
         ins(0, op::Dup, vec![]),
@@ -30,7 +33,10 @@ fn dup_binop_run_threshold() {
         ins(2, op::Dup, vec![]),
         ins(3, op::Add, vec![]),
     ];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&two).dupbinop, 0);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&two).dupbinop,
+        0
+    );
     // A dup+non-binop breaks the run.
     let broken = vec![
         ins(0, op::Dup, vec![]),
@@ -42,15 +48,24 @@ fn dup_binop_run_threshold() {
         ins(6, op::Dup, vec![]),
         ins(7, op::Add, vec![]),
     ];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&broken).dupbinop, 0);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&broken).dupbinop,
+        0
+    );
 }
 
 #[test]
 fn constcond_needs_constant_predecessor() {
     let opaque = vec![ins(0, op::PushTrue, vec![]), ins(1, op::IfFalse, vec![8])];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&opaque).constcond, 1);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&opaque).constcond,
+        1
+    );
     let real = vec![ins(0, op::GetLocal0, vec![]), ins(1, op::IfFalse, vec![8])];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&real).constcond, 0);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&real).constcond,
+        0
+    );
 }
 
 #[test]
@@ -61,7 +76,7 @@ fn simplify_proxy_needs_two_constant_operands() {
         ins(4, op::Add, vec![]),
     ];
     assert_eq!(
-        ash_decompiler::obfuscation::scan_body(&foldable).simplify_diff,
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&foldable).simplify_diff,
         1
     );
     let mixed = vec![
@@ -70,7 +85,7 @@ fn simplify_proxy_needs_two_constant_operands() {
         ins(3, op::Add, vec![]),
     ];
     assert_eq!(
-        ash_decompiler::obfuscation::scan_body(&mixed).simplify_diff,
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&mixed).simplify_diff,
         0
     );
 }
@@ -80,7 +95,7 @@ fn junkjump_fallthrough_and_unreachable() {
     // Jump operand 0 targets the next instruction.
     let fallthrough = vec![ins(0, op::Jump, vec![0]), ins(4, op::ReturnVoid, vec![])];
     assert_eq!(
-        ash_decompiler::obfuscation::scan_body(&fallthrough).junkjump,
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&fallthrough).junkjump,
         1
     );
     // Code after an unconditional jump that nobody
@@ -90,11 +105,17 @@ fn junkjump_fallthrough_and_unreachable() {
         ins(4, op::PushByte, vec![1]),
         ins(6, op::ReturnVoid, vec![]),
     ];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&dead).junkjump, 1);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&dead).junkjump,
+        1
+    );
     // A plain straight-line body has no junk jumps.
     let clean = vec![
         ins(0, op::PushByte, vec![1]),
         ins(2, op::ReturnValue, vec![]),
     ];
-    assert_eq!(ash_decompiler::obfuscation::scan_body(&clean).junkjump, 0);
+    assert_eq!(
+        ash_decompiler::obfuscation::scan_obfuscation_patterns(&clean).junkjump,
+        0
+    );
 }

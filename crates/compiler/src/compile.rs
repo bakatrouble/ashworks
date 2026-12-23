@@ -21,12 +21,12 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compc::help::start_message;
 use crate::compc::help::version_string;
 use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed_disk};
 use crate::diagnostics::{Diagnostic, Diagnostics};
-use crate::mxmlc::cli::driver::parse_cli_args;
+use crate::mxmlc::cli::driver::parse_command_line;
 use crate::mxmlc::cli::early_exit::early_exit;
 use crate::mxmlc::cli::extract_plus_tokens;
 use crate::mxmlc::cli::help::HELP_SUFFIX;
@@ -170,7 +170,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let mut stderr = String::new();
     let append = filtered.iter().any(|a| a.contains("load-config+="));
     let normalized = ash_config::normalize::normalize_java_flags(&filtered);
-    let parsed = match parse_cli_args(normalized, append, &mut stdout, &mut stderr) {
+    let parsed = match parse_command_line(normalized, append, &mut stdout, &mut stderr) {
         Ok(parsed) => parsed,
         Err(code) => {
             return Err(Diagnostics::from_capture(
@@ -206,7 +206,7 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
 fn compile_argv_lib(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let parsed_args = match CompcArgs::parse(argv) {
+    let parsed_args = match CompcInvocation::parse(argv) {
         Ok(parsed) => parsed,
         Err(error) => {
             stdout.push_str(&start_message());

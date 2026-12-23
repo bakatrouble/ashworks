@@ -2,7 +2,7 @@
 //! library (extracted from `ashworks-compat`'s `asdoc` module).
 //!
 //! The library owns the typed
-//! configuration ([`args::AsdocArgs`]), config layering
+//! configuration ([`args::AsdocConfig`]), config layering
 //! ([`config`]), validation ([`validate`]), SWC library
 //! loading (`swcinput`), source selection/dependency
 //! closure (`select`), `@inheritDoc` resolution
@@ -136,14 +136,14 @@ pub enum Outcome {
 /// `args` configuration plus the custom `+token`
 /// definitions extracted from argv by the caller.
 pub fn generate(
-    args: &args::AsdocArgs,
+    args: &args::AsdocConfig,
     custom_tokens: &[(String, String)],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Outcome {
     let tokens = config::token_context(args, custom_tokens);
     let mut args = args.clone();
-    config::expand_args(&mut args, &tokens);
+    config::expand_path_tokens(&mut args, &tokens);
     execute(&args, &tokens, stdout, stderr)
 }
 
@@ -151,7 +151,7 @@ pub fn generate(
 /// before the compile pipeline (`Mxmlc.processConfiguration`
 /// order).
 fn execute(
-    args: &args::AsdocArgs,
+    args: &args::AsdocConfig,
     tokens: &TokenContext,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -178,7 +178,7 @@ fn execute(
 
 /// SWC loading, selection/extraction and output emission.
 fn run_pipeline(
-    args: &args::AsdocArgs,
+    args: &args::AsdocConfig,
     library_path: Vec<String>,
     namespace_map: &BTreeMap<String, String>,
     stdout: &mut dyn std::fmt::Write,
@@ -258,7 +258,7 @@ fn run_pipeline(
 fn write_outputs(
     document: &model::Document,
     output: &Path,
-    args: &args::AsdocArgs,
+    args: &args::AsdocConfig,
     opts: &HtmlOptions,
     swc_classes: &HashSet<String>,
 ) -> Result<(), String> {

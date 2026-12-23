@@ -75,7 +75,7 @@ pub(super) fn security_wrappers() -> Vec<Stmt> {
         Some("void"),
         &["private"],
         Vec::new(),
-        add_preloaded_handler_body(),
+        add_preloaded_rsl_handler_stmts(),
     ));
     members
 }
@@ -166,7 +166,7 @@ fn dotted_vector_array() -> Expr {
 
 /// `addPreloadedRSLHandler` body (replays the recorded domain
 /// parameters against each preloaded RSL's content).
-fn add_preloaded_handler_body() -> Vec<Stmt> {
+fn add_preloaded_rsl_handler_stmts() -> Vec<Stmt> {
     let domain_if = |flag: &str, params: &str, prop: &str| {
         if_block(
             bin_op(BinOp::And, ident(flag), ident(params)),

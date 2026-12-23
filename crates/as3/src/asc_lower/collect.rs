@@ -9,7 +9,7 @@ use crate::adapters::embed_source::is_pbj_asset;
 use crate::adapters::embed_source::is_unresolved_system_font;
 use crate::adapters::embed_source::resolve_system_font;
 use crate::adapters::embed_source::special_embed_source;
-use crate::adapters::embed_source::system_font_args;
+use crate::adapters::embed_source::system_font_embed_entries;
 use crate::adapters::embed_source::system_font_family;
 use ash_resolve::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
@@ -35,7 +35,7 @@ pub fn collect_embed_records(
             records.dep_kinded(&asset.asset_class, "e");
             records.embeds.push(UnitEmbed {
                 class_name: ash_ids::QName::parse_any(&asset.asset_class),
-                args: system_font_args(asset, &path),
+                args: system_font_embed_entries(asset, &path),
             });
             continue;
         }

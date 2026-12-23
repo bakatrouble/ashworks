@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use ash_compiler::mxmlc::cli::config_args::all_option_defs;
+use ash_compiler::mxmlc::cli::arg_defs::all_option_defs;
 use ash_config::FlexConfig;
 
 /// Spike §2 category B (18 driver/invocation/output knobs):

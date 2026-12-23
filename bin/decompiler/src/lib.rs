@@ -278,10 +278,10 @@ pub fn run(
     stderr: &mut impl std::fmt::Write,
 ) -> ExitCode {
     install_panic_message_hook();
-    run_inner(args, stdout, stderr)
+    run_cli(args, stdout, stderr)
 }
 
-fn run_inner(
+fn run_cli(
     args: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

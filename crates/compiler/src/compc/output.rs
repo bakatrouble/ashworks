@@ -8,11 +8,11 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 
 /// The configured output (`-output`), required by compc.
 #[must_use]
-pub fn output_path(args: &CompcArgs) -> Option<PathBuf> {
+pub fn output_path(args: &CompcInvocation) -> Option<PathBuf> {
     args.output.as_ref().map(PathBuf::from)
 }
 
@@ -36,7 +36,7 @@ pub fn display_path(raw: &str) -> String {
 /// `-link-report` target whose parent directory does not exist: the
 /// reference writes the SWC, then fails the report export.
 #[must_use]
-pub fn bad_link_report(args: &CompcArgs) -> Option<String> {
+pub fn bad_link_report(args: &CompcInvocation) -> Option<String> {
     let report = args.link_report.as_deref()?;
     let path = Path::new(report);
     let parent = path.parent()?;
@@ -58,7 +58,7 @@ pub fn emit_link_report_failure(output: &str, report: &str, stderr: &mut dyn std
 
 /// `true` when the SWC temporary file's parent directory is missing.
 #[must_use]
-pub fn output_tmp_unwritable(args: &CompcArgs) -> bool {
+pub fn output_tmp_unwritable(args: &CompcInvocation) -> bool {
     if args.directory {
         return false;
     }
@@ -74,7 +74,7 @@ pub fn output_tmp_unwritable(args: &CompcArgs) -> bool {
 /// Clean one-line diagnostic when the SWC temp file cannot be created
 /// (missing parent directory). Exit-code contract is unchanged: callers
 /// still return success, matching the reference's functional behavior.
-pub fn emit_bad_output(args: &CompcArgs, stderr: &mut dyn std::fmt::Write) {
+pub fn emit_bad_output(args: &CompcInvocation, stderr: &mut dyn std::fmt::Write) {
     let tmp = args
         .output
         .as_deref()

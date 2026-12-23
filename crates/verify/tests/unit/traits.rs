@@ -24,7 +24,7 @@ fn script_abc(slot_ids: &[u32]) -> Vec<u8> {
         w.write_u30(0); // value index 0 => no value-kind byte
     }
     w.write_u30(0); // bodies
-    w.into_inner()
+    w.into_bytes()
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn same_slot_id_in_different_containers_is_not_a_duplicate() {
     }
     w.write_u30(0);
     assert!(
-        trait_slot_duplicates(&w.into_inner())
+        trait_slot_duplicates(&w.into_bytes())
             .unwrap_or_default()
             .is_empty()
     );

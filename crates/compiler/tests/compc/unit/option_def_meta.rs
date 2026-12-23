@@ -4,8 +4,8 @@
 //! `FieldMeta`, and the TOML interpreter over those rows matches
 //! the generated serde surface.
 
-use ash_compiler::compc::config_args::invocation::Invocation;
-use ash_compiler::compc::config_args::toggles::Toggles;
+use ash_compiler::compc::arg_defs::invocation::Invocation;
+use ash_compiler::compc::arg_defs::toggles::Toggles;
 use ash_config::group::FlexConfigGroup;
 use ash_config::option_def::{Arity, Merge, ValueKind};
 use ash_config::option_loader::{Value, load_toml};

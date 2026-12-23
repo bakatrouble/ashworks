@@ -9,8 +9,8 @@ use std::process::ExitCode;
 
 use ash_config::FlexConfig;
 
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::CompileRequest;
-use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 
 /// `PreLink.CompiledAsAComponent` warnings (see `component_warn`).

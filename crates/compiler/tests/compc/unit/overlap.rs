@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::compc::config::Config;
 use ash_compiler::compc::library;
 use ash_compiler::compc::roots::{RootSource, Roots};
@@ -33,14 +33,14 @@ fn build_with_overlap(allow_overlap: bool) -> String {
     let helper = base.join("Helper.as");
     std::fs::write(&helper, "package { public class Helper {} }\n").unwrap();
     let out = dir.join("out");
-    let args = CompcArgs {
+    let args = CompcInvocation {
         output: Some(out.to_string_lossy().into_owned()),
         directory: true,
         source_path: vec![
             base.to_string_lossy().into_owned(),
             sub.to_string_lossy().into_owned(),
         ],
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
@@ -94,7 +94,7 @@ fn allow_overlap_suppresses_build_warning() {
 
 #[test]
 fn cli_flag_parses() {
-    let parsed = CompcArgs::parse(&["--compiler.allow-source-path-overlap=true".to_string()])
+    let parsed = CompcInvocation::parse(&["--compiler.allow-source-path-overlap=true".to_string()])
         .expect("parse");
     assert_eq!(parsed.allow_source_path_overlap, Some(true));
 }

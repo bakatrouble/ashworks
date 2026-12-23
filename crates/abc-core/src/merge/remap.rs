@@ -202,7 +202,7 @@ fn emit_index_operand(
     };
     let mut w = Writer::new();
     w.write_u30(*value);
-    out.extend_from_slice(&w.into_inner());
+    out.extend_from_slice(&w.into_bytes());
     Ok(())
 }
 

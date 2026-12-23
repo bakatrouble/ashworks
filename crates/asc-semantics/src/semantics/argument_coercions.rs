@@ -143,7 +143,7 @@ impl Resolver {
     }
 
     /// Argument-list coercion pass for one call/new expression.
-    pub(crate) fn check_call_args(
+    pub(crate) fn coerce_call_arguments(
         &mut self,
         file: usize,
         state: &mut WalkState<'_>,

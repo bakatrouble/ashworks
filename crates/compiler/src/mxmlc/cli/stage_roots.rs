@@ -9,7 +9,7 @@ use std::sync::Arc;
 use ash_config::TokenContext;
 use ash_resolve::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::diagnostics;
 use super::framework;
 use crate::mxmlc::staging;

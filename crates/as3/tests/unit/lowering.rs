@@ -1,7 +1,7 @@
 //! `ash_as3::lowering` real-tree lowering (public API only).
 
 use ash_as3::ast::{Member, Program};
-use ash_as3::lowering::{MiniCatalog, build_class_infos, lower_typed, part_type_ok};
+use ash_as3::lowering::{MiniCatalog, build_class_infos, lower_typed, skin_part_type_assignable};
 use ash_asc_semantics::typed::ClassCatalog;
 
 const SRC: &str = r#"package com.example {
@@ -106,12 +106,12 @@ fn mini_catalog_serves_views_and_assignability() {
     assert!(view.members.contains(&"title".to_string()));
     assert_eq!(view.base.as_deref(), Some("Sprite"));
     // Unknown sides are dynamic: never a false error.
-    assert!(part_type_ok(
+    assert!(skin_part_type_assignable(
         "SomeOffPath",
         "flash.display.Sprite",
         &catalog
     ));
-    assert!(part_type_ok("Card", "SomeOffPath", &catalog));
+    assert!(skin_part_type_assignable("Card", "SomeOffPath", &catalog));
 }
 
 #[test]
@@ -122,6 +122,6 @@ fn skin_part_host_check_is_subclass_not_notype() {
     // satisfies the check, unlike plain assignability to NOTYPE.
     let program = lowered();
     let catalog = MiniCatalog::new(&program);
-    assert!(!part_type_ok("Card", "*", &catalog));
-    assert!(part_type_ok("Card", "Object", &catalog));
+    assert!(!skin_part_type_assignable("Card", "*", &catalog));
+    assert!(skin_part_type_assignable("Card", "Object", &catalog));
 }

@@ -1,7 +1,7 @@
 //! Receiver static typing: inherited/external member receivers
 //! resolve through the base-chain harvest (GA operand shapes).
 
-use super::emitter_helpers::{has_op, prop_ops, qname_parts, ruffle_abc};
+use super::emitter_fixtures::{has_op, prop_ops, qname_parts, ruffle_abc};
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 

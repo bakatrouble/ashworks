@@ -1,7 +1,7 @@
 //! Typed-call test conversion: `this.`/typed-local/library-interface
 //! Boolean-returning calls branch without a redundant `convertb`.
 
-use super::emitter_helpers::{assert_subsequence, emit_f_body, op_sequence, ruffle_abc};
+use super::emitter_fixtures::{assert_subsequence, emit_f_body, op_sequence, ruffle_abc};
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Index;
@@ -344,7 +344,7 @@ fn imported_top_level_function_call_resolves_declaring_package() {
     let mut wrong = false;
     for raw in 1..=u32::try_from(pool.multinames.len()).unwrap_or(0) {
         if let Some((kind, uri, local)) =
-            super::emitter_helpers::qname_parts(pool, Index(raw, std::marker::PhantomData))
+            super::emitter_fixtures::qname_parts(pool, Index(raw, std::marker::PhantomData))
             && local == "getTimer"
         {
             if kind == "Package" && uri == "flash.utils" {

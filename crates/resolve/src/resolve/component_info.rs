@@ -26,7 +26,7 @@ pub fn component_info(
     cache: &super::abc_tables::AbcCache,
     qname: &str,
 ) -> Option<ComponentInfo> {
-    component_info_inner(tables, cache, qname, None)
+    component_info_from_tables(tables, cache, qname, None)
 }
 
 /// Merged view with the source-path fallback at every chain level:
@@ -42,10 +42,10 @@ pub fn component_info_with_sources(
     source_path: Option<&crate::SourcePath>,
     qname: &str,
 ) -> Option<ComponentInfo> {
-    component_info_inner(tables, cache, qname, source_path)
+    component_info_from_tables(tables, cache, qname, source_path)
 }
 
-fn component_info_inner(
+fn component_info_from_tables(
     tables: &AbcMemberTables<'_>,
     cache: &super::abc_tables::AbcCache,
     qname: &str,

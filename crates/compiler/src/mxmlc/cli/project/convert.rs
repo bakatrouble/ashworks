@@ -20,7 +20,7 @@ use super::convert_render::{RenderTarget, render};
 use super::convert_xml::{ConvertInput, rebase_value};
 use super::helpers::{open_error, project_error};
 use super::types::TargetKind;
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::mxmlc::cli::extract_dup_var;
 use crate::mxmlc::cli::extract_unknown_var;
 use crate::mxmlc::cli::help::{HELP_SUFFIX, start_message};

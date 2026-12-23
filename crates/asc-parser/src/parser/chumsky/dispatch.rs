@@ -1,7 +1,7 @@
 //! Default-route dispatch: every entry point runs the Chumsky
 //! grammar unconditionally (the sole parser since).
 
-use super::driver::{on_worker, parse_unit_inner, setup};
+use super::driver::{on_worker, run_unit_grammar, setup};
 use super::tokens::Ctx;
 use crate::ast::Program;
 use crate::diag::AscCode;
@@ -52,7 +52,7 @@ fn dispatch_unit(
         setup(src)
     };
     let defines = defines.to_vec();
-    on_worker(move || parse_unit_inner(ctx, lex, seed_class, &defines))
+    on_worker(move || run_unit_grammar(ctx, lex, seed_class, &defines))
 }
 
 /// `parser::parse` dispatch target: the first (position-sorted)

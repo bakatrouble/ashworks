@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use ash_config::{FlexConfig, TokenContext};
 use ash_driver::Benchmark as _;
 
-use super::config_args::mxmlc_args::MxmlcArgs;
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::diagnostics;
 use super::{assemble, drive, stage};
 
@@ -120,14 +120,14 @@ pub(crate) fn compile_target(
             return ExitCode::from(1);
         }
         Err(code) => {
-            bench_error_tail(&mut *bench, stdout, true, !request.args.is_check_mode());
+            finish_benchmark_error_path(&mut *bench, stdout, true, !request.args.is_check_mode());
             return code;
         }
     };
     let driven = match drive::run_driver(staged, request, &text, stdout, stderr, &mut *bench) {
         Ok(driven) => driven,
         Err(code) => {
-            bench_error_tail(&mut *bench, stdout, true, !request.args.is_check_mode());
+            finish_benchmark_error_path(&mut *bench, stdout, true, !request.args.is_check_mode());
             return code;
         }
     };
@@ -174,7 +174,7 @@ pub(crate) fn compile_target(
         // Pending lines are discarded, not emitted: the only
         // un-drained mark here is assemble's pre-`assemble_movie`
         // `Linking...`, which Java never logs when generate fails.
-        bench_error_tail(&mut *bench, stdout, false, true);
+        finish_benchmark_error_path(&mut *bench, stdout, false, true);
     }
     code
 }
@@ -184,7 +184,7 @@ pub(crate) fn compile_target(
 /// benchmark (`NullBenchmark`) makes every line a no-op.
 /// `include_total` is false in `--check` mode (port-only tail
 /// suppression, slice 11).
-fn bench_error_tail(
+fn finish_benchmark_error_path(
     bench: &mut dyn ash_driver::Benchmark,
     stdout: &mut dyn std::fmt::Write,
     emit_pending: bool,

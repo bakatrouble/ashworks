@@ -51,7 +51,7 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeRef>) -> BP<'a, Vec<TypeRef>> {
 
 /// Type arguments after `.<` was consumed in expression position
 /// (cast-mode arguments, mirroring the hand apply-type path).
-pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeRef>> {
+pub(crate) fn type_argument_list<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeRef>> {
     type_args_with(ctx, type_parser(ctx, false))
 }
 
@@ -64,7 +64,7 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeRef>> {
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeRef> {
     let parser = recursive::<'a, 'a, &'a [Token], TypeRef, SpikeExtra, _, _>(|ty| {
         let ty_b: BP<'a, TypeRef> = super::tokens::guarded(ty.boxed());
-        type_body(ctx, allow_nullable, ty_b)
+        type_segments(ctx, allow_nullable, ty_b)
     })
     .boxed();
     if allow_nullable {
@@ -125,7 +125,7 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeRef>) -> BP<'a, Segment> {
     ]
 }
 
-fn type_body<'a>(ctx: &Ctx, allow_nullable: bool, args_ty: BP<'a, TypeRef>) -> BP<'a, TypeRef> {
+fn type_segments<'a>(ctx: &Ctx, allow_nullable: bool, args_ty: BP<'a, TypeRef>) -> BP<'a, TypeRef> {
     let star = kind_is(&TokenKind::Star)
         .map_with(|tok, extra| TypeRef::any(super::tokens::thru_extra(extra, tok.span)));
     let void = kind_is(&TokenKind::KwVoid)

@@ -49,7 +49,10 @@ pub(super) fn drain_to(bench: &mut dyn Benchmark, stdout: &mut dyn std::fmt::Wri
 /// Error-path tail (Java finally, `Compc.java:136-144`): pending
 /// marks emit (Java logs live), but the postcompile timer is NOT
 /// stopped when errors exist; total/memory still print.
-pub(super) fn finish_error_tail(bench: &mut dyn Benchmark, stdout: &mut dyn std::fmt::Write) {
+pub(super) fn finish_benchmark_on_error(
+    bench: &mut dyn Benchmark,
+    stdout: &mut dyn std::fmt::Write,
+) {
     drain_to(bench, stdout);
     if let Some(line) = bench.total_line() {
         let _ = writeln!(stdout, "{line}");
@@ -61,7 +64,7 @@ pub(super) fn finish_error_tail(bench: &mut dyn Benchmark, stdout: &mut dyn std:
 
 /// Java finally tail (`Compc.java:136-144`): `stopTime(POSTCOMPILE)`
 /// + `totalTime()` + `peakMemoryUsage(true)`.
-pub(super) fn finish_tail(bench: &mut dyn Benchmark, stdout: &mut dyn std::fmt::Write) {
+pub(super) fn finish_benchmark(bench: &mut dyn Benchmark, stdout: &mut dyn std::fmt::Write) {
     bench.stop_timed("postcompile");
     drain_to(bench, stdout);
     if let Some(line) = bench.total_line() {

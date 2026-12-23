@@ -328,7 +328,7 @@ impl super::Emitter<'_> {
         Ok(())
     }
 
-    pub(super) fn gen_new(
+    pub(super) fn gen_new_expr(
         &mut self,
         fr: &mut Frame,
         callee: &A::Expr,
@@ -375,7 +375,7 @@ impl super::Emitter<'_> {
                 }
             }
             A::ExprKind::Qualified(_) => {
-                if !self.try_gen_literal_new(fr, callee, args)? {
+                if !self.try_gen_new_literal_expr(fr, callee, args)? {
                     self.gen_value(fr, callee)?;
                     for a in args {
                         self.gen_value(fr, a)?;

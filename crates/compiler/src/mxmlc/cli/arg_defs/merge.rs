@@ -1,4 +1,4 @@
-//! Layered merge for [`super::mxmlc_args::MxmlcArgs`]: baked-in
+//! Layered merge for [`super::mxmlc_arg_defs::MxmlcArgs`]: baked-in
 //! defaults < `flex-config.xml` < TOML < env < CLI. defaults <
 //! file < CLI is the existing `flex-config` order
 //! (`FlexConfig::resolve`); file < TOML < CLI is the existing
@@ -11,7 +11,7 @@
 
 use ash_config::group::FlexConfigGroup;
 
-use super::mxmlc_args::MxmlcArgs;
+use super::mxmlc_arg_defs::MxmlcArgs;
 
 /// Layer `upper` over `base` in place, group by group (each group's
 /// merge is derive-generated: lists concatenate/unions — except the

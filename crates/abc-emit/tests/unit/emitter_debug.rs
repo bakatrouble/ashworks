@@ -1,7 +1,7 @@
 //! `abc` emitter debug/stripped modes, the qualified-`implements`
 //! regression, and the AS3 corpus sweep.
 
-use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
+use super::emitter_fixtures::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
 use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::{Emitter, emit_program};
 

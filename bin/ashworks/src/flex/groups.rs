@@ -13,8 +13,8 @@
 
 use std::path::PathBuf;
 
-use ash_compiler::compc::args::CompcArgs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 use super::args::{Command, CommonArgs, LibraryArgs};
 
@@ -239,7 +239,7 @@ fn common_tail_groups(common: &CommonArgs, args: &mut MxmlcArgs) {
 /// `verbose-stacktraces` drop here exactly as compc's own
 /// conversion drops them — the argv render keeps them only for
 /// the `translate()` compatibility surface).
-pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
+pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcInvocation {
     // AIR mode (`acompc`): the `air` config unless explicit.
     let configname = parsed
         .tokens
@@ -255,7 +255,7 @@ pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
     let paths = &parsed.paths;
     let includes = &parsed.includes;
     let remainder = &parsed.output_remainder;
-    CompcArgs {
+    CompcInvocation {
         flexlib: parsed.tokens.flexlib.clone(),
         configname,
         load_config: parsed.invocation.load_config.clone(),
@@ -288,7 +288,7 @@ pub(crate) fn library_groups(parsed: &LibraryArgs) -> CompcArgs {
         link_report: remainder.link_report.clone(),
         diagnostics_format,
         diagnostics_output: remainder.diagnostics_output.clone(),
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     }
 }
 

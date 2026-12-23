@@ -3,7 +3,7 @@
 //! into one field, bare is true and never eats the file-spec, and
 //! giving both spellings rejects (Java single-set).
 
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(ToString::to_string).collect()

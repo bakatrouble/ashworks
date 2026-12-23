@@ -3,7 +3,7 @@
 //! members declared before an explicit ctor also lands in the ctor
 //! (flag + `dxnslate` sequence) unless the ctor body sets its own.
 
-use super::emitter_helpers::{op_sequence, ruffle_abc};
+use super::emitter_fixtures::{op_sequence, ruffle_abc};
 use ash_abc_emit::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {

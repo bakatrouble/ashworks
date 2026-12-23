@@ -16,7 +16,7 @@ fn not(expr: Expr) -> Expr {
     })
 }
 
-fn global_tail(body: &mut Vec<Stmt>) {
+fn append_global_style_setup(body: &mut Vec<Stmt>) {
     body.push(assign(
         member(ident("styleManager"), "stylesRoot"),
         Expr::null(),
@@ -28,13 +28,13 @@ fn global_tail(body: &mut Vec<Stmt>) {
     body.push(assign(ident("unloadGlobal"), Expr::boolean(true)));
 }
 
-pub(crate) fn advanced_body(g: &mut Gen, defs: &[StyleDefIr], body: &mut Vec<Stmt>) {
+pub(crate) fn emit_advanced_style_defs(g: &mut Gen, defs: &[StyleDefIr], body: &mut Vec<Stmt>) {
     for def in defs {
         for decl in &def.declarations {
             advanced_decl(g, decl, body);
         }
         if def.subject == "global" {
-            global_tail(body);
+            append_global_style_setup(body);
         }
     }
 }
@@ -173,11 +173,11 @@ fn block_props(g: &mut Gen, block: &DeclBlockIr) -> Vec<Stmt> {
     stmts
 }
 
-pub(crate) fn legacy_body(g: &mut Gen, defs: &[StyleDefIr], body: &mut Vec<Stmt>) {
+pub(crate) fn emit_legacy_style_defs(g: &mut Gen, defs: &[StyleDefIr], body: &mut Vec<Stmt>) {
     for def in defs {
         legacy_def(g, def, body);
         if def.subject == "global" {
-            global_tail(body);
+            append_global_style_setup(body);
         }
     }
 }

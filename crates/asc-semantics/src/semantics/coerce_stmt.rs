@@ -321,6 +321,6 @@ impl<'ast> Visit<'ast> for CoerceVisitor<'_, '_> {
     }
 
     fn visit_expr(&mut self, node: &'ast Expr) {
-        self.walk_expr_inner(node);
+        self.walk_expr_by_kind(node);
     }
 }

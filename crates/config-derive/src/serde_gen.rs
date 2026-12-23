@@ -17,15 +17,15 @@ use crate::model::{FieldSpec, Kind};
 
 /// Generate serde impls for `name`.
 pub fn gen_serde_impls(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
-    let serialize_impl = gen_serialize_impl(specs, name);
-    let deserialize_impl = gen_deserialize_impl(specs, name);
+    let serialize_impl = gen_serialize_block(specs, name);
+    let deserialize_impl = gen_deserialize_block(specs, name);
     quote! {
         #serialize_impl
         #deserialize_impl
     }
 }
 
-fn gen_serialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
+fn gen_serialize_block(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     let entries: Vec<TokenStream> = specs
         .iter()
         .filter(|s| !s.skip)
@@ -63,7 +63,7 @@ fn gen_serialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     }
 }
 
-fn gen_deserialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
+fn gen_deserialize_block(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     let inits: Vec<TokenStream> = specs
         .iter()
         .map(|spec| {

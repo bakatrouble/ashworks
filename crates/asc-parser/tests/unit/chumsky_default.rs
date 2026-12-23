@@ -2,7 +2,7 @@
 //! and the compiler-driver entry points run the Chumsky grammar
 //! unconditionally (retired the handwritten oracle).
 
-use ash_asc_parser::parser::{parse, parse_all, parse_script_body, parse_script_body_all};
+use ash_asc_parser::parser::{parse, parse_all, parse_mxml_script, parse_script_body_all};
 
 /// The soft-cascade input from the migration era: with the
 /// attribute-temp-before-block port (`foo {` is silent), the sole
@@ -48,7 +48,7 @@ fn valid_units_parse() {
 #[test]
 fn script_body_default_uses_class_context() {
     let src = "public var x:int = 1;\npublic function f():void {}";
-    parse_script_body(src).unwrap_or_else(|e| panic!("default script body rejected: {e:?}"));
+    parse_mxml_script(src).unwrap_or_else(|e| panic!("default script body rejected: {e:?}"));
     parse_script_body_all(src)
         .unwrap_or_else(|e| panic!("default script body_all rejected: {e:?}"));
 }

@@ -4,9 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::compc::args::CompcArgs;
+use crate::compc::args::CompcInvocation;
 use crate::compile_api::{Artifact, ArtifactKind, CompileConfig};
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// In-memory capture for primary compile outputs: `Mutex`-guarded
 /// because multi-target runs emit from pool workers; capture
@@ -170,7 +170,7 @@ pub(crate) fn app_primary_paths(args: &MxmlcArgs) -> Vec<PathBuf> {
 }
 
 /// Library primary output (`library.swf` payload in directory mode).
-pub(crate) fn lib_primary(args: &CompcArgs) -> Option<(PathBuf, ArtifactKind)> {
+pub(crate) fn lib_primary(args: &CompcInvocation) -> Option<(PathBuf, ArtifactKind)> {
     let out = args.output.as_deref()?;
     if args.directory {
         Some((Path::new(out).join("library.swf"), ArtifactKind::LibrarySwf))

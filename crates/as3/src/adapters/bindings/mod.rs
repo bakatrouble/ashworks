@@ -132,7 +132,7 @@ pub fn validate_mxml_bindings(
     // regions scope through their root class's chain the same way.
     let cache = ash_resolve::resolve::AbcCache::new();
     let tables = ash_resolve::resolve::AbcMemberTables::new(symbols.snapshot_arc(), &cache);
-    let inner_scopes = inner::inner_scopes(
+    let inline_component_scopes = inner::inline_component_scopes(
         text,
         &scope_statements,
         defines,
@@ -155,7 +155,7 @@ pub fn validate_mxml_bindings(
     let wrapper_for = inner::collect_wrappers(
         &bindings,
         &scope_statements,
-        &inner_scopes,
+        &inline_component_scopes,
         &syntax,
         &mut resolver,
     );

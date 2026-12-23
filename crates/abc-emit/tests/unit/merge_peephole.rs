@@ -2,7 +2,7 @@
 //! the peephole-on merge is smaller than the peephole-off merge, and bodies
 //! that the rules rewrite (`inclocal_i`, `pushbyte`, dropped converts) stay
 //! parseable by the Ruffle AVM2 reader.
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_fixtures::{emit_src, ruffle_abc};
 use ash_abc_core::{MergeOptions, merge_abcs};
 
 fn options(peephole: bool) -> MergeOptions {

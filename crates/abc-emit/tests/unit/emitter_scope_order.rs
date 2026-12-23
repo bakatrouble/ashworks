@@ -1,7 +1,7 @@
 //! Static-protected scope-set segment order (probe-pinned on the
 //! generated SystemManager unit of the debug build).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_fixtures::ruffle_abc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Index;
 

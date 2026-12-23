@@ -54,7 +54,7 @@ pub(crate) fn scan_top_rules(out: &mut CssCheck, params: &RuleParams<'_>) {
             continue;
         }
         // Style rule: selector list up to the opening `{`.
-        let next = style_rule_body(out, params, i);
+        let next = scan_style_rule(out, params, i);
         let Some(next) = next else {
             break;
         };
@@ -172,7 +172,7 @@ fn check_block_rules(out: &mut CssCheck, params: &RuleParams<'_>) {
             }
             continue;
         }
-        let next = style_rule_body(out, params, i);
+        let next = scan_style_rule(out, params, i);
         let Some(next) = next else {
             break;
         };
@@ -218,7 +218,7 @@ fn unknown_at_rule(
 /// Scan one style rule starting at `from` (selector up to `{`, then the
 /// block's declarations). Returns the resume offset, or `None` when no
 /// rule opens there. `base` maps block offsets onto `file` lines.
-fn style_rule_body(out: &mut CssCheck, params: &RuleParams<'_>, from: usize) -> Option<usize> {
+fn scan_style_rule(out: &mut CssCheck, params: &RuleParams<'_>, from: usize) -> Option<usize> {
     let bytes = params.block.as_bytes();
     let mut pos = from;
     let mut quote: Option<u8> = None;

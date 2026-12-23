@@ -29,8 +29,8 @@ use ash_config::{FlexConfig, TokenContext};
 use ash_driver::structdiag::DiagnosticsFormat;
 use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
 
+use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::{CompileRequest, compile_target, derived_output};
-use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::mxmlc::staging::config::parse_extra_config_files;
 
 /// Reference-shaped usage rejection: StartMessage on stdout, one

@@ -147,7 +147,7 @@ fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
 /// Classic-for tail after the init separator: `cond; step) body`,
 /// mirroring the hand parser's `expect(SEMICOLON)` / `expect(RPAREN)`
 /// skip recovery and missing-operand expression recovery.
-fn parse_classic_tail<'a>(
+fn parse_classic_header<'a>(
     inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
     expr: &BP<'a, Expr>,
     stmt_b: &BP<'a, Stmt>,
@@ -169,7 +169,7 @@ fn parse_classic_tail<'a>(
 }
 
 /// Committed for-in branch (the token scan already decided).
-fn for_in_rest<'a>(
+fn for_in_committed<'a>(
     inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
     binding_p: &BP<'a, ForInBinding>,
     expr: &BP<'a, Expr>,
@@ -190,7 +190,7 @@ fn for_in_rest<'a>(
 }
 
 /// Committed classic-var branch.
-fn classic_var_rest<'a>(
+fn classic_var_committed<'a>(
     inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
     var_kw_p: &BP<'a, Tok<'a>>,
     var_bindings_p: &BP<'a, Vec<crate::ast::VarBinding>>,
@@ -200,7 +200,7 @@ fn classic_var_rest<'a>(
     let tok = inp.parse(var_kw_p.clone())?;
     let bindings = inp.parse(var_bindings_p.clone())?;
     expect_skip(inp, &TokenKind::Semi);
-    let (cond, step, body) = parse_classic_tail(inp, expr, stmt_b)?;
+    let (cond, step, body) = parse_classic_header(inp, expr, stmt_b)?;
     Ok(Stmt::new(StmtKind::For {
         init: Some(ForInit::Var(VarDef {
             id: crate::ast::UNNUMBERED_NODE,
@@ -217,7 +217,7 @@ fn classic_var_rest<'a>(
 }
 
 /// Committed classic-expression branch.
-fn classic_expr_rest<'a>(
+fn classic_expr_committed<'a>(
     inp: &mut chumsky::input::InputRef<'a, '_, &'a [Token], SpikeExtra>,
     expr: &BP<'a, Expr>,
     stmt_b: &BP<'a, Stmt>,
@@ -228,7 +228,7 @@ fn classic_expr_rest<'a>(
         Some(parse_expr_list_recovered(inp, expr))
     };
     expect_skip(inp, &TokenKind::Semi);
-    let (cond, step, body) = parse_classic_tail(inp, expr, stmt_b)?;
+    let (cond, step, body) = parse_classic_header(inp, expr, stmt_b)?;
     Ok(Stmt::new(StmtKind::For {
         init: init.map(ForInit::Expr),
         cond,
@@ -279,12 +279,12 @@ pub(crate) fn for_stmt<'a>(
             |front| matches!(front.kind, TokenKind::KwVar | TokenKind::KwConst),
         );
         if scan_for_in(&ctxs, idx, is_var) {
-            return for_in_rest(inp, &for_binding_p, &expr, &stmt_b, &ctxs);
+            return for_in_committed(inp, &for_binding_p, &expr, &stmt_b, &ctxs);
         }
         if is_var {
-            return classic_var_rest(inp, &var_kw_p, &var_bindings_p, &expr, &stmt_b);
+            return classic_var_committed(inp, &var_kw_p, &var_bindings_p, &expr, &stmt_b);
         }
-        classic_expr_rest(inp, &expr, &stmt_b)
+        classic_expr_committed(inp, &expr, &stmt_b)
     })
     .boxed();
     let normal = kind_is(&TokenKind::KwFor)

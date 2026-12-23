@@ -263,14 +263,14 @@ impl MxmlAdapter {
         // (possibly worker) thread, transferred via the
         // prepared entry to `unit.parse_probes` at replay.
         let session = ash_resolve::resolve::ProbeSession::start();
-        let result = self.prepare_generate_inner(source, unit, symbols);
+        let result = self.prepare_generate_snapshot(source, unit, symbols);
         let probes = session.finish();
         let mut prepared = result?;
         prepared.probes = probes;
         Ok(prepared)
     }
 
-    fn prepare_generate_inner(
+    fn prepare_generate_snapshot(
         &self,
         source: &Source,
         unit: &CompilationUnit,

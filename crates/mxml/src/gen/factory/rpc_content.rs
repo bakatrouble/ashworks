@@ -112,7 +112,7 @@ impl Codegen<'_> {
                         line: *op_line,
                         body_lines: Vec::new(),
                     }));
-                let (body, named_spans, methods) = self.fn_body(
+                let (body, named_spans, methods) = self.factory_function_lines(
                     op_class,
                     "Operation",
                     n,

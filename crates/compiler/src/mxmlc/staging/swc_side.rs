@@ -12,7 +12,7 @@ use std::process::ExitCode;
 use ash_config::{FlexConfig, TokenContext};
 use ash_resolve::{SwcLibpath, SymbolTable};
 
-use crate::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::mxmlc::cli::framework;
 use crate::mxmlc::staging::ExtraConfig;
 use crate::mxmlc::staging::paths;

@@ -14,7 +14,7 @@ mod cfgaps2;
 mod chumsky_default;
 mod chumsky_defines;
 mod chumsky_grammar;
-mod chumsky_grammar_more;
+mod chumsky_grammar_recovery;
 mod chumsky_members;
 mod e4x_recovery;
 mod for_recovery;

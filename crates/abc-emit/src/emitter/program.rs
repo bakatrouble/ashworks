@@ -268,7 +268,7 @@ impl<'a> super::Emitter<'a> {
         m.param_names = param_names;
     }
 
-    pub(super) fn set_body(&mut self, method_idx: u32, body: BodyRec) {
+    pub(super) fn store_method_record(&mut self, method_idx: u32, body: BodyRec) {
         self.body_order.push(method_idx);
         self.bodies[method_idx as usize] = Some(body);
     }
@@ -388,7 +388,7 @@ impl<'a> super::Emitter<'a> {
             encode_traits(&mut w, &b.traits);
         }
 
-        w.into_inner()
+        w.into_bytes()
     }
 }
 

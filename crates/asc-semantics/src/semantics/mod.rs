@@ -27,6 +27,7 @@
 //! `with` bodies get a scope in which every load resolves (members are
 //! unknowable statically).
 
+pub mod argument_coercions;
 pub mod assign_const;
 pub mod assign_load;
 pub mod assign_lookup;
@@ -35,7 +36,6 @@ pub mod calls;
 pub mod checks;
 pub mod class_hierarchy;
 pub mod coerce_arg_diag;
-pub mod coerce_args;
 pub mod coerce_compare;
 pub mod coerce_infer;
 pub mod coerce_stmt;

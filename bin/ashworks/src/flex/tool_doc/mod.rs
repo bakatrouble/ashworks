@@ -1,7 +1,7 @@
 //! `ashworks doc`: the modern front end for the legacy `asdoc`
 //! tool (and `aasdoc`, the AIR launcher variant).
 //!
-//! The legacy variable table is `ash_asdoc::args::AsdocArgs`
+//! The legacy variable table is `ash_asdoc::args::AsdocConfig`
 //! as surfaced by the legacy adapter's clap mirror
 //! (`ashworks-compat` `asdoc/clap_args.rs`): the modern spellings
 //! below are the same variable names in GNU form (prefix-less
@@ -41,7 +41,7 @@
 
 use std::process::ExitCode;
 
-use ash_asdoc::args::AsdocArgs;
+use ash_asdoc::args::AsdocConfig;
 
 pub mod args;
 
@@ -61,7 +61,7 @@ const HELP_SUFFIX: &str = "\nUse 'asdoc -help' for information about using the c
 /// passes a sink for the pipeline's stdout in json mode).
 fn render(
     outcome: &ash_asdoc::Outcome,
-    config: &AsdocArgs,
+    config: &AsdocConfig,
     json: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,

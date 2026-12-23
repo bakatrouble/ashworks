@@ -82,8 +82,8 @@ mod loader_create;
 mod names;
 mod scrape;
 mod styles;
-mod styles_body;
 mod styles_order;
+mod styles_output;
 mod watcher;
 
 pub use bundles::{
@@ -111,5 +111,5 @@ pub use scrape::{
     scrape_metadata_type_deps, scrape_mixins, scrape_resource_bundles,
 };
 pub use styles::{EmbedAsset, StylesData, emit_styles};
-pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
+pub use styles_output::{EmbedClass, StyleBodyInput, StylesOutput, styles_output};
 pub use watcher::{WatcherData, emit_watcher_setup_util};

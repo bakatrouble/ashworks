@@ -1,7 +1,7 @@
 //! `mxmlc` setting definitions (slices 2 + 3a): the
 //! single home for every `mxmlc`-only flag definition, as
 //! `#[derive(FlexConfig)]` config groups flattened into
-//! [`mxmlc_args::MxmlcArgs`]. The groups whose fields are
+//! [`mxmlc_arg_defs::MxmlcArgs`]. The groups whose fields are
 //! identical in `mxmlc` and `compc` (invocation tokens, output
 //! core, structured diagnostics) live in the shared
 //! `ash_config::defs` module and are consumed from there; the
@@ -26,7 +26,7 @@ pub mod diagnostics;
 pub mod dotted;
 pub mod invocation;
 pub mod merge;
-pub mod mxmlc_args;
+pub mod mxmlc_arg_defs;
 pub mod optimizer;
 pub mod output;
 pub mod paths;

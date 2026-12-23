@@ -14,7 +14,7 @@
     clippy::struct_excessive_bools,
     reason = "boolean configuration variables (keep-xml/skip-xsl/version/…) are independent Java toggles"
 )]
-pub struct AsdocArgs {
+pub struct AsdocConfig {
     /// `-doc-sources` (alias `-ds`): directories/files of `.as`/`.mxml`.
     pub doc_sources: Vec<String>,
     /// `-doc-classes` (alias `-dc`): keep-list of dotted class names.
@@ -95,7 +95,7 @@ pub struct AsdocArgs {
     pub configname: Option<String>,
 }
 
-impl AsdocArgs {
+impl AsdocConfig {
     /// Output directory (default `asdoc-output`).
     #[must_use]
     pub fn output_dir(&self) -> &str {

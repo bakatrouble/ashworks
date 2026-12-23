@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use ash_compiler::compc::args::CompcArgs;
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use ash_compiler::{
     ArtifactKind, CompileRequest, Project, Severity, TargetKind, compile, compile_argv,
     compile_typed,
@@ -134,12 +134,12 @@ fn typed_library_matches_argv_path() {
     )
     .unwrap();
 
-    let args = CompcArgs {
+    let args = CompcInvocation {
         flexlib: Some(flexlib.to_string_lossy().into_owned()),
         source_path: vec![src.to_string_lossy().into_owned()],
         include_classes: vec!["com.acme.Base".to_string()],
         output: Some(dir.join("lib.swc").to_string_lossy().into_owned()),
-        ..CompcArgs::default()
+        ..CompcInvocation::default()
     };
     let typed = compile_typed(&CompileRequest::library(args)).expect("typed library succeeds");
     assert_eq!(typed.artifacts.len(), 1);
@@ -293,7 +293,7 @@ fn overlay_dependency_text_replaces_disk_content() {
 
 #[test]
 fn overlay_library_request_is_rejected() {
-    let mut req = CompileRequest::library(CompcArgs::default());
+    let mut req = CompileRequest::library(CompcInvocation::default());
     req.source_overlays = vec![(PathBuf::from("Main.as"), "package {}".to_string())];
     let err = compile_typed(&req).expect_err("library overlays have no seam");
     assert_eq!(err.exit_code(), 1);

@@ -6,7 +6,7 @@
 use ash_abc_core::op::{OP_PUSHBYTE, OP_PUSHUINT};
 use ash_abc_core::structured::Abc;
 
-use super::emitter_helpers::emit_src;
+use super::emitter_fixtures::emit_src;
 
 /// Whether any body contains the exact byte window.
 fn any_body_has(abc: &Abc, window: &[u8]) -> bool {

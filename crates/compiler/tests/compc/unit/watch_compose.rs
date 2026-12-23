@@ -6,7 +6,7 @@
 
 use std::process::Command;
 
-use ash_compiler::compc::args::CompcArgs;
+use ash_compiler::compc::args::CompcInvocation;
 
 use super::watch_harness::{
     WAIT, WatchChild, exe, fixture_args, helper_as, progress_lines, scratch, write_helper,
@@ -24,12 +24,12 @@ fn flag_spellings_match_mxmlc() {
         (&["-watch=false"][..], Some(false)),
     ] {
         let owned: Vec<String> = raw.iter().map(|s| (*s).to_string()).collect();
-        let parsed = CompcArgs::parse(&owned).expect("parse watch flag");
+        let parsed = CompcInvocation::parse(&owned).expect("parse watch flag");
         assert_eq!(parsed.watch, expected, "raw: {raw:?}");
         assert_eq!(parsed.is_watch_mode(), expected.unwrap_or(false));
     }
-    assert_eq!(CompcArgs::default().watch, None);
-    assert!(!CompcArgs::default().is_watch_mode());
+    assert_eq!(CompcInvocation::default().watch, None);
+    assert!(!CompcInvocation::default().is_watch_mode());
 }
 
 #[test]

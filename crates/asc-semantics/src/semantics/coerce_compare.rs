@@ -3,7 +3,7 @@
 //! `BadNullComparision`/`BadUndefinedComparision` warnings,
 //! `LintEvaluator.java:1128-1165`).
 
-use super::coerce_args::{is_numeric, is_value_type, printed_type};
+use super::argument_coercions::{is_numeric, is_value_type, printed_type};
 use super::coerce_infer::unwrapped;
 use super::coerce_walk::WalkState;
 use super::core::Resolver;

@@ -197,7 +197,7 @@ impl Writer {
     }
 
     #[must_use]
-    pub fn into_inner(self) -> Vec<u8> {
+    pub fn into_bytes(self) -> Vec<u8> {
         self.buf
     }
 
