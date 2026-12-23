@@ -21,7 +21,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, to_string_no_quotes,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -170,7 +170,7 @@ impl GraphTargetItem for DeleteActionItem {
                 .is_some_and(DirectValueActionItem::is_string);
             let tail: String = if direct_string
                 && is_valid_name(
-                    &to_string_no_quotes_text(&**must_rc(self.property_name), local_data),
+                    &to_string_no_quotes(&**must_rc(self.property_name), local_data),
                     &[],
                 ) {
                 let name_toks = append_no_quotes_tokens(&**must_rc(self.property_name), local_data)
@@ -189,7 +189,7 @@ impl GraphTargetItem for DeleteActionItem {
             return ItemTokens::as2_expr(as2_delete_expr(&format!("{object_toks}{tail}")));
         }
         let inner: String = if is_valid_name(
-            &to_string_no_quotes_text(&**must_rc(self.property_name), local_data),
+            &to_string_no_quotes(&**must_rc(self.property_name), local_data),
             &[],
         ) {
             append_no_quotes_tokens(&**must_rc(self.property_name), local_data).render_as2()

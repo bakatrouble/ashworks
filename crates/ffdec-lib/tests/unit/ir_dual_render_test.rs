@@ -22,8 +22,8 @@ use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
+use ffdec_lib::ir::lower::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::body_text;
 
 /// Extracts DoABC payloads (test-local tag scan, same as
 /// the sample probe).
@@ -161,7 +161,7 @@ fn ir_dual_render_sample_bodies() {
                     script_index: -1,
                 });
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-                body_text(&print_ctx, &body_ir)
+                body_source(&print_ctx, &body_ir)
             }));
             match result {
                 Ok(_text) => rendered += 1,

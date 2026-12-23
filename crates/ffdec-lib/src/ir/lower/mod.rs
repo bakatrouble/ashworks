@@ -13,6 +13,7 @@
 //! structural lowering and the corpus gate counts what remains.
 
 mod assign;
+mod assign_decl;
 mod call;
 mod decl;
 mod expr;
@@ -25,12 +26,17 @@ mod values;
 
 use ash_ast::as3::ast::{self as ast, TypeRef};
 
+use crate::graph::item_tokens::ItemTokens;
+
 use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
-use super::tokens::{self, Printer};
+
 use super::{Body, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
 
+mod supports;
+
 pub use names::type_ref;
+pub use supports::supports;
 
 /// IR-to-AST converter over a naming context (the same context
 /// the token printer resolves register names against).
@@ -104,8 +110,22 @@ impl<'a> Lower<'a> {
     /// fully-qualified names, as a structured type reference
     /// (raw form when the text does not reparse identically).
     fn declared_type_ref(&self, ty: &TypeExpr) -> TypeRef {
-        let text = Printer::new(self.ctx).declared_type_text(ty);
+        let text = names::declared_type_name(&self.ctx.fully_qualified_names, ty);
         type_ref(&text)
+    }
+
+    /// `:ty` suffix for declared-form fallback texts.
+    fn declared_ty_suffix(&self, ty: &TypeExpr) -> String {
+        format!(
+            ":{}",
+            names::declared_type_name(&self.ctx.fully_qualified_names, ty)
+        )
+    }
+
+    /// Rendered text of a lowered AS3 expression (fallback
+    /// payload composition from structural sub-nodes).
+    fn render_expr(expr: &ast::Expr) -> String {
+        ItemTokens::as3_expr(expr.clone()).render_as3()
     }
 
     /// Printed type text of an IR expression used in type
@@ -114,19 +134,19 @@ impl<'a> Lower<'a> {
     /// text rendered through the structured/raw type guard
     /// otherwise.
     fn expr_type_ref(&self, expr: &ExprRef) -> TypeRef {
-        if let Some(text) = self.chain_text(expr) {
+        if let Some(text) = self.chain_name(expr) {
             return type_ref(&text);
         }
-        type_ref(&self.expr_text(expr))
+        type_ref(&Self::render_expr(&self.expr(expr)))
     }
 
     /// Dotted/qualified name-chain text of an IR expression,
     /// when it is a plain name chain.
-    fn chain_text(&self, expr: &ExprRef) -> Option<String> {
+    fn chain_name(&self, expr: &ExprRef) -> Option<String> {
         match &expr.kind {
             ExprKind::Lit(Lit::Null) => Some("*".to_string()),
             ExprKind::Local { reg, computed, .. } => match computed {
-                Some(inner) => self.chain_text(inner),
+                Some(inner) => self.chain_name(inner),
                 None => Some(self.ctx.reg_name(*reg)),
             },
             ExprKind::This { display, .. }
@@ -141,54 +161,22 @@ impl<'a> Lower<'a> {
                 dot: true,
                 ..
             } => match base {
-                Some(base) => Some(format!("{}.{}", self.chain_text(base)?, display)),
+                Some(base) => Some(format!("{}.{}", self.chain_name(base)?, display)),
                 None => Some(display.to_string()),
             },
             ExprKind::ApplyType { object, params } => {
-                let args: Option<Vec<String>> = params.iter().map(|p| self.chain_text(p)).collect();
+                let args: Option<Vec<String>> = params.iter().map(|p| self.chain_name(p)).collect();
                 Some(format!(
                     "{}.<{}>",
-                    self.chain_text(object)?,
+                    self.chain_name(object)?,
                     args?.join(", ")
                 ))
             }
             ExprKind::Paren(inner)
             | ExprKind::Coerce { value: inner, .. }
-            | ExprKind::Convert { value: inner, .. } => self.chain_text(inner),
+            | ExprKind::Convert { value: inner, .. } => self.chain_name(inner),
             _ => None,
         }
-    }
-
-    /// Rendered text of an IR expression through the existing
-    /// token printer (raw-text fallback rendering). AS2-only
-    /// kinds render through the AS2 AST lowering instead.
-    fn expr_text(&self, expr: &ExprRef) -> String {
-        if is_as2_expr(expr) {
-            super::lower_as2::expr_source(self.ctx, expr)
-        } else {
-            tokens::expr_text(self.ctx, expr)
-        }
-    }
-
-    /// Rendered text of an IR statement through the existing
-    /// token printer (raw-text fallback rendering). AS2-only
-    /// kinds render through the AS2 AST lowering instead.
-    fn stmt_text(&self, stmt: &Stmt) -> String {
-        if is_as2_stmt(stmt) {
-            super::lower_as2::stmt_source(self.ctx, stmt)
-        } else {
-            tokens::stmt_text(self.ctx, stmt)
-        }
-    }
-
-    /// Raw-text expression holding the token-printer rendering.
-    fn raw_expr(&self, expr: &ExprRef) -> ast::Expr {
-        ast::Expr::spanless(ast::ExprKind::Placeholder(self.expr_text(expr)))
-    }
-
-    /// Raw-text statement holding the token-printer rendering.
-    fn raw_stmt(&self, stmt: &Stmt) -> ast::Stmt {
-        ast::Stmt::new(ast::StmtKind::Placeholder(self.stmt_text(stmt)))
     }
 
     /// Top-level statement list to a program (see
@@ -217,31 +205,9 @@ impl<'a> Lower<'a> {
     }
 }
 
-/// Whether an IR expression is an AS2-dialect-only kind (its
-/// AS3 token printer renders nothing).
-fn is_as2_expr(expr: &ExprRef) -> bool {
-    matches!(
-        expr.kind,
-        ExprKind::As2Store { .. }
-            | ExprKind::As2VarDecl { .. }
-            | ExprKind::As2Function { .. }
-            | ExprKind::As2Class { .. }
-            | ExprKind::As2Interface { .. }
-            | ExprKind::As2StrictMode { .. }
-    )
-}
-
-/// Whether an IR statement is an AS2-dialect-only kind.
-fn is_as2_stmt(stmt: &Stmt) -> bool {
-    matches!(
-        stmt,
-        Stmt::As2ForIn { .. } | Stmt::As2IfFrameLoaded { .. } | Stmt::As2TellTarget { .. }
-    )
-}
-
 /// Print a lowered program (one trailing newline stripped,
 /// matching the token renderer's endpoint shape).
-fn print_program_text(program: &ast::Program) -> String {
+fn render_program(program: &ast::Program) -> String {
     let text = ash_print::as3::print_program(program, &ash_print::as3::PrintOptions::default());
     text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
@@ -249,7 +215,7 @@ fn print_program_text(program: &ast::Program) -> String {
 /// Print lowered statements as a synthetic script program
 /// (transition print path: the statement list is the program).
 fn print_stmts(stmts: Vec<ast::Stmt>) -> String {
-    print_program_text(&ast::Program::new(Vec::new(), stmts))
+    render_program(&ast::Program::new(Vec::new(), stmts))
 }
 
 /// Prefix every line after the first with `levels` of indent
@@ -338,5 +304,5 @@ pub fn lower_program(ctx: &PrintCtx, stmts: &[Stmt]) -> ast::Program {
 /// AST-printed source of a top-level statement list.
 #[must_use]
 pub fn program_source(ctx: &PrintCtx, stmts: &[Stmt]) -> String {
-    print_program_text(&lower_program(ctx, stmts))
+    render_program(&lower_program(ctx, stmts))
 }

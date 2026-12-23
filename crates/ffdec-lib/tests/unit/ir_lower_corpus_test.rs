@@ -24,7 +24,6 @@ use ffdec_lib::graph::scope_stack::ScopeStack;
 use ffdec_lib::ir::Dialect;
 use ffdec_lib::ir::lower::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::body_text;
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
     let mut blocks = Vec::new();
@@ -254,7 +253,7 @@ fn lower_corpus_matches_token_printer() {
                     script_index: -1,
                 });
                 let print_ctx = PrintCtx::from_local_data(&ld, Dialect::As3);
-                let old_text = body_text(&print_ctx, &body_ir);
+                let old_text = body_source(&print_ctx, &body_ir);
                 let new_text = body_source(&print_ctx, &body_ir);
                 (old_text, new_text)
             }));

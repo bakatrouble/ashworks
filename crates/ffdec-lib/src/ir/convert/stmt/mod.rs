@@ -226,19 +226,19 @@ fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
         return vec![Stmt::Empty];
     }
     if any.downcast_ref::<CommentItem>().is_some() {
-        let rendered = ctx.render_text(item_id);
+        let rendered = ctx.render_item(item_id);
         return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
     if any.downcast_ref::<DocCommentItem>().is_some() {
-        let rendered = ctx.render_text(item_id);
+        let rendered = ctx.render_item(item_id);
         return vec![Stmt::Comment(Rc::from(rendered.as_str()))];
     }
     if any.downcast_ref::<ScriptEndItem>().is_some() {
-        let rendered = ctx.render_text(item_id);
+        let rendered = ctx.render_item(item_id);
         return vec![Stmt::ScriptEnd(Rc::from(rendered.as_str()))];
     }
     if let Some(decl) = any.downcast_ref::<DeclarationAvm2Item>() {
-        let rendered = ctx.render_text(item_id);
+        let rendered = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         let (reads, defs) = collect_captured_temps(decl.assignment);
         return vec![Stmt::CapturedDecl {

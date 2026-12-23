@@ -33,9 +33,10 @@ mod values;
 use ash_ast::as2::ast::{self as ast};
 use ash_ast::as2::span::{Span, Spanned};
 
+use crate::ir::lower::names::declared_type_name;
+
 use super::names::PrintCtx;
 use super::shape::{self, Prec, WrapSide};
-use super::tokens::Printer;
 use super::{Body, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
 use crate::ir::lower::indent_lines;
 
@@ -105,28 +106,22 @@ impl<'a> Lower<'a> {
         }
     }
 
-    /// Declared-type text shortened against the context's
+    /// Declared-type name shortened against the context's
     /// fully-qualified names (shared token-printer decision).
-    fn declared_type_text(&self, ty: &TypeExpr) -> String {
-        Printer::new(self.ctx).declared_type_text(ty)
+    fn declared_type_name(&self, ty: &TypeExpr) -> String {
+        declared_type_name(&self.ctx.fully_qualified_names, ty)
     }
 
-    /// Raw-text expression holding the composed fallback
-    /// rendering for constructs with no AS2 AST node.
-    fn raw_expr(&self, expr: &ExprRef) -> ast::Expr {
-        ast::Expr::placeholder(self.gap_expr_text(expr))
-    }
-
-    /// Raw-text statement holding the composed fallback
-    /// rendering for constructs with no AS2 AST node.
+    /// Composed fallback statement for constructs with no
+    /// AS2 AST node.
     fn raw_stmt(&self, stmt: &Stmt) -> ast::Statement {
-        ast::Statement::placeholder(self.gap_stmt_text(stmt))
+        self.gap_stmt(stmt)
     }
 }
 
 /// Print a lowered document (one trailing newline stripped,
 /// matching the token renderer's endpoint shape).
-fn print_document_text(document: &ast::Document) -> String {
+fn render_document(document: &ast::Document) -> String {
     let text = ash_print::as2::print_document(document, &ash_print::as2::PrintOptions::default());
     text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
@@ -134,7 +129,7 @@ fn print_document_text(document: &ast::Document) -> String {
 /// Print lowered statements as a synthetic script document
 /// (transition print path: the statement list is the document).
 fn print_stmts(stmts: Vec<ast::Statement>) -> String {
-    print_document_text(&ast::Document { statements: stmts })
+    render_document(&ast::Document { statements: stmts })
 }
 
 /// Lower an IR expression to a spanless AS2 expression.

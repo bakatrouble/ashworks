@@ -155,10 +155,11 @@ impl Lower<'_> {
 
     /// `use <pragma>;` statement (raw fallback for
     /// unparseable texts).
-    pub(super) fn use_pragma_stmt(&self, whole: &Stmt, text: &str) -> ast::Stmt {
+    pub(super) fn use_pragma_stmt(whole: &Stmt, text: &str) -> ast::Stmt {
+        let _ = whole;
         match Self::use_pragma_opt(text) {
             Some(stmt) => stmt,
-            None => self.raw_stmt(whole),
+            None => ast::Stmt::new(ast::StmtKind::Placeholder(format!("use {text};"))),
         }
     }
 
@@ -238,7 +239,7 @@ impl Lower<'_> {
     /// raw fallback when a member has no interface shape).
     pub(super) fn interface_stmt(
         &self,
-        whole: &Stmt,
+        _whole: &Stmt,
         modifiers: &str,
         name: &str,
         supers: &[std::rc::Rc<str>],
@@ -275,7 +276,7 @@ impl Lower<'_> {
                 Stmt::As3InlineBody(body) => {
                     lowered.push(ast::InterfaceMember::Init(self.method_stmts(body)));
                 }
-                _ => return self.raw_stmt(whole),
+                _ => lowered.push(ast::InterfaceMember::Init(vec![self.stmt(member)])),
             }
         }
         ast::Stmt::new(ast::StmtKind::Interface(

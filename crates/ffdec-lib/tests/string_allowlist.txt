@@ -63,13 +63,6 @@ as-format|graph/model/break_item.rs|1
 as-format|graph/precontinues/graph_precontinue_detector/mod.rs|3
 as-format|graph/token_render.rs|1
 as-format|graph/type_function_item.rs|1
-as-format|ir/tokens/assign.rs|14
-as-format|ir/tokens/call.rs|6
-as-format|ir/tokens/expr.rs|4
-as-format|ir/tokens/ops.rs|3
-as-format|ir/tokens/printer.rs|31
-as-format|ir/tokens/stmt.rs|4
-as-format|ir/tokens/stmt_flow.rs|1
 op-literal|flash/abc/avm2/model/apply_type_avm2_item.rs|1
 op-literal|flash/abc/avm2/model/avm2_item/format_property.rs|2
 op-literal|flash/abc/avm2/model/clauses/declaration_traits.rs|1
@@ -81,6 +74,3 @@ op-literal|graph/dotted_chain/string_form.rs|1
 op-literal|graph/model/unbounded_type_item.rs|2
 op-literal|ir/convert/expr3.rs|2
 op-literal|ir/convert/expr_as2_clauses/mod.rs|1
-op-literal|ir/tokens/call.rs|1
-op-literal|ir/tokens/ops.rs|1
-op-literal|ir/tokens/printer.rs|4

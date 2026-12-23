@@ -164,7 +164,7 @@ fn convert_exception(
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
     let v = item.as_any().downcast_ref::<ExceptionAvm2Item>()?;
-    let display = ctx.render_text(item_id);
+    let display = ctx.render_item(item_id);
     ctx.report.name_captured += 1;
     Some((
         "ExceptionAvm2Item",

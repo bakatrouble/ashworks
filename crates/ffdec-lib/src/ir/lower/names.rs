@@ -7,7 +7,44 @@
 use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind};
 use ash_ids::Symbol;
 
+use crate::flash::identifiers_deobfuscation::print::print_type_text;
+use crate::graph::dotted_chain::DottedChain;
+use crate::ir::TypeExpr;
+
 pub use crate::graph::token_render::as3_parsed_expr as parsed_expr;
+
+/// Display text for a declaration type (Java
+/// `TypeItem` printing: fully-qualified names in the
+/// print context's list shorten to the last segment).
+#[must_use]
+pub fn declared_type_name(fully_qualified_names: &[DottedChain], ty: &TypeExpr) -> String {
+    fn shorten(ctx_fqn: &[DottedChain], name: &str) -> String {
+        let dotted = name.replace("::", ".");
+        let dotted = dotted.trim_end_matches('.');
+        let chain = DottedChain::parse_no_suffix(Some(dotted));
+        let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+        print_type_text(&mut used, None, true, &chain, ctx_fqn)
+    }
+    let name = ty.as_str();
+    // UNKNOWN prints unbounded (Java `AVM2Code.java:2309`).
+    if name.contains("--UNKNOWN--") {
+        return "*".to_string();
+    }
+    if let Some(open) = name.find('<')
+        && name.ends_with('>')
+    {
+        let inner = &name[open + 1..name.len() - 1];
+        let head = &name[..open];
+        let sep = if head.ends_with('.') { "." } else { "" };
+        return format!(
+            "{}{}<{}>",
+            shorten(fully_qualified_names, head),
+            sep,
+            shorten(fully_qualified_names, inner)
+        );
+    }
+    shorten(fully_qualified_names, name)
+}
 
 /// Whether `text` is one plain identifier segment (`ident`, `*`).
 #[must_use]

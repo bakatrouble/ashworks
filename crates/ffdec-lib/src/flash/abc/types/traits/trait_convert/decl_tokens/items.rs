@@ -10,7 +10,7 @@ use crate::graph::model::local_data::LocalData;
 /// Text for a `ClassAvm2Item` (Java `appendTo`).
 /// Text for a `ClassAvm2Item` (Java `appendTo`).
 #[must_use]
-pub fn class_item_text(item: &ClassAvm2Item, local_data: &LocalData) -> Option<String> {
+pub fn class_item_name(item: &ClassAvm2Item, local_data: &LocalData) -> Option<String> {
     if let Some(chain) = &item.class_name_as_str {
         // Java ClassAVM2Item.appendTo
         // (ClassAVM2Item.java:70): fully-qualified →

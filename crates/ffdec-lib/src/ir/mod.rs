@@ -26,6 +26,7 @@
 
 use std::rc::Rc;
 
+pub mod coerce;
 pub mod cond_tails;
 pub(crate) mod cond_tails_check;
 pub(crate) mod cond_tails_nested;
@@ -91,7 +92,6 @@ pub mod stack_finish;
 pub mod stmt;
 pub mod temp_reads;
 pub mod temp_walk;
-pub mod tokens;
 pub mod traverse;
 
 pub mod as3_decl;

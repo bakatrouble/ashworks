@@ -33,7 +33,7 @@ pub fn has_children(item: ItemId) -> bool {
 
 /// Opaque fallback capture (counted in the report).
 pub fn opaque(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> ExprRef {
-    let rendered = ctx.render_text(item_id);
+    let rendered = ctx.render_item(item_id);
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
     ctx.report.fallback_renders += 1;

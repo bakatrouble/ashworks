@@ -8,7 +8,7 @@ use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::assign::assign_op;
-use crate::ir::tokens::set_value_inner;
+use crate::ir::coerce::set_value_inner;
 use crate::ir::{ExprKind, ExprRef, TypeExpr};
 
 /// One `var` binding in expression position.
@@ -36,11 +36,18 @@ impl Lower<'_> {
         ty: Option<&TypeExpr>,
     ) -> ast::Expr {
         let name = self.ctx().reg_name(reg);
-        let init = self.declared_init(&name, value, compound, ty).or_else(|| {
-            self.declared_init_text(&name, value, compound, ty)
-                .map(ast::Expr::placeholder)
-        });
-        declare_expr(name, ty.map(|t| self.declared_type_text(t)), init)
+        let init = match self.declared_init(&name, value, compound, ty) {
+            Some(init) => Some(init),
+            None if value.is_some() => Some(ast::Expr::placeholder(format!(
+                "{name} {} {}",
+                compound.map_or("", |(op, _)| op),
+                compound
+                    .and_then(|(_, cv)| cv)
+                    .map_or_else(String::new, |v| self.src(v))
+            ))),
+            None => None,
+        };
+        declare_expr(name, ty.map(|t| self.declared_type_name(t)), init)
     }
 
     /// Declared set-property expression (`var name[:ty] = …`
@@ -64,18 +71,24 @@ impl Lower<'_> {
             ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
             _ => super::expr_source(self.ctx(), target),
         };
-        let init = self.declared_init(&name, value, compound, ty).or_else(|| {
-            self.declared_init_text(&name, value, compound, ty)
-                .map(ast::Expr::placeholder)
-        });
-        declare_expr(name, ty.map(|t| self.declared_type_text(t)), init)
+        let init = match self.declared_init(&name, value, compound, ty) {
+            Some(init) => Some(init),
+            None if value.is_some() => Some(ast::Expr::placeholder(format!(
+                "{name} {} {}",
+                compound.map_or("", |(op, _)| op),
+                compound
+                    .and_then(|(_, cv)| cv)
+                    .map_or_else(String::new, |v| self.src(v))
+            ))),
+            None => None,
+        };
+        declare_expr(name, ty.map(|t| self.declared_type_name(t)), init)
     }
 }
 
 /// Arguments for [`store_kind`].
 pub(super) struct StoreKindArgs<'a> {
     pub lower: &'a Lower<'a>,
-    pub whole: &'a ExprRef,
     pub name: &'a str,
     pub define: bool,
     pub temporary: bool,
@@ -88,7 +101,6 @@ pub(super) struct StoreKindArgs<'a> {
 pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
     let StoreKindArgs {
         lower,
-        whole,
         name,
         define,
         temporary,
@@ -108,7 +120,11 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
         } else {
             match lower.declared_init(name, value, compound.map(|op| (op, compound_value)), None) {
                 Some(init) => Some(init),
-                None if value.is_some() => return lower.raw_expr(whole),
+                None if value.is_some() => Some(ast::Expr::placeholder(format!(
+                    "{name} {} {}",
+                    compound.unwrap_or(""),
+                    compound_value.map_or_else(String::new, |v| lower.src(v))
+                ))),
                 None => None,
             }
         };
@@ -122,7 +138,10 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
                 compound_value
                     .map_or_else(|| ast::Expr::placeholder(String::new()), |v| lower.expr(v)),
             ),
-            None => lower.raw_expr(whole),
+            None => ast::Expr::placeholder(format!(
+                "{name} {op}= {}",
+                compound_value.map_or_else(String::new, |v| lower.src(v))
+            )),
         },
         (None, Some(value)) if !hide_value => ast::Expr::binary(
             ast::BinaryOperator::Assign,

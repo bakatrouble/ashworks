@@ -10,7 +10,7 @@ use crate::flash::action::swf4::push::RegisterNumber;
 use crate::graph::item_arena::current_arena;
 use crate::graph::model::local_data::LocalData;
 
-use super::action_item::{is_valid_name, print_identifier, to_string_no_quotes_text};
+use super::action_item::{is_valid_name, print_identifier, to_string_no_quotes};
 
 use super::function_action_item::FunctionActionItem;
 use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
@@ -95,7 +95,7 @@ impl FunctionActionItem {
         match &self.calculated_function_name {
             Some(id) => current_arena().map_or_else(
                 || self.function_name.clone(),
-                |arena| to_string_no_quotes_text(arena.borrow().get(*id), local_data),
+                |arena| to_string_no_quotes(arena.borrow().get(*id), local_data),
             ),
             None => self.function_name.clone(),
         }
@@ -105,7 +105,7 @@ impl FunctionActionItem {
         let mut fname = match &self.calculated_function_name {
             Some(id) => current_arena().map_or_else(
                 || self.function_name.clone(),
-                |arena| to_string_no_quotes_text(arena.borrow().get(*id), local_data),
+                |arena| to_string_no_quotes(arena.borrow().get(*id), local_data),
             ),
             None => self.function_name.clone(),
         };

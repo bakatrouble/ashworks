@@ -21,7 +21,7 @@
 use std::any::{Any, TypeId};
 use std::collections::HashSet;
 
-use crate::flash::action::model::action_item::to_string_no_quotes_text;
+use crate::flash::action::model::action_item::to_string_no_quotes;
 use crate::flash::action::model::constant_pool::ConstantPool;
 use crate::flash::action::swf4::ActionSetVariable;
 use crate::flash::action::swf5::ActionStoreRegister;
@@ -61,7 +61,7 @@ impl StoreTypeAction for ActionSetVariable {
         // Java: stack.get(size - 2).toStringNoQuotes(...)
         // (second-from-top = the name operand).
         let item = stack.peek_from_top_ref_rc(2)?;
-        Some(to_string_no_quotes_text(&**item, &local_data))
+        Some(to_string_no_quotes(&**item, &local_data))
     }
 }
 

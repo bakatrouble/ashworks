@@ -20,7 +20,7 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::vars::handle_set_member;
 use super::{line_of, pop_initializer_argument, pop_long, src_of};
-use crate::flash::action::model::action_item::to_string_no_quotes_text;
+use crate::flash::action::model::action_item::to_string_no_quotes;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::must_rc;
@@ -58,7 +58,7 @@ pub fn call_function(
     let num_args = pop_long(stack);
     let args = pop_args(stack, num_args);
     let mut item = CallFunctionActionItem::new(src, line, function_name, args);
-    let key = to_string_no_quotes_text(&**must_rc(function_name), &LocalData::empty());
+    let key = to_string_no_quotes(&**must_rc(function_name), &LocalData::empty());
     if let Some(ld) = local_data.as_any_mut().downcast_mut::<ActionLocalData>() {
         item.calculated_function = ld.functions.borrow().get(&key).copied();
     }

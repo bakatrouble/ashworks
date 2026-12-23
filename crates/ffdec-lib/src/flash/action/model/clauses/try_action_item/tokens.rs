@@ -18,7 +18,7 @@ use crate::graph::model::local_data::LocalData;
 
 use super::super::super::action_item::{
     append_no_quotes_tokens, is_valid_name, print_identifier, strip_quotes_tokens,
-    to_string_no_quotes_text,
+    to_string_no_quotes,
 };
 use super::TryActionItem;
 use crate::graph::graph_target_item::TargetBase;
@@ -135,7 +135,7 @@ impl GraphTargetItem for TryActionItem {
                 Some(arena) => {
                     let arena = arena.borrow();
                     let item = arena.get(*name_item);
-                    let text = to_string_no_quotes_text(item, local_data);
+                    let text = to_string_no_quotes(item, local_data);
                     let toks = if text.is_empty() {
                         Self::DEFAULT_EXCEPTION_NAME.to_string()
                     } else if !is_valid_name(&text, &[]) {

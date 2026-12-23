@@ -19,7 +19,7 @@ use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
+use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
@@ -29,8 +29,8 @@ use ffdec_lib::flash::identifiers_deobfuscation::print::{
 };
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::ir::lower::expr_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{Expr, ExprKind, TypeExpr};
 
 fn render_imports(
@@ -356,7 +356,7 @@ fn local_declared_type_tokens_printable() {
             ty: None,
             declared_ty: Some(TypeExpr::new(ty_name)),
         });
-        let text = expr_text(&ctx, &expr);
+        let text = expr_source(&ctx, &expr);
         let text = text.trim().trim_end_matches(';');
         assert_eq!(text, expected, "ty={ty_name}");
     }
@@ -381,5 +381,5 @@ fn class_item_text_printable() {
     let chain = DottedChain::parse_no_suffix(Some("com.9bad"));
     let item = ClassAvm2Item::new_with_name(chain);
     let ld = LocalData::empty();
-    assert_eq!(class_item_text(&item, &ld).as_deref(), Some("§9bad§"));
+    assert_eq!(class_item_name(&item, &ld).as_deref(), Some("§9bad§"));
 }

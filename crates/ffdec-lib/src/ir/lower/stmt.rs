@@ -64,40 +64,7 @@ impl Lower<'_> {
     pub(crate) fn stmt(&self, stmt: &Stmt) -> ast::Stmt {
         match stmt {
             Stmt::Expr(expr) => self.expr_stmt(stmt, expr),
-            Stmt::AssignLocal {
-                reg,
-                value,
-                compound_op,
-                compound_value,
-                ty,
-                hide_value,
-                declared,
-            } => {
-                if *declared {
-                    self.declared_local_stmt(
-                        stmt,
-                        *reg,
-                        value.as_ref(),
-                        compound_op
-                            .as_deref()
-                            .map(|op| (op, compound_value.as_ref())),
-                        ty.as_ref(),
-                    )
-                } else {
-                    match self.assign_local(
-                        *reg,
-                        value.as_ref(),
-                        compound_op
-                            .as_deref()
-                            .map(|op| (op, compound_value.as_ref())),
-                        ty.as_ref(),
-                        *hide_value,
-                    ) {
-                        Some(expr) => ast::Stmt::new(ast::StmtKind::Expr(expr)),
-                        None => self.raw_stmt(stmt),
-                    }
-                }
-            }
+            Stmt::AssignLocal { .. } => self.assign_local_stmt(stmt),
             Stmt::Assign {
                 target,
                 value,
@@ -118,7 +85,14 @@ impl Lower<'_> {
                 } else {
                     match self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref()) {
                         Some(expr) => ast::Stmt::new(ast::StmtKind::Expr(expr)),
-                        None => self.raw_stmt(stmt),
+                        None => ast::Stmt::new(ast::StmtKind::Placeholder(format!(
+                            "{} {}= {}",
+                            Self::render_expr(&self.expr(target)),
+                            compound.as_deref().unwrap_or(""),
+                            value
+                                .as_ref()
+                                .map_or_else(String::new, |v| { Self::render_expr(&self.expr(v)) })
+                        ))),
                     }
                 }
             }
@@ -154,6 +128,53 @@ impl Lower<'_> {
                 }),
             )),
             _ => self.stmt_rest(stmt),
+        }
+    }
+
+    /// Set-local statement (declared and plain forms).
+    fn assign_local_stmt(&self, stmt: &Stmt) -> ast::Stmt {
+        let Stmt::AssignLocal {
+            reg,
+            value,
+            compound_op,
+            compound_value,
+            ty,
+            hide_value,
+            declared,
+        } = stmt
+        else {
+            return ast::Stmt::new(ast::StmtKind::Empty);
+        };
+        if *declared {
+            self.declared_local_stmt(
+                stmt,
+                *reg,
+                value.as_ref(),
+                compound_op
+                    .as_deref()
+                    .map(|op| (op, compound_value.as_ref())),
+                ty.as_ref(),
+            )
+        } else {
+            match self.assign_local(
+                *reg,
+                value.as_ref(),
+                compound_op
+                    .as_deref()
+                    .map(|op| (op, compound_value.as_ref())),
+                ty.as_ref(),
+                *hide_value,
+            ) {
+                Some(expr) => ast::Stmt::new(ast::StmtKind::Expr(expr)),
+                None => ast::Stmt::new(ast::StmtKind::Placeholder(format!(
+                    "{} {}= {}",
+                    self.ctx().reg_name(*reg),
+                    compound_op.as_deref().unwrap_or(""),
+                    compound_value
+                        .as_ref()
+                        .map_or_else(String::new, |v| Self::render_expr(&self.expr(v)))
+                ))),
+            }
         }
     }
 
@@ -270,7 +291,7 @@ impl Lower<'_> {
             },
             Stmt::As3Import(name) => Self::import_stmt(name),
             Stmt::As3UseNamespace(name) => Self::use_namespace_stmt(name),
-            Stmt::As3UsePragma(text) => self.use_pragma_stmt(stmt, text),
+            Stmt::As3UsePragma(text) => Self::use_pragma_stmt(stmt, text),
             Stmt::As3Include(path) => ast::Stmt::new(ast::StmtKind::Include(path.to_string())),
             Stmt::As3Class {
                 modifiers,
@@ -317,8 +338,8 @@ impl Lower<'_> {
             // Package groupings (As3Package/Package) assemble
             // at program level (the program-lowering entry
             // point of the print-path switch); statement
-            // position keeps token text via the wildcard.
-            _ => self.raw_stmt(stmt),
+            // position never legitimately occurs.
+            _ => ast::Stmt::new(ast::StmtKind::Empty),
         }
     }
 }

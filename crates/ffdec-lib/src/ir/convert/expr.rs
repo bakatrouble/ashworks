@@ -35,7 +35,7 @@ use crate::graph::model::true_item::TrueItem;
 use super::member::{convert_member_like, unwrap_dup_ref};
 use super::{ConvertCtx, convert_expr, convert_ty_opt};
 use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_text;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
 use crate::graph::item_arena::ItemId;
@@ -58,7 +58,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ClassAvm2Item>() {
-        let text = class_item_text(v, ctx.ld())?;
+        let text = class_item_name(v, ctx.ld())?;
         return Some((
             "ClassAvm2Item",
             lit(
@@ -72,7 +72,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         ));
     }
     if let Some(v) = any.downcast_ref::<IntegerValueAvm2Item>() {
-        let formatted = ctx.render_text(item_id);
+        let formatted = ctx.render_item(item_id);
         return Some((
             "IntegerValueAvm2Item",
             lit(
@@ -207,7 +207,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
     let item = &**item_rc;
     let any = item.as_any();
     if let Some(v) = any.downcast_ref::<ThisAvm2Item>() {
-        let display = ctx.render_text(item_id);
+        let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((
             "ThisAvm2Item",
@@ -229,7 +229,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         return Some(("GlobalAvm2Item", lit(ExprKind::Global, item_id)));
     }
     if let Some(v) = any.downcast_ref::<GetLexAvm2Item>() {
-        let display = ctx.render_text(item_id);
+        let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((
             "GetLexAvm2Item",

@@ -217,7 +217,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         ));
     }
     if let Some(v) = any.downcast_ref::<FullMultinameAvm2Item>() {
-        let text = ctx.render_text(item_id);
+        let text = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         let name = v.name.as_ref().map(|n| convert_expr(ctx, *n));
         let namespace = v.namespace.as_ref().map(|n| convert_expr(ctx, *n));
@@ -238,7 +238,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         return Some(("FindDefAvm2Item", converted));
     }
     if let Some(v) = any.downcast_ref::<NewFunctionAvm2Item>() {
-        let display = ctx.render_text(item_id);
+        let display = ctx.render_item(item_id);
         ctx.report.name_captured += 1;
         return Some((
             "NewFunctionAvm2Item",

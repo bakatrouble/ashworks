@@ -30,7 +30,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes_tokens, print_identifier, to_string_no_quotes_text,
+    ActionItem, ActionItemBase, append_no_quotes_tokens, print_identifier, to_string_no_quotes,
 };
 use super::super::as2_class_member_scope::As2ClassMemberScope;
 use super::super::function_action_item::FunctionActionItem;
@@ -135,13 +135,13 @@ impl ClassActionItem {
         }
         let mut uninitialized_vars: HashSet<String> = all_usages
             .iter()
-            .map(|item| to_string_no_quotes_text(&**must_rc(*item), &empty))
+            .map(|item| to_string_no_quotes(&**must_rc(*item), &empty))
             .collect();
         for (key, _) in &traits {
             if let Some(arena) = current_arena() {
                 let name = {
                     let arena = arena.borrow();
-                    to_string_no_quotes_text(arena.get(*key), &empty)
+                    to_string_no_quotes(arena.get(*key), &empty)
                 };
                 uninitialized_vars.remove(&name);
             }
@@ -219,7 +219,7 @@ impl ClassActionItem {
                     (Some(_), None) => String::new(),
                     (None, _) => {
                         let printed = match current_arena() {
-                            Some(arena) => print_identifier(&to_string_no_quotes_text(
+                            Some(arena) => print_identifier(&to_string_no_quotes(
                                 arena.borrow().get(*key),
                                 local_data,
                             )),
@@ -300,7 +300,7 @@ impl GraphTargetItem for ClassActionItem {
                     continue;
                 };
                 let arena = arena.borrow();
-                let name = to_string_no_quotes_text(arena.get(*key), local_data);
+                let name = to_string_no_quotes(arena.get(*key), local_data);
                 static_members.insert(name.clone());
                 if let Some(function) =
                     value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())

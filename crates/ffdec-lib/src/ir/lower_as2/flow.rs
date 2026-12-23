@@ -13,7 +13,7 @@ use crate::ir::{BinOp, Catch as IrCatch, ExprKind, ExprRef, Stmt, SwitchCase};
 
 impl Lower<'_> {
     /// `label: stmt` when the loop carries a label.
-    fn labeled(label: Option<i64>, stmt: ast::Statement) -> ast::Statement {
+    pub(super) fn labeled(label: Option<i64>, stmt: ast::Statement) -> ast::Statement {
         match label {
             Some(id) => Spanned::labeled(loop_name(id), stmt),
             None => stmt,
@@ -174,7 +174,15 @@ impl Lower<'_> {
         label: Option<i64>,
     ) -> ast::Statement {
         if each {
-            return self.raw_stmt(whole);
+            let _ = whole;
+            return Self::labeled(
+                label,
+                ast::Statement::placeholder(format!(
+                    "for each ({}) {}",
+                    self.src(expr),
+                    self.braced_body(body)
+                )),
+            );
         }
         let ExprKind::Binary {
             op: BinOp::In,
@@ -183,11 +191,26 @@ impl Lower<'_> {
             ..
         } = &expr.kind
         else {
-            return self.raw_stmt(whole);
+            let _ = whole;
+            return Self::labeled(
+                label,
+                ast::Statement::placeholder(format!(
+                    "for ({}) {}",
+                    self.src(expr),
+                    self.braced_body(body)
+                )),
+            );
         };
         let variable = super::expr_source(self.ctx(), left);
         if variable.is_empty() || variable.contains([' ', '=', '(']) {
-            return self.raw_stmt(whole);
+            return Self::labeled(
+                label,
+                ast::Statement::placeholder(format!(
+                    "for ({variable} in {}) {}",
+                    self.src(right),
+                    self.braced_body(body)
+                )),
+            );
         }
         let prec = shape::binop_prec(BinOp::In);
         Self::labeled(
@@ -269,7 +292,26 @@ impl Lower<'_> {
                 if catch_all.is_some() {
                     // The AST has one catch-all slot; the
                     // token printer prints every clause.
-                    return self.raw_stmt(whole);
+                    use std::fmt::Write as _;
+                    let _ = whole;
+                    let mut text = format!("try {}", self.braced_body(body));
+                    for catch in catches {
+                        let ty = if catch.ty.is_empty() {
+                            String::new()
+                        } else {
+                            format!(":{}", catch.ty)
+                        };
+                        let _ = write!(
+                            text,
+                            " catch ({}{ty}) {}",
+                            catch.var,
+                            self.braced_body(&catch.body)
+                        );
+                    }
+                    if catches.is_empty() || !finally_stmts.is_empty() {
+                        let _ = write!(text, " finally {}", self.braced_body(finally_stmts));
+                    }
+                    return ast::Statement::placeholder(text);
                 }
                 catch_all = Some(lowered);
             } else {

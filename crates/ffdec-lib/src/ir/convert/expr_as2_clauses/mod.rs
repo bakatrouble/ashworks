@@ -39,13 +39,13 @@ type ConvResult = Option<(&'static str, ExprRef)>;
 
 /// Unquoted text of an item (Java `toStringNoQuotes` over the
 /// converter's old-item view).
-pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
+pub(super) fn no_quotes_name(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
     if let Some(d) = item.as_any().downcast_ref::<DirectValueActionItem>() {
         return d.to_string_no_quotes(ctx.ld());
     }
-    ctx.render_text(item_id)
+    ctx.render_item(item_id)
 }
 
 /// `append_no_quotes` as an expression (direct values print raw).
@@ -159,7 +159,7 @@ fn convert_function(ctx: &mut ConvertCtx<'_>, v: &FunctionActionItem, line: i32)
     let mut fname = match &v.calculated_function_name {
         Some(id) => current_arena().map_or_else(
             || v.function_name.clone(),
-            |_arena| no_quotes_text(ctx, *id),
+            |_arena| no_quotes_name(ctx, *id),
         ),
         None => v.function_name.clone(),
     };

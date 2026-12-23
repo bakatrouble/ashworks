@@ -11,9 +11,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::avm2_constant_pool::namespace_kind_to_prefix;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::abc::types::traits::trait_convert::get_metadata_table;
-use crate::flash::abc::types::traits::trait_convert::value_kind::{
-    is_namespace_value_kind, value_kind_as_string,
-};
+use crate::flash::abc::types::traits::trait_convert::value_kind::is_namespace_value_kind;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::flash::identifiers_deobfuscation::print::print_identifier_detached;
 use crate::graph::dotted_chain::DottedChain;
@@ -202,15 +200,4 @@ pub fn owned_parameters(
             default: spec.default.as_ref().map(|d| Rc::from(d.as_str())),
         })
         .collect()
-}
-
-/// Value-kind literal token text (Java `valueKindAsString`).
-#[must_use]
-pub fn constant_value_text(
-    pool: &Avm2ConstantPool,
-    abc: &Abc,
-    value_index: u32,
-    kind: u8,
-) -> String {
-    value_kind_as_string(pool, abc, value_index, kind)
 }

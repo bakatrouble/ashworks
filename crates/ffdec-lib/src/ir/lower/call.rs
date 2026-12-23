@@ -41,6 +41,19 @@ impl Lower<'_> {
 
     /// Super member target (`super.name`, optionally behind a
     /// receiver prefix printed before `super`).
+    /// Fallback text for a super member whose name has no
+    /// plain selector-chain shape.
+    fn super_display(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> String {
+        let name_text = Self::render_expr(&self.expr(name));
+        match prefix {
+            Some(prefix) => format!(
+                "{}.super.{name_text}",
+                Self::render_expr(&self.expr(prefix))
+            ),
+            None => format!("super.{name_text}"),
+        }
+    }
+
     fn super_member(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> Option<ast::Expr> {
         /// Selector chain of a lowered name (`a.b.c` forms).
         fn chain_selectors(expr: &ast::Expr) -> Option<Vec<SelectorKind>> {
@@ -132,14 +145,22 @@ impl Lower<'_> {
             } => self.get_def_by_name(*qualified, ns_prefix.as_deref(), name),
             ExprKind::SuperMember { prefix, name } => self
                 .super_member(prefix.as_ref(), name)
-                .unwrap_or_else(|| self.raw_expr(expr)),
+                .unwrap_or_else(|| Self::placeholder(&self.super_display(prefix.as_ref(), name))),
             ExprKind::SuperCall { prefix, name, args } => {
                 match self.super_member(prefix.as_ref(), name) {
                     Some(callee) => ast::Expr::spanless(ast::ExprKind::Call {
                         callee: Box::new(callee),
                         args: self.args(args),
                     }),
-                    None => self.raw_expr(expr),
+                    None => Self::placeholder(&format!(
+                        "{}({})",
+                        self.super_display(prefix.as_ref(), name),
+                        self.args(args)
+                            .iter()
+                            .map(Self::render_expr)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )),
                 }
             }
             _ => self.call_family_rest(expr),
@@ -215,7 +236,8 @@ impl Lower<'_> {
             }),
             ExprKind::Swap => Self::pseudo("§§swap", Vec::new()),
             ExprKind::Pop(resolved, _) => self.pop_expr(resolved.as_ref()),
-            _ => self.raw_expr(expr),
+            // AS2-only kinds never reach the AS3 lowerer.
+            _ => Self::placeholder(""),
         }
     }
 
@@ -264,7 +286,7 @@ impl Lower<'_> {
     }
 
     /// `object..name` descendants access.
-    fn descendants(&self, whole: &ExprRef, object: &ExprRef, name: &ExprRef) -> ast::Expr {
+    fn descendants(&self, _whole: &ExprRef, object: &ExprRef, name: &ExprRef) -> ast::Expr {
         let base = self.base(object);
         // Collect the name's member-selector chain (if any).
         let mut selectors: Vec<SelectorKind> = Vec::new();
@@ -292,7 +314,13 @@ impl Lower<'_> {
                     selectors.push(SelectorKind::Qualified(q));
                     break;
                 }
-                _ => return self.raw_expr(whole),
+                _ => {
+                    return Self::placeholder(&format!(
+                        "{}..{}",
+                        Self::render_expr(&base),
+                        Self::render_expr(&self.expr(name))
+                    ));
+                }
             }
         }
         selectors.reverse();

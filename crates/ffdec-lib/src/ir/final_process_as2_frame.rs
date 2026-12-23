@@ -109,7 +109,7 @@ fn stmt_line_of(stmt: &Stmt) -> i32 {
     super::final_process::stmt_line(stmt)
 }
 
-fn name_expr_text(text: &str, line: i32) -> ExprRef {
+fn name_expr_ref(text: &str, line: i32) -> ExprRef {
     Expr::at(
         ExprKind::NameExpr {
             text: Rc::from(text),
@@ -158,14 +158,14 @@ pub(super) fn resolve_frame_loaded(list: &mut Vec<Stmt>, ctx: &mut As2FinalCtx<'
             let line = stmt_line_of(&list[i]);
             list[i] = Stmt::Expr(Expr::at(
                 ExprKind::As2VarDecl {
-                    name: name_expr_text(&name, line),
+                    name: name_expr_ref(&name, line),
                     value: Some(saved),
                 },
                 line,
             ));
             let set_var = Expr::at(
                 ExprKind::Assign {
-                    target: name_expr_text(&name, line),
+                    target: name_expr_ref(&name, line),
                     value: Some(replacement),
                     compound: None,
                     ty: None,
@@ -186,7 +186,7 @@ pub(super) fn resolve_frame_loaded(list: &mut Vec<Stmt>, ctx: &mut As2FinalCtx<'
             if let Stmt::If { cond, .. } = &mut list[i + 2] {
                 *cond = Expr::at(
                     ExprKind::GetVariable {
-                        name: name_expr_text(&name, condition_line),
+                        name: name_expr_ref(&name, condition_line),
                         computed: None,
                     },
                     condition_line,

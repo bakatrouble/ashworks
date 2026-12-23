@@ -158,7 +158,7 @@ pub fn append_no_quotes_tokens<T: GraphTargetItem + ?Sized>(
 
 /// Unquoted string form (Java `toStringNoQuotes`).
 #[must_use]
-pub fn to_string_no_quotes_text<T: GraphTargetItem + ?Sized>(
+pub fn to_string_no_quotes<T: GraphTargetItem + ?Sized>(
     target: &T,
     local_data: &LocalData,
 ) -> String {

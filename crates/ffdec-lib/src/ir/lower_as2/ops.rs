@@ -8,8 +8,8 @@ use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::names;
+use crate::ir::coerce::{display_convert, needs_coerce};
 use crate::ir::shape::{self, Prec, WrapSide};
-use crate::ir::tokens::{display_convert, needs_coerce};
 use crate::ir::{BinOp, ExprKind, ExprRef, TypeExpr, UnOp};
 
 /// Symbolic AS2 binary operator for an IR operator.

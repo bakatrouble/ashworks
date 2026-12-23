@@ -8,15 +8,19 @@ use ash_ids::Symbol;
 
 use super::Lower;
 use super::names;
+use crate::ir::coerce::{display_convert, needs_coerce};
 use crate::ir::shape::{self, Prec, WrapSide};
-use crate::ir::tokens::{display_convert, needs_coerce};
 use crate::ir::{BinOp, ExprKind, ExprRef, TypeExpr, UnOp};
 
 /// Symbolic asc binary operator for an IR operator (the
 /// keyword/null-coalesce flavours have no asc form).
-fn binop(op: BinOp) -> Option<ast::BinOp> {
-    Some(match op {
-        BinOp::Add => ast::BinOp::Add,
+fn binop(op: BinOp) -> ast::BinOp {
+    match op {
+        // Typed operands (`as`/`is`/`instanceof`) are handled
+        // before this mapping and never reach here.
+        BinOp::Add | BinOp::StringAdd | BinOp::As | BinOp::Is | BinOp::InstanceOf => {
+            ast::BinOp::Add
+        }
         BinOp::Sub => ast::BinOp::Sub,
         BinOp::Mul => ast::BinOp::Mul,
         BinOp::Div => ast::BinOp::Div,
@@ -35,17 +39,11 @@ fn binop(op: BinOp) -> Option<ast::BinOp> {
         BinOp::Le => ast::BinOp::LtEq,
         BinOp::Gt => ast::BinOp::Gt,
         BinOp::Ge => ast::BinOp::GtEq,
-        BinOp::And => ast::BinOp::And,
-        BinOp::Or => ast::BinOp::Or,
+        BinOp::And | BinOp::As2And => ast::BinOp::And,
+        BinOp::Or | BinOp::As2Or => ast::BinOp::Or,
         BinOp::In => ast::BinOp::In,
         BinOp::NullCoalesce => ast::BinOp::NullCoalesce,
-        BinOp::StringAdd
-        | BinOp::As2And
-        | BinOp::As2Or
-        | BinOp::As
-        | BinOp::Is
-        | BinOp::InstanceOf => return None,
-    })
+    }
 }
 
 impl Lower<'_> {
@@ -100,7 +98,7 @@ impl Lower<'_> {
     /// `instanceof` kinds with a type-reference operand).
     pub(super) fn binary(
         &self,
-        expr: &ExprRef,
+        _expr: &ExprRef,
         op: BinOp,
         left: &ExprRef,
         right: &ExprRef,
@@ -124,14 +122,11 @@ impl Lower<'_> {
         if let Some(kind) = typed {
             return ast::Expr::spanless(kind);
         }
-        match binop(op) {
-            Some(op) => ast::Expr::spanless(ast::ExprKind::Binary {
-                op,
-                left: Box::new(self.wrapped(left, prec, WrapSide::Left)),
-                right: Box::new(self.wrapped(right, prec, WrapSide::Right)),
-            }),
-            None => self.raw_expr(expr),
-        }
+        ast::Expr::spanless(ast::ExprKind::Binary {
+            op: binop(op),
+            left: Box::new(self.wrapped(left, prec, WrapSide::Left)),
+            right: Box::new(self.wrapped(right, prec, WrapSide::Right)),
+        })
     }
 
     /// Unary operation.

@@ -120,4 +120,3 @@ bigstruct|graph/loop_detector/select_break.rs|2|pending lifetime merge in graph/
 bigstruct|graph/model/binary_op_item/mod.rs|1|pending lifetime merge in graph/model/binary_op_item/mod.rs
 bigstruct|graph/model/local_data.rs|1|pending lifetime merge in graph/model/local_data.rs
 bigstruct|ir/final_process_avm2_enum_direct.rs|1|pending lifetime merge in ir/final_process_avm2_enum_direct.rs
-bigstruct|ir/lower_as2/declare.rs|1|pending lifetime merge in ir/lower_as2/declare.rs

@@ -98,7 +98,7 @@ pub(super) fn convert_member_like(
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(alloc_current(Box::new(synthetic)))
+            ctx.render_item(alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = property
@@ -201,7 +201,7 @@ fn convert_member_tail(
         let display = {
             let synthetic =
                 GetPropertyAvm2Item::new(None, None, object_id, property_id, None, None, false);
-            ctx.render_text(alloc_current(Box::new(synthetic)))
+            ctx.render_item(alloc_current(Box::new(synthetic)))
         };
         ctx.report.name_captured += 1;
         let (name, namespace) = name_items(ctx, full);

@@ -23,11 +23,11 @@ use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::convert::{ConvertCtx, convert_expr};
 use ffdec_lib::ir::eval::{EvalCtx, eval_const};
+use ffdec_lib::ir::lower::expr_source;
 use ffdec_lib::ir::names::PrintCtx;
 use ffdec_lib::ir::query::invert;
 use ffdec_lib::ir::shape::{Prec, WrapSide, precedence, wraps};
 use ffdec_lib::ir::simplify::simplify;
-use ffdec_lib::ir::tokens::expr_text;
 use ffdec_lib::ir::{BinOp, Dialect, Expr, ExprKind, Lit, UnOp};
 
 fn ensure_unit() {
@@ -62,7 +62,7 @@ fn render_new(
     };
     let converted = convert_expr(ctx, item_id);
     let print_ctx = PrintCtx::from_local_data(ld, Dialect::As3);
-    let text = expr_text(&print_ctx, &converted);
+    let text = expr_source(&print_ctx, &converted);
     (text, converted)
 }
 

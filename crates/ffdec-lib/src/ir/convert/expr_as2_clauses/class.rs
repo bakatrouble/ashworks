@@ -5,7 +5,7 @@
 use super::{
     As2ClassMember, As2ClassMemberKind, As2ClassMemberScope, ClassActionItem, ConvertCtx, Expr,
     ExprKind, ExprRef, FunctionActionItem, HashSet, InterfaceActionItem, Rc, convert_expr,
-    make_print_obfuscated, no_quotes_expr, no_quotes_text, print_identifier, without_global,
+    make_print_obfuscated, no_quotes_expr, no_quotes_name, print_identifier, without_global,
 };
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::current_arena;
@@ -30,7 +30,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in v.traits.iter().enumerate() {
             if v.traits_static.get(index).copied().unwrap_or(false) {
-                let name = no_quotes_text(ctx, *key);
+                let name = no_quotes_name(ctx, *key);
                 static_members.insert(name.clone());
                 if let Some(function) =
                     value.and_then(|id| arena.get(id).as_any().downcast_ref::<FunctionActionItem>())
@@ -73,7 +73,7 @@ pub(super) fn convert_class(ctx: &mut ConvertCtx<'_>, v: &ClassActionItem, line:
             let kind = if let Some(function_id) = value {
                 As2ClassMemberKind::Function(convert_expr(ctx, *function_id))
             } else {
-                let text = print_identifier(&no_quotes_text(ctx, *key));
+                let text = print_identifier(&no_quotes_name(ctx, *key));
                 As2ClassMemberKind::Var(Rc::from(text.as_str()))
             };
             members.push(As2ClassMember { static_, kind });

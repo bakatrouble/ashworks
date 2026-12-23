@@ -23,7 +23,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
     ActionItem, ActionItemBase, append_nl_tokens, append_no_quotes_tokens, is_valid_name,
-    items_list_equals, items_list_value_equals, to_string_no_quotes_text,
+    items_list_equals, items_list_value_equals, to_string_no_quotes,
 };
 use super::direct_value_action_item::DirectValueActionItem;
 use crate::graph::graph_target_item::objects_value_equals;
@@ -155,7 +155,7 @@ impl GraphTargetItem for CallFunctionActionItem {
             .is_some()
         {
             if is_valid_name(
-                &to_string_no_quotes_text(&**must_rc(self.function_name), local_data),
+                &to_string_no_quotes(&**must_rc(self.function_name), local_data),
                 &[],
             ) {
                 append_no_quotes_tokens(&**must_rc(self.function_name), local_data).render_as2()

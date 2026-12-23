@@ -26,7 +26,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
     ActionItem, ActionItemBase, append_nl_tokens, append_no_quotes_tokens, is_valid_name,
-    items_list_equals, items_list_value_equals, to_string_no_quotes_text,
+    items_list_equals, items_list_value_equals, to_string_no_quotes,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -200,7 +200,7 @@ impl GraphTargetItem for CallMethodActionItem {
                 let register_method = matches!(direct.value, PushValue::Register(_));
                 let member_toks: String = if !register_method
                     && is_valid_name(
-                        &to_string_no_quotes_text(&**must_rc(self.method_name), local_data),
+                        &to_string_no_quotes(&**must_rc(self.method_name), local_data),
                         &[],
                     ) {
                     let name_toks =

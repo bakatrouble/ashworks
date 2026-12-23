@@ -2,79 +2,24 @@
 //! Composed raw-text fallbacks for statements with no AS2
 //! AST node (see `fallback` module docs).
 
-use std::fmt::Write as _;
+use ash_ast::as2::ast::{
+    Expr as As2Expr, ForCondition, Statement as As2Statement, StatementKind as As2StatementKind,
+};
+use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
+use super::assign::declare_stmt;
 use crate::ir::shape::{self, Prec, WrapSide};
-use crate::ir::{BinOp, ExprKind, ExprRef, Stmt};
+use crate::ir::{BinOp, ExprKind, Stmt};
 
 impl Lower<'_> {
-    /// AS2 store text (token printer `store` shape).
-    pub(super) fn store_text(&self, expr: &ExprRef) -> String {
-        let ExprKind::As2Store {
-            name,
-            define,
-            hide_value,
-            value,
-            compound,
-            compound_value,
-            ..
-        } = &expr.kind
-        else {
-            return String::new();
-        };
-        if *define {
-            return match (compound, value) {
-                (Some(op), _) => format!(
-                    "var {name} {op}= {}",
-                    compound_value
-                        .as_ref()
-                        .map_or_else(String::new, |v| self.src(v))
-                ),
-                (None, Some(value)) if !hide_value => {
-                    format!("var {name} = {}", self.src(value))
-                }
-                (None, _) => format!("var {name}"),
-            };
-        }
-        match (compound, value) {
-            (Some(op), _) => format!(
-                "{name} {op}= {}",
-                compound_value
-                    .as_ref()
-                    .map_or_else(String::new, |v| self.src(v))
-            ),
-            (None, Some(value)) if !hide_value => {
-                format!("{name} = {}", self.src(value))
-            }
-            (None, _) => name.to_string(),
-        }
-    }
-
-    /// Composed raw text for a statement construct with no
-    /// AS2 AST node (see module docs). Structural kinds never
-    /// reach here; the default arm renders via lowering.
-    pub(super) fn gap_stmt_text(&self, stmt: &Stmt) -> String {
+    /// Structural lowering for statement constructs whose
+    /// plain forms have no AS2 AST node (see module docs).
+    /// Structural kinds never reach here; the default arm
+    /// renders via lowering into placeholder text.
+    pub(super) fn gap_stmt(&self, stmt: &Stmt) -> As2Statement {
         match stmt {
-            Stmt::AssignLocal {
-                reg,
-                value,
-                compound_op,
-                compound_value,
-                ty,
-                ..
-            } => {
-                let name = self.ctx().reg_name(*reg);
-                let init = self.declared_init_text(
-                    &name,
-                    value.as_ref(),
-                    compound_op
-                        .as_deref()
-                        .map(|op| (op, compound_value.as_ref())),
-                    ty.as_ref(),
-                );
-                self.declared_text(&name, ty.as_ref(), init)
-            }
+            Stmt::AssignLocal { .. } => self.assign_local_fallback(stmt),
             Stmt::Assign { declared: true, .. } => {
                 let Stmt::Assign {
                     target,
@@ -84,7 +29,7 @@ impl Lower<'_> {
                     ..
                 } = stmt
                 else {
-                    return String::new();
+                    return As2Statement::placeholder(String::new());
                 };
                 let name = match &target.kind {
                     ExprKind::Member {
@@ -97,103 +42,209 @@ impl Lower<'_> {
                     ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
                     _ => self.src(target),
                 };
-                let init = self.declared_init_text(
+                let init = match self.declared_init(
                     &name,
                     value.as_ref(),
                     compound.as_deref().map(|op| (op, value.as_ref())),
                     ty.as_ref(),
-                );
-                self.declared_text(&name, ty.as_ref(), init)
+                ) {
+                    Some(init) => Some(init),
+                    None if value.is_some() => Some(As2Expr::placeholder(format!(
+                        "{} {} {}",
+                        name,
+                        compound.as_deref().unwrap_or(""),
+                        value.as_ref().map_or_else(String::new, |v| self.src(v))
+                    ))),
+                    None => None,
+                };
+                declare_stmt(name, ty.as_ref().map(|t| self.declared_type_name(t)), init)
             }
             Stmt::TempDecl { header, value, .. } => {
-                if matches!(value.kind, ExprKind::Empty) {
-                    header.strip_suffix(" = ").unwrap_or(header).to_string()
-                } else {
-                    format!("{header}{}", self.try_src(value))
+                let Some(rest) = header.strip_prefix("var ") else {
+                    return As2Statement::placeholder(format!("{header}{}", self.try_src(value)));
+                };
+                let rest = rest.strip_suffix(" = ").unwrap_or(rest);
+                let (name_text, ty_text) = match rest.split_once(':') {
+                    Some((name, ty)) => (name, Some(ty.to_string())),
+                    None => (rest, None),
+                };
+                if name_text.is_empty() {
+                    return As2Statement::placeholder(format!("{header}{}", self.try_src(value)));
                 }
+                let init = if matches!(value.kind, ExprKind::Empty) {
+                    None
+                } else {
+                    Some(self.try_expr(value, "", false))
+                };
+                declare_stmt(name_text.to_string(), ty_text, init)
             }
-            Stmt::Push { value, .. } => {
-                value.as_ref().map_or_else(String::new, |v| self.try_src(v))
-            }
-            Stmt::Return(Some(value)) => format!("return {}", self.src(value)),
-            _ => self.gap_stmt_text_rest(stmt),
+            Stmt::Push { value, .. } => value.as_ref().map_or_else(
+                || As2Statement::placeholder(String::new()),
+                |v| Spanned::expr_stmt(self.try_expr(v, "", false)),
+            ),
+            Stmt::Return(Some(value)) => Spanned::new(
+                Span::default(),
+                As2StatementKind::Return(vec![self.expr(value)]),
+            ),
+            _ => self.gap_stmt_rest(stmt),
         }
     }
 
-    /// Second dispatch group of [`Self::gap_stmt_text`].
-    fn gap_stmt_text_rest(&self, stmt: &Stmt) -> String {
+    /// Declared set-local fallback (`var name[:ty] = value`).
+    fn assign_local_fallback(&self, stmt: &Stmt) -> As2Statement {
+        let Stmt::AssignLocal {
+            reg,
+            value,
+            compound_op,
+            compound_value,
+            ty,
+            ..
+        } = stmt
+        else {
+            return As2Statement::placeholder(String::new());
+        };
+        let name = self.ctx().reg_name(*reg);
+        let init = match self.declared_init(
+            &name,
+            value.as_ref(),
+            compound_op
+                .as_deref()
+                .map(|op| (op, compound_value.as_ref())),
+            ty.as_ref(),
+        ) {
+            Some(init) => Some(init),
+            None if value.is_some() => Some(As2Expr::placeholder(format!(
+                "{} {} {}",
+                name,
+                compound_op.as_deref().unwrap_or(""),
+                compound_value
+                    .as_ref()
+                    .map_or_else(String::new, |v| self.src(v))
+            ))),
+            None => None,
+        };
+        declare_stmt(name, ty.as_ref().map(|t| self.declared_type_name(t)), init)
+    }
+
+    /// AS2 `for..in` fallback (`for (var in obj) body`).
+    fn as2_for_in_fallback(&self, stmt: &Stmt) -> As2Statement {
+        let Stmt::As2ForIn {
+            define,
+            variable,
+            obj,
+            body,
+            label,
+        } = stmt
+        else {
+            return As2Statement::placeholder(String::new());
+        };
+        let var_text = variable.as_ref().map_or_else(String::new, |v| self.src(v));
+        let collection = if shape::precedence(obj) > Prec::Primary {
+            Self::paren(self.expr(obj))
+        } else {
+            self.expr(obj)
+        };
+        Self::labeled(
+            *label,
+            Spanned::new(
+                Span::default(),
+                As2StatementKind::ForIn {
+                    condition: ForCondition::Enumerate {
+                        variable: var_text,
+                        declare: *define,
+                        object: collection,
+                    },
+                    body: Box::new(Spanned::block(self.stmts(body))),
+                },
+            ),
+        )
+    }
+
+    /// Second dispatch group of [`Self::gap_stmt`].
+    fn gap_stmt_rest(&self, stmt: &Stmt) -> As2Statement {
         match stmt {
             Stmt::ForIn {
-                each, expr, body, ..
-            } => {
-                let braced = self.braced_body(body);
-                match &expr.kind {
-                    ExprKind::Binary {
-                        op: BinOp::In,
-                        left,
-                        right,
-                        ..
-                    } => {
-                        let prec = shape::binop_prec(BinOp::In);
-                        format!(
-                            "for {}({} in {}) {braced}",
-                            if *each { "each " } else { "" },
-                            self.wrapped_src(left, prec, WrapSide::Left),
-                            self.wrapped_src(right, prec, WrapSide::Right)
-                        )
-                    }
-                    _ => format!("for ({}) {braced}", self.src(expr)),
-                }
-            }
-            Stmt::As2ForIn {
-                define,
-                variable,
-                obj,
+                each,
+                expr,
                 body,
+                label,
                 ..
             } => {
-                let var_text = variable.as_ref().map_or_else(String::new, |v| self.src(v));
-                let binding = if *define {
-                    format!("var {var_text}")
-                } else {
-                    var_text
+                let ExprKind::Binary {
+                    op: BinOp::In,
+                    left,
+                    right,
+                    ..
+                } = &expr.kind
+                else {
+                    return Self::labeled(
+                        *label,
+                        As2Statement::placeholder(format!(
+                            "for ({}) {}",
+                            self.src(expr),
+                            self.braced_body(body)
+                        )),
+                    );
                 };
-                let collection = if shape::precedence(obj) > Prec::Primary {
-                    format!("({})", self.src(obj))
-                } else {
-                    self.src(obj)
-                };
-                format!("for ({binding} in {collection}) {}", self.braced_body(body))
+                if *each {
+                    // No `each` form in the AS2 AST.
+                    let prec = shape::binop_prec(BinOp::In);
+                    return Self::labeled(
+                        *label,
+                        As2Statement::placeholder(format!(
+                            "for each ({} in {}) {}",
+                            self.wrapped_src(left, prec, WrapSide::Left),
+                            self.wrapped_src(right, prec, WrapSide::Right),
+                            self.braced_body(body)
+                        )),
+                    );
+                }
+                let prec = shape::binop_prec(BinOp::In);
+                Self::labeled(
+                    *label,
+                    Spanned::new(
+                        Span::default(),
+                        As2StatementKind::ForIn {
+                            condition: ForCondition::Enumerate {
+                                variable: self.wrapped_src(left, prec, WrapSide::Left),
+                                declare: false,
+                                object: self.wrapped(right, prec, WrapSide::Right),
+                            },
+                            body: Box::new(Spanned::block(self.stmts(body))),
+                        },
+                    ),
+                )
             }
+            Stmt::As2ForIn { .. } => self.as2_for_in_fallback(stmt),
             Stmt::Try {
                 body,
                 catches,
                 finally,
-            } => {
-                let finally_stmts = finally.as_deref().unwrap_or(&[]);
-                let mut text = format!("try {}", self.braced_body(body));
-                for catch in catches {
-                    let ty = if catch.ty.is_empty() {
-                        String::new()
-                    } else {
-                        format!(":{}", catch.ty)
-                    };
-                    let _ = write!(
-                        text,
-                        " catch ({}{ty}) {}",
-                        catch.var,
-                        self.braced_body(&catch.body)
-                    );
-                }
-                if catches.is_empty() || !finally_stmts.is_empty() {
-                    let _ = write!(text, " finally {}", self.braced_body(finally_stmts));
-                }
-                text
-            }
+            } => self.try_stmt(stmt, body, catches, finally.as_deref()),
             Stmt::Expr(expr) if matches!(expr.kind, ExprKind::As2Store { define: true, .. }) => {
-                self.store_text(expr)
+                let ExprKind::As2Store {
+                    name,
+                    hide_value,
+                    value,
+                    compound,
+                    compound_value,
+                    ..
+                } = &expr.kind
+                else {
+                    return As2Statement::placeholder(String::new());
+                };
+                Spanned::expr_stmt(super::declare::store_kind(&super::declare::StoreKindArgs {
+                    lower: self,
+                    name,
+                    define: true,
+                    temporary: false,
+                    hide_value: *hide_value,
+                    value: value.as_ref(),
+                    compound: compound.as_deref(),
+                    compound_value: compound_value.as_ref(),
+                }))
             }
-            _ => super::stmt_source(self.ctx(), stmt),
+            _ => As2Statement::placeholder(super::stmt_source(self.ctx(), stmt)),
         }
     }
 }

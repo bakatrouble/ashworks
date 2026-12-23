@@ -5,6 +5,8 @@
 
 use ash_ast::as2::ast::{self as ast};
 
+use crate::graph::item_tokens::ItemTokens;
+
 use super::Lower;
 use super::names;
 use crate::ir::shape::{self, Prec, WrapSide};
@@ -26,7 +28,7 @@ impl Lower<'_> {
     }
 
     /// Arguments lowered in order.
-    fn args(&self, args: &[ExprRef]) -> Vec<ast::Expr> {
+    pub(super) fn args(&self, args: &[ExprRef]) -> Vec<ast::Expr> {
         args.iter().map(|arg| self.expr(arg)).collect()
     }
 
@@ -59,13 +61,16 @@ impl Lower<'_> {
                 args,
             } => match names::member_field(self.base(receiver), method) {
                 Some(callee) => ast::Expr::call(callee, self.args(args)),
-                None => self.raw_expr(expr),
+                None => ast::Expr::call(
+                    ast::Expr::field(self.base(receiver), method.to_string()),
+                    self.args(args),
+                ),
             },
             ExprKind::New { callee, args } => {
                 if matches!(callee.kind, ExprKind::FunctionRef { .. }) {
                     // The token printer drops the arguments
                     // for a function-reference callee.
-                    return self.raw_expr(expr);
+                    return ast::Expr::placeholder(format!("new {}", self.src(callee)));
                 }
                 let lowered = self.expr(callee);
                 let callee_is_call = matches!(
@@ -118,13 +123,23 @@ impl Lower<'_> {
             }
             ExprKind::Swap => Self::pseudo("§§swap", Vec::new()),
             ExprKind::Pop(resolved, _) => self.pop_expr(resolved.as_ref()),
-            ExprKind::SuperMember { prefix, name } => self
-                .super_field(prefix.as_ref(), name)
-                .unwrap_or_else(|| self.raw_expr(expr)),
+            ExprKind::SuperMember { prefix, name } => {
+                self.super_field(prefix.as_ref(), name).unwrap_or_else(|| {
+                    ast::Expr::placeholder(self.super_display(prefix.as_ref(), name))
+                })
+            }
             ExprKind::SuperCall { prefix, name, args } => {
                 match self.super_field(prefix.as_ref(), name) {
                     Some(callee) => ast::Expr::call(callee, self.args(args)),
-                    None => self.raw_expr(expr),
+                    None => ast::Expr::placeholder(format!(
+                        "{}({})",
+                        self.super_display(prefix.as_ref(), name),
+                        self.args(args)
+                            .iter()
+                            .map(|arg| { ItemTokens::as2_expr(arg.clone()).render_as2() })
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )),
                 }
             }
             _ => self.call_family_rest(expr),
@@ -160,7 +175,8 @@ impl Lower<'_> {
             ExprKind::Filter { object, predicate } => {
                 ast::Expr::filter(self.expr(object), self.expr(predicate))
             }
-            _ => self.raw_expr(expr),
+            // AS3-only kinds never reach the AS2 lowerer.
+            _ => ast::Expr::placeholder(String::new()),
         }
     }
 
@@ -177,6 +193,16 @@ impl Lower<'_> {
     /// chain; `None` (raw fallback) for non-plain name shapes.
     fn super_field(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> Option<ast::Expr> {
         names::field_over(self.super_base(prefix), self.expr(name))
+    }
+
+    /// Fallback text for a super member whose name has no
+    /// plain field shape.
+    fn super_display(&self, prefix: Option<&ExprRef>, name: &ExprRef) -> String {
+        let name_text = self.src(name);
+        match prefix {
+            Some(prefix) => format!("{}.super.{name_text}", self.src(prefix)),
+            None => format!("super.{name_text}"),
+        }
     }
 
     /// `(getDefinitionByName(name))` construct (qualified

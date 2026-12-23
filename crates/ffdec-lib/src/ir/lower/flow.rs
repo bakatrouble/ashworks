@@ -13,7 +13,7 @@ use crate::ir::{BinOp, Catch, ExprKind, ExprRef, Stmt, SwitchCase};
 
 impl Lower<'_> {
     /// `label: stmt` when the loop carries a label.
-    fn labeled(label: Option<i64>, stmt: ast::Stmt) -> ast::Stmt {
+    pub(super) fn labeled(label: Option<i64>, stmt: ast::Stmt) -> ast::Stmt {
         match label {
             Some(id) => ast::Stmt::new(ast::StmtKind::Labeled {
                 label: loop_symbol(id),
@@ -153,7 +153,15 @@ impl Lower<'_> {
             ..
         } = &expr.kind
         else {
-            return self.raw_stmt(whole);
+            let _ = whole;
+            return Self::labeled(
+                label,
+                ast::Stmt::new(ast::StmtKind::Placeholder(format!(
+                    "for ({}) {}",
+                    Self::render_expr(&self.expr(expr)),
+                    super::print_stmts(vec![self.block(body)])
+                ))),
+            );
         };
         let prec = shape::binop_prec(BinOp::In);
         Self::labeled(

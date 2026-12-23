@@ -19,7 +19,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
     ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, print_identifier,
-    to_string_no_quotes_text,
+    to_string_no_quotes,
 };
 use super::direct_value_action_item::DirectValueActionItem;
 use crate::graph::item_arena::ItemArena;
@@ -153,7 +153,7 @@ impl GraphTargetItem for InitObjectActionItem {
                     .is_some_and(SimpleValue::is_simple_value);
                 let name_toks: String = if simple_direct {
                     let printed =
-                        print_identifier(&to_string_no_quotes_text(&**must_rc(*name), local_data));
+                        print_identifier(&to_string_no_quotes(&**must_rc(*name), local_data));
                     ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
                 } else {
                     let name_toks = with_item(*name, |item| item.tokens(local_data))

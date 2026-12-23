@@ -7,8 +7,8 @@ use ash_ast::as2::ast::{self as ast, BinaryOperator, Declaration};
 use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
+use crate::ir::coerce::{set_value_inner, strip_coerce};
 use crate::ir::temp_walk::temp_decl_header;
-use crate::ir::tokens::{Printer, set_value_inner};
 use crate::ir::{BinOp, ExprKind, ExprRef, ObjectPair, Stmt, TypeExpr};
 
 /// Compound assignment operator text to AS2 form.
@@ -145,9 +145,7 @@ impl Lower<'_> {
         ty: Option<&TypeExpr>,
     ) -> Option<ast::Expr> {
         match (value, compound) {
-            (Some(v), Some((op, Some(compound_value))))
-                if Printer::strip_coerce(v) == compound_value =>
-            {
+            (Some(v), Some((op, Some(compound_value)))) if strip_coerce(v) == compound_value => {
                 let rhs = self.expr(compound_value);
                 let additive = matches!(
                     compound_value.kind,
@@ -170,7 +168,7 @@ impl Lower<'_> {
     /// Declared set-local statement (`var name[:ty] = value`).
     pub(super) fn declared_local_stmt(
         &self,
-        whole: &Stmt,
+        _whole: &Stmt,
         reg: i32,
         value: Option<&ExprRef>,
         compound: Option<(&str, Option<&ExprRef>)>,
@@ -181,18 +179,24 @@ impl Lower<'_> {
             Some(init) => Some(init),
             None if value.is_some() => {
                 // Compound text with no AS2 binary form.
-                return self.raw_stmt(whole);
+                Some(ast::Expr::placeholder(format!(
+                    "{name} {} {}",
+                    compound.map_or("", |(op, _)| op),
+                    compound
+                        .and_then(|(_, cv)| cv)
+                        .map_or_else(String::new, |v| self.src(v))
+                )))
             }
             None => None,
         };
-        declare_stmt(name, ty.map(|t| self.declared_type_text(t)), init)
+        declare_stmt(name, ty.map(|t| self.declared_type_name(t)), init)
     }
 
     /// Declared set-property statement (`var name[:ty] = value`
     /// over the slot/member display name).
     pub(super) fn declared_assign_stmt(
         &self,
-        whole: &Stmt,
+        _whole: &Stmt,
         target: &ExprRef,
         value: Option<&ExprRef>,
         compound: Option<(&str, Option<&ExprRef>)>,
@@ -208,14 +212,20 @@ impl Lower<'_> {
             | ExprKind::Member { display, .. }
             | ExprKind::NameExpr { text: display, .. } => display.to_string(),
             ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
-            _ => return self.raw_stmt(whole),
+            _ => self.src(target),
         };
         let init = match self.declared_init(&name_text, value, compound, ty) {
             Some(init) => Some(init),
-            None if value.is_some() => return self.raw_stmt(whole),
+            None if value.is_some() => Some(ast::Expr::placeholder(format!(
+                "{name_text} {} {}",
+                compound.map_or("", |(op, _)| op),
+                compound
+                    .and_then(|(_, cv)| cv)
+                    .map_or_else(String::new, |v| self.src(v))
+            ))),
             None => None,
         };
-        declare_stmt(name_text, ty.map(|t| self.declared_type_text(t)), init)
+        declare_stmt(name_text, ty.map(|t| self.declared_type_name(t)), init)
     }
 
     /// Object literal: plain keys keep their printed text
@@ -251,14 +261,14 @@ impl Lower<'_> {
                 ..
             } => declare_stmt(
                 self.ctx().reg_name(*reg),
-                Some(self.declared_type_text(dt)),
+                Some(self.declared_type_name(dt)),
                 None,
             ),
             ExprKind::Slot {
                 display,
                 declared_ty: Some(dt),
                 ..
-            } => declare_stmt(display.to_string(), Some(self.declared_type_text(dt)), None),
+            } => declare_stmt(display.to_string(), Some(self.declared_type_name(dt)), None),
             ExprKind::AssignLocal {
                 reg,
                 value,
@@ -343,12 +353,15 @@ impl Lower<'_> {
     /// `var _temp_N = value` from a temp-declaration header.
     pub(super) fn temp_decl_stmt(
         &self,
-        stmt: &Stmt,
+        _stmt: &Stmt,
         header: &str,
         value: Option<&ExprRef>,
     ) -> ast::Statement {
         let Some(rest) = header.strip_prefix("var ") else {
-            return self.raw_stmt(stmt);
+            return ast::Statement::placeholder(format!(
+                "{header}{}",
+                value.map_or_else(String::new, |v| self.src(v))
+            ));
         };
         let rest = rest.strip_suffix(" = ").unwrap_or(rest);
         let (name_text, ty_text) = match rest.split_once(':') {
@@ -356,7 +369,10 @@ impl Lower<'_> {
             None => (rest, None),
         };
         if name_text.is_empty() {
-            return self.raw_stmt(stmt);
+            return ast::Statement::placeholder(format!(
+                "{header}{}",
+                value.map_or_else(String::new, |v| self.src(v))
+            ));
         }
         let init = match value {
             Some(v) if !matches!(v.kind, ExprKind::Empty) => Some(self.try_expr(v, "", false)),

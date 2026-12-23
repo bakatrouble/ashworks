@@ -28,7 +28,6 @@ use crate::ir::{ExprKind, Stmt};
 
 /// Arguments for [`slot_const_stmt`].
 struct SlotConstStmtArgs<'a> {
-    pub whole: &'a Stmt,
     pub abc: &'a Rc<Abc>,
     pub trait_: &'a Trait,
     pub value: Option<&'a crate::ir::ExprRef>,
@@ -52,7 +51,8 @@ impl Lower<'_> {
             ..
         } = whole
         else {
-            return self.raw_stmt(whole);
+            // Caller only routes TraitSlotConst statements here.
+            return ast::Stmt::new(ast::StmtKind::Empty);
         };
         let Some(abc) = self.ctx().abc.clone() else {
             // The token builder renders nothing without an ABC.
@@ -64,7 +64,6 @@ impl Lower<'_> {
                 s.as_slice()
             });
         self.slot_const_stmt(&SlotConstStmtArgs {
-            whole,
             abc: &abc,
             trait_,
             value: value.as_ref(),
@@ -77,7 +76,6 @@ impl Lower<'_> {
 
     fn slot_const_stmt(&self, args: &SlotConstStmtArgs) -> ast::Stmt {
         let SlotConstStmtArgs {
-            whole,
             abc,
             trait_,
             value,
@@ -126,10 +124,10 @@ impl Lower<'_> {
         } else {
             String::new()
         };
-        // Function-valued initializers are rebuilt function
-        // literals by the old builder; keep raw text.
+        // Function-valued initializers keep the legacy raw
+        // rendering (empty in the token printer).
         if matches!(value.map(|v| &v.kind), Some(ExprKind::FunctionRef { .. })) {
-            return self.raw_stmt(whole);
+            return ast::Stmt::new(ast::StmtKind::Empty);
         }
         let is_namespace_decl =
             is_namespace_value_kind(trait_.value_kind) && trait_.type_or_target == 0;

@@ -1,9 +1,17 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Genco printer coercion/display decisions (split from `ops.rs`).
 
-use super::super::names::PrintCtx;
-use super::super::query;
-use super::super::{ExprKind, ExprRef, Lit, TypeExpr};
+use super::names::PrintCtx;
+use super::query;
+use super::{ExprKind, ExprRef, Lit, TypeExpr};
+
+/// Uncoerced inner expression (coerce/convert layers).
+pub(crate) fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
+    while let ExprKind::Coerce { value, .. } | ExprKind::Convert { value, .. } = &expr.kind {
+        expr = value;
+    }
+    expr
+}
 
 /// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
 pub(crate) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {

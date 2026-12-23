@@ -17,8 +17,8 @@ use ffdec_lib::flash::abc::types::method_body::panic_message;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::ir::lower::body_source;
 use ffdec_lib::ir::names::PrintCtx;
-use ffdec_lib::ir::tokens::body_text;
 
 /// Extracts DoABC payloads (flags + name + ABC bytes)
 /// from SWF bytes (test-local tag scan).
@@ -150,7 +150,7 @@ fn sample_swf_decompiles_cleanly() {
                 let count = body_ir.stmts.len();
                 let local_data = LocalData::new();
                 let print_ctx = PrintCtx::from_local_data(&local_data, ffdec_lib::ir::Dialect::As3);
-                let _text = body_text(&print_ctx, &body_ir);
+                let _text = body_source(&print_ctx, &body_ir);
                 count
             }));
             match result {

@@ -7,7 +7,7 @@ use ash_ids::Symbol;
 use super::Lower;
 use super::names;
 use super::values;
-use crate::ir::{ExprKind, ExprRef};
+use crate::ir::{ExprKind, ExprRef, TypeExpr};
 
 impl Lower<'_> {
     /// Lower an IR expression to a spanless asc expression.
@@ -21,21 +21,12 @@ impl Lower<'_> {
                 computed,
                 declared_ty,
                 ..
-            } => {
-                if declared_ty.is_some() {
-                    // `var name:ty` has no expression form.
-                    return self.raw_expr(expr);
-                }
-                match computed {
-                    Some(c) if matches!(&c.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "FilterAvm2Item") => {
-                        self.expr(c)
-                    }
-                    _ => ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(
-                        &self.ctx().reg_name(*reg),
-                    ))),
-                }
-            }
-            ExprKind::Slot { declared_ty, .. } if declared_ty.is_some() => self.raw_expr(expr),
+            } => self.local_expr(*reg, computed.as_ref(), declared_ty.as_ref()),
+            ExprKind::Slot {
+                display,
+                declared_ty: Some(ty),
+                ..
+            } => Self::placeholder(&format!("var {}{}", display, self.declared_ty_suffix(ty))),
             ExprKind::This { display, .. }
             | ExprKind::GetLex { display, .. }
             | ExprKind::Slot { display, .. }
@@ -114,6 +105,31 @@ impl Lower<'_> {
         }
     }
 
+    /// Local register read (`var name:ty` declared locals
+    /// have no expression form and keep placeholder text).
+    fn local_expr(
+        &self,
+        reg: i32,
+        computed: Option<&ExprRef>,
+        declared_ty: Option<&TypeExpr>,
+    ) -> ast::Expr {
+        if let Some(ty) = declared_ty {
+            return Self::placeholder(&format!(
+                "var {}{}",
+                self.ctx().reg_name(reg),
+                self.declared_ty_suffix(ty)
+            ));
+        }
+        match computed {
+            Some(c) if matches!(&c.kind, ExprKind::Opaque { name, .. } if name.as_ref() == "FilterAvm2Item") => {
+                self.expr(c)
+            }
+            _ => ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(
+                &self.ctx().reg_name(reg),
+            ))),
+        }
+    }
+
     /// Second dispatch group of [`Self::expr`].
     fn expr_rest(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
@@ -142,10 +158,36 @@ impl Lower<'_> {
             } => {
                 if declared_ty.is_some() {
                     // `var name:ty = …` has no expression form.
-                    self.raw_expr(expr)
+                    let name_text = match &target.kind {
+                        ExprKind::Member {
+                            eval_name: Some(name),
+                            ..
+                        } => name.to_string(),
+                        ExprKind::Slot { display, .. }
+                        | ExprKind::GetLex { display, .. }
+                        | ExprKind::Member { display, .. }
+                        | ExprKind::NameExpr { text: display, .. } => display.to_string(),
+                        ExprKind::Local { reg, .. } => self.ctx().reg_name(*reg),
+                        _ => Self::render_expr(&self.expr(target)),
+                    };
+                    self.declared_expr_fallback(
+                        &name_text,
+                        declared_ty.as_ref(),
+                        value.as_ref(),
+                        compound.as_deref().map(|op| (op, value.as_ref())),
+                    )
                 } else {
                     self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref())
-                        .unwrap_or_else(|| self.raw_expr(expr))
+                        .unwrap_or_else(|| {
+                            let op = compound.as_deref().unwrap_or("");
+                            let value_text = value
+                                .as_ref()
+                                .map_or_else(String::new, |v| Self::render_expr(&self.expr(v)));
+                            Self::placeholder(&format!(
+                                "{} {op}= {value_text}",
+                                Self::render_expr(&self.expr(target))
+                            ))
+                        })
                 }
             }
             _ => self.expr_rest2(expr),
@@ -165,7 +207,14 @@ impl Lower<'_> {
                 declared_ty,
             } => {
                 if declared_ty.is_some() {
-                    self.raw_expr(expr)
+                    self.declared_expr_fallback(
+                        &self.ctx().reg_name(*reg),
+                        declared_ty.as_ref(),
+                        value.as_ref(),
+                        compound_op
+                            .as_deref()
+                            .map(|op| (op, compound_value.as_ref())),
+                    )
                 } else {
                     self.assign_local(
                         *reg,
@@ -176,7 +225,16 @@ impl Lower<'_> {
                         ty.as_ref(),
                         *hide_value,
                     )
-                    .unwrap_or_else(|| self.raw_expr(expr))
+                    .unwrap_or_else(|| {
+                        let op = compound_op.as_deref().unwrap_or("");
+                        let value_text = compound_value
+                            .as_ref()
+                            .map_or_else(String::new, |v| Self::render_expr(&self.expr(v)));
+                        Self::placeholder(&format!(
+                            "{} {op}= {value_text}",
+                            self.ctx().reg_name(*reg)
+                        ))
+                    })
                 }
             }
             ExprKind::Conditional { cond, then_, else_ } => self.conditional(cond, then_, else_),
@@ -187,15 +245,18 @@ impl Lower<'_> {
                 display_downcast,
             } => self.coerced(value, ty, true, *display_downcast),
             ExprKind::Convert { value, ty } => self.coerced(value, ty, false, false),
-            ExprKind::ArrayLit(values) => {
-                if values.iter().any(|v| matches!(v.kind, ExprKind::Empty)) {
-                    self.raw_expr(expr)
-                } else {
-                    ast::Expr::spanless(ast::ExprKind::Array(
-                        values.iter().map(|v| self.expr(v)).collect(),
-                    ))
-                }
-            }
+            ExprKind::ArrayLit(values) => ast::Expr::spanless(ast::ExprKind::Array(
+                values
+                    .iter()
+                    .map(|v| {
+                        if matches!(v.kind, ExprKind::Empty) {
+                            Self::placeholder("")
+                        } else {
+                            self.expr(v)
+                        }
+                    })
+                    .collect(),
+            )),
             ExprKind::ObjectLit(pairs) => self.object(expr, pairs),
             ExprKind::Delete { target } => {
                 ast::Expr::spanless(ast::ExprKind::Delete(Box::new(self.expr(target))))
@@ -222,19 +283,20 @@ impl Lower<'_> {
                     |v| self.expr(v),
                 )),
             }),
-            _ => self.raw_expr(expr),
+            // AS2-only kinds never reach the AS3 lowerer.
+            _ => Self::placeholder(""),
         }
     }
 
     /// Placeholder expression for verbatim `text`.
-    fn placeholder(text: &str) -> ast::Expr {
+    pub(super) fn placeholder(text: &str) -> ast::Expr {
         ast::Expr::spanless(ast::ExprKind::Placeholder(text.to_string()))
     }
 
     /// Member read lowering (base/display/dot/null-cond forms).
     fn member(
         &self,
-        expr: &ExprRef,
+        _expr: &ExprRef,
         base: Option<&ExprRef>,
         display: &str,
         dot: bool,
@@ -261,7 +323,12 @@ impl Lower<'_> {
                     is_attr: false,
                 }));
             }
-            return self.raw_expr(expr);
+            let suffix = format!("::{rest}");
+            return Self::placeholder(&format!(
+                "{}{}",
+                Self::render_expr(&self.expr(base)),
+                suffix
+            ));
         }
         match names::member_selector(display, dot) {
             Some(kind) => {
@@ -278,7 +345,15 @@ impl Lower<'_> {
                     selector: ast::Selector::spanless(kind),
                 })
             }
-            None => self.raw_expr(expr),
+            None => Self::placeholder(&format!(
+                "{}{}",
+                Self::render_expr(&self.expr(base)),
+                if dot {
+                    format!(".{display}")
+                } else {
+                    format!("[{display}]")
+                }
+            )),
         }
     }
 }

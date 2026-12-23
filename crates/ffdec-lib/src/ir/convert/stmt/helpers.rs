@@ -20,7 +20,7 @@ use crate::graph::model::ir_only_item::IrOnlyItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::unit_arena::must_rc;
 use crate::graph::unit_arena::must_source_rc;
-use crate::ir::convert::expr_as2_clauses::no_quotes_text as expr_as2_clauses_no_quotes_text;
+use crate::ir::convert::expr_as2_clauses::no_quotes_name as expr_as2_clauses_no_quotes_text;
 
 /// Wait-action store size of an if-frame-loaded item
 /// (`ActionWaitForFrame::getStoreSize`; frame-loaded
@@ -86,7 +86,7 @@ pub(super) fn set_type_object(item_id: ItemId) -> Option<ItemId> {
     .flatten()
 }
 
-pub(super) fn no_quotes_text(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
+pub(super) fn no_quotes_name(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> String {
     expr_as2_clauses_no_quotes_text(ctx, item_id)
 }
 
@@ -102,7 +102,7 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
     for index in 0..v.catch_exception_names.len() {
         let name_rc = arena.borrow().get_rc(v.catch_exception_names[index]);
         let name_item = &**name_rc;
-        let name_text = no_quotes_text(ctx, v.catch_exception_names[index]);
+        let name_text = no_quotes_name(ctx, v.catch_exception_names[index]);
         let var = if name_text.is_empty() {
             TryActionItem::DEFAULT_EXCEPTION_NAME.to_string()
         } else if !is_valid_name(&name_text, &[]) {
@@ -118,12 +118,12 @@ pub(super) fn convert_try(ctx: &mut ConvertCtx<'_>, v: &TryActionItem) -> Vec<St
                 .and_then(DirectValueActionItem::get_as_string)
                 .unwrap_or_default()
         } else {
-            ctx.render_text(v.catch_exception_names[index])
+            ctx.render_item(v.catch_exception_names[index])
         };
         let ty = match v.catch_exception_types.get(index) {
             Some(Some(exception_id)) => {
                 let _ty_rc = arena.borrow().get_rc(*exception_id);
-                no_quotes_text(ctx, *exception_id)
+                no_quotes_name(ctx, *exception_id)
             }
             _ => String::new(),
         };
@@ -184,7 +184,7 @@ pub(super) fn opt_exprs_ids(ctx: &mut ConvertCtx<'_>, items: Option<&[ItemId]>) 
 pub(super) fn text_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId, label: &str) -> Stmt {
     let item_rc = must_rc(item_id);
     let item = &**item_rc;
-    let rendered = ctx.render_text(item_id);
+    let rendered = ctx.render_item(item_id);
     ctx.report.fallback_renders += 1;
     if has_children(item_id) {
         *ctx.report

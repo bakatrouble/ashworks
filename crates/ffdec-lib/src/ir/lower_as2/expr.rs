@@ -26,7 +26,7 @@ impl Lower<'_> {
                     // `var name:ty` in expression position.
                     return super::declare::declare_expr(
                         self.ctx().reg_name(*reg),
-                        Some(self.declared_type_text(dt)),
+                        Some(self.declared_type_name(dt)),
                         None,
                     );
                 }
@@ -43,7 +43,7 @@ impl Lower<'_> {
                 ..
             } => super::declare::declare_expr(
                 display.to_string(),
-                Some(self.declared_type_text(dt)),
+                Some(self.declared_type_name(dt)),
                 None,
             ),
             ExprKind::This { display, .. }
@@ -146,7 +146,14 @@ impl Lower<'_> {
                     )
                 } else {
                     self.assign(target, value.as_ref(), compound.as_deref(), ty.as_ref())
-                        .unwrap_or_else(|| self.raw_expr(expr))
+                        .unwrap_or_else(|| {
+                            Self::placeholder(&format!(
+                                "{} {}= {}",
+                                self.src(target),
+                                compound.as_deref().unwrap_or(""),
+                                value.as_ref().map_or_else(String::new, |v| self.src(v))
+                            ))
+                        })
                 }
             }
             _ => self.expr_rest2(expr),
@@ -184,7 +191,16 @@ impl Lower<'_> {
                         ty.as_ref(),
                         *hide_value,
                     )
-                    .unwrap_or_else(|| self.raw_expr(expr))
+                    .unwrap_or_else(|| {
+                        Self::placeholder(&format!(
+                            "{} {}= {}",
+                            self.ctx().reg_name(*reg),
+                            compound_op.as_deref().unwrap_or(""),
+                            compound_value
+                                .as_ref()
+                                .map_or_else(String::new, |v| self.src(v))
+                        ))
+                    })
                 }
             }
             ExprKind::Conditional { cond, then_, else_ } => self.conditional(cond, then_, else_),
@@ -195,16 +211,21 @@ impl Lower<'_> {
                 display_downcast,
             } => self.coerced(value, ty, true, *display_downcast),
             ExprKind::Convert { value, ty } => self.coerced(value, ty, false, false),
-            ExprKind::ArrayLit(values) => {
-                if values.iter().any(|v| matches!(v.kind, ExprKind::Empty)) {
-                    self.raw_expr(expr)
-                } else {
-                    Spanned::new(
-                        Span::default(),
-                        ast::ExprKind::InitArray(values.iter().map(|v| self.expr(v)).collect()),
-                    )
-                }
-            }
+            ExprKind::ArrayLit(values) => Spanned::new(
+                Span::default(),
+                ast::ExprKind::InitArray(
+                    values
+                        .iter()
+                        .map(|v| {
+                            if matches!(v.kind, ExprKind::Empty) {
+                                Self::placeholder("")
+                            } else {
+                                self.expr(v)
+                            }
+                        })
+                        .collect(),
+                ),
+            ),
             ExprKind::ObjectLit(pairs) => self.object(expr, pairs),
             ExprKind::Delete { target } => Spanned::new(
                 Span::default(),
@@ -239,7 +260,8 @@ impl Lower<'_> {
             ExprKind::As2Store { .. }
             | ExprKind::As2Function { .. }
             | ExprKind::As2StrictMode { .. } => self.as2_expr(expr),
-            _ => self.raw_expr(expr),
+            // AS3-only kinds never reach the AS2 lowerer.
+            _ => Self::placeholder(""),
         }
     }
 
@@ -276,7 +298,7 @@ impl Lower<'_> {
     /// Member read lowering (base/display/dot/null-cond forms).
     fn member(
         &self,
-        expr: &ExprRef,
+        _expr: &ExprRef,
         base: Option<&ExprRef>,
         display: &str,
         dot: bool,
@@ -303,17 +325,19 @@ impl Lower<'_> {
                     ast::ExprKind::Field(Box::new(self.base(base)), Box::new(inner_expr)),
                 );
             }
-            return self.raw_expr(expr);
+            return Self::placeholder(&format!("{}{display}", self.base_src(base)));
         }
         if null_cond {
             match names::null_cond_field(self.base(base), display) {
                 Some(field) => return field,
-                None => return self.raw_expr(expr),
+                None => {
+                    return Self::placeholder(&format!("{}?.{display}", self.base_src(base)));
+                }
             }
         }
         match names::member_field(self.base(base), display) {
             Some(field) => field,
-            None => self.raw_expr(expr),
+            None => Self::placeholder(&format!("{}.{}", self.base_src(base), display)),
         }
     }
 }

@@ -21,7 +21,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
     ActionItem, ActionItemBase, items_list_equals, items_list_value_equals, print_identifier,
-    to_string_no_quotes_text,
+    to_string_no_quotes,
 };
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -144,7 +144,7 @@ impl GraphTargetItem for NewObjectActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let name = print_identifier(&to_string_no_quotes_text(
+        let name = print_identifier(&to_string_no_quotes(
             &**must_rc(self.object_name),
             local_data,
         ));

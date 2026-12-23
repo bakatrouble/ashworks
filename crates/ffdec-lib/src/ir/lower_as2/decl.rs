@@ -32,7 +32,6 @@ impl Lower<'_> {
                 compound_value,
             } => super::declare::store_kind(&StoreKindArgs {
                 lower: self,
-                whole: expr,
                 name,
                 define: *define,
                 temporary: *temporary,
@@ -52,7 +51,8 @@ impl Lower<'_> {
                 ast::Expr::pseudo_call("§§strict", vec![ast::Expr::integer(*mode)])
             }
             ExprKind::As2StrictMode { .. } => ast::Expr::placeholder("#strict"),
-            _ => self.raw_expr(expr),
+            // AS3-only kinds never reach the AS2 lowerer.
+            _ => ast::Expr::placeholder(String::new()),
         }
     }
 
@@ -72,7 +72,6 @@ impl Lower<'_> {
                 if *temporary {
                     let inner = super::declare::store_kind(&StoreKindArgs {
                         lower: self,
-                        whole: expr,
                         name,
                         define: false,
                         temporary: true,
@@ -94,14 +93,19 @@ impl Lower<'_> {
                         None,
                     ) {
                         Some(init) => Some(init),
-                        None if value.is_some() => return self.raw_stmt(stmt),
+                        None if value.is_some() => Some(ast::Expr::placeholder(format!(
+                            "{name} {} {}",
+                            compound.as_deref().unwrap_or(""),
+                            compound_value
+                                .as_ref()
+                                .map_or_else(String::new, |v| self.src(v))
+                        ))),
                         None => None,
                     };
                     return declare_stmt(name.to_string(), None, init);
                 }
                 let inner = super::declare::store_kind(&StoreKindArgs {
                     lower: self,
-                    whole: expr,
                     name,
                     define: false,
                     temporary: false,
@@ -206,7 +210,10 @@ impl Lower<'_> {
                         body,
                     } = &f.kind
                     else {
-                        return self.raw_stmt(whole);
+                        // Convert guarantees function members
+                        // wrap As2Function expressions.
+                        let _ = whole;
+                        continue;
                     };
                     let function_type = if *getter && *setter {
                         FunctionType::GetterSetter
@@ -305,11 +312,26 @@ impl Lower<'_> {
         label: Option<i64>,
     ) -> ast::Statement {
         let Some(variable) = variable else {
-            return self.raw_stmt(whole);
+            let _ = whole;
+            return Self::labeled(
+                label,
+                ast::Statement::placeholder(format!(
+                    "for ( in {}) {}",
+                    self.src(obj),
+                    self.braced_body(body)
+                )),
+            );
         };
         let variable_text = super::expr_source(self.ctx(), variable);
         if variable_text.is_empty() {
-            return self.raw_stmt(whole);
+            return Self::labeled(
+                label,
+                ast::Statement::placeholder(format!(
+                    "for ( in {}) {}",
+                    self.src(obj),
+                    self.braced_body(body)
+                )),
+            );
         }
         let collection = if shape::precedence(obj) > Prec::Primary {
             Self::paren(self.expr(obj))

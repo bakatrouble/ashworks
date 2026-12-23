@@ -186,7 +186,7 @@ impl<'a> ConvertCtx<'a> {
 
     /// Renders an old item once (naming capture), carrying
     /// generated-namespace registrations forward.
-    pub fn render_text(&mut self, item_id: ItemId) -> String {
+    pub fn render_item(&mut self, item_id: ItemId) -> String {
         let mut ld = self.ld().clone();
         ld.generated_namespaces = Some(self.gen_ns.clone());
         with_item(item_id, |item| item.tokens(&ld).render_as3()).unwrap_or_default()

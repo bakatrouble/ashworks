@@ -22,7 +22,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
     ActionItem, ActionItemBase, append_no_quotes_tokens, items_list_equals,
-    items_list_value_equals, to_string_no_quotes_text,
+    items_list_value_equals, to_string_no_quotes,
 };
 use super::as2_class_member_scope::As2ClassMemberScope;
 use super::direct_value_action_item::DirectValueActionItem;
@@ -179,10 +179,7 @@ impl GraphTargetItem for NewMethodActionItem {
                         Some(item)
                             if matches!(&item.value, PushValue::Str(_))
                                 && super::action_item::is_valid_name(
-                                    &to_string_no_quotes_text(
-                                        &**must_rc(self.method_name),
-                                        local_data,
-                                    ),
+                                    &to_string_no_quotes(&**must_rc(self.method_name), local_data),
                                     &[],
                                 ) =>
                         {
