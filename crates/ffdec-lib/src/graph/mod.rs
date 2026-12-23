@@ -33,6 +33,7 @@ pub mod graph_target_dialect;
 pub mod graph_target_item;
 pub mod graph_target_recursive_visitor_interface;
 pub mod graph_target_visitor_interface;
+pub mod hilight;
 pub mod hooks;
 pub mod ifs;
 pub mod ignore_edges_prev_next_walker;

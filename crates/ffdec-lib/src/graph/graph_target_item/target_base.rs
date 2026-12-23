@@ -6,11 +6,11 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use crate::flash::helpers::hilight::highlight_data::HighlightData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::hilight::highlight_data::HighlightData;
 use crate::graph::item_arena::ARENA_COPY_BUDGET;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;

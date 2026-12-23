@@ -5,7 +5,10 @@
 pub mod byte_array_range;
 pub mod code_formatting;
 pub mod collections;
-pub mod hilight;
+/// Highlight types (defined in `graph::hilight` beside
+/// `TargetBase`, their graph consumer); re-exported here
+/// for the existing `helpers::hilight` path.
+pub use crate::graph::hilight;
 pub mod jpeg_fixer;
 pub mod md5_crypt;
 pub mod swf_decompiler_plugin;
