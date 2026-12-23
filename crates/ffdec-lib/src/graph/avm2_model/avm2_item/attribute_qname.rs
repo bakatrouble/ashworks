@@ -8,7 +8,7 @@ use ash_ast::as3::ast::{
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::avm2_model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::graph::avm2_model::string_avm2_item::StringAvm2Item;
 

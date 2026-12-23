@@ -4,7 +4,7 @@
 //! (`toSource` has no Java counterpart here; `IdentifiersDeobfuscation.printIdentifier` is the existing identity stand-in, and `spaceBeforeCallParenthesis` has no plain-core writer hook, as in sibling items.)
 
 use super::string_avm2_item::escape_action_script_string;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
+use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
 use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
 use std::rc::Rc;
 

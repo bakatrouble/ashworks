@@ -3,7 +3,10 @@
 //! pipeline; see the file map).
 
 pub mod avm2_code;
-pub mod avm2_constant_pool;
+/// AVM2 constant-pool adapter (defined in
+/// `graph::avm2_constant_pool` as graph-layer data);
+/// re-exported here for the existing `avm2::` path.
+pub use crate::graph::avm2_constant_pool;
 pub mod avm2_deobfuscation;
 pub mod avm2_final_process_local_data;
 pub mod avm2_runtime;

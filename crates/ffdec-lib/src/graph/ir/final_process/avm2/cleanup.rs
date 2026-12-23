@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::avm2_model::avm2_item::local_reg_name;
 
 use crate::graph::ir::final_process::avm2::{Avm2FinalCtx, stmt_assign_value, strip_not_coerced};

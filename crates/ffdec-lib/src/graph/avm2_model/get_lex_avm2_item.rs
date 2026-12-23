@@ -21,8 +21,8 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};
@@ -285,7 +285,7 @@ fn generated_namespace_for_multiname(
     constants: &Avm2ConstantPool,
     multiname_index: i32,
 ) -> Option<DottedChain> {
-    use crate::flash::abc::avm2::avm2_constant_pool::KIND_NAMESPACE;
+    use crate::graph::avm2_constant_pool::KIND_NAMESPACE;
 
     if constants.multiname_simple_namespace_kind(multiname_index) != KIND_NAMESPACE {
         return None;
