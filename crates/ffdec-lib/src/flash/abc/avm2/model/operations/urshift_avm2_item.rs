@@ -31,7 +31,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
-use crate::numconv::{count_f64_i64, sat_i64, sat_u32, wrap_u64_i64};
+use crate::numconv::{count_f64_i64, sat_i64, sat_u32, wrap_i64_u64, wrap_u64_i64};
 
 /// URShiftAvm2Item (Java `URShiftAVM2Item`).
 #[derive(Debug)]
@@ -139,19 +139,14 @@ impl GraphTargetItem for URShiftAvm2Item {
         self.binary_base().is_variable_computed()
     }
 
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "URShiftItem get_result converts operands with EcmaScript ToInt32/ToUint32 (truncate toward zero, saturate) before logical shifting"
-    )]
     fn get_result(&self) -> Option<EcmaValue> {
         let left = with_item(self.binary_base().left_side, |item| item.get_result())
             .unwrap_or_default()?;
         let right = with_item(self.binary_base().right_side, |item| item.get_result())
             .unwrap_or_default()?;
-        Some(EcmaValue::Number(count_f64_i64(
-            (wrap_u64_i64(sat_i64(left.to_number()))).wrapping_shr(sat_u32(right.to_number()))
-                as i64,
-        )))
+        Some(EcmaValue::Number(count_f64_i64(wrap_i64_u64(
+            wrap_u64_i64(sat_i64(left.to_number())).wrapping_shr(sat_u32(right.to_number())),
+        ))))
     }
 
     fn has_side_effect(&self) -> bool {

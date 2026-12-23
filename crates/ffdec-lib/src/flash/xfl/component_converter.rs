@@ -26,6 +26,7 @@ use crate::flash::xfl::component_definition::ComponentParameter;
 use crate::flash::xfl::component_definition::{ComponentDefinition, load_as3_definitions};
 use crate::flash::xfl::component_icons::icon_bytes;
 use crate::flash::xfl::initializer_analysis::InitializerAnalysis;
+use crate::numconv::{sat_i64, sat_u32};
 
 /// Matched AS3 components (Java
 /// `definitions` + `components` maps).
@@ -137,14 +138,8 @@ pub fn scalar_value(parameter: &ComponentParameter, value: &LiteralValue) -> Opt
             _ => None,
         },
         "Color" => match value {
-            LiteralValue::Number(n) if *n >= 0.0 && *n <= f64::from(0xFF_FFFF_u32) =>
-            {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "range-checked color"
-                )]
-                Some(format!("#{:06X}", *n as u32))
+            LiteralValue::Number(n) if *n >= 0.0 && *n <= f64::from(0xFF_FFFF_u32) => {
+                Some(format!("#{:06X}", sat_u32(*n)))
             }
             _ => None,
         },
@@ -154,10 +149,7 @@ pub fn scalar_value(parameter: &ComponentParameter, value: &LiteralValue) -> Opt
 
 fn fmt_number(value: f64) -> String {
     if (value - value.trunc()).abs() < f64::EPSILON && value.abs() < 1e15 {
-        #[expect(clippy::cast_possible_truncation, reason = "integral within 1e15")]
-        {
-            format!("{}", value as i64)
-        }
+        format!("{}", sat_i64(value))
     } else {
         format!("{value}")
     }

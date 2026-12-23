@@ -3,6 +3,7 @@
 //! `CurvedEdge.java`
 //! (`flash/exporters/shape/{IEdge,StraightEdge,CurvedEdge}.java`)
 //! as one enum (Java `CurvedEdge extends StraightEdge`).
+use crate::numconv::count_f32_i32;
 
 /// One shape edge (Java `IEdge` implementors).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -218,10 +219,6 @@ fn java_f32(v: f32) -> String {
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "toString divides twips by 20f in float arithmetic"
-)]
 impl std::fmt::Display for IEdge {
     /// Java `toString` forms (`StraightEdge.java:105`,
     /// `CurvedEdge.java:70`): `straight[x,y -> x,y]` with
@@ -237,10 +234,10 @@ impl std::fmt::Display for IEdge {
             } => write!(
                 f,
                 "straight[{},{} -> {},{}]",
-                java_f32(*from_x as f32 / 20.0),
-                java_f32(*from_y as f32 / 20.0),
-                java_f32(*to_x as f32 / 20.0),
-                java_f32(*to_y as f32 / 20.0)
+                java_f32(count_f32_i32(*from_x) / 20.0),
+                java_f32(count_f32_i32(*from_y) / 20.0),
+                java_f32(count_f32_i32(*to_x) / 20.0),
+                java_f32(count_f32_i32(*to_y) / 20.0)
             ),
             Self::Curved {
                 from_x,
@@ -253,12 +250,12 @@ impl std::fmt::Display for IEdge {
             } => write!(
                 f,
                 "curved[{},{} -> {},{} control:{},{}]",
-                java_f32(*from_x as f32 / 20.0),
-                java_f32(*from_y as f32 / 20.0),
-                java_f32(*to_x as f32 / 20.0),
-                java_f32(*to_y as f32 / 20.0),
-                java_f32(*control_x as f32 / 20.0),
-                java_f32(*control_y as f32 / 20.0)
+                java_f32(count_f32_i32(*from_x) / 20.0),
+                java_f32(count_f32_i32(*from_y) / 20.0),
+                java_f32(count_f32_i32(*to_x) / 20.0),
+                java_f32(count_f32_i32(*to_y) / 20.0),
+                java_f32(count_f32_i32(*control_x) / 20.0),
+                java_f32(count_f32_i32(*control_y) / 20.0)
             ),
         }
     }

@@ -15,12 +15,8 @@ use super::scene_layers::convert_sound_layers;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::script::action_script12;
 use crate::flash::xfl::converter::script_instance::initclip_script;
-use crate::numconv::wrap_usize_u32;
+use crate::numconv::{wrap_u32_usize, wrap_usize_u32};
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "convertTimelines per-scene body with int frame indices"
-)]
 pub fn convert_scene(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
@@ -71,7 +67,7 @@ pub fn convert_scene(
             name: Some("Layer 1".to_string()),
             layer_type: LayerType::Normal,
             parent_layer_index: None,
-            frames: vec![empty_frame(0, (frame_count as u32).max(1))],
+            frames: vec![empty_frame(0, wrap_u32_usize(frame_count).max(1))],
             children: Vec::new(),
             raw_attrs: RawAttrs::from([
                 ("color".to_string(), color),

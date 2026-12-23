@@ -21,7 +21,7 @@ use crate::flash::ecma::number_to_string;
 
 use super::render;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string as string_avm2_item_escape_action_script_string;
-use crate::numconv::{count_f64_i64, exact_eq, sat_i64, wrap_i32};
+use crate::numconv::{count_f64_i64, exact_eq, sat_i32, sat_i64, wrap_i32};
 
 /// Populates all object instances and their references and
 /// generates aliases (Java `populateObjects`).
@@ -153,10 +153,6 @@ pub fn byte_array_to_hex(data: &[u8]) -> String {
 /// `EcmaScript.toString(Object)`, `EcmaScript.java:585-611`:
 /// int-representable doubles print as ints).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "EcmaScript toString compares (int) cast equality exactly"
-)]
 pub fn ecma_number_to_string(value: &Amf3Value) -> String {
     match value {
         Amf3Value::Int(int_value) => {
@@ -164,7 +160,7 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
             if exact_eq(dn, f64::from(wrap_i32(*int_value)))
                 && i64::from(wrap_i32(*int_value)) == *int_value
             {
-                format!("{}", *int_value as i32)
+                format!("{}", wrap_i32(*int_value))
             } else {
                 number_to_string(dn)
             }
@@ -176,7 +172,7 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
                 && dn >= f64::from(i32::MIN)
                 && dn <= f64::from(i32::MAX)
             {
-                format!("{}", dn as i32)
+                format!("{}", sat_i32(dn))
             } else {
                 number_to_string(dn)
             }
