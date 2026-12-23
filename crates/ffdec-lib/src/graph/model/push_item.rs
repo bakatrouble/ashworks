@@ -83,16 +83,18 @@ impl SimpleValue for PushItem {
     }
 }
 
-impl PushItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for PushItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         // Java: value.appendTry(localData) in both branches.
         let value = self.value().and_then(|value_id| {
@@ -122,15 +124,15 @@ impl PushItem {
         }
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -139,7 +141,7 @@ impl PushItem {
         )
     }
 
-    pub(crate) fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -148,7 +150,7 @@ impl PushItem {
         )
     }
 
-    pub(crate) fn get_through_register(&self, self_id: ItemId) -> ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -157,7 +159,7 @@ impl PushItem {
         )
     }
 
-    pub(crate) fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -166,7 +168,7 @@ impl PushItem {
         )
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java equals: value equality under Objects.equals.
         match other.as_item::<PushItem>() {
             Some(other_push) => match (self.value().and_then(item_rc), other_push.value()) {
@@ -178,12 +180,12 @@ impl PushItem {
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

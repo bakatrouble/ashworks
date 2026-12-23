@@ -68,51 +68,53 @@ impl ReturnVoidAvm2Item {
     }
 }
 
-impl ReturnVoidAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ReturnVoidAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Return {
             expr: None,
             span: ash_ast::as3::Span::ZERO,
         }))
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         // Stmt fragments render their own `;`.
         false
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java: same-class check only (any two instances
         // compare equal).
         other.as_item::<ReturnVoidAvm2Item>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

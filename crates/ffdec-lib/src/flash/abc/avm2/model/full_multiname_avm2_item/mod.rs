@@ -301,16 +301,18 @@ impl FullMultinameAvm2Item {
     }
 }
 
-impl FullMultinameAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for FullMultinameAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(name) = self.name {
             visitor.visit(name);
         }
@@ -319,19 +321,19 @@ impl FullMultinameAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.tokens_full(shared, state, false, None, false)
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<FullMultinameAvm2Item>()
             .is_some_and(|other_item| {
@@ -342,12 +344,12 @@ impl FullMultinameAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

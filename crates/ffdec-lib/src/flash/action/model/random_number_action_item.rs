@@ -145,22 +145,24 @@ impl RandomNumberActionItem {
     }
 }
 
-impl RandomNumberActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for RandomNumberActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(value_id) = self.base().value {
             visitor.visit(value_id);
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let arg = self.value().tokens(shared, state).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
@@ -171,37 +173,37 @@ impl RandomNumberActionItem {
         ))
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         let maximum = self.value().get_result()?;
         Some(Self::java_get_result(&maximum))
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<RandomNumberActionItem>()
             .is_some_and(|other_item| self.value().item_equals(&other_item.value()))
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<RandomNumberActionItem>()
             .is_some_and(|other_item| objects_value_equals_rc(&self.value(), &other_item.value()))
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

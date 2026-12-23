@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::model::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
 use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;

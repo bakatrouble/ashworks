@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Middle part of the AS2 item dispatch chain (split from `mod.rs`).
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use super::{
     ConvResult, ConvertCtx, EnumerationAssignmentValueActionItem, FSCommand2ActionItem,
     FSCommandActionItem, GetURL2ActionItem, GetURLActionItem, GotoFrame2ActionItem,

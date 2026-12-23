@@ -105,22 +105,24 @@ impl SimpleValue for PopItem {
     }
 }
 
-impl PopItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for PopItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(resolved) = self.resolved_value {
             visitor.visit(resolved);
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let as3 = shared_is_as3(self.base().dialect.as_deref(), shared, state);
         let resolved = self.resolved_value.and_then(item_rc);
         match (as3, resolved) {
@@ -150,11 +152,11 @@ impl PopItem {
         }
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.resolved_value
             .map_or_else(TypeItem::unbounded_boxed, |resolved_id| {
                 alloc_current(clone_id(
@@ -164,27 +166,29 @@ impl PopItem {
             })
     }
 
-    pub(crate) fn get_result(&self) -> EcmaValue {
-        // Java: resolvedValue?.getResult() else Null.INSTANCE.
-        self.resolved_value
-            .and_then(item_rc)
-            .and_then(|resolved| resolved.get_result())
-            .unwrap_or(EcmaValue::Null)
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java: resolvedValue?.getResult() else Null.INSTANCE.
+            self.resolved_value
+                .and_then(item_rc)
+                .and_then(|resolved| resolved.get_result())
+                .unwrap_or(EcmaValue::Null)
+        })
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.resolved_value
             .and_then(item_rc)
             .is_some_and(|resolved| resolved.has_side_effect())
             || self.resolved_value.is_none()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

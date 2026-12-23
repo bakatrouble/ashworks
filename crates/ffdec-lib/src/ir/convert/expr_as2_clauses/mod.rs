@@ -2,6 +2,8 @@
 //! Converter: AS2 function/class/interface/store/define items.
 
 use std::collections::HashSet;
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::rc::Rc;
 
 use crate::flash::action::model::action_item::{is_valid_name, print_identifier};

@@ -22,6 +22,7 @@ use crate::flash::action::model::{
 };
 use crate::flash::action::swf4::push::PushValue;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_enum::GraphItem;

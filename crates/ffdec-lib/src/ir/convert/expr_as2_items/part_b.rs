@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Second half of the AS2 item dispatch chain (split from `mod.rs`).
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use super::{
     CloneSpriteActionItem, ConvResult, ConvertCtx, DeleteActionItem, DirectValueActionItem,
     EnumerateActionItem, EnumeratedValueActionItem, Expr, ExprKind, GetPropertyActionItem,

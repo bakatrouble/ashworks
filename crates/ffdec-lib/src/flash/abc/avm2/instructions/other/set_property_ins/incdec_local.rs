@@ -20,6 +20,7 @@ use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncr
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;

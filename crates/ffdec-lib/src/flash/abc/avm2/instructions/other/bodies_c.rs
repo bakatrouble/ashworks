@@ -15,6 +15,7 @@ pub mod get_property_ins {
     use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+    use crate::graph::graph_target_item::GraphTargetItem;
     use crate::graph::item_enum::GraphItem;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};

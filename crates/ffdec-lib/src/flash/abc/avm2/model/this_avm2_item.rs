@@ -94,16 +94,18 @@ impl ThisAvm2Item {
     }
 }
 
-impl ThisAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ThisAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, _shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if self.show_class_name
             && let Some(class_name) = &self.class_name
         {
@@ -130,7 +132,7 @@ impl ThisAvm2Item {
         ))))
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java ThisAVM2Item.getResult (:89-100): basic
         // objects yield an ObjectType displaying
         // "[object <className.getLast()>]". Java NPEs on a
@@ -147,36 +149,36 @@ impl ThisAvm2Item {
         None
     }
 
-    pub(crate) fn get_result_as_boolean() -> bool {
+    fn get_result_as_boolean(&self) -> bool {
         // Java ThisAVM2Item.getResultAsBoolean (:103-105).
         true
     }
 
-    pub(crate) fn is_converted_compile_time(&self) -> bool {
+    fn is_converted_compile_time(&self) -> bool {
         self.is_basic_object()
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.class_name {
             Some(class_name) => alloc_current(Box::new(TypeItem::from_chain(class_name.clone()))),
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<ThisAvm2Item>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

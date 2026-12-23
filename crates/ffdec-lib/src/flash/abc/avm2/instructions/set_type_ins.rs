@@ -13,6 +13,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::model::avm2_item::{must_stay_intact1, must_stay_intact2};
 use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;

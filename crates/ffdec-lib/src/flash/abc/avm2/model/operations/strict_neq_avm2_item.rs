@@ -116,76 +116,78 @@ impl StrictNeqAvm2Item {
     }
 }
 
-impl StrictNeqAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for StrictNeqAvm2Item {
+    fn base(&self) -> &TargetBase {
         self.bin.base()
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         self.bin.base_mut()
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.bin.visit_children(visitor);
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.binary_base().needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.bin.tokens_binary(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.bin.is_compile_time()
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         self.bin.is_variable_computed()
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         let left = with_item(self.bin.left_side, GraphItem::get_result).unwrap_or_default()?;
         let right = with_item(self.bin.right_side, GraphItem::get_result).unwrap_or_default()?;
         let same_type = std::mem::discriminant(&left) == std::mem::discriminant(&right);
         Some(EcmaValue::Bool(!same_type || !ecma_equals(&left, &right)))
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.bin.has_side_effect()
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<StrictNeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<StrictNeqAvm2Item>()
             .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
     }
 
-    pub(crate) fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    fn invert(&self, _src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, None, self_id)
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

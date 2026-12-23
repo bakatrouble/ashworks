@@ -190,20 +190,22 @@ impl GetVariableActionItem {
     }
 }
 
-impl GetVariableActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for GetVariableActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.name);
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -218,7 +220,7 @@ impl GetVariableActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name_rc = must_rc(self.name);
         let direct = name_rc.as_item::<DirectValueActionItem>();
         if direct.is_some() && self.print_obfuscated_name {
@@ -249,19 +251,19 @@ impl GetVariableActionItem {
         }
     }
 
-    pub(crate) fn is_variable_computed() -> bool {
+    fn is_variable_computed(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<GetVariableActionItem>()
             .is_some_and(|other_item| {
@@ -272,18 +274,18 @@ impl GetVariableActionItem {
             })
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<GetVariableActionItem>()
             .is_some_and(|other_item| objects_value_equals(self.name, other_item.name))
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -127,16 +127,18 @@ impl CallAvm2Item {
     }
 }
 
-impl CallAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for CallAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.receiver);
         visitor.visit(self.function);
         for argument in &self.arguments {
@@ -144,7 +146,7 @@ impl CallAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let function_rc = must_rc(self.function);
         let callee_expr = with_item(self.function, |item| item.tokens(shared, state)).map_or_else(
             || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
@@ -174,7 +176,7 @@ impl CallAvm2Item {
         }))
     }
 
-    pub(crate) fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         // Java CallAVM2Item.getResult (:175-195): gated on
         // isCompileTime; a null argument result returns
         // Boolean.FALSE (upstream quirk, preserved).
@@ -200,7 +202,7 @@ impl CallAvm2Item {
         None
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         if !self
             .arguments
             .iter()
@@ -214,15 +216,15 @@ impl CallAvm2Item {
         false
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         let function_rc = must_rc(self.function);
         if let Some(get_property) = function_rc.as_item::<GetPropertyAvm2Item>() {
             return get_property
@@ -235,7 +237,7 @@ impl CallAvm2Item {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<CallAvm2Item>().is_some_and(|other_item| {
             objects_value_equals(self.receiver, other_item.receiver)
                 && objects_value_equals(self.function, other_item.function)
@@ -248,12 +250,12 @@ impl CallAvm2Item {
         })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

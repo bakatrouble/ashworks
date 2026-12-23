@@ -107,21 +107,21 @@ macro_rules! load_like {
             }
         }
 
-        impl $name {
-            pub(crate) fn base(&self) -> &TargetBase {
+        impl crate::graph::graph_target_item::GraphTargetItem for $name {
+            fn base(&self) -> &TargetBase {
                 &self.action_item.base
             }
 
-            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+            fn base_mut(&mut self) -> &mut TargetBase {
                 &mut self.action_item.base
             }
 
-            pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
                 visitor.visit(self.url_string);
                 visitor.visit(self.$second);
             }
 
-            pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+            fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
                 needed(
                     self.base(),
                     &[
@@ -131,7 +131,7 @@ macro_rules! load_like {
                 )
             }
 
-            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+            fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
@@ -154,22 +154,22 @@ macro_rules! load_like {
                 ))
             }
 
-            pub(crate) fn has_side_effect(&self) -> bool {
+            fn has_side_effect(&self) -> bool {
                 true
             }
 
-            pub(crate) fn has_return_value(&self) -> bool {
+            fn has_return_value(&self) -> bool {
                 false
             }
 
-            pub(crate) fn return_type(
+            fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 TypeItem::unbounded_boxed()
             }
 
-            pub(crate) fn arena_deep_copy(
+            fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -177,14 +177,14 @@ macro_rules! load_like {
                 arena.alloc(Box::new(copied))
             }
 
-            pub(crate) fn arena_shallow_copy(
+            fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_item::<$name>() {
                     Some(other_item) => {
                         crate::graph::item_arena::with_item(self.url_string, |item| {
@@ -205,7 +205,7 @@ macro_rules! load_like {
                 }
             }
 
-            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 match other.as_item::<$name>() {
                     Some(other_item) => {
                         objects_value_equals(self.url_string, other_item.url_string)

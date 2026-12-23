@@ -74,28 +74,30 @@ impl ExtendsActionItem {
     }
 }
 
-impl ExtendsActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ExtendsActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.subclass);
         visitor.visit(self.superclass);
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         needed(
             self.base(),
             &[must_rc(self.subclass), must_rc(self.superclass)],
         )
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Expr::placeholder(format!(
             "{} extends {}",
             with_item(self.subclass, |item| item
@@ -106,15 +108,15 @@ impl ExtendsActionItem {
         )))
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<ExtendsActionItem>() {
             Some(other_item) => {
                 with_item(self.subclass, |item| {
@@ -130,7 +132,7 @@ impl ExtendsActionItem {
         }
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<ExtendsActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.subclass, other_item.subclass)
@@ -140,12 +142,12 @@ impl ExtendsActionItem {
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -197,23 +199,23 @@ impl ImplementsOpActionItem {
     }
 }
 
-impl ImplementsOpActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for ImplementsOpActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.subclass);
         for superclass in &self.superclasses {
             visitor.visit(*superclass);
         }
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret = needed(self.base(), &[must_rc(self.subclass)]);
         for superclass in &self.superclasses {
             ret.extend(with_item(*superclass, GraphItem::get_needed_sources).unwrap_or_default());
@@ -221,7 +223,7 @@ impl ImplementsOpActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let supers_toks: Vec<String> = self
             .superclasses
             .iter()
@@ -240,15 +242,15 @@ impl ImplementsOpActionItem {
         )))
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<ImplementsOpActionItem>() {
             Some(other_item) => {
                 with_item(self.subclass, |item| {
@@ -261,7 +263,7 @@ impl ImplementsOpActionItem {
         }
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<ImplementsOpActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.subclass, other_item.subclass)
@@ -271,12 +273,12 @@ impl ImplementsOpActionItem {
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

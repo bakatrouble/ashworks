@@ -272,6 +272,7 @@ pub mod return_value_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+    use crate::graph::graph_target_item::GraphTargetItem;
 
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::clone_id;

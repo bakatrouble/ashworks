@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
@@ -61,37 +63,37 @@ impl SimpleValue for SwapItem {
     }
 }
 
-impl SwapItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for SwapItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn get_result() -> EcmaValue {
-        EcmaValue::Null
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Null)
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

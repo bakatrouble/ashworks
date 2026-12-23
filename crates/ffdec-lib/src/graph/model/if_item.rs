@@ -136,20 +136,22 @@ impl Block for IfItem {
     }
 }
 
-impl IfItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for IfItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         current_arena().is_some_and(|arena| arena.borrow().get(self.expression).is_compile_time())
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(_arena) = current_arena() {
             visitor.visit(self.expression);
         }
@@ -167,30 +169,30 @@ impl IfItem {
         }
     }
 
-    pub(crate) fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(_arena) = current_arena() {
             visitor.visit(self.expression);
         }
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         false
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

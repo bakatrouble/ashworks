@@ -133,16 +133,18 @@ pub fn escape_reg_exp_string(text: &str) -> Option<String> {
     Some(ret)
 }
 
-impl RegExpAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for RegExpAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         if let Some(escaped) = escape_reg_exp_string(&self.pattern)
             && !escaped.is_empty()
             && !escaped.starts_with('*')
@@ -164,30 +166,30 @@ impl RegExpAvm2Item {
         ))
     }
 
-    pub(crate) fn is_compile_time() -> bool {
+    fn is_compile_time(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_name(Some("RegExp"))))
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<RegExpAvm2Item>().is_some_and(|other_item| {
             other_item.pattern == self.pattern && other_item.modifier == self.modifier
         })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

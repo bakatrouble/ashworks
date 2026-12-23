@@ -83,16 +83,18 @@ impl ThrowAvm2Item {
     }
 }
 
-impl ThrowAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ThrowAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let value_expr = self
             .get_value()
             .and_then(|value_id| with_item(value_id, |value| value.tokens(shared, state)));
@@ -103,24 +105,24 @@ impl ThrowAvm2Item {
         ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Throw(value_expr)))
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         // Throw stmt fragments render their own `;`.
         false
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match (self.get_value(), other.base().value) {
             (None, None) => true,
             (Some(a), Some(b)) => objects_value_equals(a, b),
@@ -128,12 +130,12 @@ impl ThrowAvm2Item {
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

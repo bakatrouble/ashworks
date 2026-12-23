@@ -7,6 +7,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::type_item::TypeItem;
 

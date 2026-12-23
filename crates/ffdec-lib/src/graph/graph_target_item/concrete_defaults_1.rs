@@ -4,6 +4,7 @@
 //! defaults when called on the concrete type (Java
 //! `GraphTargetItem` default bodies).
 
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::SourceId;
 use crate::graph::unit_arena::must_source_rc;
 

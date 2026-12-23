@@ -224,16 +224,18 @@ fn decl_stmt_render(decl: &As2Declaration) -> String {
     .render_as2()
 }
 
-impl ClassActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ClassActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
             visitor.visit(self.class_name);
@@ -258,7 +260,7 @@ impl ClassActionItem {
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let mut static_members: HashSet<String> = HashSet::new();
         for (index, (key, value)) in self.traits.iter().enumerate() {
             if self.traits_static.get(index).copied().unwrap_or(false) {
@@ -286,24 +288,24 @@ impl ClassActionItem {
         self.class_tokens(&owned.shared, &owned.state)
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         false
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

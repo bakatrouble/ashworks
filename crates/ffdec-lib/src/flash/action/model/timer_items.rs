@@ -69,16 +69,18 @@ impl GetTimeActionItem {
     }
 }
 
-impl GetTimeActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for GetTimeActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -88,36 +90,38 @@ impl GetTimeActionItem {
         ))
     }
 
-    pub(crate) fn get_result() -> EcmaValue {
-        // Java: (double) new Random().nextInt(10000) + 1000.
-        match RandomNumberActionItem::java_get_result(&EcmaValue::Number(10000.0)) {
-            EcmaValue::Number(value) => EcmaValue::Number(value + 1000.0),
-            other => other,
-        }
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java: (double) new Random().nextInt(10000) + 1000.
+            match RandomNumberActionItem::java_get_result(&EcmaValue::Number(10000.0)) {
+                EcmaValue::Number(value) => EcmaValue::Number(value + 1000.0),
+                other => other,
+            }
+        })
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<GetTimeActionItem>().is_some()
     }
 
-    pub(crate) fn value_equals(other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<GetTimeActionItem>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }
@@ -181,16 +185,16 @@ impl GetVersionActionItem {
     }
 }
 
-impl GetVersionActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for GetVersionActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as2_expr(As2Spanned::new(
             As2Span::default(),
             As2ExprKind::Call {
@@ -200,28 +204,28 @@ impl GetVersionActionItem {
         ))
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<GetVersionActionItem>().is_some()
     }
 
-    pub(crate) fn value_equals(other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<GetVersionActionItem>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

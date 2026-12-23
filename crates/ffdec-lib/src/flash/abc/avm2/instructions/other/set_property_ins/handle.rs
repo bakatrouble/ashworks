@@ -24,6 +24,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 
 use crate::graph::model::comma_expression_item::CommaExpressionItem;

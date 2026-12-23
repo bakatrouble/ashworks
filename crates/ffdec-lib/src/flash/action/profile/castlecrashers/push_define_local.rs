@@ -8,6 +8,8 @@
 
 use std::any::Any;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::EcmaValue;
 use crate::flash::action::action::{Action, ActionBase, UTF8_CHARSET};
 use crate::flash::action::action_local_data::ActionLocalData;

@@ -2,6 +2,8 @@
 //! `handleSetMember` inner body split from `vars`
 //! for the layout limit.
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::action::model::operations::pre_increment_action_item::{
     PreDecrementActionItem, PreIncrementActionItem,
 };

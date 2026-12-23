@@ -4,6 +4,8 @@
 
 use ash_ast::as3::ast::UnOp as AshUnOp;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use super::{
     As2PreDecrementActionItem, As2PreIncrementActionItem, ConvResult, ConvertCtx,
     DecrementActionItem, Expr, ExprKind, IncrementActionItem, MBStringLengthActionItem,

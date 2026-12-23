@@ -12,6 +12,7 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
 use crate::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;

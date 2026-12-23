@@ -8,6 +8,7 @@
 //! string (the IR retains names, not pool indices).
 
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemInputs;
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::HashSet;
 use std::rc::Rc;
 

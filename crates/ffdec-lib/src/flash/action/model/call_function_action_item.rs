@@ -101,21 +101,23 @@ impl CallFunctionActionItem {
     }
 }
 
-impl CallFunctionActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for CallFunctionActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit_all(&self.arguments);
         visitor.visit(self.function_name);
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -135,7 +137,7 @@ impl CallFunctionActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let callee_expr: As2Expr = if must_rc(self.function_name)
             .as_item::<DirectValueActionItem>()
             .is_some()
@@ -181,7 +183,7 @@ impl CallFunctionActionItem {
         ))
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         // Java: the resolved function's compile-time
         // status (dependency-cycle guard dropped; port
         // box trees cannot cycle).
@@ -190,24 +192,24 @@ impl CallFunctionActionItem {
         })
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         self.calculated_function
             .and_then(|__value_id| with_item(__value_id, GraphItem::get_result).unwrap_or_default())
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<CallFunctionActionItem>() {
             Some(other_item) => {
                 with_item(self.function_name, |item| {
@@ -220,7 +222,7 @@ impl CallFunctionActionItem {
         }
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<CallFunctionActionItem>() {
             Some(other_item) => {
                 objects_value_equals(self.function_name, other_item.function_name)
@@ -230,12 +232,12 @@ impl CallFunctionActionItem {
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

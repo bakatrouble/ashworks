@@ -13,6 +13,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::sloppy_warnings::trait_scan::resolved_slots;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;

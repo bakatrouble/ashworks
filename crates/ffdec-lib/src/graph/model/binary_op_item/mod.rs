@@ -98,17 +98,6 @@ impl BinaryOpItemBase {
         }
     }
 
-    /// Shared base state.
-    #[must_use]
-    pub fn base(&self) -> &TargetBase {
-        &self.base
-    }
-
-    /// Mutable shared base state.
-    pub fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.base
-    }
-
     /// Java `BinaryOpItem.getNeededSources`: the
     /// base item's needed sources plus both sides'.
     #[must_use]
@@ -213,18 +202,28 @@ impl SimpleValue for BinaryOpItemBase {
     }
 }
 
-impl BinaryOpItemBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for BinaryOpItemBase {
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
     // Java BinaryOpItem.visit: left side, then right side.
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.left_side);
         visitor.visit(self.right_side);
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.tokens_binary(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         // Java tracks a dependency identity set to break cycles;
         // Rust box-tree ownership cannot cycle, so the structural
         // recursion is equivalent (see trait doc in file map).
@@ -240,7 +239,7 @@ impl BinaryOpItemBase {
             .unwrap_or(false)
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         with_item(
             self.left_side,
             super::super::item_enum::GraphItem::is_variable_computed,
@@ -253,7 +252,7 @@ impl BinaryOpItemBase {
             .unwrap_or(false)
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         with_item(
             self.left_side,
             super::super::item_enum::GraphItem::has_side_effect,
@@ -266,7 +265,7 @@ impl BinaryOpItemBase {
             .unwrap_or(false)
     }
 
-    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         // Java: leftSide.getFirstPart(), else super's firstPart.
         with_item(
             self.left_side,
@@ -276,15 +275,15 @@ impl BinaryOpItemBase {
         .or_else(|| self.base.first_part.clone())
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
+    fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
         // Java BinaryOpItem.simplify: clone, simplify sides with
         // the operand coerces, keep `this` when unchanged, then
         // simplifySomething. Rust ownership cannot return `self`
@@ -303,26 +302,26 @@ impl BinaryOpItemBase {
         simplify_something(cloned_id, implicit_coerce)
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<BinaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<BinaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -103,29 +103,31 @@ impl BitXorActionItem {
     }
 }
 
-impl BitXorActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for BitXorActionItem {
+    fn base(&self) -> &TargetBase {
         self.base.bin.base()
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         self.base.bin.base_mut()
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         (self.binary_base()).visit_children(visitor);
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         self.base.bin.needed_sources(self.base())
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let right_is_mask = with_item(self.binary_base().right_side, |item| {
             item.as_item::<DirectValueActionItem>()
-        .is_some_and(|item| {
+  .is_some_and(|item| {
     matches!(&item.value, PushValue::Double(value) if exact_eq(*value, 4_294_967_295.0))
-        })
+  })
         })
         .unwrap_or(false);
         if right_is_mask {
@@ -153,15 +155,15 @@ impl BitXorActionItem {
         binary_bitwise_tokens(self.binary_base(), shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.binary_base().is_compile_time()
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         self.binary_base().is_variable_computed()
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         let left =
             with_item(self.binary_base().left_side, GraphItem::get_result).unwrap_or_default()?;
         let right =
@@ -171,29 +173,29 @@ impl BitXorActionItem {
         )))
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.binary_base().has_side_effect()
     }
 
-    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.binary_base().get_first_part()
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<BitXorActionItem>()
             .is_some_and(|other_item| self.binary_base().base_equals(other_item.binary_base()))
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<BitXorActionItem>()
             .is_some_and(|other_item| {
@@ -202,12 +204,12 @@ impl BitXorActionItem {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

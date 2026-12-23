@@ -6,6 +6,7 @@ use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use super::incdec_local::{
     LocalIncDec, output_set_local, push_pre_post, rewritten_getprop, set_local_value,

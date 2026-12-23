@@ -84,14 +84,16 @@ impl LogicalOpItem for TrueItem {
     }
 }
 
-impl TrueItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for TrueItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Bool(true)))
         } else {
@@ -99,34 +101,34 @@ impl TrueItem {
         }
     }
 
-    pub(crate) fn is_compile_time() -> bool {
+    fn is_compile_time(&self) -> bool {
         true
     }
-    pub(crate) fn get_result() -> EcmaValue {
-        EcmaValue::Bool(true)
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({ EcmaValue::Bool(true) })
     }
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
-    pub(crate) fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         // Java: the LogicalOpItem invert override also serves as
         // GraphTargetItem.invert for this class.
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         // Java equals: any instance of the same class.
         other.as_item::<TrueItem>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

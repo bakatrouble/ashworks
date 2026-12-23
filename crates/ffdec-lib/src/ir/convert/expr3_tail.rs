@@ -6,6 +6,7 @@ use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
 use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::model::default_item::DefaultItem;
 use crate::graph::model::empty_command::EmptyCommand;

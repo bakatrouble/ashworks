@@ -115,27 +115,29 @@ impl WithAvm2Item {
     }
 }
 
-impl WithAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for WithAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.scope);
         for item in &self.items {
             visitor.visit(*item);
         }
     }
 
-    pub(crate) fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.scope);
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
@@ -147,23 +149,23 @@ impl WithAvm2Item {
         )))
     }
 
-    pub(crate) fn handles_new_line() -> bool {
+    fn handles_new_line(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         false
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<WithAvm2Item>().is_some_and(|other_item| {
             objects_value_equals(self.scope, other_item.scope)
                 && self.items.len() == other_item.items.len()
@@ -175,12 +177,12 @@ impl WithAvm2Item {
         })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

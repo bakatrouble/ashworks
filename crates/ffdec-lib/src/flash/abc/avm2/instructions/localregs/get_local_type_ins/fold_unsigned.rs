@@ -7,6 +7,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_LOCAL_REG_INDEX;

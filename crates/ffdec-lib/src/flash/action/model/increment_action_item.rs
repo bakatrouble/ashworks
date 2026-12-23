@@ -72,20 +72,20 @@ macro_rules! inc_dec_item {
             }
         }
 
-        impl $name {
-            pub(crate) fn base(&self) -> &TargetBase {
+        impl crate::graph::graph_target_item::GraphTargetItem for $name {
+            fn base(&self) -> &TargetBase {
                 &self.action_item.base
             }
 
-            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+            fn base_mut(&mut self) -> &mut TargetBase {
                 &mut self.action_item.base
             }
 
-            pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
                 visitor.visit(self.object);
             }
 
-            pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+            fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
                 // Java: super.getNeededSources() (src +
                 // moreSrc; no wrapped value here) plus the
                 // operand's sources.
@@ -108,7 +108,7 @@ macro_rules! inc_dec_item {
                 ret
             }
 
-            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+            fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
                 // Whole-template build lives in the shared
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
@@ -128,30 +128,30 @@ macro_rules! inc_dec_item {
                 ))
             }
 
-            pub(crate) fn is_compile_time(&self) -> bool {
+            fn is_compile_time(&self) -> bool {
                 crate::graph::item_arena::with_item(self.object, |item| item.is_compile_time())
                     .unwrap_or_default()
             }
 
-            pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+            fn get_result(&self) -> Option<EcmaValue> {
                 let value =
                     crate::graph::item_arena::with_item(self.object, |item| item.get_result())
                         .unwrap_or_default()?;
                 Some(EcmaValue::Number(to_number_as2(&value) + $delta))
             }
 
-            pub(crate) fn has_return_value(&self) -> bool {
+            fn has_return_value(&self) -> bool {
                 true
             }
 
-            pub(crate) fn return_type(
+            fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 TypeItem::unbounded_boxed()
             }
 
-            pub(crate) fn arena_deep_copy(
+            fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -159,14 +159,14 @@ macro_rules! inc_dec_item {
                 arena.alloc(Box::new(copied))
             }
 
-            pub(crate) fn arena_shallow_copy(
+            fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other.as_item::<$name>().is_some_and(|other_item| {
                     crate::graph::item_arena::with_item(self.object, |item| {
                         item.item_equals(&crate::graph::unit_arena::must_rc(other_item.object))
@@ -175,7 +175,7 @@ macro_rules! inc_dec_item {
                 })
             }
 
-            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other
                     .as_item::<$name>()
                     .is_some_and(|other_item| objects_value_equals(self.object, other_item.object))

@@ -11,6 +11,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::EcmaValue;
 
 use super::eval::{self, EvalCtx};

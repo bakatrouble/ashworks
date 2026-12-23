@@ -102,38 +102,38 @@ macro_rules! bitwise_op_item {
             }
         }
 
-        impl $name {
-            pub(crate) fn base(&self) -> &TargetBase {
+        impl crate::graph::graph_target_item::GraphTargetItem for $name {
+            fn base(&self) -> &TargetBase {
                 self.base.bin.base()
             }
 
-            pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+            fn base_mut(&mut self) -> &mut TargetBase {
                 self.base.bin.base_mut()
             }
 
-            pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
                 self.binary_base().visit_children(visitor);
             }
 
-            pub(crate) fn get_needed_sources(
+            fn get_needed_sources(
                 &self,
             ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
                 self.base.bin.needed_sources(self.base())
             }
 
-            pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+            fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
                 binary_bitwise_tokens(self.binary_base(), shared, state)
             }
 
-            pub(crate) fn is_compile_time(&self) -> bool {
+            fn is_compile_time(&self) -> bool {
                 self.binary_base().is_compile_time()
             }
 
-            pub(crate) fn is_variable_computed(&self) -> bool {
+            fn is_variable_computed(&self) -> bool {
                 self.binary_base().is_variable_computed()
             }
 
-            pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+            fn get_result(&self) -> Option<EcmaValue> {
                 let left =
                     crate::graph::item_arena::with_item(self.binary_base().left_side, |item| {
                         item.get_result()
@@ -147,26 +147,26 @@ macro_rules! bitwise_op_item {
                 Some($result_fn(&left, &right))
             }
 
-            pub(crate) fn has_side_effect(&self) -> bool {
+            fn has_side_effect(&self) -> bool {
                 self.binary_base().has_side_effect()
             }
 
-            pub(crate) fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+            fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
                 self.binary_base().get_first_part()
             }
 
-            pub(crate) fn has_return_value(&self) -> bool {
+            fn has_return_value(&self) -> bool {
                 true
             }
 
-            pub(crate) fn return_type(
+            fn return_type(
                 &self,
                 _self_id: crate::graph::item_arena::ItemId,
             ) -> crate::graph::item_arena::ItemId {
                 TypeItem::unbounded_boxed()
             }
 
-            pub(crate) fn arena_deep_copy(
+            fn arena_deep_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
@@ -174,20 +174,20 @@ macro_rules! bitwise_op_item {
                 arena.alloc(Box::new(copied))
             }
 
-            pub(crate) fn arena_shallow_copy(
+            fn arena_shallow_copy(
                 &self,
                 arena: &mut crate::graph::item_arena::ItemArena,
             ) -> crate::graph::item_arena::ItemId {
                 arena.alloc(Box::new(self.arena_copy()))
             }
 
-            pub(crate) fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn item_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other.as_item::<$name>().is_some_and(|other_item| {
                     self.binary_base().base_equals(other_item.binary_base())
                 })
             }
 
-            pub(crate) fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
+            fn value_equals(&self, other: &crate::graph::item_arena::ItemRc) -> bool {
                 other.as_item::<$name>().is_some_and(|other_item| {
                     self.binary_base()
                         .base_value_equals(other_item.binary_base())

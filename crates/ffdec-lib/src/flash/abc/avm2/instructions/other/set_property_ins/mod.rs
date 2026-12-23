@@ -23,6 +23,8 @@ pub use behavior::SetPropertyBehavior;
 
 use ash_ast::as2::ast::BinaryOperator;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions::SetProperty;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};

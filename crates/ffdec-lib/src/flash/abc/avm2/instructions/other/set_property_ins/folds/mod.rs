@@ -17,6 +17,7 @@ use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::type_item::TypeItem;
 

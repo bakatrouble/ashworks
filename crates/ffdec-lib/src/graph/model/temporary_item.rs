@@ -102,19 +102,21 @@ impl SimpleValue for TemporaryItem {
     }
 }
 
-impl TemporaryItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for TemporaryItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
     // Java visit() is empty for TemporaryItem.
-    pub(crate) fn visit_children(_visitor: &mut dyn GraphTargetVisitorInterface) {}
+    fn visit_children(&self, _visitor: &mut dyn GraphTargetVisitorInterface) {}
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let name = format!("_temp_{}", self.temp_index);
         if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name))))
@@ -123,7 +125,7 @@ impl TemporaryItem {
         }
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -133,7 +135,7 @@ impl TemporaryItem {
         })
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -143,7 +145,7 @@ impl TemporaryItem {
         })
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -153,14 +155,14 @@ impl TemporaryItem {
         })
     }
 
-    pub(crate) fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         self.value().and_then(|__value_id| {
             with_item(__value_id, super::super::item_enum::GraphItem::get_result)
                 .unwrap_or_default()
         })
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.value()
             .map_or_else(TypeItem::unbounded_boxed, |__value_id| {
                 alloc_current(clone_id(
@@ -170,7 +172,7 @@ impl TemporaryItem {
             })
     }
 
-    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -179,11 +181,11 @@ impl TemporaryItem {
         )
     }
 
-    pub(crate) fn get_not_coerced_no_dup(self_id: ItemId) -> ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
-    pub(crate) fn get_through_register(&self, self_id: ItemId) -> ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -193,7 +195,7 @@ impl TemporaryItem {
         )
     }
 
-    pub(crate) fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -203,21 +205,21 @@ impl TemporaryItem {
         )
     }
 
-    pub(crate) fn simplify(_implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    fn simplify(&self, _implicit_coerce: &str, self_id: ItemId) -> ItemId {
         // Java simplify() returns this.
         self_id
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

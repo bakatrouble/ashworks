@@ -4,6 +4,7 @@
 //! layout limit).
 
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
+use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::graph::model::duplicate_item::DuplicateItem;
 use crate::graph::model::duplicate_source_item::DuplicateSourceItem;

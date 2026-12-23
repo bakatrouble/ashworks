@@ -93,17 +93,6 @@ impl UnaryOpItemBase {
         }
     }
 
-    /// Shared base state.
-    #[must_use]
-    pub fn base(&self) -> &TargetBase {
-        &self.base
-    }
-
-    /// Mutable shared base state.
-    pub fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.base
-    }
-
     /// The value item, if any (Java `value` field).
     #[must_use]
     pub fn value(&self) -> Option<ItemId> {
@@ -204,16 +193,26 @@ impl SimpleValue for UnaryOpItemBase {
     }
 }
 
-impl UnaryOpItemBase {
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for UnaryOpItemBase {
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         defaults::visit_children(self.base(), visitor);
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.tokens_unary(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         // Java: value.isConvertedCompileTime(dependencies) after
         // adding value; structural recursion here (see binary_op_item).
         self.base.value.is_some_and(|__value_id| {
@@ -225,7 +224,7 @@ impl UnaryOpItemBase {
         })
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -235,7 +234,7 @@ impl UnaryOpItemBase {
         })
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.base.value.is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -245,15 +244,15 @@ impl UnaryOpItemBase {
         })
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
+    fn simplify(&self, implicit_coerce: &str, _self_id: ItemId) -> ItemId {
         // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
         let mut cloned = self.arena_copy();
         if let Some(value_id) = self.base.value
@@ -265,26 +264,26 @@ impl UnaryOpItemBase {
         simplify_something(cloned_id, implicit_coerce)
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<UnaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
             None => false,
         }
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         match other.as_item::<UnaryOpItemBase>() {
             Some(other_base) => self.base_value_equals(other_base),
             None => false,
         }
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

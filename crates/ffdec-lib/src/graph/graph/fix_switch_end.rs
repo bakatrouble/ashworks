@@ -3,6 +3,8 @@
 //! `process_switches.rs`): `fixSwitchEnd`.
 
 use std::cell::RefCell;
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;

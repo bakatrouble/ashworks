@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
@@ -179,20 +181,20 @@ impl SetTemporaryItem {
     }
 }
 
-impl SetTemporaryItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for SetTemporaryItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.tokens_fragment(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -202,7 +204,7 @@ impl SetTemporaryItem {
         })
     }
 
-    pub(crate) fn is_variable_computed(&self) -> bool {
+    fn is_variable_computed(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -212,7 +214,7 @@ impl SetTemporaryItem {
         })
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -222,14 +224,14 @@ impl SetTemporaryItem {
         })
     }
 
-    pub(crate) fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
         self.value().and_then(|__value_id| {
             with_item(__value_id, super::super::item_enum::GraphItem::get_result)
                 .unwrap_or_default()
         })
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.value()
             .map_or_else(TypeItem::unbounded_boxed, |__value_id| {
                 alloc_current(clone_id(
@@ -239,7 +241,7 @@ impl SetTemporaryItem {
             })
     }
 
-    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -248,11 +250,11 @@ impl SetTemporaryItem {
         )
     }
 
-    pub(crate) fn get_not_coerced_no_dup(self_id: ItemId) -> ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         self_id
     }
 
-    pub(crate) fn get_through_register(&self, self_id: ItemId) -> ItemId {
+    fn get_through_register(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -262,7 +264,7 @@ impl SetTemporaryItem {
         )
     }
 
-    pub(crate) fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
+    fn get_through_duplicate(&self, self_id: ItemId) -> ItemId {
         self.value().map_or_else(
             || self_id,
             |__value_id| {
@@ -272,21 +274,21 @@ impl SetTemporaryItem {
         )
     }
 
-    pub(crate) fn simplify(_implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    fn simplify(&self, _implicit_coerce: &str, self_id: ItemId) -> ItemId {
         // Java simplify() returns this.
         self_id
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

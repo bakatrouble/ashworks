@@ -4,6 +4,7 @@
 //! Classification matches [`NodeKind`], not repeated
 //! `dyn GraphTargetItem` downcasts.
 
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::item_rc;

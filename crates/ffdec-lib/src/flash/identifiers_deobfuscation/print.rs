@@ -5,6 +5,8 @@
 //! `writeCurrentScriptReplacements` :947).
 
 use std::cell::RefCell;
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::{HashMap, HashSet};
 
 use crate::flash::action::as2::uninitialized_class_fields_detector::natural_compare;

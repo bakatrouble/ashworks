@@ -17,6 +17,8 @@
 //! prints are omitted.
 
 use std::cell::RefCell;
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::Ordering;

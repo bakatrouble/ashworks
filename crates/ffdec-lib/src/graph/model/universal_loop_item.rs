@@ -139,42 +139,44 @@ impl Block for UniversalLoopItem {
     }
 }
 
-impl UniversalLoopItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for UniversalLoopItem {
+    fn base(&self) -> &TargetBase {
         self.while_item.base()
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         self.while_item.base_mut()
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.while_item.visit_children(visitor);
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
-        WhileItem::needs_semicolon()
+    fn needs_semicolon(&self) -> bool {
+        self.while_item.needs_semicolon()
     }
 
-    pub(crate) fn has_return_value() -> bool {
-        WhileItem::has_return_value()
+    fn has_return_value(&self) -> bool {
+        self.while_item.has_return_value()
     }
 
-    pub(crate) fn return_type(&self, self_id: ItemId) -> ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         let while_id = alloc_current(Box::new(self.while_item.arena_copy()));
         with_item(while_id, |item| item.return_type(while_id)).unwrap_or(self_id)
     }
 
-    pub(crate) fn get_first_part(&self) -> Option<GraphPartRef> {
+    fn get_first_part(&self) -> Option<GraphPartRef> {
         self.while_item.get_first_part()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -24,16 +24,18 @@ use super::FunctionActionItem;
 use crate::graph::graph::graph_to_string::graph_to_tokens;
 use crate::graph::item_arena::ItemArena;
 
-impl FunctionActionItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for FunctionActionItem {
+    fn base(&self) -> &TargetBase {
         &self.action_item.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.action_item.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         // Java visit = visitNoBlock + visitAll(actions).
         if let Some(arena) = current_arena() {
             let _arena = arena.borrow();
@@ -46,7 +48,7 @@ impl FunctionActionItem {
         }
     }
 
-    pub(crate) fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
         let mut ret: Vec<GraphSourceItemPos> = Vec::new();
         if let Some(src) = &self.base().src {
             ret.push(GraphSourceItemPos::new(*src, self.get_pos()));
@@ -66,7 +68,7 @@ impl FunctionActionItem {
         ret
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let _name = self.printed_name(shared, state);
         let function_type = match (self.is_getter, self.is_setter) {
             (true, true) => FunctionType::GetterSetter,
@@ -144,7 +146,7 @@ impl FunctionActionItem {
         ))
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java: last action's ReturnActionItem value
         // result, else 0. A null return value yields
         // null upstream (NPE in Java's caller-free
@@ -160,32 +162,34 @@ impl FunctionActionItem {
         Some(EcmaValue::Number(0.0))
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         false
     }
 
-    pub(crate) fn needs_new_line() -> bool {
-        true
-    }
-
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
+    }
+}
+
+impl FunctionActionItem {
+    pub(crate) fn needs_new_line() -> bool {
+        true
     }
 }

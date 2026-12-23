@@ -4,6 +4,8 @@
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
 use std::hash::{Hash, Hasher};
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
@@ -64,47 +66,47 @@ impl UndefinedAvm2Item {
     }
 }
 
-impl UndefinedAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for UndefinedAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
             "undefined",
         ))))
     }
 
-    pub(crate) fn is_compile_time() -> bool {
+    fn is_compile_time(&self) -> bool {
         true
     }
 
-    pub(crate) fn get_result() -> EcmaValue {
-        EcmaValue::Undefined
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Undefined)
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other.as_item::<UndefinedAvm2Item>().is_some()
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

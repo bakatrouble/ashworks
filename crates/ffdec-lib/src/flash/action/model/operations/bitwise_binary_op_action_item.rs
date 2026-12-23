@@ -15,6 +15,8 @@
 //! operand `toString` is dropped, as in the base port.
 
 use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;

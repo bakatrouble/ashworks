@@ -3,6 +3,8 @@
 //! `ActionSetProperty.translate` (long overloads).
 //! See the `translate` module doc for deviations.
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::action::model::operations::pre_increment_action_item::{
     PreDecrementActionItem, PreIncrementActionItem,
 };

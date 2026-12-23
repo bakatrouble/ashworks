@@ -180,16 +180,18 @@ impl SetSuperAvm2Item {
     }
 }
 
-impl SetSuperAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for SetSuperAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.property_name);
         if let Some(value) = self.get_value() {
@@ -200,7 +202,7 @@ impl SetSuperAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let object_is_find_prop = with_item(self.object, |item| {
             must_rc(item.get_through_duplicate(self.object))
                 .as_item::<FindPropertyAvm2Item>()
@@ -272,15 +274,15 @@ impl SetSuperAvm2Item {
         }))
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(&self, self_id: ItemId) -> ItemId {
+    fn return_type(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value_id) => {
                 with_item(value_id, |item| item.return_type(value_id)).unwrap_or(self_id)
@@ -289,7 +291,7 @@ impl SetSuperAvm2Item {
         }
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<SetSuperAvm2Item>()
             .is_some_and(|other_item| {
@@ -303,12 +305,12 @@ impl SetSuperAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

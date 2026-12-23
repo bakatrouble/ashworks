@@ -2,6 +2,8 @@
 //! Port of `com.jpexs.decompiler.graph.model.DocCommentItem`: asdoc comment item.
 
 use ash_ast::as2::ast::StatementKind as As2StatementKind;
+
+use crate::graph::graph_target_item::GraphTargetItem;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
@@ -88,15 +90,15 @@ impl DocCommentItem {
     }
 }
 
-impl DocCommentItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for DocCommentItem {
+    fn base(&self) -> &TargetBase {
         &self.base
     }
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let payload = self.comment_payload();
         if shared_is_as3(self.base().dialect.as_deref(), shared, state) {
             ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Comment(payload)))
@@ -108,21 +110,21 @@ impl DocCommentItem {
         }
     }
 
-    pub(crate) fn needs_semicolon() -> bool {
+    fn needs_semicolon(&self) -> bool {
         false
     }
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         TypeItem::unbounded_boxed()
     }
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

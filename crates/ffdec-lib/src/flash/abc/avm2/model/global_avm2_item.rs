@@ -73,49 +73,53 @@ impl GlobalAvm2Item {
     }
 }
 
-impl GlobalAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for GlobalAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn tokens(_shared: &SharedContext, _state: &RenderState) -> ItemTokens {
+    fn tokens(&self, _shared: &SharedContext, _state: &RenderState) -> ItemTokens {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
             "global",
         ))))
     }
 
-    pub(crate) fn get_result() -> EcmaValue {
-        // Java GlobalAVM2Item.getResult (:49-56): an
-        // ObjectType displaying "global".
-        // cached singleton (see
-        // ObjectType::cached_empty_display).
-        EcmaValue::Object(ObjectType::cached_empty_display("global"))
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java GlobalAVM2Item.getResult (:49-56): an
+            // ObjectType displaying "global".
+            // cached singleton (see
+            // ObjectType::cached_empty_display).
+            EcmaValue::Object(ObjectType::cached_empty_display("global"))
+        })
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_name(Some("global"))))
     }
 
-    pub(crate) fn item_equals(other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<GlobalAvm2Item>()
             .is_some_and(|_other_item| true)
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

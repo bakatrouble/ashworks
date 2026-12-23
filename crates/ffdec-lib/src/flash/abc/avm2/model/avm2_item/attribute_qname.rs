@@ -6,6 +6,8 @@ use ash_ast::as3::ast::{
     Expr as As3Expr, ExprKind as As3ExprKind, Qualified, Selector, SelectorKind,
 };
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;

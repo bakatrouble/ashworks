@@ -165,20 +165,22 @@ impl Inverted for NotItem {
     }
 }
 
-impl NotItem {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for NotItem {
+    fn base(&self) -> &TargetBase {
         self.unary.base()
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         self.unary.base_mut()
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.unary.tokens_unary(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.unary.value().is_some_and(|__value_id| {
             with_item(
                 __value_id,
@@ -191,7 +193,7 @@ impl NotItem {
     /// Token funnel entry (same Java `toString` override
     /// as `tokens_try_coerce` below): Boolean-coerce nested
     /// NOT elision, else the defaults funnel.
-    pub(crate) fn tokens_try_with(
+    fn tokens_try_with(
         &self,
         self_id: ItemId,
         shared: &SharedContext,
@@ -208,7 +210,7 @@ impl NotItem {
         try_with_tokens(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
-    pub(crate) fn tokens_try_coerce(
+    fn tokens_try_coerce(
         &self,
         self_id: ItemId,
         shared: &SharedContext,
@@ -230,14 +232,16 @@ impl NotItem {
         try_with_tokens(self_id, shared, state, implicit_coerce, no_parenthesis)
     }
 
-    pub(crate) fn get_result(&self) -> EcmaValue {
-        // Java: !value.getResultAsBoolean() (via the
-        // trait hook since 6e-104, so Class/This values
-        // negate correctly).
-        EcmaValue::Bool(self.get_result_as_boolean())
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java: !value.getResultAsBoolean() (via the
+            // trait hook since 6e-104, so Class/This values
+            // negate correctly).
+            EcmaValue::Bool(self.get_result_as_boolean())
+        })
     }
 
-    pub(crate) fn get_result_as_boolean(&self) -> bool {
+    fn get_result_as_boolean(&self) -> bool {
         // Java NotItem.getResultAsBoolean (:54).
         !self.unary.value().is_some_and(|__value_id| {
             with_item(
@@ -248,24 +252,24 @@ impl NotItem {
         })
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::boolean()))
     }
 
-    pub(crate) fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
+    fn invert(&self, src: Option<SourceId>, self_id: ItemId) -> ItemId {
         <Self as LogicalOpItem>::invert(self, src, self_id)
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

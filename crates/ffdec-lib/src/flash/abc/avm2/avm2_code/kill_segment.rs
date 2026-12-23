@@ -21,6 +21,7 @@ use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::model::push_item::PushItem;

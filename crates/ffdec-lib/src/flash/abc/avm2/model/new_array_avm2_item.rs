@@ -95,22 +95,24 @@ impl NewArrayAvm2Item {
     }
 }
 
-impl NewArrayAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for NewArrayAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         for value in &self.values {
             visitor.visit(*value);
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let values: Vec<As3Expr> = self
             .values
             .iter()
@@ -124,19 +126,19 @@ impl NewArrayAvm2Item {
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Array(values)))
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.values
             .iter()
             .all(|value| with_item(*value, GraphItem::is_compile_time).unwrap_or_default())
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.values
             .iter()
             .any(|value| with_item(*value, GraphItem::has_side_effect).unwrap_or_default())
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java NewArrayAVM2Item.getResult (:83-93): any
         // null element result voids the whole result.
         let mut values = Vec::with_capacity(self.values.len());
@@ -146,22 +148,22 @@ impl NewArrayAvm2Item {
         Some(EcmaValue::Array(Rc::new(ArrayType::new(values))))
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::from_chain(DottedChain::array())))
     }
 
-    pub(crate) fn simplify(implicit_coerce: &str, self_id: ItemId) -> ItemId {
+    fn simplify(&self, implicit_coerce: &str, self_id: ItemId) -> ItemId {
         if implicit_coerce.is_empty() {
             return self_id;
         }
         simplify_something(self_id, implicit_coerce)
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<NewArrayAvm2Item>()
             .is_some_and(|other_item| {
@@ -174,12 +176,12 @@ impl NewArrayAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

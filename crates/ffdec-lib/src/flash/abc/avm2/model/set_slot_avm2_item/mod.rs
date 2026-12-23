@@ -17,6 +17,8 @@
 
 mod copy_impl;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use std::rc::Rc;
@@ -212,16 +214,16 @@ impl SetSlotAvm2Item {
     }
 }
 
-impl SetSlotAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for SetSlotAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.scope);
         visitor.visit(self.slot_object);
         if let Some(value) = self.get_value() {
@@ -232,7 +234,7 @@ impl SetSlotAvm2Item {
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let local_name = self.get_name_as_str(shared, state);
         if let Some(value) = self.get_value().and_then(item_rc) {
             let rendered = value.tokens(shared, state).render_as3();
@@ -284,22 +286,22 @@ impl SetSlotAvm2Item {
         }))
     }
 
-    pub(crate) fn has_side_effect() -> bool {
+    fn has_side_effect(&self) -> bool {
         true
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         false
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         match &self.type_item {
             Some(type_item) => *type_item,
             None => TypeItem::unbounded_boxed(),
         }
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<SetSlotAvm2Item>()
             .is_some_and(|other_item| {
@@ -313,12 +315,12 @@ impl SetSlotAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

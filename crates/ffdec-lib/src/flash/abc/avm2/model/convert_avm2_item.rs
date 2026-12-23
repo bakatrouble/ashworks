@@ -108,23 +108,25 @@ impl ConvertAvm2Item {
     }
 }
 
-impl ConvertAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for ConvertAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.type_item);
         if let Some(value) = self.get_value() {
             visitor.visit(value);
         }
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         // Same for CoerceAVM2Item (upstream note).
         let mut display_convert = true;
         let Some(value_id) = self.get_value() else {
@@ -182,27 +184,27 @@ impl ConvertAvm2Item {
         }
     }
 
-    pub(crate) fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => must_with_item(value, |item| item.get_not_coerced(value)),
             None => self_id,
         }
     }
 
-    pub(crate) fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
+    fn get_not_coerced_no_dup(&self, self_id: ItemId) -> ItemId {
         match self.get_value() {
             Some(value) => must_with_item(value, |item| item.get_not_coerced_no_dup(value)),
             None => self_id,
         }
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         self.get_value().is_some_and(|__value_id| {
             with_item(__value_id, GraphItem::is_converted_compile_time).unwrap_or(false)
         })
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         let value = self.get_value().and_then(item_rc)?;
         let type_name = render_item_empty(self.type_item);
         match type_name.as_str() {
@@ -226,15 +228,15 @@ impl ConvertAvm2Item {
         }
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         self.type_item
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<ConvertAvm2Item>()
             .is_some_and(|other_item| {
@@ -247,12 +249,12 @@ impl ConvertAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

@@ -15,6 +15,7 @@ use crate::flash::action::model::{
     StringExtractActionItem, StringLengthActionItem, ToIntegerActionItem, TraceActionItem,
 };
 use crate::flash::action::swf4::{ActionAdd, ActionEndDrag, ActionEquals};
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
 
 use crate::graph::item_arena::ItemId;

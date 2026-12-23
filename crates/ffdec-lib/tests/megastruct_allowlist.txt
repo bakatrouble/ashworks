@@ -285,34 +285,15 @@ mech-name|graph/graph_part_queue.rs|1|retained mechanical names: remove_part (Ja
 mech-name|graph/graph_source.rs|2|retained mechanical names: TranslatePartArgs (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/graph_source_item_container/mod.rs|2|retained mechanical names: TranslateContainerArgs (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/graph_source_item_container/try_impl.rs|1|retained mechanical names: TranslateContainerArgs (Java-shaped helper/bundle names; small bundles not yet dissolved)
+mech-name|graph/graph_target_item/concrete_defaults_0.rs|1|retained mechanical split name concrete_defaults_0 mirroring the Java source-file organization; renaming deferred (see survey report)
+mech-name|graph/graph_target_item/concrete_defaults_1.rs|1|retained mechanical split name concrete_defaults_1 mirroring the Java source-file organization; renaming deferred (see survey report)
+mech-name|graph/graph_target_item/concrete_defaults_2.rs|3|retained mechanical names: first_part, get_first_part, graph_part (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/graph_target_item/defaults.rs|1|retained mechanical names: first_part (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/graph_target_item/mod.rs|1|retained mechanical names: token_helpers (Java-shaped helper/bundle names; small bundles not yet dissolved)
+mech-name|graph/graph_target_item/item_trait.rs|1|retained mechanical names: get_first_part (Java GraphTargetItem.getFirstPart port name; retained)
+mech-name|graph/graph_target_item/mod.rs|4|retained mechanical names: concrete_defaults_0, concrete_defaults_1, concrete_defaults_2, token_helpers (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/graph_target_item/token_helpers.rs|1|retained mechanical split name token_helpers mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/as_item.rs|6|retained mechanical names: as_item_any_chunk_0, as_item_any_chunk_1, as_item_any_chunk_2, as_item_any_chunk_3, as_item_any_chunk_4, as_item_any_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/base.rs|6|retained mechanical names: base_chunk_0, base_chunk_1, base_chunk_2, base_chunk_3, base_chunk_4, base_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/base_mut.rs|6|retained mechanical names: base_mut_chunk_0, base_mut_chunk_1, base_mut_chunk_2, base_mut_chunk_3, base_mut_chunk_4, base_mut_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/concrete_defaults_0.rs|1|retained mechanical split name concrete_defaults_0 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/concrete_defaults_1.rs|1|retained mechanical split name concrete_defaults_1 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/concrete_defaults_2.rs|3|retained mechanical names: first_part, get_first_part, graph_part (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_copy_deep.rs|6|retained mechanical names: arena_deep_copy_chunk_0, arena_deep_copy_chunk_1, arena_deep_copy_chunk_2, arena_deep_copy_chunk_3, arena_deep_copy_chunk_4, arena_deep_copy_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_copy_shallow.rs|6|retained mechanical names: arena_shallow_copy_chunk_0, arena_shallow_copy_chunk_1, arena_shallow_copy_chunk_2, arena_shallow_copy_chunk_3, arena_shallow_copy_chunk_4, arena_shallow_copy_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_equals.rs|9|retained mechanical names: item_equals_chunk_0, item_equals_chunk_1, item_equals_chunk_2, item_equals_chunk_3, item_equals_chunk_4, value_equals_chunk_0, value_equals_chunk_1, value_equals_chunk_2, +1 more (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_flags.rs|12|retained mechanical names: get_first_part_chunk_0, get_first_part_chunk_1, has_side_effect_chunk_0, has_side_effect_chunk_1, has_side_effect_chunk_2, has_side_effect_chunk_3, is_compile_time_chunk_0, is_compile_time_chunk_1, +3 more (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_result.rs|3|retained mechanical names: get_result_chunk_0, get_result_chunk_1, get_result_chunk_2 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_return_type.rs|6|retained mechanical names: return_type_chunk_0, return_type_chunk_1, return_type_chunk_2, return_type_chunk_3, return_type_chunk_4, return_type_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_return_value.rs|6|retained mechanical names: has_return_value_chunk_0, has_return_value_chunk_1, has_return_value_chunk_2, has_return_value_chunk_3, has_return_value_chunk_4, has_return_value_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_tokens.rs|6|retained mechanical names: tokens_chunk_0, tokens_chunk_1, tokens_chunk_2, tokens_chunk_3, tokens_chunk_4, tokens_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/dispatch_visit.rs|20|retained mechanical names: get_needed_sources_chunk_0, get_needed_sources_chunk_1, get_needed_sources_chunk_2, get_needed_sources_chunk_3, get_needed_sources_chunk_4, get_needed_sources_chunk_5, get_needed_sources_chunk_6, visit_children_chunk_0, +12 more (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/downcast_mut.rs|6|retained mechanical names: downcast_mut_any_chunk_0, downcast_mut_any_chunk_1, downcast_mut_any_chunk_2, downcast_mut_any_chunk_3, downcast_mut_any_chunk_4, downcast_mut_any_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/from_impls_0.rs|1|retained mechanical split name from_impls_0 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_1.rs|1|retained mechanical split name from_impls_1 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_2.rs|1|retained mechanical split name from_impls_2 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_3.rs|1|retained mechanical split name from_impls_3 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_4.rs|1|retained mechanical split name from_impls_4 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_5.rs|1|retained mechanical split name from_impls_5 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/from_impls_6.rs|1|retained mechanical split name from_impls_6 mirroring the Java source-file organization; renaming deferred (see survey report)
-mech-name|graph/item_enum/generated/mod.rs|10|retained mechanical names: concrete_defaults_0, concrete_defaults_1, concrete_defaults_2, from_impls_0, from_impls_1, from_impls_2, from_impls_3, from_impls_4, +2 more (Java-shaped helper/bundle names; small bundles not yet dissolved)
-mech-name|graph/item_enum/generated/simple_value.rs|6|retained mechanical names: is_simple_value_chunk_0, is_simple_value_chunk_1, is_simple_value_chunk_2, is_simple_value_chunk_3, is_simple_value_chunk_4, is_simple_value_chunk_5 (Java-shaped helper/bundle names; small bundles not yet dissolved)
+mech-name|graph/item_enum/box_forwarding.rs|1|retained mechanical names: get_first_part (Java GraphTargetItem.getFirstPart port name; retained)
+mech-name|graph/item_enum/graph_item_ops.rs|1|retained mechanical names: get_first_part (Java GraphTargetItem.getFirstPart port name; retained)
 mech-name|graph/loop_.rs|1|retained mechanical names: in_loop_body (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/loop_detector/back_edges.rs|1|retained mechanical names: part_leads_to_get_prev (Java-shaped helper/bundle names; small bundles not yet dissolved)
 mech-name|graph/loop_detector/find_breaks_natural.rs|1|retained mechanical names: ClassifyAbruptNaturalArgs (Java-shaped helper/bundle names; small bundles not yet dissolved)
@@ -413,14 +394,12 @@ mega:DefineFont3Tag|flash/tags/define_font3_tag.rs|1|SWF DefineFont3 wire record
 mega:DefineMorphShape2Tag|flash/tags/define_morph_shape2_tag.rs|1|SWF DefineMorphShape2 wire record mirroring tag layout
 mega:DepthCollapseWalk|flash/xfl/converter/timeline/depth_collapse.rs|1|walk-state context: seeded once and driven by methods accumulating owned depth-collapse state
 mega:DepthState|flash/timeline/depth_state.rs|1|timeline depth-placement state record
-mega:DirectValueActionItem|flash/action/model/direct_value_action_item/mod.rs|1|direct-value item payload record
 mega:DottedChain|graph/dotted_chain/mod.rs|1|name-chain value type (1 field); method-concentrated
 mega:EdgeWalk|flash/exporters/shape/shape_export_data.rs|1|shape-export walk state: seeded with style tables, driven by edge-walk methods
 mega:FastActionList|flash/action/fastactionlist/fast_action_list.rs|1|action arena plus index caches; methods maintain arena invariants
 mega:FinalProcessLocalData|flash/final_process_local_data.rs|1|final-process state record carried from graph finalization
 mega:FindIntersectState|flash/math/area/curve_find_intersect.rs|1|recursive subdivision state mutated per recursion level (s/t samples)
 mega:Frame|flash/timeline/frame.rs|1|timeline frame record
-mega:FullMultinameAvm2Item|flash/abc/avm2/model/full_multiname_avm2_item/mod.rs|1|multiname item payload record
 mega:FunctionActionItem|flash/action/model/function_action_item/mod.rs|1|AS2 function item payload record
 mega:GenCommandTag|flash/tags/gen_command_tag.rs|1|SWF generic-command tag wire record
 mega:GetSetWalk|flash/abc/avm2/deobfuscation/get_set_walk.rs|1|deobfuscation walk-state context: seeded from execute args, driven by walk methods over owned accumulators
@@ -454,7 +433,6 @@ mega:PrintSession|graph/graph/print_graph.rs|1|print walk session state seeded b
 mega:ReachabilityState|graph/graph/reachability_state.rs|1|reachability state record
 mega:RegionCollect|graph/graph/reachability_closure.rs|1|reachability region-collection state accumulated by closure walks
 mega:ShapePlaneWalk|flash/xfl/converter/shape_walk.rs|1|shape-plane conversion walk-state context driven by plane-walk methods
-mega:SharedItem|graph/model/shared_item/mod.rs|1|shared arena item base (2 fields); method-concentrated
 mega:SourceGeneratorLocalData|flash/source_generator_local_data.rs|1|per-body source-generator state record (Java port)
 mega:SplitWalk|flash/types/shape_layers_split.rs|1|shape-layer split walk-state context driven by split methods
 mega:StyleChangeRecord|flash/types/shaperecords/style_change_record.rs|1|shape style-change record wire type

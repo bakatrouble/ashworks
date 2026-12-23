@@ -2,6 +2,7 @@
 //! Converter: logical/ternary/comma/temp families (split
 //! of `convert/expr2.rs`).
 
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::and_or_items::AndItem;
 use crate::graph::model::and_or_items::OrItem;
 use crate::graph::model::binary_op::BinaryOp;

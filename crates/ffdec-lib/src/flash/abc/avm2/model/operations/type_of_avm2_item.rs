@@ -86,24 +86,26 @@ impl TypeOfAvm2Item {
     }
 }
 
-impl TypeOfAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+use crate::graph::graph_target_item::GraphTargetItem;
+
+impl GraphTargetItem for TypeOfAvm2Item {
+    fn base(&self) -> &TargetBase {
         self.unary.base()
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         self.unary.base_mut()
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         self.unary.visit_children(visitor);
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         self.unary.tokens_unary(shared, state)
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         // Java dependency-set guard has no port trait
         // equivalent; delegates to the value as Java's
         // fallback does.
@@ -112,11 +114,11 @@ impl TypeOfAvm2Item {
         })
     }
 
-    pub(crate) fn get_result(&self) -> EcmaValue {
-        // Java: EcmaScript.type(result) switch; a null
-        // result types as NULL ("object"), mirrored here.
-        let text =
-            match self.unary.get_value().and_then(|__value_id| {
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some({
+            // Java: EcmaScript.type(result) switch; a null
+            // result types as NULL ("object"), mirrored here.
+            let text = match self.unary.get_value().and_then(|__value_id| {
                 with_item(__value_id, GraphItem::get_result).unwrap_or_default()
             }) {
                 Some(EcmaValue::Undefined) => "undefined",
@@ -125,39 +127,40 @@ impl TypeOfAvm2Item {
                 Some(EcmaValue::Str(_)) => "string",
                 _ => "object",
             };
-        EcmaValue::Str(text.to_string())
+            EcmaValue::Str(text.to_string())
+        })
     }
 
-    pub(crate) fn has_side_effect(&self) -> bool {
+    fn has_side_effect(&self) -> bool {
         self.unary.has_side_effect()
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         alloc_current(Box::new(TypeItem::string()))
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<TypeOfAvm2Item>()
             .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
     }
 
-    pub(crate) fn value_equals(&self, other: &ItemRc) -> bool {
+    fn value_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<TypeOfAvm2Item>()
             .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

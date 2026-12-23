@@ -12,6 +12,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::{EcmaType, ecma_type_of};
@@ -142,21 +144,21 @@ fn has_constructor_name(item: &GetPropertyAvm2Item) -> bool {
         && name_rc.get_result() == Some(EcmaValue::Str("constructor".to_string()))
 }
 
-impl GetPropertyAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
+impl GraphTargetItem for GetPropertyAvm2Item {
+    fn base(&self) -> &TargetBase {
         &self.avm2.base
     }
 
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
+    fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.avm2.base
     }
 
-    pub(crate) fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
         visitor.visit(self.object);
         visitor.visit(self.property_name);
     }
 
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         format_property_tokens(
             self.object,
             self.property_name,
@@ -167,7 +169,7 @@ impl GetPropertyAvm2Item {
         )
     }
 
-    pub(crate) fn is_compile_time(&self) -> bool {
+    fn is_compile_time(&self) -> bool {
         // Java GetPropertyAVM2Item.isCompileTime
         // (:104-118): simple-value object, or an empty
         // NewArray/NewObject (6e-108).
@@ -189,7 +191,7 @@ impl GetPropertyAvm2Item {
         false
     }
 
-    pub(crate) fn is_converted_compile_time(&self) -> bool {
+    fn is_converted_compile_time(&self) -> bool {
         // Java GetPropertyAVM2Item.isConvertedCompileTime
         // (:84-101).
         if has_constructor_name(self) {
@@ -205,7 +207,7 @@ impl GetPropertyAvm2Item {
         self.is_compile_time()
     }
 
-    pub(crate) fn get_result_as_string(&self) -> String {
+    fn get_result_as_string(&self) -> String {
         // Java GetPropertyAVM2Item.getResultAsString
         // (:117-132); fallback is the trait default body
         // (super.getResultAsString()).
@@ -225,7 +227,7 @@ impl GetPropertyAvm2Item {
             .map_or_else(|| "null".to_string(), |value| value.to_string_value())
     }
 
-    pub(crate) fn get_result(&self) -> Option<EcmaValue> {
+    fn get_result(&self) -> Option<EcmaValue> {
         // Java GetPropertyAVM2Item.getResult (:141-156).
         let object_result = with_item(self.object, GraphItem::get_result).unwrap_or_default();
         let ecma_type = ecma_type_of(object_result.as_ref());
@@ -251,11 +253,11 @@ impl GetPropertyAvm2Item {
         None
     }
 
-    pub(crate) fn has_return_value() -> bool {
+    fn has_return_value(&self) -> bool {
         true
     }
 
-    pub(crate) fn return_type(&self, _self_id: ItemId) -> ItemId {
+    fn return_type(&self, _self_id: ItemId) -> ItemId {
         if let Some(fprop) = must_rc(self.object).as_item::<FindPropertyAvm2Item>()
             && let Some(fmul) = must_rc(fprop.property_name).as_item::<FullMultinameAvm2Item>()
             && objects_value_equals(self.property_name, fprop.property_name)
@@ -276,7 +278,7 @@ impl GetPropertyAvm2Item {
         }
     }
 
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
+    fn item_equals(&self, other: &ItemRc) -> bool {
         other
             .as_item::<GetPropertyAvm2Item>()
             .is_some_and(|other_item| {
@@ -285,12 +287,12 @@ impl GetPropertyAvm2Item {
             })
     }
 
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
         let copied = self.arena_copy_mapped(arena);
         arena.alloc(Box::new(copied))
     }
 
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
+    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
         arena.alloc(Box::new(self.arena_copy()))
     }
 }

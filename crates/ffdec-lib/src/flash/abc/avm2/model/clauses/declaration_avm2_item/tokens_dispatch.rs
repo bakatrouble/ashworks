@@ -8,6 +8,8 @@ use ash_ast::as3::ast::{
 };
 use ash_ids::Symbol;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::flash::abc::avm2::model::avm2_item::local_reg_name;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;

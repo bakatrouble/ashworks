@@ -4,6 +4,8 @@
 
 use std::rc::Rc;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
 use crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope;
 use crate::flash::action::model::call_function_action_item::CallFunctionActionItem;
