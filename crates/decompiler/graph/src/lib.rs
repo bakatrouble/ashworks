@@ -48,6 +48,7 @@ pub mod decimal128;
 pub mod decimal128_dpd_table;
 pub mod decl_tokens;
 pub mod deobfuscation_level;
+pub mod deobfuscation_listener;
 pub mod depth_state_object_adapter;
 pub mod display_object;
 pub mod ecma;

@@ -1583,6 +1583,7 @@ dependencies = [
  "ffdec-avm2",
  "ffdec-graph",
  "ffdec-swf",
+ "ffdec-xfl",
  "flate2",
  "font-types",
  "genco-lang-avmasm",
@@ -1624,6 +1625,30 @@ dependencies = [
  "sha2",
  "thiserror",
  "write-fonts",
+]
+
+[[package]]
+name = "ffdec-xfl"
+version = "0.1.0"
+dependencies = [
+ "ash-abc-core",
+ "ash-ast",
+ "ash-doc-ir",
+ "ash-print",
+ "ash-xfl",
+ "ffdec-avm1",
+ "ffdec-avm2",
+ "ffdec-graph",
+ "ffdec-swf",
+ "flate2",
+ "image",
+ "indexmap",
+ "num-bigint",
+ "quick-xml",
+ "rayon",
+ "roxmltree",
+ "sha2",
+ "thiserror",
 ]
 
 [[package]]

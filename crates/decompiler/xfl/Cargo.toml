@@ -1,0 +1,37 @@
+[package]
+name = "ffdec-xfl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: part of the FFDec
+# `ffdec_lib` port (LGPL-3.0-or-later). It must never
+# be linked into compiler crates (which stay
+# Apache-2.0).
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_xfl"
+path = "src/lib.rs"
+
+[dependencies]
+ffdec-swf = { workspace = true }
+ffdec-graph = { workspace = true }
+ffdec-avm1 = { workspace = true }
+ffdec-avm2 = { workspace = true }
+ash-abc-core = { workspace = true }
+ash-ast = { workspace = true }
+ash-doc-ir = { workspace = true }
+ash-print = { workspace = true }
+ash-xfl = { workspace = true }
+quick-xml = { workspace = true }
+roxmltree = { workspace = true }
+rayon = { workspace = true }
+thiserror = { workspace = true }
+num-bigint = { workspace = true }
+indexmap = { workspace = true }
+sha2 = { workspace = true }
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
+
+[lints]
+workspace = true

@@ -8,6 +8,10 @@
 /// `app_resources`, the shared leaf); re-exported here for
 /// the existing path.
 pub use crate::app_resources;
+/// End-of-stream exception (defined at crate root
+/// `end_of_stream_exception`, the shared leaf); re-exported
+/// here for the existing path.
+pub use crate::end_of_stream_exception;
 /// Base local data trait (defined in `graph::base_local_data`
 /// beside the graph engine seams); re-exported here for the
 /// existing `flash::base_local_data` path.
@@ -22,14 +26,12 @@ pub use ffdec_avm1::action;
 /// AVM2 dialect (defined in `ffdec-avm2`); re-exported
 /// here for the existing path.
 pub use ffdec_avm2::abc;
+/// Deobfuscation listener trait (defined in
+/// `ffdec-graph`); re-exported here for the existing path.
+pub use ffdec_graph::deobfuscation_listener;
 /// AMF data (defined in `ffdec-swf`); re-exported
 /// here for the existing path.
 pub use ffdec_swf::amf;
-pub mod deobfuscation_listener;
-/// End-of-stream exception (defined at crate root
-/// `end_of_stream_exception`, the shared leaf); re-exported
-/// here for the existing path.
-pub use crate::end_of_stream_exception;
 pub mod exporters;
 /// Final-process local data (defined in
 /// `graph::final_process_local_data`); re-exported here for
@@ -114,7 +116,9 @@ pub use ffdec_swf::types;
 /// Value-too-large exception (defined in `ffdec-swf`);
 /// re-exported here for the existing path.
 pub use ffdec_swf::value_too_large_exception;
-pub mod xfl;
+/// XFL conversion (defined in `ffdec-xfl`); re-exported
+/// here for the existing path.
+pub use ffdec_xfl::xfl;
 
 use std::collections::HashSet;
 
