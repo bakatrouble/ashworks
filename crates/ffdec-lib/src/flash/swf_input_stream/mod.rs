@@ -32,6 +32,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use crate::flash::swf_open_exception::SwfOpenException;
 use crate::flash::types::rgb::Rgb;
+use crate::numconv::count_f64_i64;
 
 /// SWF input stream (Java `SWFInputStream` core).
 #[derive(Debug, Clone)]
@@ -206,13 +207,9 @@ impl<'a> SwfInputStream<'a> {
 
     /// Reads one FIXED (16.16) value (Java
     /// `readFIXED`).
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "divides the SI32 by 2^16 in double precision by design"
-    )]
     pub fn read_fixed(&mut self) -> Result<f64, EndOfStreamException> {
         let si = self.read_si32_internal()?;
-        Ok(si as f64 / f64::from(1 << 16))
+        Ok(count_f64_i64(si) / f64::from(1 << 16))
     }
 
     /// Reads one FIXED8 (8.8 signed) value (Java

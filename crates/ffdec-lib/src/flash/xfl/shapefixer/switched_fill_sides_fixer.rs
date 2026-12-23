@@ -20,6 +20,7 @@ use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::flash::xfl::shapefixer::path_area::{Orientation, orientation_single_closed};
+use crate::numconv::count_f64;
 
 /// Shoelace area of an edge loop (Java static
 /// `polygonArea`).
@@ -349,14 +350,10 @@ pub(super) fn build_containment(polygons: &mut [Polygon]) {
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "group size fits f64 exactly here"
-)]
 fn average(values: &[f64]) -> f64 {
     if values.is_empty() {
         1.0
     } else {
-        values.iter().sum::<f64>() / values.len() as f64
+        values.iter().sum::<f64>() / count_f64(values.len())
     }
 }

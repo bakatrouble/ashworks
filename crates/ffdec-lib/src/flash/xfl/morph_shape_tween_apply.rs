@@ -12,6 +12,7 @@ use ash_xfl::{Frame as XflFrame, MorphHint, RawAttrs};
 use super::classic_tween_detector::TweenRange;
 use super::morph_shape_tween::{Curve, MorphSample, sample_element};
 use crate::flash::xfl::converter::timeline::KEY_MODE_SHAPE_TWEEN;
+use crate::numconv::count_f64;
 use crate::numconv::round_to_i32;
 
 struct Match {
@@ -56,8 +57,7 @@ pub fn fit(
         {
             return None;
         }
-        #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
-        let time_param = (frame - first_index) as f64 / (last_index - first_index) as f64;
+        let time_param = count_f64(frame - first_index) / count_f64(last_index - first_index);
         let quad_val = time_param * (1.0 - time_param);
         numerator += quad_val * (f64::from(sample.ratio - first.ratio) / delta - time_param);
         denominator += quad_val * quad_val;
@@ -67,8 +67,7 @@ pub fn fit(
         return None;
     }
     for frame in first_index + 1..last_index {
-        #[expect(clippy::cast_precision_loss, reason = "frame positions as f64")]
-        let time_param = (frame - first_index) as f64 / (last_index - first_index) as f64;
+        let time_param = count_f64(frame - first_index) / count_f64(last_index - first_index);
         let mut progress = time_param + f64::from(ease) / 100.0 * time_param * (1.0 - time_param);
         let sample = &samples[&frame];
         if first.styles_key != last.styles_key

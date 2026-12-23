@@ -10,6 +10,7 @@ use super::eval::eval_const;
 use super::eval_ctx::EvalCtx;
 use super::ops::BinOp;
 use crate::flash::ecma::ecma_script::{to_number, to_primitive};
+use crate::numconv::count_f64_i64;
 
 /// Comparison arm group of [`eval_binary`].
 pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
@@ -45,7 +46,6 @@ pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -
 }
 
 #[expect(
-    clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
@@ -115,28 +115,27 @@ pub(super) fn eval_binary(
             if r.is_nan() || r == 0.0 {
                 EcmaValue::Number(f64::NAN)
             } else {
-                EcmaValue::Number((num(&left_v) as i64).wrapping_rem(r as i64) as f64)
+                EcmaValue::Number(count_f64_i64((num(&left_v) as i64).wrapping_rem(r as i64)))
             }
         }
         BinOp::LShift => EcmaValue::Number(f64::from(
             (left_v.to_number() as i32).wrapping_shl(right_v.to_number() as u32),
         )),
-        BinOp::RShift => EcmaValue::Number(
-            (left_v.to_number() as i64).wrapping_shr(right_v.to_number() as u32) as f64,
-        ),
-        BinOp::URShift => EcmaValue::Number(
-            ((left_v.to_number() as i64) as u64).wrapping_shr(right_v.to_number() as u32) as i64
-                as f64,
-        ),
-        BinOp::BitAnd => {
-            EcmaValue::Number(((left_v.to_number() as i64) & (right_v.to_number() as i64)) as f64)
-        }
-        BinOp::BitOr => {
-            EcmaValue::Number(((left_v.to_number() as i64) | (right_v.to_number() as i64)) as f64)
-        }
-        BinOp::BitXor => {
-            EcmaValue::Number(((left_v.to_number() as i64) ^ (right_v.to_number() as i64)) as f64)
-        }
+        BinOp::RShift => EcmaValue::Number(count_f64_i64(
+            (left_v.to_number() as i64).wrapping_shr(right_v.to_number() as u32),
+        )),
+        BinOp::URShift => EcmaValue::Number(count_f64_i64(
+            ((left_v.to_number() as i64) as u64).wrapping_shr(right_v.to_number() as u32) as i64,
+        )),
+        BinOp::BitAnd => EcmaValue::Number(count_f64_i64(
+            (left_v.to_number() as i64) & (right_v.to_number() as i64),
+        )),
+        BinOp::BitOr => EcmaValue::Number(count_f64_i64(
+            (left_v.to_number() as i64) | (right_v.to_number() as i64),
+        )),
+        BinOp::BitXor => EcmaValue::Number(count_f64_i64(
+            (left_v.to_number() as i64) ^ (right_v.to_number() as i64),
+        )),
         BinOp::Eq
         | BinOp::Neq
         | BinOp::StrictEq

@@ -15,6 +15,7 @@
 
 use super::bezier_edge::BezierEdge;
 use super::point2d::Point2d;
+use crate::numconv::count_f64_i64;
 
 /// Distance helpers (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -57,16 +58,8 @@ fn add_line_points(points: &mut Vec<Point2d>, x1: f64, y1: f64, x2: f64, y2: f64
     let steps = ((dx * dx + dy * dy).sqrt() / spacing).ceil() as i64;
     let steps = steps.max(1);
     for step in 1..=steps {
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "sample step count fits f64 exactly for batch sizes here"
-        )]
-        let current_f = step as f64;
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "sample step count fits f64 exactly for batch sizes here"
-        )]
-        let total_f = steps as f64;
+        let current_f = count_f64_i64(step);
+        let total_f = count_f64_i64(steps);
         points.push(Point2d::new(
             x1 + current_f * dx / total_f,
             y1 + current_f * dy / total_f,

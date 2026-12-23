@@ -19,6 +19,7 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;
+use crate::numconv::count_f64_i64;
 
 /// Java `EcmaScript.toNumber` (EcmaScript.java:40-85)
 /// over the port domain. The string arm is the Java
@@ -205,7 +206,6 @@ const ALL_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 #[must_use]
 #[expect(
     clippy::cast_sign_loss,
-    clippy::cast_precision_loss,
     reason = "the returned long converts to f64 as in toNumber(long))"
 )]
 pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
@@ -256,7 +256,7 @@ pub fn parse_int(value: &EcmaValue, radix: &EcmaValue) -> EcmaValue {
     let Ok(number) = java_parse_long(z, u32::try_from(r).unwrap_or(0)) else {
         return EcmaValue::Number(f64::NAN);
     };
-    EcmaValue::Number(sign as f64 * number as f64)
+    EcmaValue::Number(count_f64_i64(sign) * count_f64_i64(number))
 }
 
 /// Byte index of the `char_index`-th char (Java indices

@@ -3,6 +3,7 @@
 //! `MovieBinDataGenerator.java:35-217`).
 
 use crate::flash::xfl::bin_data_output_stream::BinDataOutputStream;
+use crate::numconv::count_f64_i64;
 
 struct FlvTag {
     kind: u8,
@@ -177,10 +178,6 @@ fn scan_flv_tags(tags: &[FlvTag]) -> FlvScan {
     scan
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "long-to-double duration division (lossy above 2^53 by design)"
-)]
 fn write_movie_header(
     out: &mut BinDataOutputStream,
     scan: &FlvScan,
@@ -226,7 +223,7 @@ fn write_movie_header(
     out.write_ui32(i64::from(width));
     out.write_ui32(i64::from(height));
     let duration = if fps > 0.0 {
-        video_frame_count as f64 / f64::from(fps)
+        count_f64_i64(video_frame_count) / f64::from(fps)
     } else {
         0.0
     };

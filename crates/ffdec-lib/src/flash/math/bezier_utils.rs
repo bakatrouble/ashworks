@@ -10,6 +10,7 @@
 //! functions (the class is stateless).
 
 use super::point2d::Point2d;
+use crate::numconv::count_f64;
 
 /// Bezier helpers (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -73,11 +74,7 @@ impl BezierUtils {
             .iter()
             .map(|pt| Point2d::new(pt.x - point_val.x, pt.y - point_val.y))
             .collect();
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "curve degree is a small integer"
-        )]
-        let sum_val = term_count as f64;
+        let sum_val = count_f64(term_count);
         let delta: Vec<Point2d> = (0..term_count)
             .map(|outer_idx| {
                 Point2d::new(
@@ -92,17 +89,9 @@ impl BezierUtils {
                 cd.push(di.x * cp.x + di.y * cp.y);
             }
         }
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "curve degree is a small integer"
-        )]
-        let d_inv = 1.0 / degree as f64;
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "curve degree is a small integer"
-        )]
+        let d_inv = 1.0 / count_f64(degree);
         let mut weight_val: Vec<Point2d> = (0..=degree)
-            .map(|outer_idx| Point2d::new(outer_idx as f64 * d_inv, 0.0))
+            .map(|outer_idx| Point2d::new(count_f64(outer_idx) * d_inv, 0.0))
             .collect();
         let middle_val = term_count - 1;
         for third_idx in 0..=(term_count + middle_val) {

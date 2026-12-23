@@ -4,6 +4,7 @@
 //! (Java enum of ECMA type tags with class names).
 
 use crate::flash::EcmaValue;
+use crate::numconv::count_f64;
 
 /// ECMA type tag (Java `EcmaType` enum).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,11 +50,7 @@ impl EcmaType {
         if *self == Self::Str && prop_name == "length" {
             let text = value.map_or_else(|| "null".to_string(), EcmaValue::to_string_value);
             let length = text.encode_utf16().count();
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "string length is exactly representable for realistic lengths"
-            )]
-            let number = length as f64;
+            let number = count_f64(length);
             return Some(EcmaValue::Number(number));
         }
         None

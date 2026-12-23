@@ -6,6 +6,8 @@
 //! with analytic quadratic-Bezier intersections
 //! instead of `BezierEdge.getIntersections`.
 
+use crate::numconv::count_f64;
+
 /// Frame percent -> tween ratio (Java
 /// `framePercentToRatio`): quadratic Bezier
 /// `(0,0) (50, 65535/2 + ease*65535/100/2)
@@ -74,8 +76,7 @@ pub fn get_ease_from_shape_ratios(ratios: &mut Vec<i32>) -> Option<i32> {
         let mut min_dist = f64::MAX;
         let mut max_dist = f64::MIN;
         for (f, tween_pct) in ratios.iter().enumerate() {
-            #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
-            let frame_pct = f as f64 * 100.0 / (ratios.len() - 1) as f64;
+            let frame_pct = count_f64(f) * 100.0 / count_f64(ratios.len() - 1);
             let should = frame_percent_to_ratio(frame_pct, ease).round();
             let dist = should - f64::from(*tween_pct);
             if dist > max_dist {

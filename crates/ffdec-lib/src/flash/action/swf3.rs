@@ -24,6 +24,7 @@ use super::special::ActionStore;
 use crate::flash::action::action_graph::wait_body::translate_wait_body;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
+use crate::numconv::count_f64_i64;
 
 /// Goto label (Java `ActionGoToLabel`).
 #[derive(Debug, Clone)]
@@ -256,19 +257,11 @@ impl Action for ActionWaitForFrame {
         // Step-7 flip: emitted as a recorded-IR carrier
         // statement (converted verbatim downstream).
         let frame_value = i64::from(self.frame) + 1;
-        let frame = crate::ir::Expr::new(crate::ir::ExprKind::Lit(
-            match i32::try_from(frame_value) {
+        let frame =
+            crate::ir::Expr::new(crate::ir::ExprKind::Lit(match i32::try_from(frame_value) {
                 Ok(v) => crate::ir::Lit::Int(v, std::rc::Rc::from(v.to_string().as_str()), false),
-                Err(_) =>
-                {
-                    #[expect(
-                        clippy::cast_precision_loss,
-                        reason = "AS3 Number is f64; frame index beyond 2^53 is not representable input"
-                    )]
-                    crate::ir::Lit::Number(frame_value as f64)
-                }
-            },
-        ));
+                Err(_) => crate::ir::Lit::Number(count_f64_i64(frame_value)),
+            }));
         let body = translate_wait_body(
             local_data,
             &self.skipped,

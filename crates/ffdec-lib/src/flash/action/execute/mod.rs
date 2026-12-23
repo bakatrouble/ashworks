@@ -42,13 +42,10 @@ use crate::flash::action::swf5::ActionCallFunction;
 use crate::flash::action::swf5::ActionInitArray;
 use crate::flash::action::swf5::ActionInitObject;
 use crate::flash::action::swf5::ActionPushDuplicate;
+use crate::numconv::count_f64_i64;
 
 /// Literal push value to ECMA primitive (Java
 /// pushes the raw boxed value).
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "long-to-double conversion is lossy above 2^53 by design"
-)]
 pub(crate) fn literal_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
         PushValue::Str(text) => EcmaValue::Str(text.clone()),
@@ -56,7 +53,7 @@ pub(crate) fn literal_to_ecma(value: &PushValue) -> EcmaValue {
         PushValue::Null => EcmaValue::Null,
         PushValue::Bool(flag) => EcmaValue::Bool(*flag),
         PushValue::Double(number) => EcmaValue::Number(*number),
-        PushValue::Int(number) => EcmaValue::Number(*number as f64),
+        PushValue::Int(number) => EcmaValue::Number(count_f64_i64(*number)),
         PushValue::Undefined | PushValue::Register(_) | PushValue::Constant(_) => {
             EcmaValue::Undefined
         }

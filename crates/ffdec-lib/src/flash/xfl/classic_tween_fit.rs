@@ -9,6 +9,7 @@ use crate::flash::xfl::filter_tween_detector;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
 
 use super::classic_tween_detector::Sample;
+use crate::numconv::count_f64;
 use std::f64::consts::PI;
 
 pub(crate) const MATRIX_TOLERANCE: f64 = 2.0 / 65536.0;
@@ -141,8 +142,7 @@ fn ease_interval(
     for (offset, sample) in samples[start + 1..end].iter().enumerate() {
         let f = start + 1 + offset;
         charge(budget)?;
-        #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
-        let t = (f - start) as f64 / (end - start) as f64;
+        let t = count_f64(f - start) / count_f64(end - start);
         let q = t * (1.0 - t) / 100.0;
         for i in 0..width {
             let tolerance = if i < 2 {
@@ -189,8 +189,7 @@ fn verify_tween(
     for (offset, sample) in samples[start + 1..end].iter().enumerate() {
         let f = start + 1 + offset;
         charge(budget)?;
-        #[expect(clippy::cast_precision_loss, reason = "sample positions as f64")]
-        let t = (f - start) as f64 / (end - start) as f64;
+        let t = count_f64(f - start) / count_f64(end - start);
         let progress = t + ease / 100.0 * t * (1.0 - t);
         for i in 0..width {
             if (2..6).contains(&i) {
@@ -335,11 +334,7 @@ fn native_sin_table() -> &'static [f64; 1441] {
     TABLE.get_or_init(|| {
         let mut table = [0.0_f64; 1441];
         for (index, value) in table.iter_mut().enumerate() {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "quarter-degree index is exact in f64 below 1441"
-            )]
-            let degrees = index as f64 / 4.0;
+            let degrees = count_f64(index) / 4.0;
             *value = degrees.to_radians().sin();
         }
         table

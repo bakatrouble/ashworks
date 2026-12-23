@@ -9,6 +9,7 @@ use super::{
 use crate::flash::action::model::set_type_action_item::SetTypeActionItem as _;
 use crate::flash::ecma::number_to_string;
 use crate::graph::unit_arena::must_rc;
+use crate::numconv::count_f64_i64;
 
 pub(super) fn convert_member(
     ctx: &mut ConvertCtx<'_>,
@@ -260,11 +261,7 @@ pub(crate) fn direct_value_expr(
         PushValue::Double(number) => Lit::Number(*number),
         PushValue::Int(number) => {
             // Push ints are 32-bit values; larger ones print as numbers.
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "ints beyond i32 print as numbers; AS2 numbers are doubles"
-            )]
-            let as_f64 = i32::try_from(*number).map_or_else(|_| *number as f64, f64::from);
+            let as_f64 = i32::try_from(*number).map_or_else(|_| count_f64_i64(*number), f64::from);
             if let Ok(int) = i32::try_from(*number) {
                 Lit::Int(int, Rc::from(number_to_string(as_f64).as_str()), false)
             } else {

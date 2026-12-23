@@ -22,6 +22,7 @@ pub use super::filter_tween_identity::normalize_identity;
 use ash_xfl::FilterEntry;
 
 use super::filter_tween_read::FilterReadWalk;
+use crate::numconv::count_f64_i64;
 
 /// One recognized filter's numeric channels
 /// (Java `FilterTweenDetector.Filter`).
@@ -95,13 +96,12 @@ pub fn tolerance(channel: &FilterChannel, component: usize) -> f64 {
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
     reason = "fixed8 strength quantization (round/truncate)"
 )]
 pub fn strength_percent(value: f64) -> i64 {
     let fixed = (value * 256.0 / 100.0).round() as i64;
-    let percent = (fixed as f64 * 100.0 / 256.0).ceil() as i64;
-    if (percent as f64 * 256.0 / 100.0).floor() as i64 == fixed {
+    let percent = (count_f64_i64(fixed) * 100.0 / 256.0).ceil() as i64;
+    if (count_f64_i64(percent) * 256.0 / 100.0).floor() as i64 == fixed {
         percent
     } else {
         -1

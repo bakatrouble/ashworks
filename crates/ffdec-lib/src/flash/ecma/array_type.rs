@@ -10,6 +10,7 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::ecma::object_type::ObjectType;
 use crate::graph::model::callable::Callable;
+use crate::numconv::count_f64;
 
 /// ECMA array value (Java `ArrayType`).
 #[derive(Debug, Clone, PartialEq)]
@@ -66,11 +67,7 @@ impl ArrayType {
     #[must_use]
     pub fn get_attribute(&self, name: &str) -> EcmaValue {
         if name == "length" {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "returns the size as Long, converted to double with the rounding by design"
-            )]
-            return EcmaValue::Number(self.values.len() as f64);
+            return EcmaValue::Number(count_f64(self.values.len()));
         }
         if !name.is_empty()
             && name.bytes().all(|b| b.is_ascii_digit())

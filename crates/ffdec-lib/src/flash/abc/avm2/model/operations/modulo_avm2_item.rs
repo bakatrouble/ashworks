@@ -31,6 +31,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
+use crate::numconv::count_f64_i64;
 
 /// ModuloAvm2Item (Java `ModuloAVM2Item`).
 #[derive(Debug)]
@@ -166,7 +167,6 @@ impl GraphTargetItem for ModuloAvm2Item {
 
     #[expect(
         clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
         reason = "ModuloItem get_result converts operands with EcmaScript ToNumber (truncate toward zero, saturate) before the remainder"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
@@ -180,9 +180,9 @@ impl GraphTargetItem for ModuloAvm2Item {
             .unwrap_or_default()?
             .to_number();
         // Java: ((long)(double).left) % ((long)(double).right).
-        Some(EcmaValue::Number(
-            (left as i64).wrapping_rem(right as i64) as f64
-        ))
+        Some(EcmaValue::Number(count_f64_i64(
+            (left as i64).wrapping_rem(right as i64),
+        )))
     }
 
     fn has_side_effect(&self) -> bool {

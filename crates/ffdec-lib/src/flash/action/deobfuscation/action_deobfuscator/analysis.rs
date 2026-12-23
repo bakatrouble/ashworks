@@ -22,6 +22,7 @@ use super::pools::is_literal_script_value;
 use super::{is_fake_name, push_value_to_string};
 use crate::flash::action::execute::literal_to_ecma;
 use crate::flash::action::swf4::ActionSetVariable;
+use crate::numconv::count_f64_i64;
 
 /// Push value at an item resolved through its
 /// known pool (Java `getSinglePushValue`).
@@ -55,7 +56,6 @@ pub(super) fn get_single_push_value(
 /// before interpretation stops (Java
 /// `getUnproductivePushStarts`).
 #[expect(
-    clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "double count arithmetic truncates toward zero"
@@ -101,7 +101,7 @@ pub(super) fn get_unproductive_push_starts(
                 && count_push.values.len() == 1
             {
                 let count = match &count_push.values[0] {
-                    PushValue::Int(number) => Some(*number as f64),
+                    PushValue::Int(number) => Some(count_f64_i64(*number)),
                     PushValue::Double(number) => Some(*number),
                     PushValue::Float(number) => Some(f64::from(*number)),
                     _ => None,

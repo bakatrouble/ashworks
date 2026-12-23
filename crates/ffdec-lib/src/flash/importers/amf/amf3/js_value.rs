@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 use crate::flash::amf::amf3::types::basic_type::BasicType;
 use crate::flash::importers::amf::amf_parse_exception::AmfParseException;
+use crate::numconv::count_f64_i64;
 
 /// Intermediate parsed value (Java `Object` in the importer).
 #[derive(Debug, Clone)]
@@ -296,12 +297,11 @@ impl JsObject {
     }
 
     /// Typed number array (Java `getJsArrayOfNumber`).
-    #[expect(clippy::cast_precision_loss, reason = "(double)(long) widening cast")]
     pub fn get_js_array_of_number(&self, key: &str) -> Result<Vec<f64>, AmfParseException> {
         let mut ret: Vec<f64> = Vec::new();
         for value in self.get_js_array(key)?.borrow().iter() {
             match value {
-                JsValue::Int(item) => ret.push(*item as f64),
+                JsValue::Int(item) => ret.push(count_f64_i64(*item)),
                 JsValue::Double(item) => ret.push(*item),
                 other => {
                     return Err(AmfParseException::new(&format!("Not a Number: {other}"), 0));

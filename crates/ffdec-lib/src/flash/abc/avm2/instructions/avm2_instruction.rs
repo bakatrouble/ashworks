@@ -20,6 +20,7 @@ use super::generated::definition_table::{
 };
 use super::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::numconv::count_f64_i64;
 
 /// AVM2 instruction (Java `AVM2Instruction`).
 #[derive(Debug)]
@@ -190,10 +191,6 @@ impl Avm2Instruction {
     /// (multiname/decimal/float/float4) yield
     /// `Undefined` until those types land.
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "getParam returns the long offset widened to double"
-    )]
     pub fn get_param(&self, constants: &Avm2ConstantPool, idx: usize) -> crate::flash::EcmaValue {
         use super::generated::definition_table::{
             DAT_CASE_BASEOFFSET, DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX,
@@ -209,10 +206,12 @@ impl Avm2Instruction {
             DAT_INT_INDEX => EcmaValue::Number(f64::from(constants.get_int(operand))),
             DAT_UINT_INDEX => EcmaValue::Number(f64::from(constants.get_uint(operand))),
             DAT_DOUBLE_INDEX => EcmaValue::Number(constants.get_double(operand)),
-            DAT_OFFSET => EcmaValue::Number(
-                (self.address + i64::from(operand) + i64::from(self.get_bytes_length())) as f64,
-            ),
-            DAT_CASE_BASEOFFSET => EcmaValue::Number((self.address + i64::from(operand)) as f64),
+            DAT_OFFSET => EcmaValue::Number(count_f64_i64(
+                self.address + i64::from(operand) + i64::from(self.get_bytes_length()),
+            )),
+            DAT_CASE_BASEOFFSET => {
+                EcmaValue::Number(count_f64_i64(self.address + i64::from(operand)))
+            }
             _ => EcmaValue::Number(f64::from(operand)),
         }
     }

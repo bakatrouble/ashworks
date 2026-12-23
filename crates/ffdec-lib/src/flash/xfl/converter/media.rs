@@ -31,6 +31,7 @@ pub use super::media_sound::{
 use crate::flash::swf::Swf;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use crate::flash::types::sound_envelope::SoundEnvelope;
+use crate::numconv::count_f64_i64;
 
 fn jpeg_tables(swf: &Swf) -> Vec<u8> {
     swf.tags
@@ -301,13 +302,9 @@ pub fn sound_usage_attrs(
     (attrs, envelope)
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "long mark44 widened to double for the XFL model"
-)]
 fn point(pos44: i64, level0: i32, level1: i32) -> ash_xfl::SoundEnvelopePoint {
     ash_xfl::SoundEnvelopePoint {
-        mark44: Some(pos44 as f64),
+        mark44: Some(count_f64_i64(pos44)),
         level0: Some(f64::from(level0)),
         level1: Some(f64::from(level1)),
         raw_attrs: RawAttrs::new(),

@@ -25,6 +25,7 @@ use crate::graph::model::unary_op_item::UnaryOpItemBase;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_current;
+use crate::numconv::count_f64_i64;
 
 /// BitNotAvm2Item (Java `BitNotAVM2Item`).
 #[derive(Debug)]
@@ -144,14 +145,13 @@ impl GraphTargetItem for BitNotAvm2Item {
 
     #[expect(
         clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
         reason = "BitNotItem get_result converts its operand with EcmaScript ToInt32 (truncate toward zero, saturate) before inversion"
     )]
     fn get_result(&self) -> Option<EcmaValue> {
         let value = self.unary.get_value().and_then(item_rc)?;
-        Some(EcmaValue::Number(
-            !(value.get_result()?.to_number() as i64) as f64,
-        ))
+        Some(EcmaValue::Number(count_f64_i64(
+            !(value.get_result()?.to_number() as i64),
+        )))
     }
 
     fn has_side_effect(&self) -> bool {

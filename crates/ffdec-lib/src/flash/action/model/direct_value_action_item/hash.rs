@@ -5,15 +5,12 @@
 
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
+use crate::numconv::count_f64_i64;
 
 /// Converts a push value to the port ECMA domain (Java
 /// `getResult()` arms; register/constant handled by
 /// callers before this is reached for those variants).
 #[must_use]
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "long widened to double (lossy above 2^53 by design)"
-)]
 pub fn push_value_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
         PushValue::Str(text) => EcmaValue::Str(text.clone()),
@@ -24,20 +21,16 @@ pub fn push_value_to_ecma(value: &PushValue) -> EcmaValue {
         }
         PushValue::Bool(flag) => EcmaValue::Bool(*flag),
         PushValue::Double(number) => EcmaValue::Number(*number),
-        PushValue::Int(number) => EcmaValue::Number(*number as f64),
+        PushValue::Int(number) => EcmaValue::Number(count_f64_i64(*number)),
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "long widened to double (lossy above 2^53 by design)"
-)]
 pub(super) fn push_value_to_number(value: &PushValue) -> f64 {
     match value {
         PushValue::Str(text) => text.trim().parse::<f64>().unwrap_or(f64::NAN),
         PushValue::Float(number) => f64::from(*number),
         PushValue::Double(number) => *number,
-        PushValue::Int(number) => *number as f64,
+        PushValue::Int(number) => count_f64_i64(*number),
         PushValue::Bool(true) => 1.0,
         _ => f64::NAN,
     }

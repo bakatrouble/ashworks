@@ -8,6 +8,7 @@ use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::filter_tween_detector::FilterChannel;
 use crate::flash::xfl::filter_tween_detector::strength_percent;
+use crate::numconv::count_f64_i64;
 
 fn base_attrs() -> RawAttrs {
     RawAttrs::from([
@@ -166,12 +167,8 @@ fn filter_key_property(
                 gradient_indexes: None,
             });
         } else {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "integer percent -100..=100 exactly representable"
-            )]
             let numeric = if id.ends_with("_Strength") {
-                strength_percent(sample.values[component]) as f64
+                count_f64_i64(strength_percent(sample.values[component]))
             } else {
                 sample.values[component]
             };

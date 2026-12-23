@@ -16,6 +16,7 @@
 )]
 
 use super::polynomial_quartic::quartic_roots;
+use crate::numconv::count_f64;
 
 /// Polynomial with ascending coefficients
 /// (Java `coefs[0]` is the constant term; the
@@ -113,11 +114,7 @@ impl Polynomial {
                 } else {
                     *v_input
                 };
-                #[expect(
-                    clippy::cast_precision_loss,
-                    reason = "exponent is a small coefficient index"
-                )]
-                let exponent = 1.0 / (term_count - outer_idx) as f64;
+                let exponent = 1.0 / count_f64(term_count - outer_idx);
                 beta.push(base.abs().powf(exponent));
             } else {
                 beta.push(*v_input);
@@ -223,11 +220,7 @@ impl Polynomial {
         let an = self.coefs[term_count];
         let mut middle_val = 0.0;
         for (outer_idx, v_input) in self.coefs.iter().enumerate() {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "exponent is a small coefficient index"
-            )]
-            let power = outer_idx as f64;
+            let power = count_f64(outer_idx);
             let nm = v_input / an * max_abs_x.powf(power);
             middle_val = if nm > middle_val { nm } else { middle_val };
         }
@@ -337,11 +330,7 @@ impl Polynomial {
         let mut pol = Polynomial::empty();
         pol.coefs = vec![0.0; self.coefs.len().saturating_sub(1)];
         for outer_idx in 1..self.coefs.len() {
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "coefficient index fits f64 exactly"
-            )]
-            let factor = outer_idx as f64;
+            let factor = count_f64(outer_idx);
             pol.coefs[outer_idx - 1] = factor * self.coefs[outer_idx];
         }
         pol

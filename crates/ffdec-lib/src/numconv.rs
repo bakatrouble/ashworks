@@ -8,7 +8,7 @@
 /// parameters, degeneracy tests). Semantics are plain
 /// `==`: `-0.0 == 0.0` and `NaN != NaN`.
 #[must_use]
-pub fn exact_eq(a: f64, b: f64) -> bool {
+pub const fn exact_eq(a: f64, b: f64) -> bool {
     a == b
 }
 
@@ -19,7 +19,7 @@ pub fn exact_eq(a: f64, b: f64) -> bool {
     clippy::cast_possible_truncation,
     reason = "float-to-int cast saturates (Rust `as` semantics)"
 )]
-pub fn sat_i32(value: f64) -> i32 {
+pub const fn sat_i32(value: f64) -> i32 {
     value as i32
 }
 
@@ -30,7 +30,7 @@ pub fn sat_i32(value: f64) -> i32 {
     clippy::cast_possible_truncation,
     reason = "float-to-int cast saturates (Rust `as` semantics)"
 )]
-pub fn sat_i64(value: f64) -> i64 {
+pub const fn sat_i64(value: f64) -> i64 {
     value as i64
 }
 
@@ -42,7 +42,7 @@ pub fn sat_i64(value: f64) -> i64 {
     clippy::cast_sign_loss,
     reason = "float-to-unsigned cast saturates (Rust `as` semantics)"
 )]
-pub fn sat_u32(value: f64) -> u32 {
+pub const fn sat_u32(value: f64) -> u32 {
     value as u32
 }
 
@@ -64,7 +64,7 @@ pub fn round_to_i32(value: f64) -> i32 {
     clippy::cast_possible_truncation,
     reason = "wrapping narrowing keeps the low 32 bits (Java `(int)` cast semantics)"
 )]
-pub fn wrap_i32(value: i64) -> i32 {
+pub const fn wrap_i32(value: i64) -> i32 {
     value as i32
 }
 
@@ -76,7 +76,7 @@ pub fn wrap_i32(value: i64) -> i32 {
     clippy::cast_possible_wrap,
     reason = "wrapping narrowing keeps the low 32 bits of the count/index value"
 )]
-pub fn wrap_i32_usize(value: usize) -> i32 {
+pub const fn wrap_i32_usize(value: usize) -> i32 {
     value as i32
 }
 
@@ -87,7 +87,7 @@ pub fn wrap_i32_usize(value: usize) -> i32 {
     clippy::cast_sign_loss,
     reason = "bit pattern is reinterpreted unsigned; the sign bit is data"
 )]
-pub fn wrap_u32(value: i32) -> u32 {
+pub const fn wrap_u32(value: i32) -> u32 {
     value as u32
 }
 
@@ -98,7 +98,7 @@ pub fn wrap_u32(value: i32) -> u32 {
     clippy::cast_possible_truncation,
     reason = "wrapping narrowing keeps the low 32 bits of the count/index value"
 )]
-pub fn wrap_u32_usize(value: usize) -> u32 {
+pub const fn wrap_u32_usize(value: usize) -> u32 {
     value as u32
 }
 
@@ -110,7 +110,7 @@ pub fn wrap_u32_usize(value: usize) -> u32 {
     clippy::cast_sign_loss,
     reason = "bit pattern is reinterpreted unsigned low bits as data"
 )]
-pub fn wrap_u32_i64(value: i64) -> u32 {
+pub const fn wrap_u32_i64(value: i64) -> u32 {
     value as u32
 }
 
@@ -122,7 +122,7 @@ pub fn wrap_u32_i64(value: i64) -> u32 {
     clippy::cast_sign_loss,
     reason = "bit pattern is reinterpreted as a count/index value"
 )]
-pub fn wrap_usize_i64(value: i64) -> usize {
+pub const fn wrap_usize_i64(value: i64) -> usize {
     value as usize
 }
 
@@ -134,15 +134,15 @@ pub fn wrap_usize_i64(value: i64) -> usize {
     clippy::cast_precision_loss,
     reason = "counts widen to double; precision loss above 2^53 is by design"
 )]
-pub fn count_f64(value: usize) -> f64 {
+pub const fn count_f64(value: usize) -> f64 {
     value as f64
 }
 
 /// Count `u32` widened to `f64` (exact for all `u32`
 /// values, which stay below 2^53).
 #[must_use]
-pub fn count_f64_u32(value: u32) -> f64 {
-    f64::from(value)
+pub const fn count_f64_u32(value: u32) -> f64 {
+    value as f64
 }
 
 /// Count `i64` widened to `f64` (lossy above 2^53 by
@@ -152,13 +152,24 @@ pub fn count_f64_u32(value: u32) -> f64 {
     clippy::cast_precision_loss,
     reason = "longs widen to double (lossy above 2^53 by design)"
 )]
-pub fn count_f64_i64(value: i64) -> f64 {
+pub const fn count_f64_i64(value: i64) -> f64 {
+    value as f64
+}
+
+/// Count `u64` widened to `f64` (lossy above 2^53 by
+/// design of the EcmaScript number format).
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "counts widen to double (lossy above 2^53 by design)"
+)]
+pub const fn count_f64_u64(value: u64) -> f64 {
     value as f64
 }
 
 /// Count `i32` widened to `f64` (exact for all `i32`
 /// values, which stay below 2^53 in magnitude).
 #[must_use]
-pub fn count_f64_i32(value: i32) -> f64 {
-    f64::from(value)
+pub const fn count_f64_i32(value: i32) -> f64 {
+    value as f64
 }

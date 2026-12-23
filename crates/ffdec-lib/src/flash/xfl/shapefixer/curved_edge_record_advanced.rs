@@ -5,6 +5,7 @@
 use crate::flash::math::point2d::java_round;
 use crate::flash::math::point2d::java_round_i32;
 use crate::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
+use crate::numconv::count_f64_i32;
 
 /// Advanced curved edge (Java
 /// `CurvedEdgeRecordAdvanced`).
@@ -31,10 +32,10 @@ impl CurvedEdgeRecordAdvanced {
         anchor_delta_y: i32,
     ) -> Self {
         Self {
-            control_delta_x: control_delta_x as f64,
-            control_delta_y: control_delta_y as f64,
-            anchor_delta_x: anchor_delta_x as f64,
-            anchor_delta_y: anchor_delta_y as f64,
+            control_delta_x: count_f64_i32(control_delta_x),
+            control_delta_y: count_f64_i32(control_delta_y),
+            anchor_delta_x: count_f64_i32(anchor_delta_x),
+            anchor_delta_y: count_f64_i32(anchor_delta_y),
         }
     }
 

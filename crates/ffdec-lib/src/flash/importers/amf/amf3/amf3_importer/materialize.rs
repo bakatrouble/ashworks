@@ -26,6 +26,7 @@ use crate::flash::importers::amf::amf_parse_exception::AmfParseException;
 use super::super::js_value::{JsObject, JsValue};
 use super::ImportedValue;
 use super::resolve::{memo_key, str_key};
+use crate::numconv::count_f64_i64;
 
 fn memo_get(memo: &[(usize, Amf3Value)], key: usize) -> Option<Amf3Value> {
     memo.iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone())
@@ -84,10 +85,6 @@ pub(crate) fn materialize(
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "branch-per-type conversions resolve switch; (double) cast on date millis"
-)]
 fn materialize_object(
     value: &JsValue,
     object: &Rc<RefCell<JsObject>>,
@@ -107,7 +104,7 @@ fn materialize_object(
             let millis = parse_date_millis(&date_str).ok_or_else(|| {
                 AmfParseException::new(&format!("Invalid date format: {date_str}"), 0)
             })?;
-            let amf = Amf3Value::Date(Rc::new(RefCell::new(DateType::new(millis as f64))));
+            let amf = Amf3Value::Date(Rc::new(RefCell::new(DateType::new(count_f64_i64(millis)))));
             memo_insert(memo, key, amf.clone());
             Ok(ImportedValue::Amf(amf))
         }
