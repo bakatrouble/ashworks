@@ -64,6 +64,7 @@ use crate::flash::abc::types::method_body::to_source::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::swf::Swf;
+use crate::flash::swf_abc::SwfAbcExt;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::ir::{ExprKind, ExprRef, Lit};
 

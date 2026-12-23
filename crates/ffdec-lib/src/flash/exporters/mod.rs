@@ -2,7 +2,9 @@
 //! Port of `com.jpexs.decompiler.flash.exporters`
 //! (script export support).
 
-pub mod amf;
+/// AMF exporter (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::exporters::amf;
 pub mod binary_data_exporter;
 pub mod commonshape;
 pub mod exported_file;

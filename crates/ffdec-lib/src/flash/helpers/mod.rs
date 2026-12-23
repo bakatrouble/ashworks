@@ -12,7 +12,10 @@ pub mod collections;
 /// for the existing `helpers::hilight` path.
 pub use crate::graph::hilight;
 pub mod jpeg_fixer;
-pub mod md5_crypt;
+/// MD5-crypt helpers (defined in `ffdec_swf::helpers::md5_crypt`,
+/// the leaf container crate); re-exported here for the
+/// existing path.
+pub use ffdec_swf::helpers::md5_crypt;
 pub mod swf_decompiler_plugin;
 /// UTF-8 codec (defined in `numconv::utf8_codec`, the
 /// numeric leaf); re-exported here for the existing

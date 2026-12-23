@@ -17,16 +17,15 @@
 //! This crate is LGPL-3.0-or-later and is for inspection/decompilation
 //! tooling only; it is never linked into compiler crates.
 
-pub mod app_resources;
-pub mod dotted_chain;
-pub mod end_of_stream_exception;
+/// Leaf container modules (defined in `ffdec-swf`,
+/// the SWF container crate); re-exported here for
+/// the existing crate-root paths.
+pub use ffdec_swf::{
+    app_resources, dotted_chain, end_of_stream_exception, helpers, identifiers, numconv, swf,
+    swf_input_stream,
+};
 pub mod flash;
 pub mod graph;
-pub mod helpers;
-pub mod identifiers;
-pub mod numconv;
-pub mod swf;
-pub mod swf_input_stream;
 
 /// IR lowering/printing passes (`graph::ir`): graph and IR are
 /// mutually dependent, so they form one module tree; re-exported

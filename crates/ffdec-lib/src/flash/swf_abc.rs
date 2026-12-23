@@ -3,7 +3,8 @@
 //! `SWF.getAbcIndex` / `getAS3Packs` /
 //! `getScriptPacksByClassNames`): kept flash-side
 //! so the leaf `swf` container imports nothing
-//! above it.
+//! above it. The `Swf` type lives in `ffdec-swf`,
+//! so the methods are an extension trait here.
 
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::trait_convert_hooks::ScriptPack;
@@ -11,7 +12,8 @@ use crate::swf::Swf;
 
 use super::abc::types::traits::trait_convert::script_pack::script_packs;
 
-impl Swf {
+/// ABC-facing convenience surface on `Swf`.
+pub trait SwfAbcExt {
     /// ABC index over this SWF's ABCs (Java
     /// `getAbcIndex` core).
     ///
@@ -22,26 +24,14 @@ impl Swf {
     /// `None` and the index covers only this SWF's
     /// ABCs. Rebuilt per call (Java caches).
     #[must_use]
-    pub fn abc_index(&self) -> AbcIndexing {
-        let abcs = self.abc_list();
-        AbcIndexing::with_abcs(None, &abcs)
-    }
+    fn abc_index(&self) -> AbcIndexing;
 
     /// All AS3 script packs (Java `getAS3Packs`,
     /// SWF.java:3351-3365: every ABC's script packs;
     /// the duplicate-path warning is a Java log line
     /// with no port counterpart).
     #[must_use]
-    pub fn get_as3_packs(&self) -> Vec<ScriptPack> {
-        let mut packs = Vec::new();
-        for abc in self.abc_list() {
-            for script_index in 0..abc.scripts.len() {
-                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
-                packs.extend(script_packs(&abc, script_index, None));
-            }
-        }
-        packs
-    }
+    fn get_as3_packs(&self) -> Vec<ScriptPack>;
 
     /// Script packs by class name (Java
     /// `getScriptPacksByClassNames` plain-name form:
@@ -53,7 +43,27 @@ impl Swf {
     /// shipped definition data carries one plain
     /// `variantClass`).
     #[must_use]
-    pub fn get_script_packs_by_class_names(&self, class_names: &[&str]) -> Vec<ScriptPack> {
+    fn get_script_packs_by_class_names(&self, class_names: &[&str]) -> Vec<ScriptPack>;
+}
+
+impl SwfAbcExt for Swf {
+    fn abc_index(&self) -> AbcIndexing {
+        let abcs = self.abc_list();
+        AbcIndexing::with_abcs(None, &abcs)
+    }
+
+    fn get_as3_packs(&self) -> Vec<ScriptPack> {
+        let mut packs = Vec::new();
+        for abc in self.abc_list() {
+            for script_index in 0..abc.scripts.len() {
+                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
+                packs.extend(script_packs(&abc, script_index, None));
+            }
+        }
+        packs
+    }
+
+    fn get_script_packs_by_class_names(&self, class_names: &[&str]) -> Vec<ScriptPack> {
         let mut result = Vec::new();
         for abc in self.abc_list() {
             for script_index in 0..abc.scripts.len() {

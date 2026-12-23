@@ -13,6 +13,7 @@ use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, embed_line
 use ffdec_lib::flash::exporters::font_exporter::{FontTagRef, font_export_file_name};
 use ffdec_lib::flash::exporters::script::as3_script_exporter::embedded::export_embedded_assets;
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+use ffdec_lib::flash::swf_abc::SwfAbcExt;
 
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};
 use super::embedded_assets_test::{rect_bytes, symbol_class_tag};

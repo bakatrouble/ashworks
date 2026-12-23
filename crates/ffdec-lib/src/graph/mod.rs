@@ -48,7 +48,10 @@ pub mod display_object;
 pub mod ecma;
 pub mod equals_type_item;
 pub mod eval_value;
-pub mod fast_hasher;
+/// Fast hasher (defined in `ffdec-swf::fast_hasher`, the
+/// leaf container crate); re-exported here for the
+/// existing `graph::fast_hasher` path.
+pub use ffdec_swf::fast_hasher;
 pub mod final_process_local_data;
 pub mod finalize;
 pub mod flasm_lexer;

@@ -4,6 +4,7 @@
 //! abc-index accessors.
 
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::swf_abc::SwfAbcExt;
 use ffdec_lib::flash::xfl::ComponentDefinition;
 use ffdec_lib::flash::xfl::component_definition::ComponentDefinitionError;
 

@@ -11,6 +11,7 @@
 //! gate (master's file is 340 lines; see census).
 
 use crate::flash::swf::Swf;
+use crate::flash::swf_abc::SwfAbcExt;
 
 use super::{
     AS1_COMPONENT_DEFINITIONS_XML, AS2_COMPONENT_DEFINITIONS_XML, COMPONENT_DEFINITIONS_XML,

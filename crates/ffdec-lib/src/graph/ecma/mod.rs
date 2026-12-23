@@ -13,7 +13,7 @@ pub mod not_compile_time;
 pub mod object_type;
 
 use crate::graph::eval_value::EcmaValue;
-use crate::numconv::{exact_eq, sat_i32};
+use crate::numconv::exact_eq;
 
 pub use self::ecma_type::EcmaType;
 

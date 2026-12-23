@@ -1,0 +1,26 @@
+[package]
+name = "ffdec-swf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: part of the FFDec
+# `ffdec_lib` port (LGPL-3.0-or-later). It must never
+# be linked into compiler crates (which stay
+# Apache-2.0).
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_swf"
+path = "src/lib.rs"
+
+[dependencies]
+ash-abc-core = { workspace = true }
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+lzma-rust2 = "0.25"
+num-bigint = { workspace = true }
+rayon = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

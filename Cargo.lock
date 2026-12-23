@@ -1527,6 +1527,7 @@ dependencies = [
  "ash-resolve",
  "ash-xfl",
  "enum_dispatch",
+ "ffdec-swf",
  "flate2",
  "font-types",
  "genco-lang-avmasm",
@@ -1548,6 +1549,19 @@ dependencies = [
  "trybuild",
  "ttf-parser",
  "write-fonts",
+]
+
+[[package]]
+name = "ffdec-swf"
+version = "0.1.0"
+dependencies = [
+ "ash-abc-core",
+ "flate2",
+ "lzma-rust2",
+ "num-bigint",
+ "rayon",
+ "sha2",
+ "thiserror",
 ]
 
 [[package]]

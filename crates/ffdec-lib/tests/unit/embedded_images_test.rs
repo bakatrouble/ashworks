@@ -11,6 +11,7 @@ use ffdec_lib::flash::abc::types::traits::trait_convert::embed_lines_by_class;
 use ffdec_lib::flash::exporters::image_exporter::{ImageTagRef, export_image};
 use ffdec_lib::flash::exporters::modes::image_export_mode::ImageExportMode;
 use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
+use ffdec_lib::flash::swf_abc::SwfAbcExt;
 use ffdec_lib::flash::tags::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
 use ffdec_lib::flash::tags::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
 use ffdec_lib::flash::tags::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;

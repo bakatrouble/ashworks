@@ -6,7 +6,6 @@
 
 pub mod abc;
 pub mod action;
-pub mod amf;
 /// App-resources bundle subset (defined at crate root
 /// `app_resources`, the shared leaf); re-exported here for
 /// the existing path.
@@ -19,6 +18,9 @@ pub use crate::graph::base_local_data;
 /// beside their graph-engine consumer); re-exported here for
 /// the existing `flash::configuration` path.
 pub use crate::graph::configuration;
+/// AMF data (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::amf;
 pub mod deobfuscation_listener;
 /// End-of-stream exception (defined at crate root
 /// `end_of_stream_exception`, the shared leaf); re-exported
@@ -29,13 +31,26 @@ pub mod exporters;
 /// `graph::final_process_local_data`); re-exported here for
 /// the existing `flash::final_process_local_data` path.
 pub use crate::graph::final_process_local_data;
-pub mod harman;
+/// Harman packer (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::harman;
 pub mod helpers;
 pub mod identifiers_deobfuscation;
-pub mod importers;
-pub mod math;
-pub mod packers;
-pub mod parse_exception;
+/// AMF importer (defined in `ffdec_swf::amf_importer`,
+/// the leaf container crate); re-exported here for
+/// the existing `flash::importers::amf` path.
+pub mod importers {
+    pub use ffdec_swf::amf_importer as amf;
+}
+/// Math shapes (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::math;
+/// Packer registry (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::packers;
+/// Parse exception (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::parse_exception;
 pub mod search;
 /// Source-generator local data (defined in
 /// `graph::source_generator_local_data`); re-exported here
@@ -47,18 +62,34 @@ pub use crate::graph::source_generator_local_data;
 /// `flash::swf` path.
 pub use crate::swf;
 pub mod swf_abc;
-pub mod swf_compression;
-pub mod swf_header;
 /// SWF input stream (defined at crate root
 /// `swf_input_stream`, the leaf stream layer); re-exported
 /// here for the existing path.
 pub use crate::swf_input_stream;
-pub mod swf_open_exception;
-pub mod swf_output_stream;
-pub mod tags;
-pub mod timeline;
-pub mod types;
-pub mod value_too_large_exception;
+/// SWF compression (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::swf_compression;
+/// SWF header (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::swf_header;
+/// SWF open exception (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::swf_open_exception;
+/// SWF output stream (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::swf_output_stream;
+/// Resolved tags (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::tags;
+/// Timeline (defined in `ffdec-swf`); re-exported here
+/// for the existing path.
+pub use ffdec_swf::timeline;
+/// SWF data types (defined in `ffdec-swf`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::types;
+/// Value-too-large exception (defined in `ffdec-swf`);
+/// re-exported here for the existing path.
+pub use ffdec_swf::value_too_large_exception;
 pub mod xfl;
 
 use std::collections::HashSet;

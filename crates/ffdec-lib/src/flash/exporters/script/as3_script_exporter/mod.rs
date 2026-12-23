@@ -62,6 +62,7 @@ use crate::flash::abc::types::traits::trait_convert::{ScriptPack, swf_metadata_l
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::swf::Swf;
+use crate::flash::swf_abc::SwfAbcExt;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::identifiers::string_escape::escape_action_script_string;
 use jobs::{ExportJob, collect_export_jobs};

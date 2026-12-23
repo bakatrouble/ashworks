@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 use ash_xfl::{ComponentParam, RawAttrs, SymbolItem};
 
 use crate::flash::swf::Swf;
+use crate::flash::swf_abc::SwfAbcExt;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::xfl::as2_component_converter::As2State;
 use crate::flash::xfl::component_definition::ComponentParameter;

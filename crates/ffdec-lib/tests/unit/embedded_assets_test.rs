@@ -14,6 +14,7 @@ use ffdec_lib::flash::exporters::script::as3_script_exporter::embedded::{
 };
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::swf_abc::SwfAbcExt;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
 use super::as3_script_exporter_test::{file_attributes_as3, swf_with_tags, tag_bytes};

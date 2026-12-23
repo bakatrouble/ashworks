@@ -12,5 +12,4 @@
 pub use crate::flash::math::export_rectangle;
 pub use crate::flash::math::matrix;
 pub use crate::flash::math::point;
-pub mod matrix_parse;
 pub mod svg_exporter;
