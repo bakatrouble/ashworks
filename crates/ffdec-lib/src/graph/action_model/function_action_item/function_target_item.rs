@@ -8,7 +8,7 @@ use ash_ast::as2::ast::{
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::flash::action::swf4::push::RegisterNumber;
+use crate::graph::action_model::push_value::RegisterNumber;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::TargetBase;

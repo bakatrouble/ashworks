@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::action::swf4::push::RegisterNumber;
+use crate::graph::action_model::push_value::RegisterNumber;
 use crate::graph::item_arena::current_arena;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 

@@ -32,7 +32,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 
 use ash_ast::as2::ast::Expr as As2Expr;
 
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::{ItemArena, ItemId};

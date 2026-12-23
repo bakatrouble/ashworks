@@ -27,7 +27,7 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::direct_value_action_item::DirectValueActionItem;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 
 /// Shared AS2 item state (Java `ActionItem` superclass
 /// fields via the `GraphTargetItem` constructors).

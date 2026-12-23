@@ -11,8 +11,8 @@ use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
-use crate::flash::action::swf4::push::PushValue;
 use crate::graph::action_model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::ecma::to_number_as2;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{NOPRECEDENCE, PRECEDENCE_ADDITIVE, TargetBase};

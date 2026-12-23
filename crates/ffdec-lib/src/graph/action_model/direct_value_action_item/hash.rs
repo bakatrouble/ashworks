@@ -3,7 +3,7 @@
 //! `DirectValueActionItem` (split for the <400-line
 //! layout limit; mapping in `direct_value_action_item`).
 
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::eval_value::EcmaValue;
 use crate::numconv::{count_f64_i64, wrap_i32, wrap_i32_u64};
 

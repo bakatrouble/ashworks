@@ -12,7 +12,7 @@
 use ash_ast::as2::ast::{BinaryOperator, Declaration, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;

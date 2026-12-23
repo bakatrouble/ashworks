@@ -12,7 +12,7 @@
 use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::UnOp;
 
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::ecma::to_number_as2;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_POSTFIX, TargetBase, objects_value_equals};

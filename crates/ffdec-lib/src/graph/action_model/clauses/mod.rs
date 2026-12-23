@@ -35,7 +35,7 @@ pub use tell_target_action_item::TellTargetActionItem;
 pub use try_action_item::TryActionItem;
 pub use with_action_item::WithActionItem;
 
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
 
 use super::direct_value_action_item::DirectValueActionItem;
 use super::get_member_action_item::GetMemberActionItem;

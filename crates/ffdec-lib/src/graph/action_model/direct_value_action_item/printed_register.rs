@@ -5,8 +5,8 @@
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::DirectValueActionItem;
-use crate::flash::action::swf4::push::RegisterNumber;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::action_model::push_value::RegisterNumber;
 
 impl DirectValueActionItem {
     /// Field-wise copy (explicit arena copy primitive;
