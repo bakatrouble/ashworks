@@ -37,6 +37,8 @@ pub mod configuration;
 pub mod convert_data;
 pub mod decimal128;
 pub mod decimal128_dpd_table;
+pub mod decl_tokens;
+pub mod deobfuscation_level;
 pub mod display_object;
 pub mod ecma;
 pub mod equals_type_item;

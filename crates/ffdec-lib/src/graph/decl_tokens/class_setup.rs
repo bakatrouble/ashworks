@@ -13,18 +13,18 @@ use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::{Avm2ConstantPool, namespace_kind_to_prefix};
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey};
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::convert_data::ConvertData;
 use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::common::{adjusted_fqn, owned_parameters};
 use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
-use crate::flash::abc::types::method_cache::cached_or_convert;
+use crate::graph::method_cache::cached_or_convert;
 
 pub(super) type InitializerCaches = (
     Option<Rc<ash_abc_core::structured::MethodBody>>,
@@ -287,7 +287,7 @@ pub(super) fn ignored_instance_variable_names(
     pool: &Avm2ConstantPool,
     traits: &[ash_abc_core::structured::Trait],
 ) -> Vec<String> {
-    use crate::flash::abc::types::convert_data::TraitKey;
+    use crate::graph::convert_data::TraitKey;
     let mut names: Vec<String> = Vec::new();
     if convert_data.ignore_accessibility {
         for name in [

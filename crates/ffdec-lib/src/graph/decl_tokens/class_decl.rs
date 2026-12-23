@@ -6,22 +6,18 @@
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::{
     PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs,
 };
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
-    TraitsStmtsInputs, TraitsStmtsOutputs,
-};
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class_setup::{
-    CachedInitializersInputs, CachedInitializersOutputs,
-};
+use crate::graph::decl_tokens::class::{TraitsStmtsInputs, TraitsStmtsOutputs};
+use crate::graph::decl_tokens::class_setup::{CachedInitializersInputs, CachedInitializersOutputs};
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::abc::types::traits::trait_convert::class_trait::TraitKindFilter;
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;

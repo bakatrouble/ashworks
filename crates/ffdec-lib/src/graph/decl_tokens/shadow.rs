@@ -12,9 +12,9 @@ use std::collections::HashSet;
 
 use ash_abc_core::structured::{Abc, Instance, Trait};
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
-use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::KIND_PRIVATE;
+use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::ir::Stmt;
 
 /// QName key (namespace kind, namespace URI, local name) of a

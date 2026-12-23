@@ -7,12 +7,6 @@ use std::rc::Rc;
 use ash_abc_core::structured::Trait;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
-    TraitDeclStmtInputs, TraitDeclStmtOutputs,
-};
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, is_package_kind, simple_kind,
 };
@@ -20,6 +14,10 @@ use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
     BuildImportsInputs, BuildImportsOutputs,
 };
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::convert_data::{ConvertData, TraitKey};
+use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;

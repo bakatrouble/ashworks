@@ -11,17 +11,17 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::ConvertData;
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::convert_data::ConvertData;
 use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
 use super::common::{adjusted_fqn, metadata_entries};
 use super::signature_parts::{SignaturePartsInputs, signature_parts};
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
-use crate::flash::abc::types::method_cache::CachedMethod;
-use crate::flash::abc::types::method_cache::MethodCacheKey;
+use crate::graph::method_cache::CachedMethod;
+use crate::graph::method_cache::MethodCacheKey;
 
 const CLASS_INTERFACE: u8 = 0x04;
 pub(super) const FLAG_NATIVE: u8 = 0x20;

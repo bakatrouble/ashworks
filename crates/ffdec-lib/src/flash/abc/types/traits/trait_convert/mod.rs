@@ -25,7 +25,10 @@ pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
 pub mod class_trait;
-pub mod decl_tokens;
+/// Declaration-token rendering (defined in
+/// `graph::decl_tokens` with the graph-layer item data);
+/// re-exported here for the existing path.
+pub use crate::graph::decl_tokens;
 pub mod dependencies;
 pub mod method_infos;
 pub mod namespaces;

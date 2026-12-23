@@ -7,7 +7,9 @@
 //! test-only upstream).
 
 pub mod collision_fixer;
-pub mod deobfuscation_level;
+/// Deobfuscation level enum (defined in
+/// `graph::deobfuscation_level`); re-exported here.
+pub use crate::graph::deobfuscation_level;
 pub mod deobfuscation_scope;
 pub mod get_set;
 pub mod get_set_walk;

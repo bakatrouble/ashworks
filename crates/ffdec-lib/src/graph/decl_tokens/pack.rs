@@ -5,12 +5,10 @@
 use crate::flash::abc::types::method_body::to_source::{
     ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
 };
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
-    TraitDeclStmtInputs, TraitDeclStmtOutputs,
-};
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
     BuildImportsInputs, BuildImportsOutputs,
 };
+use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::rc::Rc;
@@ -18,13 +16,13 @@ use std::rc::Rc;
 use ash_abc_core::structured::Trait;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, find_body_rc, is_package_kind, simple_kind,
 };
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
+use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::convert_data::ConvertData;
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;
@@ -35,11 +33,11 @@ use super::pack_phases::{
     pack_directives,
 };
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
-use crate::flash::abc::types::method_cache::CachedMethod;
-use crate::flash::abc::types::method_cache::MethodCacheKey;
-use crate::flash::abc::types::method_cache::cached_or_convert;
 use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
+use crate::graph::method_cache::CachedMethod;
+use crate::graph::method_cache::MethodCacheKey;
+use crate::graph::method_cache::cached_or_convert;
 use crate::ir::names::PrintCtx;
 
 pub(super) fn packaged_trait_stmt(
