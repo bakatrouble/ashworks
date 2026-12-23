@@ -8,8 +8,8 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_model::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;

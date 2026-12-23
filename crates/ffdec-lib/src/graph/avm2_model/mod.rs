@@ -6,6 +6,7 @@ pub mod alchemy_load_avm2_item;
 pub mod alchemy_sign_extend_avm2_item;
 pub mod alchemy_store_avm2_item;
 pub mod apply_type_avm2_item;
+pub mod avm2_graph_target_dialect;
 pub mod avm2_item;
 pub mod boolean_avm2_item;
 pub mod call_avm2_item;

@@ -10,8 +10,8 @@ use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::graph::avm2_model::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::ecma::ecma_compare;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_RELATIONAL, TargetBase};

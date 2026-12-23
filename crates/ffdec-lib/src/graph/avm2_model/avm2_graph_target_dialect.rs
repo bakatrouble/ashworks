@@ -14,18 +14,18 @@
 
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
-use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
-use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
-use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
-use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
-use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
-use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
-use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::avm2_model::decimal_value_avm2_item::DecimalValueAvm2Item;
+use crate::graph::avm2_model::double_value_avm2_item::DoubleValueAvm2Item;
+use crate::graph::avm2_model::float4_value_avm2_item::Float4ValueAvm2Item;
+use crate::graph::avm2_model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::graph::avm2_model::name_value_pair::NameValuePair;
+use crate::graph::avm2_model::new_array_avm2_item::NewArrayAvm2Item;
+use crate::graph::avm2_model::new_object_avm2_item::NewObjectAvm2Item;
+use crate::graph::avm2_model::null_avm2_item::NullAvm2Item;
+use crate::graph::avm2_model::string_avm2_item::StringAvm2Item;
+use crate::graph::avm2_model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;

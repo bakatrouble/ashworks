@@ -9,7 +9,11 @@
 //! the ported `Graph` hook signatures.
 
 pub mod avm2_graph_source;
-pub mod avm2_graph_target_dialect;
+/// AVM2 graph dialect (defined in
+/// `graph::avm2_model::avm2_graph_target_dialect` with the
+/// AVM2 item model); re-exported here for the existing
+/// `avm2::graph::` path.
+pub use crate::graph::avm2_model::avm2_graph_target_dialect;
 pub mod before_loops;
 pub mod branch_hooks;
 pub mod catch_walks;

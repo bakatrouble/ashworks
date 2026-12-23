@@ -6,7 +6,7 @@
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
 
-use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::graph::avm2_model::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_enum::GraphItem;
