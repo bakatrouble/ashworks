@@ -22,7 +22,8 @@ use ffdec_lib::flash::action::action_second_pass::ActionSecondPassContext;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::unit_arena::alloc_source_current;
-use ffdec_lib::ir::{ExprKind, Stmt};
+use ffdec_lib::ir::convert::convert_body;
+use ffdec_lib::ir::{ExprKind, Lit, Stmt};
 
 fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
     TranslateViaGraphParams {
@@ -122,6 +123,55 @@ fn define_function_nests_body() {
     assert_eq!(funcs.len(), 1);
     assert!(matches!(&funcs[0].kind, ExprKind::As2Function { body, .. } if !body.is_empty()));
     assert!(has_trace_call(&ret));
+}
+
+#[test]
+fn increment_of_register_store_hoists_undefined_define() {
+    // Increment(StoreRegister(reg0 = 5)) — the register store
+    // nested in the Increment operand (the row-1 `nextLevel`
+    // shape). Converting Increment structurally exposes the
+    // store, so define-registers-up hoists its declaration.
+    // (Regression: the Increment conversion arm received the
+    // item as `&dyn Any`, never matched, and the store collapsed
+    // into opaque text invisible to the hoist pass.)
+    use ffdec_lib::flash::action::action_graph::registers_up::make_define_registers_up;
+    use ffdec_lib::flash::action::model::IncrementActionItem;
+    use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
+    use ffdec_lib::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+    use ffdec_lib::flash::action::swf4::push::{PushValue, RegisterNumber};
+    use ffdec_lib::graph::item_arena::{alloc_current, current_arena, open_unit};
+    use ffdec_lib::graph::model::local_data::LocalDataParts;
+    use ffdec_lib::ir::Dialect;
+
+    if current_arena().is_none() {
+        let (_arena, guard) = open_unit();
+        std::mem::forget(guard);
+    }
+    let value = alloc_current(Box::new(DirectValueActionItem::new_value(PushValue::Int(
+        5,
+    ))));
+    let store = alloc_current(Box::new(StoreRegisterActionItem::new(
+        None,
+        None,
+        RegisterNumber::new(0),
+        value,
+        true,
+    )));
+    let inc = alloc_current(Box::new(IncrementActionItem::new(None, None, store)));
+    let parts = LocalDataParts::new();
+    let (mut body, _report) = convert_body(&[inc], &parts.shared, &parts.state, Dialect::As2);
+    make_define_registers_up(&mut body.stmts, &mut HashSet::new());
+    assert!(
+        matches!(
+            body.stmts.first(),
+            Some(Stmt::Expr(expr))
+                if matches!(&expr.kind, ExprKind::As2Store { name, define: true, value: Some(value), .. }
+                    if name.as_ref() == "reg0"
+                        && matches!(&value.kind, ExprKind::Lit(Lit::Undefined)))
+        ),
+        "first stmt should hoist the reg0 undefined define, got: {:?}",
+        body.stmts
+    );
 }
 
 #[test]

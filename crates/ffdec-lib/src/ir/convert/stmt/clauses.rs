@@ -21,15 +21,13 @@ use super::{ConvertCtx, convert_expr};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item_mut;
+use crate::graph::item_enum::GraphItem;
 use crate::graph::unit_arena::must_rc;
 
 /// Switch and AVM2-try arms of `convert_stmt` (in dispatch
 /// order); `None` when neither item type matches.
-pub(super) fn convert_switch_try(
-    ctx: &mut ConvertCtx<'_>,
-    any: &dyn std::any::Any,
-) -> Option<Vec<Stmt>> {
-    if let Some(v) = any.downcast_ref::<SwitchItem>() {
+pub(super) fn convert_switch_try(ctx: &mut ConvertCtx<'_>, any: &GraphItem) -> Option<Vec<Stmt>> {
+    if let Some(v) = any.as_item::<SwitchItem>() {
         let Some(_arena) = current_arena() else {
             return Some(Vec::new());
         };
@@ -60,7 +58,7 @@ pub(super) fn convert_switch_try(
                 .collect(),
         }]);
     }
-    if let Some(v) = any.downcast_ref::<TryAvm2Item>() {
+    if let Some(v) = any.as_item::<TryAvm2Item>() {
         let Some(_arena) = current_arena() else {
             return Some(Vec::new());
         };
@@ -97,10 +95,10 @@ pub(super) fn convert_switch_try(
 
 pub(super) fn convert_with_forin(
     ctx: &mut ConvertCtx<'_>,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     item_id: ItemId,
 ) -> Option<Vec<Stmt>> {
-    if let Some(v) = any.downcast_ref::<WithActionItem>() {
+    if let Some(v) = any.as_item::<WithActionItem>() {
         let target = convert_expr(ctx, v.scope);
         let mut scoped = LocalDataParts {
             shared: ctx.shared().clone(),
@@ -115,7 +113,7 @@ pub(super) fn convert_with_forin(
         ctx.restore_ld(previous);
         return Some(vec![Stmt::With { target, body }]);
     }
-    if let Some(v) = any.downcast_ref::<ForInActionItem>() {
+    if let Some(v) = any.as_item::<ForInActionItem>() {
         let define = must_rc(v.variable_name)
             .as_item::<StoreRegisterActionItem>()
             .is_some_and(|item| item.define);
@@ -140,7 +138,7 @@ pub(super) fn convert_with_forin(
             label: v.label_used().then_some(v.loop_id()),
         }]);
     }
-    if let Some(v) = any.downcast_ref::<IfFrameLoadedActionItem>() {
+    if let Some(v) = any.as_item::<IfFrameLoadedActionItem>() {
         return Some(vec![Stmt::As2IfFrameLoaded {
             frame: convert_expr(ctx, v.frame_id()),
             body: match current_arena() {
@@ -150,7 +148,7 @@ pub(super) fn convert_with_forin(
             store_size: super::helpers::frame_loaded_store_size(item_id),
         }]);
     }
-    if let Some(v) = any.downcast_ref::<TellTargetActionItem>() {
+    if let Some(v) = any.as_item::<TellTargetActionItem>() {
         let (target, body) = match current_arena() {
             Some(_) => {
                 let target = convert_expr(ctx, v.target);

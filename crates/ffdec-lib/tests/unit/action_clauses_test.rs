@@ -21,6 +21,7 @@ use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, o
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
+use ffdec_lib::ir::convert::convert_body;
 
 fn ensure_unit() {
     if current_arena().is_none() {
@@ -189,6 +190,53 @@ fn as2_try_clause() {
     );
     let text = render(&GraphItem::from(anonymous.arena_copy()));
     assert!(text.contains("catch (_loc_e_)"), "unexpected: {text}");
+}
+
+#[test]
+fn clause_items_convert_to_clause_stmts() {
+    // With/tellTarget/ifFrameLoaded items convert through the
+    // stmt clause arms (regression: the arms took `&dyn Any`,
+    // never matched the enum item, and fell back to text).
+    use ffdec_lib::ir::{Dialect, Stmt};
+
+    fn convert_one(item_id: ItemId) -> Stmt {
+        let parts = LocalDataParts::new();
+        let (body, _report) = convert_body(&[item_id], &parts.shared, &parts.state, Dialect::As2);
+        body.stmts.into_iter().next().expect("one converted stmt")
+    }
+
+    let with_id = alloc_current(Box::new(WithActionItem::new(
+        None,
+        None,
+        alloc_current(clone_id(variable("obj"))),
+        ids(vec![trace(5)]),
+    )));
+    assert!(
+        matches!(convert_one(with_id), Stmt::With { .. }),
+        "WithActionItem should convert to Stmt::With"
+    );
+
+    let tell_id = alloc_current(Box::new(TellTargetActionItem::new(
+        None,
+        None,
+        alloc_current(clone_id(str_value("mc"))),
+        ids(vec![trace(5)]),
+    )));
+    assert!(
+        matches!(convert_one(tell_id), Stmt::As2TellTarget { .. }),
+        "TellTargetActionItem should convert to Stmt::As2TellTarget"
+    );
+
+    let frame_id = alloc_current(Box::new(IfFrameLoadedActionItem::new(
+        alloc_current(clone_id(int_value(2))),
+        ids(vec![trace(5)]),
+        None,
+        None,
+    )));
+    assert!(
+        matches!(convert_one(frame_id), Stmt::As2IfFrameLoaded { .. }),
+        "IfFrameLoadedActionItem should convert to Stmt::As2IfFrameLoaded"
+    );
 }
 
 #[test]

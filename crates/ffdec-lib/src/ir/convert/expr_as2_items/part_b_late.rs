@@ -11,15 +11,16 @@ use super::{
     UnaryOpItemBase, call_name, convert_expr, int_expr,
 };
 use crate::graph::item_arena::ItemId;
+use crate::graph::item_enum::GraphItem;
 use crate::ir::ops::BinOp;
 
 pub(super) fn phase_family_b_late(
     ctx: &mut ConvertCtx<'_>,
     _item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
-    if let Some(v) = any.downcast_ref::<TypeOfActionItem>() {
+    if let Some(v) = any.as_item::<TypeOfActionItem>() {
         let operand = convert_expr(ctx, v.base().value_required());
         return Some((
             "TypeOfActionItem",
@@ -33,7 +34,7 @@ pub(super) fn phase_family_b_late(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<MBStringLengthActionItem>() {
+    if let Some(v) = any.as_item::<MBStringLengthActionItem>() {
         let operand = convert_expr(ctx, v.base().value_required());
         let wrapped = if matches!(
             &operand.kind,
@@ -52,7 +53,7 @@ pub(super) fn phase_family_b_late(
             call_name("mblength", vec![wrapped], line),
         ));
     }
-    if let Some(v) = any.downcast_ref::<IncrementActionItem>() {
+    if let Some(v) = any.as_item::<IncrementActionItem>() {
         return Some((
             "IncrementActionItem",
             Expr::at(
@@ -67,7 +68,7 @@ pub(super) fn phase_family_b_late(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<DecrementActionItem>() {
+    if let Some(v) = any.as_item::<DecrementActionItem>() {
         return Some((
             "DecrementActionItem",
             Expr::at(
@@ -82,7 +83,7 @@ pub(super) fn phase_family_b_late(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<PostIncrementActionItem>() {
+    if let Some(v) = any.as_item::<PostIncrementActionItem>() {
         return Some((
             "PostIncrementActionItem",
             Expr::at(
@@ -95,7 +96,7 @@ pub(super) fn phase_family_b_late(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<PostDecrementActionItem>() {
+    if let Some(v) = any.as_item::<PostDecrementActionItem>() {
         return Some((
             "PostDecrementActionItem",
             Expr::at(
@@ -114,10 +115,10 @@ pub(super) fn phase_family_b_late(
 pub(super) fn phase_family_b_tail(
     ctx: &mut ConvertCtx<'_>,
     _item_id: ItemId,
-    any: &dyn std::any::Any,
+    any: &GraphItem,
     line: i32,
 ) -> ConvResult {
-    if let Some(v) = any.downcast_ref::<As2PreIncrementActionItem>() {
+    if let Some(v) = any.as_item::<As2PreIncrementActionItem>() {
         let operand = v
             .unary_base()
             .value()
@@ -134,7 +135,7 @@ pub(super) fn phase_family_b_tail(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<As2PreDecrementActionItem>() {
+    if let Some(v) = any.as_item::<As2PreDecrementActionItem>() {
         let operand = v
             .unary_base()
             .value()
@@ -151,7 +152,7 @@ pub(super) fn phase_family_b_tail(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<UnaryOpItemBase>() {
+    if let Some(v) = any.as_item::<UnaryOpItemBase>() {
         let op = match v.operator {
             AshUnOp::Neg => UnOp::Neg,
             AshUnOp::Plus => UnOp::Plus,
@@ -178,7 +179,7 @@ pub(super) fn phase_family_b_tail(
             ),
         ));
     }
-    if let Some(v) = any.downcast_ref::<TernarOpItem>() {
+    if let Some(v) = any.as_item::<TernarOpItem>() {
         let _ = v;
         return None;
     }
