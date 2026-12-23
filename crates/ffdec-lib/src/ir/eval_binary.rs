@@ -10,7 +10,7 @@ use super::eval::eval_const;
 use super::eval_ctx::EvalCtx;
 use super::ops::BinOp;
 use crate::flash::ecma::ecma_script::{to_number, to_primitive};
-use crate::numconv::{count_f64_i64, sat_i32, sat_i64, sat_u32};
+use crate::numconv::{count_f64_i64, sat_i32, sat_i64, sat_u32, wrap_u64_i64};
 
 /// Comparison arm group of [`eval_binary`].
 pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
@@ -46,7 +46,6 @@ pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -
 }
 
 #[expect(
-    clippy::cast_sign_loss,
     clippy::cast_possible_wrap,
     reason = "(long)/(int)/(uint) cast semantics intentional (bitwise/shift ops)"
 )]
@@ -126,7 +125,7 @@ pub(super) fn eval_binary(
             (sat_i64(left_v.to_number())).wrapping_shr(sat_u32(right_v.to_number())),
         )),
         BinOp::URShift => EcmaValue::Number(count_f64_i64(
-            ((sat_i64(left_v.to_number())) as u64).wrapping_shr(sat_u32(right_v.to_number()))
+            (wrap_u64_i64(sat_i64(left_v.to_number()))).wrapping_shr(sat_u32(right_v.to_number()))
                 as i64,
         )),
         BinOp::BitAnd => EcmaValue::Number(count_f64_i64(

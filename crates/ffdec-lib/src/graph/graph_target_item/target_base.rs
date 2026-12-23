@@ -64,6 +64,7 @@ use super::print_budget::{CLONED_ITEMS, PATH_STEPS};
 pub(crate) use super::print_budget::{
     add_path_steps, cloned_items, path_steps, reset_work_counters,
 };
+use crate::numconv::wrap_u64_usize;
 
 thread_local! {
     /// Active `printGraph` nesting depth on this thread
@@ -185,7 +186,7 @@ impl Drop for BudgetSessionGuard {
 /// Sets the active path budget for a top-level print over
 /// `parts` graph parts (see `PRINT_PATH_BUDGET_PER_PART`).
 pub(crate) fn set_path_budget_limit(parts: usize) {
-    let scaled = (parts as u64)
+    let scaled = (wrap_u64_usize(parts))
         .saturating_mul(PRINT_PATH_BUDGET_PER_PART)
         .clamp(PRINT_PATH_BUDGET_MIN, PRINT_PATH_BUDGET_MAX);
     PATH_BUDGET_LIMIT.with(|limit| limit.set(scaled));

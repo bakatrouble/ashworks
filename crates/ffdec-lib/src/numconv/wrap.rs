@@ -70,6 +70,12 @@ pub const fn wrap_i64_usize(value: usize) -> i64 {
     value as i64
 }
 
+/// Widening `usize` to `u64` bit pattern.
+#[must_use]
+pub const fn wrap_u64_usize(value: usize) -> u64 {
+    value as u64
+}
+
 /// Wrapping reinterpretation of an `i64` bit pattern
 /// as `u64`.
 #[must_use]

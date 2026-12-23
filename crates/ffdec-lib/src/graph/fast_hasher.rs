@@ -5,6 +5,7 @@
 //! reachability walks). FxHash-style multiply-xor;
 //! only for internal small-key maps, never for untrusted input.
 
+use crate::numconv::wrap_u64_usize;
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
 
@@ -50,7 +51,7 @@ impl Hasher for FastHasher {
     }
 
     fn write_usize(&mut self, value: usize) {
-        self.add(value as u64);
+        self.add(wrap_u64_usize(value));
     }
 
     fn write_i8(&mut self, value: i8) {
@@ -70,7 +71,7 @@ impl Hasher for FastHasher {
     }
 
     fn write_isize(&mut self, value: isize) {
-        self.add(value.cast_unsigned() as u64);
+        self.add(wrap_u64_usize(value.cast_unsigned()));
     }
 }
 

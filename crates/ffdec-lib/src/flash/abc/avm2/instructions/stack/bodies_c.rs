@@ -191,16 +191,12 @@ pub mod push_short_ins {
                 .unwrap_or_else(|| InstructionDefinition::unknown(PushShort))
         }
 
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(byte)/(short) operand casts sign-extend the low bits"
-        )]
         fn translate(&self, ctx: &mut InsTranslateCtx) {
             ctx.stack.push_auto(
                 alloc_current(Box::new(IntegerValueAvm2Item::new(
                     Some(ctx.ins_rc()),
                     ctx.line_start_instruction.clone(),
-                    i32::from(ctx.operand(0) as i16),
+                    i32::from(crate::numconv::wrap_i16_i32(ctx.operand(0))),
                 ))),
                 ctx.local_data,
                 crate::ir::Dialect::As3,
@@ -213,11 +209,7 @@ pub mod push_short_ins {
             _constants: &Avm2ConstantPool,
             ins: &Avm2Instruction,
         ) -> Result<bool, Avm2ExecutionException> {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "(short) operand sign-extends"
-            )]
-            let value = ins.operands.first().copied().unwrap_or(0) as i16;
+            let value = crate::numconv::wrap_i16_i32(ins.operands.first().copied().unwrap_or(0));
             lda.operand_stack.push(EcmaValue::Number(f64::from(value)));
             Ok(true)
         }

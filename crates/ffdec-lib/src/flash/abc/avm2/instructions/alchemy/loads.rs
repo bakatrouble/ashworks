@@ -18,6 +18,7 @@ use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::avm2::model::alchemy_load_avm2_item::AlchemyLoadAvm2Item;
 use crate::graph::item_arena::alloc_current;
+use crate::numconv::wrap_i8_u8;
 
 /// `Li8` bodies (Java `com.jpexs.decompiler.flash.abc.avm2.instructions.alchemy.Li8Ins.java`).
 /// Li8Ins instruction behavior (Java `Li8Ins`).
@@ -36,10 +37,6 @@ pub(super) fn loads_li8_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "domain-memory byte is signed; widening to double is exact for the byte range"
-)]
 pub(super) fn loads_li8_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -52,7 +49,9 @@ pub(super) fn loads_li8_execute(
     }
     // Upstream reads a single (signed Java) byte as
     // double for every load width (todo upstream).
-    let byte = i32::from(domain_memory[usize::try_from(addr).unwrap_or(0)] as i8);
+    let byte = i32::from(wrap_i8_u8(
+        domain_memory[usize::try_from(addr).unwrap_or(0)],
+    ));
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(byte)));
     Ok(true)
@@ -96,10 +95,6 @@ pub(super) fn loads_li16_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "domain-memory byte is signed; widening to double is exact for the byte range"
-)]
 pub(super) fn loads_li16_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -112,7 +107,9 @@ pub(super) fn loads_li16_execute(
     }
     // Upstream reads a single (signed Java) byte as
     // double for every load width (todo upstream).
-    let byte = i32::from(domain_memory[usize::try_from(addr).unwrap_or(0)] as i8);
+    let byte = i32::from(wrap_i8_u8(
+        domain_memory[usize::try_from(addr).unwrap_or(0)],
+    ));
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(byte)));
     Ok(true)
@@ -156,10 +153,6 @@ pub(super) fn loads_li32_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "domain-memory byte is signed; widening to double is exact for the byte range"
-)]
 pub(super) fn loads_li32_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -172,7 +165,9 @@ pub(super) fn loads_li32_execute(
     }
     // Upstream reads a single (signed Java) byte as
     // double for every load width (todo upstream).
-    let byte = i32::from(domain_memory[usize::try_from(addr).unwrap_or(0)] as i8);
+    let byte = i32::from(wrap_i8_u8(
+        domain_memory[usize::try_from(addr).unwrap_or(0)],
+    ));
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(byte)));
     Ok(true)
@@ -216,10 +211,6 @@ pub(super) fn loads_lf32_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "domain-memory byte is signed; widening to double is exact for the byte range"
-)]
 pub(super) fn loads_lf32_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -232,7 +223,9 @@ pub(super) fn loads_lf32_execute(
     }
     // Upstream reads a single (signed Java) byte as
     // double for every load width (todo upstream).
-    let byte = i32::from(domain_memory[usize::try_from(addr).unwrap_or(0)] as i8);
+    let byte = i32::from(wrap_i8_u8(
+        domain_memory[usize::try_from(addr).unwrap_or(0)],
+    ));
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(byte)));
     Ok(true)
@@ -276,10 +269,6 @@ pub(super) fn loads_lf64_translate(ctx: &mut InsTranslateCtx) {
     );
 }
 
-#[expect(
-    clippy::cast_possible_wrap,
-    reason = "domain-memory byte is signed; widening to double is exact for the byte range"
-)]
 pub(super) fn loads_lf64_execute(
     lda: &mut LocalDataArea,
     _constants: &Avm2ConstantPool,
@@ -292,7 +281,9 @@ pub(super) fn loads_lf64_execute(
     }
     // Upstream reads a single (signed Java) byte as
     // double for every load width (todo upstream).
-    let byte = i32::from(domain_memory[usize::try_from(addr).unwrap_or(0)] as i8);
+    let byte = i32::from(wrap_i8_u8(
+        domain_memory[usize::try_from(addr).unwrap_or(0)],
+    ));
     lda.operand_stack
         .push(crate::flash::EcmaValue::Number(f64::from(byte)));
     Ok(true)

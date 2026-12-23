@@ -13,7 +13,7 @@
 pub mod big_path;
 pub mod construction;
 
-use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_u8_i32, wrap_usize_i32};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_u8_i32, wrap_u64_i32, wrap_usize_i32};
 use std::fmt;
 
 /// IEEE-754 constants (EcmaNumberToString.java:56-63).
@@ -22,7 +22,7 @@ pub(super) const FRACT_MASK: u64 = 0x000F_FFFF_FFFF_FFFF;
 pub(super) const EXP_SHIFT: i32 = 52;
 pub(super) const EXP_BIAS: i32 = 1_023;
 pub(super) const FRACT_HOB: u64 = 1 << EXP_SHIFT;
-pub(super) const EXP_ONE: u64 = (EXP_BIAS as u64) << EXP_SHIFT;
+pub(super) const EXP_ONE: u64 = (wrap_u64_i32(EXP_BIAS)) << EXP_SHIFT;
 pub(super) const MAX_SMALL_BIN_EXP: i32 = 62;
 pub(super) const MIN_SMALL_BIN_EXP: i32 = -(63 / 3);
 

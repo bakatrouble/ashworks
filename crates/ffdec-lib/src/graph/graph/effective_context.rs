@@ -9,6 +9,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_part::part_key;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
+use crate::numconv::wrap_u64_usize;
 
 /// Effective `hasPathTo` context: the inputs
 /// the walk actually reads — the `checkPart` outcome
@@ -108,18 +109,18 @@ impl EffectiveContext {
             hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
         };
         mix(u64::from(self.avm2_local));
-        mix(self.finally_throw.len() as u64);
+        mix(wrap_u64_usize(self.finally_throw.len()));
         for ptr in &self.finally_throw {
-            mix(*ptr as u64);
+            mix(wrap_u64_usize(*ptr));
         }
-        mix(self.blocked.len() as u64);
+        mix(wrap_u64_usize(self.blocked.len()));
         for ptr in &self.blocked {
-            mix(*ptr as u64);
+            mix(wrap_u64_usize(*ptr));
         }
-        mix(self.throws.len() as u64);
+        mix(wrap_u64_usize(self.throws.len()));
         for (target, keys) in &self.throws {
-            mix(*target as u64);
-            mix(keys.len() as u64);
+            mix(wrap_u64_usize(*target));
+            mix(wrap_u64_usize(keys.len()));
             for (start, end) in keys {
                 mix(u64::from(start.cast_unsigned()).wrapping_mul(0x9e37_79b9_7f4a_7c15));
                 mix(u64::from(end.cast_unsigned()).wrapping_mul(0xc2b2_ae3d_27d4_eb4f));

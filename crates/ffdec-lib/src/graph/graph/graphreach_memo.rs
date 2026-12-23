@@ -36,6 +36,7 @@ use crate::graph::graph::reachability_cache::MAX_GRAPHR_MEMO_REFS;
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
+use crate::numconv::wrap_u64_usize;
 
 /// Effective loop tuple: (phase-1, continue ptr, break
 /// ptr, precontinue ptr); 0 = absent.
@@ -191,30 +192,30 @@ fn snapshot_hash(snapshot: &GraphReachSnapshot) -> u64 {
     };
     mix(u64::from(snapshot.avm2_local));
     mix(u64::from(snapshot.in_get_loops));
-    mix(snapshot.finally_throw.len() as u64);
+    mix(wrap_u64_usize(snapshot.finally_throw.len()));
     for ptr in &snapshot.finally_throw {
-        mix(*ptr as u64);
+        mix(wrap_u64_usize(*ptr));
     }
-    mix(snapshot.ignored_switches.len() as u64);
+    mix(wrap_u64_usize(snapshot.ignored_switches.len()));
     for ptr in &snapshot.ignored_switches {
-        mix(*ptr as u64);
+        mix(wrap_u64_usize(*ptr));
     }
-    mix(snapshot.finally_jumps.len() as u64);
+    mix(wrap_u64_usize(snapshot.finally_jumps.len()));
     for (source, target) in &snapshot.finally_jumps {
-        mix(*source as u64);
-        mix(*target as u64);
+        mix(wrap_u64_usize(*source));
+        mix(wrap_u64_usize(*target));
     }
-    mix(snapshot.loops.len() as u64);
+    mix(wrap_u64_usize(snapshot.loops.len()));
     for (phase1, continue_ptr, break_ptr, pre_ptr) in &snapshot.loops {
         mix(u64::from(*phase1));
-        mix(*continue_ptr as u64);
-        mix(*break_ptr as u64);
-        mix(*pre_ptr as u64);
+        mix(wrap_u64_usize(*continue_ptr));
+        mix(wrap_u64_usize(*break_ptr));
+        mix(wrap_u64_usize(*pre_ptr));
     }
-    mix(snapshot.throws.len() as u64);
+    mix(wrap_u64_usize(snapshot.throws.len()));
     for (target_ptr, keys) in &snapshot.throws {
-        mix(*target_ptr as u64);
-        mix(keys.len() as u64);
+        mix(wrap_u64_usize(*target_ptr));
+        mix(wrap_u64_usize(keys.len()));
         for (start, end) in keys {
             mix(u64::from(start.cast_unsigned()).wrapping_mul(0x9e37_79b9_7f4a_7c15));
             mix(u64::from(end.cast_unsigned()).wrapping_mul(0xc2b2_ae3d_27d4_eb4f));
