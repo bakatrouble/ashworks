@@ -150,10 +150,8 @@ pub(super) fn handle_switch_cases(
     cases
 }
 
-/// Arguments for [`handle_switch_print_cases`].
-pub(super) struct HandleSwitchPrintArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`handle_switch_print_cases`].
+pub(super) struct HandleSwitchPrintInputs<'a> {
     pub(super) case_body_parts: &'a [GraphPartRef],
     pub(super) case_bodies: &'a [GraphPartRef],
     pub(super) break_part: Option<&'a GraphPartRef>,
@@ -161,10 +159,7 @@ pub(super) struct HandleSwitchPrintArgs<'a, 'b> {
     pub(super) independent_cases: bool,
     pub(super) stop_part: &'a [GraphPartRef],
     pub(super) stop_part_kind: &'a [StopPartKind],
-    pub(super) stack: &'a mut TranslateStack,
     pub(super) current_loop: &'a LoopRef,
-    pub(super) local_line_start: &'a Option<SourceId>,
-    pub(super) next: &'a Option<GraphPartRef>,
 }
 
 /// Printed-cases bundle of [`handle_switch_print_cases`].
@@ -175,22 +170,22 @@ pub(super) struct HandleSwitchPrinted {
 }
 
 /// Case printing of [`super::handle_switch::handle_switch`].
-pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSwitchPrinted {
-    let HandleSwitchPrintArgs {
-        graph,
-        cx,
-        case_body_parts,
-        case_bodies,
-        break_part,
-        cases_reaching_tail,
-        independent_cases,
-        stop_part,
-        stop_part_kind,
-        stack,
-        current_loop,
-        local_line_start,
-        next,
-    } = args;
+pub(super) fn handle_switch_print_cases(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    local_line_start: Option<SourceId>,
+    next: Option<&GraphPartRef>,
+    inputs: &HandleSwitchPrintInputs<'_>,
+) -> HandleSwitchPrinted {
+    let case_body_parts = inputs.case_body_parts;
+    let case_bodies = inputs.case_bodies;
+    let break_part = inputs.break_part;
+    let cases_reaching_tail = inputs.cases_reaching_tail;
+    let independent_cases = inputs.independent_cases;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let current_loop = inputs.current_loop;
     let mut values_mapping: Vec<i32> = Vec::new();
     for cur in case_body_parts {
         let mapped = case_bodies
@@ -229,7 +224,7 @@ pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSw
         local_borrowed.add_switch_break(break_part.cloned());
     }
     current_loop.borrow_mut().phase = 2;
-    let ti = next.as_ref().and_then(|next_part| {
+    let ti = next.and_then(|next_part| {
         check_loop(
             graph,
             &[],

@@ -16,6 +16,7 @@
 use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::ToGraphTargetItemsArgs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::hash::BuildHasher;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody};
@@ -27,108 +28,110 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 
-/// Arguments for [`convert_method_body_items`].
-pub struct ConvertMethodBodyItemsArgs<'a> {
+/// Read-only inputs of [`convert_method_body_items`].
+pub struct ConvertMethodBodyItemsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
-    pub convert_data: &'a mut ConvertData,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub path: &'a str,
-    pub fully_qualified_names: &'a [DottedChain],
-    pub is_static: bool,
-    pub initializer_type: i32,
-    pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+}
+
+/// Mutable outputs of [`convert_method_body_items`].
+pub struct ConvertMethodBodyItemsOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub seen_methods: &'a mut HashSet<i32>,
-    pub used_deobfuscations: &'a HashSet<String>,
 }
 
 /// Converts a method body to graph items (Java
 /// `MethodBody.convert` AS branch core).
 #[must_use]
-pub fn convert_method_body_items(args: ConvertMethodBodyItemsArgs) -> crate::ir::Body {
-    let ConvertMethodBodyItemsArgs {
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        convert_data,
-        call_stack,
-        path,
+pub fn convert_method_body_items<S: BuildHasher>(
+    fully_qualified_names: &[DottedChain],
+    is_static: bool,
+    initializer_type: i32,
+    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+    used_deobfuscations: &HashSet<String, S>,
+    inputs: &ConvertMethodBodyItemsInputs<'_>,
+    outputs: &mut ConvertMethodBodyItemsOutputs<'_>,
+) -> crate::ir::Body {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let body = inputs.body;
+    let swf_version = inputs.swf_version;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let call_stack = inputs.call_stack.clone();
+    let path = inputs.path;
+    let convert_data = &mut *outputs.convert_data;
+    let seen_methods = &mut *outputs.seen_methods;
+    convert_method_body_items_with_names(
         fully_qualified_names,
         is_static,
         initializer_type,
         init_traits,
-        seen_methods,
         used_deobfuscations,
-    } = args;
-    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        convert_data,
-        call_stack,
-        path,
-        fully_qualified_names,
-        is_static,
-        initializer_type,
-        init_traits,
-        seen_methods,
-        used_deobfuscations,
-    })
+        &ConvertMethodBodyItemsWithNamesInputs {
+            abc,
+            abc_index,
+            body,
+            swf_version,
+            script_index,
+            class_index,
+            call_stack,
+            path,
+        },
+        &mut ConvertMethodBodyItemsWithNamesOutputs {
+            convert_data,
+            seen_methods,
+        },
+    )
     .0
 }
 
-/// Arguments for [`convert_method_body_items_with_names`].
-pub struct ConvertMethodBodyItemsWithNamesArgs<'a> {
+/// Read-only inputs of [`convert_method_body_items_with_names`].
+pub struct ConvertMethodBodyItemsWithNamesInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub body: &'a MethodBody,
     pub swf_version: i32,
     pub script_index: i32,
     pub class_index: i32,
-    pub convert_data: &'a mut ConvertData,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub path: &'a str,
-    pub fully_qualified_names: &'a [DottedChain],
-    pub is_static: bool,
-    pub initializer_type: i32,
-    pub init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+}
+
+/// Mutable outputs of [`convert_method_body_items_with_names`].
+pub struct ConvertMethodBodyItemsWithNamesOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub seen_methods: &'a mut HashSet<i32>,
-    pub used_deobfuscations: &'a HashSet<String>,
 }
 
 /// [`convert_method_body_items`] returning the local register
 /// names computed during conversion for reuse when printing.
 #[must_use]
-pub fn convert_method_body_items_with_names(
-    args: ConvertMethodBodyItemsWithNamesArgs,
+pub fn convert_method_body_items_with_names<S: BuildHasher>(
+    fully_qualified_names: &[DottedChain],
+    is_static: bool,
+    initializer_type: i32,
+    init_traits: Option<Vec<ash_abc_core::structured::Trait>>,
+    used_deobfuscations: &HashSet<String, S>,
+    inputs: &ConvertMethodBodyItemsWithNamesInputs<'_>,
+    outputs: &mut ConvertMethodBodyItemsWithNamesOutputs<'_>,
 ) -> (crate::ir::Body, HashMap<i32, String>) {
-    let ConvertMethodBodyItemsWithNamesArgs {
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        convert_data,
-        call_stack,
-        path,
-        fully_qualified_names,
-        is_static,
-        initializer_type,
-        init_traits,
-        seen_methods,
-        used_deobfuscations,
-    } = args;
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let body = inputs.body;
+    let swf_version = inputs.swf_version;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let call_stack = inputs.call_stack.clone();
+    let path = inputs.path;
+    let convert_data = &mut *outputs.convert_data;
+    let seen_methods = &mut *outputs.seen_methods;
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
     // Java: `convertMethodBody(convertData.
     // deobfuscationMode != 0, ...)`
@@ -157,7 +160,7 @@ pub fn convert_method_body_items_with_names(
     }
     let cached_local_reg_names = local_reg_names.clone();
     let mut body_ir = code.to_graph_target_items(ToGraphTargetItemsArgs {
-        used_deobfuscations: used_deobfuscations.clone(),
+        used_deobfuscations: used_deobfuscations.iter().cloned().collect(),
         swf_version,
         call_stack,
         abc_index: Some(Rc::new(abc_index.clone()) as Rc<dyn std::any::Any>),

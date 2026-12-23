@@ -2,8 +2,12 @@
 //! Script pack declaration conversion to IR statements
 //! (Java `ScriptPack.appendTo` output).
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
+};
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
+    TraitDeclStmtInputs, TraitDeclStmtOutputs,
+};
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -74,19 +78,23 @@ pub(super) fn packaged_trait_stmt(
         fully_qualified_names,
         generated,
     });
-    let body = trait_decl_stmt(TraitDeclStmtArgs {
-        abc: &pack.abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static: false,
-        class_index: -1,
-        script_index: pack.script_index,
-        inside_interface: false,
-        fully_qualified_names: fully_qualified_names.as_slice(),
-        generated,
-    });
+    let body = trait_decl_stmt(
+        fully_qualified_names.as_slice(),
+        &TraitDeclStmtInputs {
+            abc: &pack.abc,
+            abc_index,
+            trait_,
+            swf_version,
+            is_static: false,
+            class_index: -1,
+            script_index: pack.script_index,
+            inside_interface: false,
+        },
+        &mut TraitDeclStmtOutputs {
+            convert_data,
+            generated,
+        },
+    );
     Some(Stmt::As3Package {
         name: Rc::from(nsname.as_str()),
         imports: block
@@ -237,24 +245,27 @@ fn sinit_stmt(
     };
     let cached = cached_or_convert(convert_data, key, |cd| {
         let mut seen: HashSet<i32> = HashSet::new();
-        let (items, local_reg_names) =
-            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            &[],
+            true,
+            TRAIT_SCRIPT_INITIALIZER,
+            Some(script.traits.clone()),
+            used_deobfuscations,
+            &ConvertMethodBodyItemsWithNamesInputs {
                 abc,
                 abc_index,
                 body: &body_rc,
                 swf_version,
                 script_index: pack.script_index,
                 class_index: -1,
-                convert_data: cd,
                 call_stack: vec![body_rc.clone()],
                 path: "",
-                fully_qualified_names: &[],
-                is_static: true,
-                initializer_type: TRAIT_SCRIPT_INITIALIZER,
-                init_traits: Some(script.traits.clone()),
+            },
+            &mut ConvertMethodBodyItemsWithNamesOutputs {
+                convert_data: cd,
                 seen_methods: &mut seen,
-                used_deobfuscations,
-            });
+            },
+        );
         CachedMethod {
             body: items,
             seen_methods: seen,

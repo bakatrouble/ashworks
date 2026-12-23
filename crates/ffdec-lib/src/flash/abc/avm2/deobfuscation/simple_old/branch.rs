@@ -33,13 +33,9 @@ pub(super) enum BranchOutcome {
     EagerChanged(i32),
 }
 
-/// Arguments for [`handle_branch`].
-pub(super) struct HandleBranchArgs<'b, 'a> {
-    pub replacements: &'a mut InstructionReplacements<'b>,
-    pub important_offsets: &'a mut Option<HashSet<i64>>,
-    pub body: &'a mut MethodBody,
+/// Read-only inputs of [`handle_branch`].
+pub(super) struct HandleBranchInputs<'a> {
     pub abc: &'a Rc<Abc>,
-    pub stack: &'a mut TranslateStack,
     pub local_data: &'a LocalDataParts,
     pub ins: &'a Avm2Instruction,
     pub idx: i32,
@@ -49,34 +45,42 @@ pub(super) struct HandleBranchArgs<'b, 'a> {
     pub execution_path: &'a [i32],
 }
 
+/// Mutable outputs of [`handle_branch`].
+pub(super) struct HandleBranchOutputs<'a, 'b> {
+    pub replacements: &'a mut InstructionReplacements<'b>,
+    pub important_offsets: &'a mut Option<HashSet<i64>>,
+    pub body: &'a mut MethodBody,
+}
+
 #[must_use]
-pub(super) fn handle_branch(mut args: HandleBranchArgs) -> BranchOutcome {
-    let idx_usize = usize::try_from(args.idx).unwrap_or(usize::MAX);
-    let branch_address = args.replacements.code_ref().pos2adr(args.idx);
-    if args.important_offsets.is_none() {
-        *args.important_offsets = Some(
-            args.replacements
+pub(super) fn handle_branch(
+    stack: &mut TranslateStack,
+    inputs: &HandleBranchInputs<'_>,
+    outputs: &mut HandleBranchOutputs<'_, '_>,
+) -> BranchOutcome {
+    let idx_usize = usize::try_from(inputs.idx).unwrap_or(usize::MAX);
+    let branch_address = outputs.replacements.code_ref().pos2adr(inputs.idx);
+    if outputs.important_offsets.is_none() {
+        *outputs.important_offsets = Some(
+            outputs
+                .replacements
                 .code_ref()
-                .get_important_offsets(Some(args.body), false),
+                .get_important_offsets(Some(&*outputs.body), false),
         );
     }
-    if args.path_invalidated {
+    if inputs.path_invalidated {
         return BranchOutcome::FoldedReturn;
     }
-    if branch_path_folded(&mut args, branch_address) {
+    if branch_path_folded(inputs, outputs, branch_address) {
         return BranchOutcome::FoldedReturn;
     }
-    let HandleBranchArgs {
-        replacements,
-        important_offsets,
-        body,
-        abc,
-        stack,
-        local_data,
-        ins,
-        idx,
-        ..
-    } = args;
+    let abc = inputs.abc;
+    let local_data = inputs.local_data;
+    let ins = inputs.ins;
+    let idx = inputs.idx;
+    let replacements = &mut *outputs.replacements;
+    let important_offsets = &mut *outputs.important_offsets;
+    let body = &mut *outputs.body;
     if stack.is_empty() {
         return BranchOutcome::FoldedReturn;
     }
@@ -181,16 +185,21 @@ fn branch_switch_address(
 }
 
 /// Path-fold gate of [`handle_branch`].
-fn branch_path_folded(args: &mut HandleBranchArgs, branch_address: i64) -> bool {
-    let Some(offsets) = args.important_offsets.as_ref() else {
+fn branch_path_folded(
+    inputs: &HandleBranchInputs<'_>,
+    outputs: &mut HandleBranchOutputs<'_, '_>,
+    branch_address: i64,
+) -> bool {
+    let important_offsets = &*outputs.important_offsets;
+    let Some(offsets) = important_offsets.as_ref() else {
         return true;
     };
-    if args.linear_execution {
+    if inputs.linear_execution {
         if offsets.contains(&branch_address) {
             return true;
         }
-        for ip in (args.execution_start + 1)..args.idx {
-            let Some(target_ins) = args
+        for ip in (inputs.execution_start + 1)..inputs.idx {
+            let Some(target_ins) = outputs
                 .replacements
                 .code_ref()
                 .code
@@ -204,10 +213,10 @@ fn branch_path_folded(args: &mut HandleBranchArgs, branch_address: i64) -> bool 
         }
         false
     } else {
-        let predecessors = args.replacements.get_predecessors(args.body);
-        for ip in 1..args.execution_path.len() {
-            let current = args.execution_path[ip];
-            let previous = args.execution_path[ip - 1];
+        let predecessors = outputs.replacements.get_predecessors(&*outputs.body);
+        for ip in 1..inputs.execution_path.len() {
+            let current = inputs.execution_path[ip];
+            let previous = inputs.execution_path[ip - 1];
             let incoming = predecessors.get(&current);
             if incoming.is_none_or(|list| list.len() != 1 || list[0] != previous) {
                 return true;

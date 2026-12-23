@@ -20,7 +20,9 @@
 //! range failures produce the Java error comment
 //! with literal English lines (no AppResources port).
 
-use crate::flash::action::action_graph::container::HandleContainerArgs;
+use crate::flash::action::action_graph::container::{
+    HandleContainerInputs, HandleContainerOutputs,
+};
 use crate::flash::action::action_local_data::NewWithAllArgs;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -230,19 +232,23 @@ impl PartTreeWalk<'_> {
                 .set_line_start_instruction(Some(action_rc));
         }
         if let Some((header, sizes)) = action_rc.container_window() {
-            let container_result = handle_container(HandleContainerArgs {
-                state: self.state,
-                action_rc,
-                header,
-                sizes: &sizes,
-                output: self.output,
-                stack: self.stack,
-                inner_cell: &self.inner_cell,
-                static_operation: self.static_operation,
-                path: self.path,
-                ip: *ip,
-                end,
-            });
+            let container_result = handle_container(
+                self.stack,
+                &HandleContainerInputs {
+                    state: self.state,
+                    action_rc,
+                    header,
+                    sizes: &sizes,
+                    inner_cell: &self.inner_cell,
+                    static_operation: self.static_operation,
+                    path: self.path,
+                    ip: *ip,
+                    end,
+                },
+                &mut HandleContainerOutputs {
+                    output: self.output,
+                },
+            );
             match container_result {
                 ContainerOutcome::Continue(next_ip) => {
                     *ip = next_ip;

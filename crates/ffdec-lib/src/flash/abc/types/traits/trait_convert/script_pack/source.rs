@@ -3,8 +3,12 @@
 //! declaration tokens (Java ScriptPack.java; trait text
 //! writer replaced by `decl_tokens`).
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
+};
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
+    TraitDeclStmtInputs, TraitDeclStmtOutputs,
+};
 use crate::flash::abc::types::traits::trait_convert::write_imports::args::BuildImportsArgs;
 use std::collections::HashSet;
 
@@ -83,33 +87,41 @@ impl ScriptPack {
                     fully_qualified_names: &mut fresh_fqn,
                     generated: &mut generated,
                 });
-                let _ = trait_decl_stmt(TraitDeclStmtArgs {
-                    abc: &self.abc,
-                    abc_index,
-                    trait_: &trait_,
-                    convert_data,
-                    swf_version,
-                    is_static: false,
-                    class_index: -1,
-                    script_index: self.script_index,
-                    inside_interface: false,
-                    fully_qualified_names: &fresh_fqn,
-                    generated: &mut generated,
-                });
+                let _ = trait_decl_stmt(
+                    &fresh_fqn,
+                    &TraitDeclStmtInputs {
+                        abc: &self.abc,
+                        abc_index,
+                        trait_: &trait_,
+                        swf_version,
+                        is_static: false,
+                        class_index: -1,
+                        script_index: self.script_index,
+                        inside_interface: false,
+                    },
+                    &mut TraitDeclStmtOutputs {
+                        convert_data,
+                        generated: &mut generated,
+                    },
+                );
             } else {
-                let _ = trait_decl_stmt(TraitDeclStmtArgs {
-                    abc: &self.abc,
-                    abc_index,
-                    trait_: &trait_,
-                    convert_data,
-                    swf_version,
-                    is_static: false,
-                    class_index: -1,
-                    script_index: self.script_index,
-                    inside_interface: false,
-                    fully_qualified_names: &[],
-                    generated: &mut generated,
-                });
+                let _ = trait_decl_stmt(
+                    &[],
+                    &TraitDeclStmtInputs {
+                        abc: &self.abc,
+                        abc_index,
+                        trait_: &trait_,
+                        swf_version,
+                        is_static: false,
+                        class_index: -1,
+                        script_index: self.script_index,
+                        inside_interface: false,
+                    },
+                    &mut TraitDeclStmtOutputs {
+                        convert_data,
+                        generated: &mut generated,
+                    },
+                );
             }
         }
         convert_data.prepass = prev_prepass;
@@ -142,24 +154,27 @@ impl ScriptPack {
                 cached
             } else {
                 let mut seen: HashSet<i32> = HashSet::new();
-                let (items, local_reg_names) =
-                    convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+                let (items, local_reg_names) = convert_method_body_items_with_names(
+                    &[],
+                    true,
+                    TRAIT_SCRIPT_INITIALIZER,
+                    Some(script.traits.clone()),
+                    used_deobfuscations,
+                    &ConvertMethodBodyItemsWithNamesInputs {
                         abc: &self.abc,
                         abc_index,
                         body: &body_rc,
                         swf_version,
                         script_index: self.script_index,
                         class_index: -1,
-                        convert_data,
                         call_stack: vec![body_rc.clone()],
                         path: "",
-                        fully_qualified_names: &[],
-                        is_static: true,
-                        initializer_type: TRAIT_SCRIPT_INITIALIZER,
-                        init_traits: Some(script.traits.clone()),
+                    },
+                    &mut ConvertMethodBodyItemsWithNamesOutputs {
+                        convert_data,
                         seen_methods: &mut seen,
-                        used_deobfuscations,
-                    });
+                    },
+                );
                 convert_data.store_method(
                     key,
                     CachedMethod {

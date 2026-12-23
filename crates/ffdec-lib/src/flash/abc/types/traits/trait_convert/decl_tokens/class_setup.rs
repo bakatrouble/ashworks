@@ -3,7 +3,9 @@
 //! conversion (split from `decl_tokens::class` for the
 //! layout limit).
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -32,8 +34,8 @@ pub(super) type InitializerCaches = (
     Option<CachedMethodRef>,
 );
 
-/// Arguments for [`cached_initializers`].
-pub(super) struct CachedInitializersArgs<'a> {
+/// Read-only inputs of [`cached_initializers`].
+pub(super) struct CachedInitializersInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub class: &'a ash_abc_core::structured::Class,
@@ -42,7 +44,10 @@ pub(super) struct CachedInitializersArgs<'a> {
     pub script_index: i32,
     pub class_index: i32,
     pub swf_version: i32,
-    pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`cached_initializers`].
+pub(super) struct CachedInitializersOutputs<'a> {
     pub convert_data: &'a mut ConvertData,
 }
 
@@ -78,28 +83,31 @@ fn cached_initializer_convert(args: CachedInitializerConvert<'_>) -> CachedMetho
     cached_or_convert(convert_data, key, |cd| {
         let mut seen: HashSet<i32> = HashSet::new();
         let used = HashSet::new();
-        let (items, local_reg_names) =
-            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            fully_qualified_names,
+            is_class,
+            if is_class {
+                TRAIT_CLASS_INITIALIZER
+            } else {
+                TRAIT_INSTANCE_INITIALIZER
+            },
+            Some(traits),
+            &used,
+            &ConvertMethodBodyItemsWithNamesInputs {
                 abc,
                 abc_index,
                 body: body_rc,
                 swf_version,
                 script_index,
                 class_index,
-                convert_data: cd,
                 call_stack: vec![body_rc.clone()],
                 path: "",
-                fully_qualified_names,
-                is_static: is_class,
-                initializer_type: if is_class {
-                    TRAIT_CLASS_INITIALIZER
-                } else {
-                    TRAIT_INSTANCE_INITIALIZER
-                },
-                init_traits: Some(traits),
+            },
+            &mut ConvertMethodBodyItemsWithNamesOutputs {
+                convert_data: cd,
                 seen_methods: &mut seen,
-                used_deobfuscations: &used,
-            });
+            },
+        );
         CachedMethod {
             body: items,
             seen_methods: seen,
@@ -112,19 +120,20 @@ fn cached_initializer_convert(args: CachedInitializerConvert<'_>) -> CachedMetho
 /// Pre-converted class/instance initializer caches (Java
 /// `convert()` prepass reuse).
 #[must_use]
-pub(super) fn cached_initializers(args: CachedInitializersArgs) -> InitializerCaches {
-    let CachedInitializersArgs {
-        abc,
-        abc_index,
-        class,
-        instance,
-        is_interface,
-        script_index,
-        class_index,
-        swf_version,
-        fully_qualified_names,
-        convert_data,
-    } = args;
+pub(super) fn cached_initializers(
+    fully_qualified_names: &[DottedChain],
+    inputs: &CachedInitializersInputs<'_>,
+    outputs: &mut CachedInitializersOutputs<'_>,
+) -> InitializerCaches {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let class = inputs.class;
+    let instance = inputs.instance;
+    let is_interface = inputs.is_interface;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let swf_version = inputs.swf_version;
+    let convert_data = &mut *outputs.convert_data;
     let cinit_rc = abc
         .bodies
         .iter()

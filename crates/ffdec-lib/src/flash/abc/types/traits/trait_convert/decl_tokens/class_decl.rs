@@ -6,8 +6,12 @@
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::{
     PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs,
 };
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitsStmtsArgs;
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class_setup::CachedInitializersArgs;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
+    TraitsStmtsInputs, TraitsStmtsOutputs,
+};
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class_setup::{
+    CachedInitializersInputs, CachedInitializersOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -89,18 +93,20 @@ fn class_setup(
         },
         &mut PrefetchClassMethodsOutputs { convert_data },
     );
-    let caches = cached_initializers(CachedInitializersArgs {
-        abc,
-        abc_index,
-        class: &class,
-        instance: &instance,
-        is_interface,
-        script_index,
-        class_index,
-        swf_version,
+    let caches = cached_initializers(
         fully_qualified_names,
-        convert_data,
-    });
+        &CachedInitializersInputs {
+            abc,
+            abc_index,
+            class: &class,
+            instance: &instance,
+            is_interface,
+            script_index,
+            class_index,
+            swf_version,
+        },
+        &mut CachedInitializersOutputs { convert_data },
+    );
     Some(ClassParts {
         instance,
         class,
@@ -133,21 +139,25 @@ fn member_stmts(
     is_static: bool,
     ignored: &[String],
 ) -> Vec<Stmt> {
-    traits_stmts(TraitsStmtsArgs {
-        traits,
-        filter,
-        abc: ctx.abc,
-        abc_index: ctx.abc_index,
-        convert_data: ctx.convert_data,
-        swf_version: ctx.swf_version,
-        is_static,
-        class_index: ctx.class_index,
-        script_index: ctx.script_index,
-        inside_interface: ctx.is_interface,
-        ignored_trait_names: ignored,
-        fully_qualified_names: ctx.fully_qualified_names,
-        generated: ctx.generated,
-    })
+    traits_stmts(
+        ctx.is_interface,
+        ignored,
+        ctx.fully_qualified_names,
+        &TraitsStmtsInputs {
+            traits,
+            filter,
+            abc: ctx.abc,
+            abc_index: ctx.abc_index,
+            swf_version: ctx.swf_version,
+            is_static,
+            class_index: ctx.class_index,
+            script_index: ctx.script_index,
+        },
+        &mut TraitsStmtsOutputs {
+            convert_data: ctx.convert_data,
+            generated: ctx.generated,
+        },
+    )
 }
 
 /// Instance trait names ignored in the method group:

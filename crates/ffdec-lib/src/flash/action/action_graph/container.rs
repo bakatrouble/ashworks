@@ -33,14 +33,12 @@ pub(super) enum ContainerOutcome {
     Finished,
 }
 
-/// Arguments for [`handle_container`].
-pub(super) struct HandleContainerArgs<'a> {
+/// Read-only inputs of [`handle_container`].
+pub(super) struct HandleContainerInputs<'a> {
     pub state: &'a ActionGraph,
     pub action_rc: SourceId,
     pub header: i64,
     pub sizes: &'a [i64],
-    pub output: &'a mut ItemList,
-    pub stack: &'a mut TranslateStack,
     pub inner_cell: &'a Rc<RefCell<dyn BaseLocalData>>,
     pub static_operation: i32,
     pub path: &'a str,
@@ -48,24 +46,29 @@ pub(super) struct HandleContainerArgs<'a> {
     pub end: i32,
 }
 
+/// Mutable outputs of [`handle_container`].
+pub(super) struct HandleContainerOutputs<'a> {
+    pub output: &'a mut ItemList,
+}
+
 /// Segment-translation phase of [`handle_container`]:
 /// translates each container segment and accumulates
 /// the per-segment statement lists.
 fn collect_container_outs(
-    args: &HandleContainerArgs,
+    inputs: &HandleContainerInputs<'_>,
     mut end_addr: i64,
     any: &dyn std::any::Any,
     is_define_function: bool,
     is_with_or_try: bool,
     cnt_name: Option<&String>,
 ) -> (Vec<Vec<crate::ir::Stmt>>, i64) {
-    let state = args.state;
+    let state = inputs.state;
     let source = &state.source;
-    let inner_cell = args.inner_cell;
-    let path = args.path;
-    let static_operation = args.static_operation;
+    let inner_cell = inputs.inner_cell;
+    let path = inputs.path;
+    let static_operation = inputs.static_operation;
     let mut outs: Vec<Vec<crate::ir::Stmt>> = Vec::new();
-    for size in args.sizes {
+    for size in inputs.sizes {
         if *size == 0 {
             outs.push(Vec::new());
             continue;
@@ -145,10 +148,14 @@ fn collect_container_outs(
     (outs, end_addr)
 }
 
-pub(super) fn handle_container(args: HandleContainerArgs) -> ContainerOutcome {
-    let source = &args.state.source;
-    let end_addr = args.action_rc.get_address() + args.header;
-    let action_handle = must_source_rc(args.action_rc);
+pub(super) fn handle_container(
+    stack: &mut TranslateStack,
+    inputs: &HandleContainerInputs<'_>,
+    outputs: &mut HandleContainerOutputs<'_>,
+) -> ContainerOutcome {
+    let source = &inputs.state.source;
+    let end_addr = inputs.action_rc.get_address() + inputs.header;
+    let action_handle = must_source_rc(inputs.action_rc);
     let any = action_handle.source_as_any();
     let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
         || any.downcast_ref::<ActionDefineFunction2>().is_some();
@@ -156,26 +163,18 @@ pub(super) fn handle_container(args: HandleContainerArgs) -> ContainerOutcome {
         any.downcast_ref::<ActionWith>().is_some() || any.downcast_ref::<ActionTry>().is_some();
     let cnt_name = container_name(any);
     let (outs, end_addr) = collect_container_outs(
-        &args,
+        inputs,
         end_addr,
         any,
         is_define_function,
         is_with_or_try,
         cnt_name.as_ref(),
     );
-    let HandleContainerArgs {
-        state: _state,
-        action_rc,
-        header: _header,
-        sizes: _sizes,
-        output,
-        stack,
-        inner_cell,
-        static_operation: _static_operation,
-        path: _path,
-        ip,
-        end,
-    } = args;
+    let action_rc = inputs.action_rc;
+    let inner_cell = inputs.inner_cell;
+    let ip = inputs.ip;
+    let end = inputs.end;
+    let output = &mut *outputs.output;
 
     let line_start = inner_cell.borrow().line_start_instruction();
     if let Some(action) = find_action_box(action_rc) {

@@ -17,7 +17,8 @@ use crate::ir::Stmt;
 use super::super::namespaces::GeneratedNamespaces;
 use super::class_decl::{ClassTraitStmtArgs, class_trait_stmt};
 use super::method::{
-    FunctionTraitStmtArgs, MethodTraitStmtArgs, function_trait_stmt, method_trait_stmt,
+    FunctionTraitStmtInputs, FunctionTraitStmtOutputs, MethodTraitStmtInputs,
+    MethodTraitStmtOutputs, function_trait_stmt, method_trait_stmt,
 };
 
 fn kind_matches(filter: &[TraitKindFilter], trait_: &Trait) -> bool {
@@ -68,37 +69,41 @@ fn slot_const_stmt(
     }
 }
 
-/// Arguments for [`trait_decl_stmt`].
-pub struct TraitDeclStmtArgs<'a> {
+/// Read-only inputs of [`trait_decl_stmt`].
+pub struct TraitDeclStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
-    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`trait_decl_stmt`].
+pub struct TraitDeclStmtOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Per-trait declaration statement dispatch.
 #[must_use]
-pub fn trait_decl_stmt(args: TraitDeclStmtArgs) -> Vec<Stmt> {
-    let TraitDeclStmtArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        inside_interface,
-        fully_qualified_names,
-        generated,
-    } = args;
+pub fn trait_decl_stmt(
+    fully_qualified_names: &[DottedChain],
+    inputs: &TraitDeclStmtInputs<'_>,
+    outputs: &mut TraitDeclStmtOutputs<'_>,
+) -> Vec<Stmt> {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let trait_ = inputs.trait_;
+    let swf_version = inputs.swf_version;
+    let is_static = inputs.is_static;
+    let class_index = inputs.class_index;
+    let script_index = inputs.script_index;
+    let inside_interface = inputs.inside_interface;
+    let convert_data = &mut *outputs.convert_data;
+    let generated = &mut *outputs.generated;
     match trait_.tag() {
         0 | 6 => vec![slot_const_stmt(
             trait_,
@@ -109,32 +114,40 @@ pub fn trait_decl_stmt(args: TraitDeclStmtArgs) -> Vec<Stmt> {
             0,
             fully_qualified_names,
         )],
-        1..=3 => vec![method_trait_stmt(MethodTraitStmtArgs {
-            abc,
-            abc_index,
-            trait_,
-            convert_data,
-            swf_version,
-            is_static,
-            class_index,
-            script_index,
-            inside_interface,
+        1..=3 => vec![method_trait_stmt(
             fully_qualified_names,
-            generated,
-        })],
-        5 => vec![function_trait_stmt(FunctionTraitStmtArgs {
-            abc,
-            abc_index,
-            trait_,
-            convert_data,
-            swf_version,
-            is_static,
-            class_index,
-            script_index,
-            inside_interface,
+            &MethodTraitStmtInputs {
+                abc,
+                abc_index,
+                trait_,
+                swf_version,
+                is_static,
+                class_index,
+                script_index,
+                inside_interface,
+            },
+            &mut MethodTraitStmtOutputs {
+                convert_data,
+                generated,
+            },
+        )],
+        5 => vec![function_trait_stmt(
             fully_qualified_names,
-            generated,
-        })],
+            &FunctionTraitStmtInputs {
+                abc,
+                abc_index,
+                trait_,
+                swf_version,
+                is_static,
+                class_index,
+                script_index,
+                inside_interface,
+            },
+            &mut FunctionTraitStmtOutputs {
+                convert_data,
+                generated,
+            },
+        )],
         4 => vec![class_trait_stmt(ClassTraitStmtArgs {
             abc,
             abc_index,
@@ -149,41 +162,43 @@ pub fn trait_decl_stmt(args: TraitDeclStmtArgs) -> Vec<Stmt> {
     }
 }
 
-/// Arguments for [`traits_stmts`].
-pub struct TraitsStmtsArgs<'a> {
+/// Read-only inputs of [`traits_stmts`].
+pub struct TraitsStmtsInputs<'a> {
     pub traits: &'a [Trait],
     pub filter: &'a [TraitKindFilter],
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
-    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
-    pub inside_interface: bool,
-    pub ignored_trait_names: &'a [String],
-    pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`traits_stmts`].
+pub struct TraitsStmtsOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Filtered trait list statements (Java `Traits.toString`).
 #[must_use]
-pub fn traits_stmts(args: TraitsStmtsArgs) -> Vec<Stmt> {
-    let TraitsStmtsArgs {
-        traits,
-        filter,
-        abc,
-        abc_index,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        inside_interface,
-        ignored_trait_names,
-        fully_qualified_names,
-        generated,
-    } = args;
+pub fn traits_stmts(
+    inside_interface: bool,
+    ignored_trait_names: &[String],
+    fully_qualified_names: &[DottedChain],
+    inputs: &TraitsStmtsInputs<'_>,
+    outputs: &mut TraitsStmtsOutputs<'_>,
+) -> Vec<Stmt> {
+    let traits = inputs.traits;
+    let filter = inputs.filter;
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let swf_version = inputs.swf_version;
+    let is_static = inputs.is_static;
+    let class_index = inputs.class_index;
+    let script_index = inputs.script_index;
+    let convert_data = &mut *outputs.convert_data;
+    let generated = &mut *outputs.generated;
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut out = Vec::new();
     for (index, trait_) in traits.iter().enumerate() {
@@ -208,19 +223,23 @@ pub fn traits_stmts(args: TraitsStmtsArgs) -> Vec<Stmt> {
                 fully_qualified_names,
             ));
         } else {
-            out.extend(trait_decl_stmt(TraitDeclStmtArgs {
-                abc,
-                abc_index,
-                trait_,
-                convert_data,
-                swf_version,
-                is_static,
-                class_index,
-                script_index,
-                inside_interface,
+            out.extend(trait_decl_stmt(
                 fully_qualified_names,
-                generated,
-            }));
+                &TraitDeclStmtInputs {
+                    abc,
+                    abc_index,
+                    trait_,
+                    swf_version,
+                    is_static,
+                    class_index,
+                    script_index,
+                    inside_interface,
+                },
+                &mut TraitDeclStmtOutputs {
+                    convert_data,
+                    generated,
+                },
+            ));
         }
     }
     out

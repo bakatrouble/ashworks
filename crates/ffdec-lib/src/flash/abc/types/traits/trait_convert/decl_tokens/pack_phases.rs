@@ -9,7 +9,9 @@ use ash_abc_core::structured::Trait;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
-use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use crate::flash::abc::types::traits::trait_convert::decl_tokens::class::{
+    TraitDeclStmtInputs, TraitDeclStmtOutputs,
+};
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, is_package_kind, simple_kind,
 };
@@ -37,19 +39,23 @@ pub(super) struct PackStmtsCtx<'a> {
 /// One trait declaration statement list (shared by the
 /// trait-drain phases).
 fn decl_one(ctx: &mut PackStmtsCtx, trait_: &Trait, fqn: &[DottedChain]) -> Vec<Stmt> {
-    trait_decl_stmt(TraitDeclStmtArgs {
-        abc: ctx.abc,
-        abc_index: ctx.abc_index,
-        trait_,
-        convert_data: ctx.convert_data,
-        swf_version: ctx.swf_version,
-        is_static: false,
-        class_index: -1,
-        script_index: ctx.pack.script_index,
-        inside_interface: false,
-        fully_qualified_names: fqn,
-        generated: ctx.generated,
-    })
+    trait_decl_stmt(
+        fqn,
+        &TraitDeclStmtInputs {
+            abc: ctx.abc,
+            abc_index: ctx.abc_index,
+            trait_,
+            swf_version: ctx.swf_version,
+            is_static: false,
+            class_index: -1,
+            script_index: ctx.pack.script_index,
+            inside_interface: false,
+        },
+        &mut TraitDeclStmtOutputs {
+            convert_data: ctx.convert_data,
+            generated: ctx.generated,
+        },
+    )
 }
 
 /// Package-trait drain: removes package-kind traits from

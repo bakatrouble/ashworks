@@ -118,9 +118,8 @@ pub(super) fn common_reach_counts(
     }
 }
 
-/// Arguments for [`common_filter_candidates`].
-pub(super) struct CommonFilterArgs<'a> {
-    pub(super) graph: &'a mut GraphContext,
+/// Read-only inputs of [`common_filter_candidates`].
+pub(super) struct CommonFilterInputs<'a> {
     pub(super) local_data: &'a dyn BaseLocalData,
     pub(super) code: &'a Rc<dyn GraphSource>,
     pub(super) parts: &'a [GraphPartRef],
@@ -129,28 +128,24 @@ pub(super) struct CommonFilterArgs<'a> {
     pub(super) independent_counts: &'a [(GraphPartRef, i32)],
     pub(super) independent_index: &'a std::collections::HashMap<(i32, i32), usize, FastBuildHasher>,
     pub(super) case_entries: &'a [GraphPartRef],
-    pub(super) loops: &'a [LoopRef],
-    pub(super) throw_states: &'a [ThrowState],
 }
 
 /// Candidate-filter phase of [`get_most_common_part_inner`];
 /// `Err` carries an early-return common part.
 pub(super) fn common_filter_candidates(
-    args: CommonFilterArgs,
+    graph: &mut GraphContext,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    inputs: &CommonFilterInputs<'_>,
 ) -> Result<Vec<PartCommon>, GraphPartRef> {
-    let CommonFilterArgs {
-        graph,
-        local_data,
-        code,
-        parts,
-        loop_continues,
-        reach_counts,
-        independent_counts,
-        independent_index,
-        case_entries,
-        loops,
-        throw_states,
-    } = args;
+    let local_data = inputs.local_data;
+    let code = inputs.code;
+    let parts = inputs.parts;
+    let loop_continues = inputs.loop_continues;
+    let reach_counts = inputs.reach_counts;
+    let independent_counts = inputs.independent_counts;
+    let independent_index = inputs.independent_index;
+    let case_entries = inputs.case_entries;
     let mut common_set: Vec<PartCommon> = Vec::new();
     for candidate in reach_counts {
         let r = &candidate.part;

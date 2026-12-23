@@ -10,7 +10,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 
 use super::common_part_helpers::{
-    CommonCounts, CommonFilterArgs, common_dedup_parts, common_filter_candidates,
+    CommonCounts, CommonFilterInputs, common_dedup_parts, common_filter_candidates,
     common_reach_counts, common_select_first,
 };
 use crate::graph::loop_::LoopRef;
@@ -47,19 +47,21 @@ pub(crate) fn get_most_common_part_inner(
         independent_index,
     } = common_reach_counts(graph, local_data, &parts, case_entries, loops, throw_states);
 
-    let common_set = match common_filter_candidates(CommonFilterArgs {
-        graph: &mut *graph,
-        local_data,
-        code: &code,
-        parts: &parts,
-        loop_continues: &loop_continues,
-        reach_counts: &reach_counts,
-        independent_counts: &independent_counts,
-        independent_index: &independent_index,
-        case_entries,
+    let common_set = match common_filter_candidates(
+        &mut *graph,
         loops,
         throw_states,
-    }) {
+        &CommonFilterInputs {
+            local_data,
+            code: &code,
+            parts: &parts,
+            loop_continues: &loop_continues,
+            reach_counts: &reach_counts,
+            independent_counts: &independent_counts,
+            independent_index: &independent_index,
+            case_entries,
+        },
+    ) {
         Ok(set) => set,
         Err(part) => return Some(part),
     };

@@ -14,8 +14,10 @@
 //! writer), so outputs are identical to the
 //! sequential loop in `script_as3`.
 
-use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::abc::types::method_body::source::MethodBodySourceFullInputs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -78,38 +80,44 @@ pub(super) fn render_frame_body(args: &RenderFrameBodyArgs) -> String {
     let mut convert_data = ConvertData::new();
     convert_data.heuristic_local_names = heuristic_local_names;
     convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
-    let mut items = convert_method_body_items(ConvertMethodBodyItemsArgs {
-        abc,
-        abc_index: indexing,
-        body,
-        swf_version: version,
-        script_index,
-        class_index,
-        convert_data: &mut convert_data,
-        call_stack: vec![Rc::new(body.clone())],
-        path: "??",
-        fully_qualified_names: &[],
-        is_static: false,
-        initializer_type: 0,
-        init_traits: Some(Vec::new()),
-        seen_methods: &mut seen_methods,
-        used_deobfuscations: &used_deobfuscations,
-    });
+    let mut items = convert_method_body_items(
+        &[],
+        false,
+        0,
+        Some(Vec::new()),
+        &used_deobfuscations,
+        &ConvertMethodBodyItemsInputs {
+            abc,
+            abc_index: indexing,
+            body,
+            swf_version: version,
+            script_index,
+            class_index,
+            call_stack: vec![Rc::new(body.clone())],
+            path: "??",
+        },
+        &mut ConvertMethodBodyItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
     items.stmts.retain(|item| !is_set_tab_call(item));
-    let source = method_body_source_full(MethodBodySourceFullArgs {
-        abc,
-        body,
-        converted: &items,
-        swf_version: version,
-        script_index,
-        class_index,
-        call_stack: vec![Rc::new(body.clone())],
-        fully_qualified_names: &[],
-        seen_methods: &seen_methods,
-        used_deobfuscations: &used_deobfuscations,
+    let source = method_body_source_full(
+        &seen_methods,
+        &used_deobfuscations,
         heuristic_local_names,
-        deobfuscation_mode: convert_data.deobfuscation_mode,
-    });
+        convert_data.deobfuscation_mode,
+        &MethodBodySourceFullInputs {
+            abc,
+            body,
+            converted: &items,
+            swf_version: version,
+            script_index,
+            class_index,
+            call_stack: vec![Rc::new(body.clone())],
+            fully_qualified_names: &[],
+        },
+    );
     indent_lines(&source, 3)
 }
 

@@ -177,13 +177,13 @@ pub(super) fn common_dir_prefix(a: &str, b: &str) -> usize {
 }
 
 /// Megastruct offenders permitted now.
-const EXPECTED_MEGA: usize = 102;
+const EXPECTED_MEGA: usize = 96;
 
 /// Borrowed-bundle offenders permitted now.
-const EXPECTED_BORROWED: usize = 46;
+const EXPECTED_BORROWED: usize = 30;
 
 /// Mechanical-name offenders permitted now.
-const EXPECTED_MECH: usize = 779;
+const EXPECTED_MECH: usize = 762;
 
 fn allowlist_path() -> PathBuf {
     lib_src()

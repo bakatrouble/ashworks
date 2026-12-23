@@ -22,7 +22,9 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 use super::to_graph_ir_promote::{
     assign_parts, put_assigned, rename_function_ref, trait_name, with_value,
 };
-use super::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
+use super::to_graph_ir_promote_loop::{
+    PromoteTraitInitializersIrInputs, PromoteTraitInitializersIrOutputs,
+};
 use super::to_graph_ir_promote_scan::{
     collect_uninitialized_inherited_names, collect_uninitialized_instance_slot_names, has_assigned,
     is_declaration_stmt, is_set_local_stmt, is_store_new_activation, tree_bails,
@@ -38,23 +40,26 @@ pub(super) struct PromotePrep {
 
 /// Prep phase of [`promote_trait_initializers_ir`].
 pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
-    args: &PromoteTraitInitializersIrArgs<S>,
+    inputs: &PromoteTraitInitializersIrInputs<'_, S>,
+    outputs: &PromoteTraitInitializersIrOutputs<'_>,
 ) -> PromotePrep {
     // (class name, traits) pairs; `None` = own traits.
     let mut init_class_names: Vec<(Option<String>, Vec<Trait>)> = Vec::new();
-    if args.initializer_type == TRAIT_SCRIPT_INITIALIZER {
-        for c in args.init_trait_classes {
+    if inputs.initializer_type == TRAIT_SCRIPT_INITIALIZER {
+        for c in inputs.init_trait_classes {
             if let (Some(instance), Some(class)) = (
-                args.abc
+                inputs
+                    .abc
                     .instances
                     .get(usize::try_from(*c).unwrap_or(usize::MAX)),
-                args.abc
+                inputs
+                    .abc
                     .classes
                     .get(usize::try_from(*c).unwrap_or(usize::MAX)),
             ) {
-                let name = args.constants.multiname_get_name(
+                let name = inputs.constants.multiname_get_name(
                     i32::try_from(instance.name).unwrap_or(-1),
-                    args.used_deobfuscations,
+                    inputs.used_deobfuscations,
                     &[],
                     true,
                     true,
@@ -63,23 +68,23 @@ pub(super) fn promote_prep<S: std::hash::BuildHasher + Clone>(
             }
         }
     }
-    init_class_names.push((None, args.init_traits.to_vec()));
+    init_class_names.push((None, inputs.init_traits.to_vec()));
 
-    let activation_names: Vec<String> = args.body.map_or_else(Vec::new, |body| {
+    let activation_names: Vec<String> = inputs.body.map_or_else(Vec::new, |body| {
         body.traits
             .iter()
             .filter(|t| t.name > 0)
-            .map(|t| trait_name(args.constants, args.used_deobfuscations, t))
+            .map(|t| trait_name(inputs.constants, inputs.used_deobfuscations, t))
             .collect()
     });
     let mut uninitialized_inherited_names: HashSet<String> = HashSet::new();
-    if !args.is_static {
+    if !inputs.is_static {
         collect_uninitialized_inherited_names(
-            args.abc,
-            args.constants,
-            args.used_deobfuscations,
-            args.class_index,
-            args.assigned,
+            inputs.abc,
+            inputs.constants,
+            inputs.used_deobfuscations,
+            inputs.class_index,
+            &*outputs.assigned,
             &mut uninitialized_inherited_names,
         );
     }

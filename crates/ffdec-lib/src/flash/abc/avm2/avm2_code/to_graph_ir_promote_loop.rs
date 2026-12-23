@@ -19,9 +19,8 @@ use super::to_graph_ir_promote_loop_helpers::{
     PromotePrep, PromoteWalk, PropOutcome, promote_prep, promote_prop, promote_set_slot,
 };
 
-/// Arguments for [`promote_trait_initializers_ir`].
-pub struct PromoteTraitInitializersIrArgs<'a, S> {
-    pub list: &'a mut Vec<Stmt>,
+/// Read-only inputs of [`promote_trait_initializers_ir`].
+pub struct PromoteTraitInitializersIrInputs<'a, S> {
     pub constants: &'a Avm2ConstantPool,
     pub used_deobfuscations: &'a HashSet<String, S>,
     pub initializer_type: i32,
@@ -33,35 +32,34 @@ pub struct PromoteTraitInitializersIrArgs<'a, S> {
     pub fully_qualified_names: &'a [DottedChain],
     pub init_traits: &'a [Trait],
     pub init_trait_classes: &'a [i32],
+}
+
+/// Mutable outputs of [`promote_trait_initializers_ir`].
+pub struct PromoteTraitInitializersIrOutputs<'a> {
+    pub list: &'a mut Vec<Stmt>,
     pub assigned: &'a mut Vec<(TraitKey, AssignedValueIr)>,
     pub script_local_initializers: &'a mut Vec<Stmt>,
-    pub shared: &'a SharedContext,
-    pub state: &'a RenderState,
 }
 
 /// Java promotion loop (`loopi:`) over IR statements.
 pub fn promote_trait_initializers_ir<S: std::hash::BuildHasher + Clone>(
-    args: PromoteTraitInitializersIrArgs<S>,
+    shared: &SharedContext,
+    state: &RenderState,
+    inputs: &PromoteTraitInitializersIrInputs<'_, S>,
+    outputs: &mut PromoteTraitInitializersIrOutputs<'_>,
 ) {
-    let prep = promote_prep(&args);
-    let PromoteTraitInitializersIrArgs {
-        list,
-        constants,
-        used_deobfuscations,
-        initializer_type,
-        method_index,
-        is_static,
-        class_index: _class_index,
-        abc,
-        body: _body,
-        fully_qualified_names,
-        init_traits,
-        init_trait_classes: _init_trait_classes,
-        assigned,
-        script_local_initializers,
-        shared,
-        state,
-    } = args;
+    let prep = promote_prep(inputs, outputs);
+    let constants = inputs.constants;
+    let used_deobfuscations = inputs.used_deobfuscations;
+    let initializer_type = inputs.initializer_type;
+    let method_index = inputs.method_index;
+    let is_static = inputs.is_static;
+    let abc = inputs.abc;
+    let fully_qualified_names = inputs.fully_qualified_names;
+    let init_traits = inputs.init_traits;
+    let list = &mut *outputs.list;
+    let assigned = &mut *outputs.assigned;
+    let script_local_initializers = &mut *outputs.script_local_initializers;
     let PromotePrep {
         init_classes: init_class_names,
         activation: activation_names,

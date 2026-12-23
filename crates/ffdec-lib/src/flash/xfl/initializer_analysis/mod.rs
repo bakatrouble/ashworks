@@ -50,7 +50,9 @@ pub(crate) use helpers::{stmt_assign_parts, stmt_set_local_parts, uncoerced};
 /// `readInitializer`).
 pub mod read_initializer;
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
+};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
@@ -226,23 +228,27 @@ pub fn convert_method(
     let body = find_body_rc(&pack.abc, method_index)?;
     let mut convert_data = ConvertData::new();
     convert_data.deobfuscation_mode = deobfuscation_mode;
-    let items = convert_method_body_items(ConvertMethodBodyItemsArgs {
-        abc: &pack.abc,
-        abc_index,
-        body: &body,
-        swf_version: swf.version,
-        script_index: pack.script_index,
-        class_index,
-        convert_data: &mut convert_data,
-        call_stack: vec![body.clone()],
-        path: "component parameters",
-        fully_qualified_names: &[],
-        is_static: false,
-        initializer_type: 0,
-        init_traits: Some(Vec::new()),
-        seen_methods: &mut HashSet::new(),
-        used_deobfuscations: &HashSet::new(),
-    });
+    let items = convert_method_body_items(
+        &[],
+        false,
+        0,
+        Some(Vec::new()),
+        &HashSet::new(),
+        &ConvertMethodBodyItemsInputs {
+            abc: &pack.abc,
+            abc_index,
+            body: &body,
+            swf_version: swf.version,
+            script_index: pack.script_index,
+            class_index,
+            call_stack: vec![body.clone()],
+            path: "component parameters",
+        },
+        &mut ConvertMethodBodyItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut HashSet::new(),
+        },
+    );
     Some(items)
 }
 

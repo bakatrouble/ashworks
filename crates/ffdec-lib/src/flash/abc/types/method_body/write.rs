@@ -2,8 +2,10 @@
 //! Method-body rendering wrappers split from `to_source` (layout
 //! gate; no behavior change).
 
-use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::abc::types::method_body::source::MethodBodySourceFullInputs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -74,36 +76,42 @@ pub fn to_source_method_body_with_heuristic(args: &ToSourceMethodBodyWithHeurist
     convert_data.deobfuscation_mode = 0;
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
-    let items = convert_method_body_items(ConvertMethodBodyItemsArgs {
-        abc,
-        abc_index,
-        body,
-        swf_version,
-        script_index,
-        class_index,
-        convert_data: &mut convert_data,
-        call_stack: call_stack.to_vec(),
-        path: "",
-        fully_qualified_names: &[],
-        is_static: false,
-        initializer_type: 0,
-        init_traits: Some(Vec::new()),
-        seen_methods: &mut seen_methods,
-        used_deobfuscations: &used_deobfuscations,
-    });
-    let source = super::source::method_body_source_full(MethodBodySourceFullArgs {
-        abc,
-        body,
-        converted: &items,
-        swf_version,
-        script_index,
-        class_index,
-        call_stack: call_stack.to_vec(),
-        fully_qualified_names: &[],
-        seen_methods: &seen_methods,
-        used_deobfuscations: &used_deobfuscations,
+    let items = convert_method_body_items(
+        &[],
+        false,
+        0,
+        Some(Vec::new()),
+        &used_deobfuscations,
+        &ConvertMethodBodyItemsInputs {
+            abc,
+            abc_index,
+            body,
+            swf_version,
+            script_index,
+            class_index,
+            call_stack: call_stack.to_vec(),
+            path: "",
+        },
+        &mut ConvertMethodBodyItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
+    let source = super::source::method_body_source_full(
+        &seen_methods,
+        &used_deobfuscations,
         heuristic_local_names,
-        deobfuscation_mode: 0,
-    });
+        0,
+        &MethodBodySourceFullInputs {
+            abc,
+            body,
+            converted: &items,
+            swf_version,
+            script_index,
+            class_index,
+            call_stack: call_stack.to_vec(),
+            fully_qualified_names: &[],
+        },
+    );
     indent_lines(&source, 3)
 }

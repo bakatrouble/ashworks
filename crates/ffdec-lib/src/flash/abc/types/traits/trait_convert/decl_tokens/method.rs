@@ -2,13 +2,14 @@
 //! Method/function trait declaration conversion to IR
 //! (Java `TraitMethodGetterSetter` / `TraitFunction`).
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsWithNamesArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
+};
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
@@ -16,15 +17,16 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
-use super::common::{adjusted_fqn, metadata_entries, modifiers_string, owned_parameters};
+use super::common::{adjusted_fqn, metadata_entries};
+use super::signature_parts::{SignaturePartsInputs, signature_parts};
 use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
 use crate::flash::abc::types::method_cache::CachedMethod;
 use crate::flash::abc::types::method_cache::MethodCacheKey;
 
 const CLASS_INTERFACE: u8 = 0x04;
-const FLAG_NATIVE: u8 = 0x20;
+pub(super) const FLAG_NATIVE: u8 = 0x20;
 
-fn find_body(abc: &Rc<Abc>, method_index: u32) -> Option<Rc<MethodBody>> {
+pub(super) fn find_body(abc: &Rc<Abc>, method_index: u32) -> Option<Rc<MethodBody>> {
     abc.bodies
         .iter()
         .find(|body| body.method == method_index)
@@ -40,7 +42,7 @@ fn is_interface_class(abc: &Abc, class_index: i32) -> bool {
         .is_some_and(|instance| instance.flags & CLASS_INTERFACE != 0)
 }
 
-fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
+pub(super) fn plain_name(pool: &Avm2ConstantPool, trait_: &Trait) -> String {
     pool.multiname_get_name(
         i32::try_from(trait_.name).unwrap_or(0),
         &HashSet::new(),
@@ -101,24 +103,27 @@ pub fn method_trait_body(
         let body = (*body_rc).clone();
         let mut seen_methods: HashSet<i32> = HashSet::new();
         let used_deobfuscations: HashSet<String> = HashSet::new();
-        let (items, local_reg_names) =
-            convert_method_body_items_with_names(ConvertMethodBodyItemsWithNamesArgs {
+        let (items, local_reg_names) = convert_method_body_items_with_names(
+            fully_qualified_names,
+            is_static,
+            0,
+            Some(Vec::new()),
+            &used_deobfuscations,
+            &ConvertMethodBodyItemsWithNamesInputs {
                 abc,
                 abc_index,
                 body: &body,
                 swf_version,
                 script_index,
                 class_index,
-                convert_data,
                 call_stack: vec![body_rc.clone()],
                 path: "",
-                fully_qualified_names,
-                is_static,
-                initializer_type: 0,
-                init_traits: Some(Vec::new()),
+            },
+            &mut ConvertMethodBodyItemsWithNamesOutputs {
+                convert_data,
                 seen_methods: &mut seen_methods,
-                used_deobfuscations: &used_deobfuscations,
-            });
+            },
+        );
         convert_data.store_method(
             key,
             CachedMethod {
@@ -146,128 +151,41 @@ pub fn method_trait_body(
     })
 }
 
-/// Arguments for [`signature_parts`].
-struct SignaturePartsArgs<'a> {
-    pub abc: &'a Rc<Abc>,
-    pub pool: &'a Avm2ConstantPool,
-    pub trait_: &'a Trait,
-    pub is_static: bool,
-    pub inside_interface: bool,
-    pub class_index: i32,
-    pub script_index: i32,
-    pub fully_qualified_names: &'a [DottedChain],
-    pub add_kind: &'a str,
-    pub native_first: bool,
-}
-
-#[must_use]
-fn signature_parts(
-    args: &SignaturePartsArgs,
-) -> (
-    String,
-    String,
-    Vec<crate::ir::As3Param>,
-    Option<String>,
-    bool,
-) {
-    let SignaturePartsArgs {
-        abc,
-        pool,
-        trait_,
-        is_static,
-        inside_interface,
-        class_index,
-        script_index,
-        fully_qualified_names,
-        add_kind,
-        native_first,
-    } = *args;
-    let method = abc
-        .methods
-        .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX));
-    let body_ref = find_body(abc, trait_.method_info());
-    let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
-    let base = modifiers_string(
-        abc,
-        pool,
-        trait_,
-        is_static,
-        inside_interface,
-        class_index,
-        script_index,
-    );
-    let mut modifiers = String::new();
-    if native_first && body_ref.is_none() {
-        modifiers.push_str("native ");
-    }
-    modifiers.push_str(&base);
-    if !native_first && is_native {
-        modifiers.push_str("native ");
-    }
-    let name = if trait_.tag() == 5 {
-        pool.multiname_get_name(
-            i32::try_from(trait_.name).unwrap_or(0),
-            &HashSet::new(),
-            fully_qualified_names,
-            false,
-            true,
-        )
-    } else {
-        plain_name(pool, trait_)
-    };
-    let (params, return_type) = if let Some(method) = method {
-        let params = owned_parameters(
-            pool,
-            abc,
-            method,
-            body_ref.as_deref(),
-            fully_qualified_names,
-        );
-        let ret = Some(return_type_raw(pool, method, fully_qualified_names));
-        (params, ret)
-    } else {
-        (Vec::new(), None)
-    };
-    (
-        modifiers.trim_end().to_owned(),
-        format!("{add_kind}{name}"),
-        params,
-        return_type,
-        body_ref.is_some(),
-    )
-}
-
-/// Arguments for [`method_trait_stmt`].
-pub struct MethodTraitStmtArgs<'a> {
+/// Read-only inputs of [`method_trait_stmt`].
+pub struct MethodTraitStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
-    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`method_trait_stmt`].
+pub struct MethodTraitStmtOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Method/getter/setter trait declaration statement.
 #[must_use]
-pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
-    let MethodTraitStmtArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        inside_interface,
-        fully_qualified_names,
-        generated,
-    } = args;
+pub fn method_trait_stmt(
+    fully_qualified_names: &[DottedChain],
+    inputs: &MethodTraitStmtInputs<'_>,
+    outputs: &mut MethodTraitStmtOutputs<'_>,
+) -> Stmt {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let trait_ = inputs.trait_;
+    let swf_version = inputs.swf_version;
+    let is_static = inputs.is_static;
+    let class_index = inputs.class_index;
+    let script_index = inputs.script_index;
+    let inside_interface = inputs.inside_interface;
+    let convert_data = &mut *outputs.convert_data;
+    let generated = &mut *outputs.generated;
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
     let (kind, add_kind) = match trait_.tag() {
@@ -275,8 +193,10 @@ pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
         3 => (As3MethodKind::Setter, "set "),
         _ => (As3MethodKind::Function, ""),
     };
-    let (modifiers, name, parameters, return_type, has_body) =
-        signature_parts(&SignaturePartsArgs {
+    let (modifiers, name, parameters, return_type, has_body) = signature_parts(
+        add_kind,
+        false,
+        &SignaturePartsInputs {
             abc,
             pool: &pool,
             trait_,
@@ -285,9 +205,8 @@ pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
             class_index,
             script_index,
             fully_qualified_names,
-            add_kind,
-            native_first: false,
-        });
+        },
+    );
     let body = if is_interface_class(abc, class_index) || !has_body {
         None
     } else {
@@ -327,51 +246,57 @@ pub fn method_trait_stmt(args: MethodTraitStmtArgs) -> Stmt {
     }
 }
 
-/// Arguments for [`function_trait_stmt`].
-pub struct FunctionTraitStmtArgs<'a> {
+/// Read-only inputs of [`function_trait_stmt`].
+pub struct FunctionTraitStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
-    pub convert_data: &'a mut ConvertData,
     pub swf_version: i32,
     pub is_static: bool,
     pub class_index: i32,
     pub script_index: i32,
     pub inside_interface: bool,
-    pub fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable outputs of [`function_trait_stmt`].
+pub struct FunctionTraitStmtOutputs<'a> {
+    pub convert_data: &'a mut ConvertData,
     pub generated: &'a mut GeneratedNamespaces,
 }
 
 /// Function trait declaration statement.
 #[must_use]
-pub fn function_trait_stmt(args: FunctionTraitStmtArgs) -> Stmt {
-    let FunctionTraitStmtArgs {
-        abc,
-        abc_index,
-        trait_,
-        convert_data,
-        swf_version,
-        is_static,
-        class_index,
-        script_index,
-        inside_interface,
-        fully_qualified_names,
-        generated,
-    } = args;
+pub fn function_trait_stmt(
+    fully_qualified_names: &[DottedChain],
+    inputs: &FunctionTraitStmtInputs<'_>,
+    outputs: &mut FunctionTraitStmtOutputs<'_>,
+) -> Stmt {
+    let abc = inputs.abc;
+    let abc_index = inputs.abc_index;
+    let trait_ = inputs.trait_;
+    let swf_version = inputs.swf_version;
+    let is_static = inputs.is_static;
+    let class_index = inputs.class_index;
+    let script_index = inputs.script_index;
+    let inside_interface = inputs.inside_interface;
+    let convert_data = &mut *outputs.convert_data;
+    let generated = &mut *outputs.generated;
     let _ = generated;
     let pool = Avm2ConstantPool::new(abc.clone());
-    let (modifiers, name, parameters, return_type, _) = signature_parts(&SignaturePartsArgs {
-        abc,
-        pool: &pool,
-        trait_,
-        is_static,
-        inside_interface,
-        class_index,
-        script_index,
-        fully_qualified_names,
-        add_kind: "",
-        native_first: true,
-    });
+    let (modifiers, name, parameters, return_type, _) = signature_parts(
+        "",
+        true,
+        &SignaturePartsInputs {
+            abc,
+            pool: &pool,
+            trait_,
+            is_static,
+            inside_interface,
+            class_index,
+            script_index,
+            fully_qualified_names,
+        },
+    );
     let body = method_trait_body(
         &MethodTraitBodyInputs {
             abc,

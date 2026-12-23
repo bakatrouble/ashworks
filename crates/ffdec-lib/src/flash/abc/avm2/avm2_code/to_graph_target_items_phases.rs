@@ -7,7 +7,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrArgs;
-use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::PromoteTraitInitializersIrArgs;
+use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::{
+    PromoteTraitInitializersIrInputs, PromoteTraitInitializersIrOutputs,
+};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::dotted_chain::DottedChain;
@@ -164,24 +166,28 @@ pub fn promote_and_finish_traits(
 ) -> Vec<Stmt> {
     let mut script_local_initializers: Vec<Stmt> = Vec::new();
     if let Some(init_traits_vec) = &args.init_traits {
-        promote_trait_initializers_ir(PromoteTraitInitializersIrArgs {
-            list: &mut stmts,
-            constants,
-            used_deobfuscations: &args.used_deobfuscations,
-            initializer_type: args.initializer_type,
-            method_index: args.method_index,
-            is_static: args.is_static,
-            class_index: args.class_index,
-            abc: &args.abc,
-            body: args.body.as_deref(),
-            fully_qualified_names: &args.fully_qualified_names,
-            init_traits: init_traits_vec,
-            init_trait_classes: &args.init_trait_classes,
-            assigned: &mut args.convert_data.assigned_values,
-            script_local_initializers: &mut script_local_initializers,
+        promote_trait_initializers_ir(
             shared,
             state,
-        });
+            &PromoteTraitInitializersIrInputs {
+                constants,
+                used_deobfuscations: &args.used_deobfuscations,
+                initializer_type: args.initializer_type,
+                method_index: args.method_index,
+                is_static: args.is_static,
+                class_index: args.class_index,
+                abc: &args.abc,
+                body: args.body.as_deref(),
+                fully_qualified_names: &args.fully_qualified_names,
+                init_traits: init_traits_vec,
+                init_trait_classes: &args.init_trait_classes,
+            },
+            &mut PromoteTraitInitializersIrOutputs {
+                list: &mut stmts,
+                assigned: &mut args.convert_data.assigned_values,
+                script_local_initializers: &mut script_local_initializers,
+            },
+        );
     }
 
     apply_trailing_trims_ir(&mut stmts, args.initializer_type);

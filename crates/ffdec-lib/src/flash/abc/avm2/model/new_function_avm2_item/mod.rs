@@ -20,43 +20,32 @@
 //!   header (Java would throw).
 
 mod copy_impl;
+mod impl_extra;
 mod params;
-use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
+};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
-use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::java_string_hash;
-use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
-use crate::graph::item_tokens::ItemTokens;
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::simple_value::SimpleValue;
-use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use crate::flash::abc::avm2::avm2_code::method_asm::param_str_text;
-use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
-use crate::flash::abc::types::method_body::method_body_source_full;
-use crate::flash::abc::types::traits::trait_convert::script_pack::find_body_rc;
-use crate::graph::dotted_chain::DottedChain;
-use crate::graph::item_arena::ItemArena;
-use crate::graph::item_arena::ItemId;
-use crate::graph::item_arena::ItemRc;
-use crate::graph::item_arena::alloc_current;
 
 /// Trailing render inputs packed for `nested_items`.
-struct NestedItemsArgs<'a> {
+pub(super) struct NestedItemsArgs<'a> {
     seen: &'a mut HashSet<i32>,
     call_stack: &'a [Rc<ash_abc_core::structured::MethodBody>],
     path: &'a str,
@@ -224,23 +213,27 @@ impl NewFunctionAvm2Item {
                 seen.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
                 return cached.clone();
             }
-            let converted = convert_method_body_items(ConvertMethodBodyItemsArgs {
-                abc: &self.abc,
-                abc_index: indexing,
-                body,
-                swf_version: shared.swf_version,
-                script_index: self.script_index,
-                class_index: self.class_index,
-                convert_data: &mut inner_convert_data,
-                call_stack: call_stack.to_vec(),
-                path,
-                fully_qualified_names: &state.fully_qualified_names,
-                is_static: self.is_static,
-                initializer_type: 0,
-                init_traits: None,
-                seen_methods: seen,
-                used_deobfuscations: &state.used_deobfuscations,
-            });
+            let converted = convert_method_body_items(
+                &state.fully_qualified_names,
+                self.is_static,
+                0,
+                None,
+                &state.used_deobfuscations,
+                &ConvertMethodBodyItemsInputs {
+                    abc: &self.abc,
+                    abc_index: indexing,
+                    body,
+                    swf_version: shared.swf_version,
+                    script_index: self.script_index,
+                    class_index: self.class_index,
+                    call_stack: call_stack.to_vec(),
+                    path,
+                },
+                &mut ConvertMethodBodyItemsOutputs {
+                    convert_data: &mut inner_convert_data,
+                    seen_methods: seen,
+                },
+            );
             let mut cache = cache.borrow_mut();
             if cache.len() >= NESTED_CONVERT_CACHE_CAP {
                 cache.clear();
@@ -248,137 +241,6 @@ impl NewFunctionAvm2Item {
             cache.insert(key, (self.abc.clone(), converted.clone()));
             converted
         })
-    }
-}
-
-impl NewFunctionAvm2Item {
-    pub(crate) fn base(&self) -> &TargetBase {
-        &self.avm2.base
-    }
-
-    pub(crate) fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.avm2.base
-    }
-
-    pub(crate) fn tokens(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
-        if state.seen_methods.contains(&self.method_index) {
-            let text = format!(
-                "undefined /* recursive function reference (id={}) */",
-                self.method_index
-            );
-            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(text)));
-        }
-        // Java NewFunctionAVM2Item.appendTo (:114-144):
-        // header via MethodInfo.getParamStr /
-        // getReturnTypeStr, body via convert + toString.
-        let body_rc = find_body_rc(&self.abc, self.method_index.cast_unsigned());
-        let method = self
-            .abc
-            .methods
-            .get(usize::try_from(self.method_index).unwrap_or(usize::MAX));
-        let function_name = &self.function_name;
-        let name_toks: String = if function_name.is_empty() {
-            String::new()
-        } else {
-            format!(" {function_name}")
-        };
-        let pool = Avm2ConstantPool::new(self.abc.clone());
-        let params_toks: String = if let (Some(method), Some(body)) = (method, body_rc.as_deref()) {
-            param_str_text(
-                &pool,
-                &self.abc,
-                method,
-                Some(body),
-                &state.fully_qualified_names,
-            )
-        } else {
-            String::new()
-        };
-        let return_toks: String = method.map_or_else(String::new, |method| {
-            return_type_raw(&pool, method, &state.fully_qualified_names)
-        });
-        let mut body_text = String::new();
-        if let Some(body) = &body_rc {
-            let empty_index;
-            let indexing = if let Some(index) = &shared.abc_index {
-                index.as_ref()
-            } else {
-                empty_index = AbcIndexing::new();
-                &empty_index
-            };
-            let mut seen = state.seen_methods.clone();
-            let mut call_stack = state.call_stack.clone();
-            call_stack.push(body.clone());
-            let path = format!("{}/inner", self.path);
-            let items = self.nested_items(
-                body,
-                indexing,
-                shared,
-                state,
-                NestedItemsArgs {
-                    seen: &mut seen,
-                    call_stack: &call_stack,
-                    path: &path,
-                },
-            );
-            // Java toString classIndex is localData.classIndex
-            // (:138), not the item field used by convert above.
-            body_text = method_body_source_full(MethodBodySourceFullArgs {
-                abc: &self.abc,
-                body,
-                converted: &items,
-                swf_version: shared.swf_version,
-                script_index: self.script_index,
-                class_index: shared.class_index,
-                call_stack,
-                fully_qualified_names: &state.fully_qualified_names,
-                seen_methods: &seen,
-                used_deobfuscations: &state.used_deobfuscations,
-                heuristic_local_names: shared.heuristic_local_names,
-                deobfuscation_mode: shared.deobfuscation_mode,
-            });
-        }
-        match params::function_def(function_name, &params_toks, &return_toks, &body_text) {
-            Some(def) => {
-                ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Function(Box::new(def))))
-            }
-            None => ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(format!(
-                "function{name_toks}({params_toks}):{return_toks} {{\n{body_text}\n}}"
-            )))),
-        }
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        // Java: assuming isEmpty is called only for
-        // commands — do not allow functions with empty
-        // names as commands.
-        self.function_name.is_empty()
-    }
-
-    pub(crate) fn has_return_value() -> bool {
-        true
-    }
-
-    pub(crate) fn return_type(_self_id: ItemId) -> ItemId {
-        alloc_current(Box::new(TypeItem::from_chain(DottedChain::function())))
-    }
-
-    pub(crate) fn item_equals(&self, other: &ItemRc) -> bool {
-        other
-            .as_item::<NewFunctionAvm2Item>()
-            .is_some_and(|other_item| {
-                self.method_index == other_item.method_index
-                    && self.function_name == other_item.function_name
-            })
-    }
-
-    pub(crate) fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
-        let copied = self.arena_copy_mapped(arena);
-        arena.alloc(Box::new(copied))
-    }
-
-    pub(crate) fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
-        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

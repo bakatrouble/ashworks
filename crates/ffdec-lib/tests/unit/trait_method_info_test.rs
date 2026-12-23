@@ -20,7 +20,9 @@
 //! shared disp id 0, whose method (index 0)
 //! carries a distinctive wrong marker.
 
-use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::TraitDeclStmtArgs;
+use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::class::{
+    TraitDeclStmtInputs, TraitDeclStmtOutputs,
+};
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -176,19 +178,23 @@ fn render_class(abc: &Rc<Abc>) -> String {
     };
     let mut convert_data = ConvertData::new();
     let mut generated = GeneratedNamespaces::new();
-    let stmts = trait_decl_stmt(TraitDeclStmtArgs {
-        abc,
-        abc_index: &index,
-        trait_: &class_trait,
-        convert_data: &mut convert_data,
-        swf_version: 10,
-        is_static: false,
-        class_index: -1,
-        script_index: 0,
-        inside_interface: false,
-        fully_qualified_names: &[],
-        generated: &mut generated,
-    });
+    let stmts = trait_decl_stmt(
+        &[],
+        &TraitDeclStmtInputs {
+            abc,
+            abc_index: &index,
+            trait_: &class_trait,
+            swf_version: 10,
+            is_static: false,
+            class_index: -1,
+            script_index: 0,
+            inside_interface: false,
+        },
+        &mut TraitDeclStmtOutputs {
+            convert_data: &mut convert_data,
+            generated: &mut generated,
+        },
+    );
     let ctx = PrintCtx {
         reg_names: std::collections::HashMap::new(),
         has_abc: true,

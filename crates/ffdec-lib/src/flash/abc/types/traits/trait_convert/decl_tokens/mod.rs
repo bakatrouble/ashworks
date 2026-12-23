@@ -8,6 +8,7 @@
 pub mod common;
 
 pub mod method;
+pub(super) mod signature_parts;
 
 pub mod class;
 

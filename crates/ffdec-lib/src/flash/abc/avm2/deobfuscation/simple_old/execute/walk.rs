@@ -27,7 +27,7 @@ use crate::ir::ExprRef;
 use crate::ir::counters::add_path_step;
 use crate::ir::node::Node;
 
-use super::super::branch::{BranchOutcome, HandleBranchArgs};
+use super::super::branch::{BranchOutcome, HandleBranchInputs, HandleBranchOutputs};
 use super::super::replacements::InstructionReplacements;
 use super::super::substitution_guard::SubstitutionGuard;
 use super::super::{ResettableLocalRegs, required_pops};
@@ -271,20 +271,24 @@ fn execute_step(
         };
     }
     if is_if_or_switch {
-        let outcome = super::super::branch::handle_branch(HandleBranchArgs {
-            replacements: code.replacements,
-            important_offsets: code.important_offsets,
-            body: &mut *code.body,
-            abc: inputs.abc,
-            stack: &mut translation.stack,
-            local_data: registers.local_data,
-            ins,
-            idx: cursor.idx,
-            execution_start: cursor.execution_start,
-            linear_execution: cursor.linear_execution,
-            path_invalidated: cursor.path_invalidated,
-            execution_path: &cursor.execution_path,
-        });
+        let outcome = super::super::branch::handle_branch(
+            &mut translation.stack,
+            &HandleBranchInputs {
+                abc: inputs.abc,
+                local_data: registers.local_data,
+                ins,
+                idx: cursor.idx,
+                execution_start: cursor.execution_start,
+                linear_execution: cursor.linear_execution,
+                path_invalidated: cursor.path_invalidated,
+                execution_path: &cursor.execution_path,
+            },
+            &mut HandleBranchOutputs {
+                replacements: code.replacements,
+                important_offsets: code.important_offsets,
+                body: &mut *code.body,
+            },
+        );
         return match outcome {
             BranchOutcome::FoldedReturn => WalkStep::Return((false, -1)),
             BranchOutcome::EagerChanged(new_min) => {

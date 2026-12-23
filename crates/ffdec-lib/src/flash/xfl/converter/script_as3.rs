@@ -11,7 +11,9 @@
 //! Split from `script.rs` (AS1/2 seam) for the
 //! 400-line layout limit.
 
-use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
+use crate::flash::abc::types::method_body::to_source::{
+    ConvertMethodBodyItemsInputs, ConvertMethodBodyItemsOutputs,
+};
 use crate::flash::xfl::converter::script_as3_par::RenderFrameBodiesParallelArgs;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
@@ -233,23 +235,27 @@ pub fn frame_scripts_from_pack(
     let mut ctor_convert_data = ConvertData::new();
     ctor_convert_data.heuristic_local_names = heuristic_local_names;
     ctor_convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
-    let ctor_items = convert_method_body_items(ConvertMethodBodyItemsArgs {
-        abc,
-        abc_index: indexing,
-        body: &ctor_body,
-        swf_version: version,
-        script_index: pack.script_index,
-        class_index,
-        convert_data: &mut ctor_convert_data,
-        call_stack: vec![ctor_body.clone()],
-        path: "??",
-        fully_qualified_names: &[],
-        is_static: false,
-        initializer_type: TRAIT_INSTANCE_INITIALIZER,
-        init_traits: Some(instance.traits.clone()),
-        seen_methods: &mut HashSet::new(),
-        used_deobfuscations: &HashSet::new(),
-    });
+    let ctor_items = convert_method_body_items(
+        &[],
+        false,
+        TRAIT_INSTANCE_INITIALIZER,
+        Some(instance.traits.clone()),
+        &HashSet::new(),
+        &ConvertMethodBodyItemsInputs {
+            abc,
+            abc_index: indexing,
+            body: &ctor_body,
+            swf_version: version,
+            script_index: pack.script_index,
+            class_index,
+            call_stack: vec![ctor_body.clone()],
+            path: "??",
+        },
+        &mut ConvertMethodBodyItemsOutputs {
+            convert_data: &mut ctor_convert_data,
+            seen_methods: &mut HashSet::new(),
+        },
+    );
     let frame_traits = add_frame_script_calls(&ctor_items.stmts, &pool);
     if frame_traits.is_empty() {
         return ret;

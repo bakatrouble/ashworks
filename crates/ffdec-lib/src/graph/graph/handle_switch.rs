@@ -13,7 +13,7 @@ use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
 use super::handle_switch_parts::{
-    HandleSwitchPrintArgs, HandleSwitchPrinted, handle_switch_break_part,
+    HandleSwitchPrintInputs, HandleSwitchPrinted, handle_switch_break_part,
     handle_switch_case_bodies_order, handle_switch_cases, handle_switch_print_cases,
 };
 use super::hooks::get_independent_switch_case_tail;
@@ -235,21 +235,23 @@ pub fn handle_switch(
         values_mapping,
         case_commands,
         ti,
-    } = handle_switch_print_cases(HandleSwitchPrintArgs {
-        graph: &mut *graph,
-        cx: &mut *cx,
-        case_body_parts: &case_body_parts,
-        case_bodies: &case_bodies,
-        break_part: break_part.as_ref(),
-        cases_reaching_tail: cases_reaching_tail.as_ref(),
-        independent_cases,
-        stop_part,
-        stop_part_kind,
-        stack: &mut *stack,
-        current_loop: &current_loop,
-        local_line_start: &local_line_start,
-        next: &next,
-    });
+    } = handle_switch_print_cases(
+        &mut *graph,
+        &mut *cx,
+        &mut *stack,
+        local_line_start,
+        next.as_ref(),
+        &HandleSwitchPrintInputs {
+            case_body_parts: &case_body_parts,
+            case_bodies: &case_bodies,
+            break_part: break_part.as_ref(),
+            cases_reaching_tail: cases_reaching_tail.as_ref(),
+            independent_cases,
+            stop_part,
+            stop_part_kind,
+            current_loop: &current_loop,
+        },
+    );
     let loop_id = current_loop.borrow().id;
     let cases = handle_switch_cases(case_commands, &case_values_map, &values_mapping, loop_id);
     let ret = Stmt::Switch {

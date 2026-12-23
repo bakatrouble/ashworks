@@ -114,8 +114,8 @@ fn effective_wide_flags(
     (wide_offsets, wide_codes)
 }
 
-/// Arguments for [`write_font23_body`].
-struct WriteFont23BodyArgs<'a> {
+/// Read-only inputs of [`write_font23_body`].
+struct WriteFont23BodyInputs<'a> {
     pub font_id: i32,
     pub flags: Font23Flags,
     pub language_code: LangCode,
@@ -124,10 +124,10 @@ struct WriteFont23BodyArgs<'a> {
     pub codes: &'a [i32],
     pub ascent: i32,
     pub descent: i32,
-    pub leading: i32,
-    pub advances: &'a [i32],
-    pub bounds_table: &'a [Rect],
-    pub kerning: &'a [KerningRecord],
+}
+
+/// Mutable outputs of [`write_font23_body`].
+struct WriteFont23BodyOutputs<'a> {
     pub sos: &'a mut SwfOutputStream,
 }
 
@@ -152,22 +152,23 @@ fn stage_glyph_data(
     Ok((glyph_data, offsets))
 }
 
-fn write_font23_body(args: WriteFont23BodyArgs) -> SwfOutputResult<()> {
-    let WriteFont23BodyArgs {
-        font_id,
-        flags,
-        language_code,
-        font_name,
-        glyphs,
-        codes,
-        ascent,
-        descent,
-        leading,
-        advances,
-        bounds_table,
-        kerning,
-        sos,
-    } = args;
+fn write_font23_body(
+    leading: i32,
+    advances: &[i32],
+    bounds_table: &[Rect],
+    kerning: &[KerningRecord],
+    inputs: &WriteFont23BodyInputs<'_>,
+    outputs: &mut WriteFont23BodyOutputs<'_>,
+) -> SwfOutputResult<()> {
+    let font_id = inputs.font_id;
+    let flags = inputs.flags;
+    let language_code = inputs.language_code;
+    let font_name = inputs.font_name;
+    let glyphs = inputs.glyphs;
+    let codes = inputs.codes;
+    let ascent = inputs.ascent;
+    let descent = inputs.descent;
+    let sos = &mut *outputs.sos;
     // DefineFont2Tag.getData (:281) /
     // DefineFont3Tag.getData (:270), shared body.
     let has_layout = flags.contains(Font23Flags::HAS_LAYOUT);
@@ -258,56 +259,60 @@ fn write_font23_body(args: WriteFont23BodyArgs) -> SwfOutputResult<()> {
 
 /// DefineFont2Tag.getData (:281).
 pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(WriteFont23BodyArgs {
-        font_id: tag.font_id,
-        flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
-            | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
-            | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
-            | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
-            | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
-            | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
-            | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
-            | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
-            | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
-        language_code: tag.language_code,
-        font_name: &tag.font_name,
-        glyphs: &tag.glyph_shape_table,
-        codes: &tag.code_table,
-        ascent: tag.font_ascent,
-        descent: tag.font_descent,
-        leading: tag.font_leading,
-        advances: &tag.font_advance_table,
-        bounds_table: &tag.font_bounds_table,
-        kerning: &tag.font_kerning_table,
-        sos,
-    })
+    write_font23_body(
+        tag.font_leading,
+        &tag.font_advance_table,
+        &tag.font_bounds_table,
+        &tag.font_kerning_table,
+        &WriteFont23BodyInputs {
+            font_id: tag.font_id,
+            flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+                | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
+                | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
+                | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
+                | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
+                | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
+                | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
+                | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
+                | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
+            language_code: tag.language_code,
+            font_name: &tag.font_name,
+            glyphs: &tag.glyph_shape_table,
+            codes: &tag.code_table,
+            ascent: tag.font_ascent,
+            descent: tag.font_descent,
+        },
+        &mut WriteFont23BodyOutputs { sos },
+    )
 }
 
 /// DefineFont3Tag.getData (:270).
 pub fn write_define_font3(tag: &DefineFont3Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(WriteFont23BodyArgs {
-        font_id: tag.font_id,
-        flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
-            | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
-            | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
-            | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
-            | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
-            | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
-            | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
-            | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
-            | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
-        language_code: tag.language_code,
-        font_name: &tag.font_name,
-        glyphs: &tag.glyph_shape_table,
-        codes: &tag.code_table,
-        ascent: tag.font_ascent,
-        descent: tag.font_descent,
-        leading: tag.font_leading,
-        advances: &tag.font_advance_table,
-        bounds_table: &tag.font_bounds_table,
-        kerning: &tag.font_kerning_table,
-        sos,
-    })
+    write_font23_body(
+        tag.font_leading,
+        &tag.font_advance_table,
+        &tag.font_bounds_table,
+        &tag.font_kerning_table,
+        &WriteFont23BodyInputs {
+            font_id: tag.font_id,
+            flags: Font23Flags::bit(tag.font_flags_has_layout, Font23Flags::HAS_LAYOUT)
+                | Font23Flags::bit(tag.font_flags_shift_jis, Font23Flags::SHIFT_JIS)
+                | Font23Flags::bit(tag.font_flags_small_text, Font23Flags::SMALL_TEXT)
+                | Font23Flags::bit(tag.font_flags_ansi, Font23Flags::ANSI)
+                | Font23Flags::bit(tag.font_flags_wide_offsets, Font23Flags::WIDE_OFFSETS)
+                | Font23Flags::bit(tag.font_flags_wide_codes, Font23Flags::WIDE_CODES)
+                | Font23Flags::bit(tag.font_flags_italic, Font23Flags::ITALIC)
+                | Font23Flags::bit(tag.font_flags_bold, Font23Flags::BOLD)
+                | Font23Flags::bit(tag.stripped_shapes, Font23Flags::STRIPPED),
+            language_code: tag.language_code,
+            font_name: &tag.font_name,
+            glyphs: &tag.glyph_shape_table,
+            codes: &tag.code_table,
+            ascent: tag.font_ascent,
+            descent: tag.font_descent,
+        },
+        &mut WriteFont23BodyOutputs { sos },
+    )
 }
 
 /// DefineFont4Tag.getData (:94).
