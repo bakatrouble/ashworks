@@ -6,7 +6,7 @@ use ffdec_lib::flash::math::bezier_edge::BezierEdge;
 use ffdec_lib::flash::types::fill_style_array::FillStyleArray;
 use ffdec_lib::flash::types::line_style_array::LineStyleArray;
 use ffdec_lib::flash::xfl::shapefixer::morph_shape_fixer::MorphShapeFixer;
-use ffdec_lib::flash::xfl::shapefixer::shape_fixer::BeforeHandleArgs;
+use ffdec_lib::flash::xfl::shapefixer::shape_fixer::{BeforeHandleInputs, BeforeHandleOutputs};
 
 fn square_edges(x0: f64, y0: f64, x1: f64, y1: f64, ccw: bool) -> Vec<BezierEdge> {
     // CW in screen coords (shoelace > 0): (x0,y0)->(x1,y0)->(x1,y1)->(x0,y1)
@@ -34,18 +34,22 @@ fn morph_hole_extracted_with_original_winding() {
     let mut fill1 = vec![0_i32];
     let mut lines = vec![0_i32];
     let mut layers = vec![0_i32];
-    MorphShapeFixer::before_handle(BeforeHandleArgs {
-        shape_num: 3,
-        shapes: &mut shapes,
-        fill_styles0: &mut fill0,
-        fill_styles1: &mut fill1,
-        line_styles: &mut lines,
-        layers: &mut layers,
-        base_fill_styles: &FillStyleArray::default(),
-        base_line_styles: &LineStyleArray::V1(Vec::new()),
-        fill_style_layers: &mut Vec::new(),
-        line_style_layers: &mut Vec::new(),
-    });
+    MorphShapeFixer::before_handle(
+        &BeforeHandleInputs {
+            shape_num: 3,
+            base_fill_styles: &FillStyleArray::default(),
+            base_line_styles: &LineStyleArray::V1(Vec::new()),
+        },
+        &mut BeforeHandleOutputs {
+            shapes: &mut shapes,
+            fill_styles0: &mut fill0,
+            fill_styles1: &mut fill1,
+            line_styles: &mut lines,
+            layers: &mut layers,
+            fill_style_layers: &mut Vec::new(),
+            line_style_layers: &mut Vec::new(),
+        },
+    );
     assert_eq!(shapes.len(), 2, "hole becomes its own shape");
     assert_eq!(shapes[0].len(), 4, "outer edges remain");
     assert_eq!(shapes[1].len(), 4, "hole edges moved");
@@ -72,18 +76,22 @@ fn morph_similar_identical_paths_deduped() {
     let mut fill1 = vec![0_i32, 0];
     let mut lines = vec![0_i32, 0];
     let mut layers = vec![0_i32, 0];
-    MorphShapeFixer::before_handle(BeforeHandleArgs {
-        shape_num: 3,
-        shapes: &mut shapes,
-        fill_styles0: &mut fill0,
-        fill_styles1: &mut fill1,
-        line_styles: &mut lines,
-        layers: &mut layers,
-        base_fill_styles: &FillStyleArray::default(),
-        base_line_styles: &LineStyleArray::V1(Vec::new()),
-        fill_style_layers: &mut Vec::new(),
-        line_style_layers: &mut Vec::new(),
-    });
+    MorphShapeFixer::before_handle(
+        &BeforeHandleInputs {
+            shape_num: 3,
+            base_fill_styles: &FillStyleArray::default(),
+            base_line_styles: &LineStyleArray::V1(Vec::new()),
+        },
+        &mut BeforeHandleOutputs {
+            shapes: &mut shapes,
+            fill_styles0: &mut fill0,
+            fill_styles1: &mut fill1,
+            line_styles: &mut lines,
+            layers: &mut layers,
+            fill_style_layers: &mut Vec::new(),
+            line_style_layers: &mut Vec::new(),
+        },
+    );
     assert_eq!(shapes[0].len(), 4);
     assert!(
         shapes[1].is_empty(),
@@ -102,18 +110,22 @@ fn morph_opposite_fillstyles_merged_single_edge() {
     let mut fill1 = vec![0_i32, 1];
     let mut lines = vec![0_i32, 0];
     let mut layers = vec![0_i32, 0];
-    MorphShapeFixer::before_handle(BeforeHandleArgs {
-        shape_num: 3,
-        shapes: &mut shapes,
-        fill_styles0: &mut fill0,
-        fill_styles1: &mut fill1,
-        line_styles: &mut lines,
-        layers: &mut layers,
-        base_fill_styles: &FillStyleArray::default(),
-        base_line_styles: &LineStyleArray::V1(Vec::new()),
-        fill_style_layers: &mut Vec::new(),
-        line_style_layers: &mut Vec::new(),
-    });
+    MorphShapeFixer::before_handle(
+        &BeforeHandleInputs {
+            shape_num: 3,
+            base_fill_styles: &FillStyleArray::default(),
+            base_line_styles: &LineStyleArray::V1(Vec::new()),
+        },
+        &mut BeforeHandleOutputs {
+            shapes: &mut shapes,
+            fill_styles0: &mut fill0,
+            fill_styles1: &mut fill1,
+            line_styles: &mut lines,
+            layers: &mut layers,
+            fill_style_layers: &mut Vec::new(),
+            line_style_layers: &mut Vec::new(),
+        },
+    );
     assert_eq!(shapes.len(), 1, "opposite-fill duplicates merged");
     assert_eq!((fill0[0], fill1[0]), (1, 1));
 }

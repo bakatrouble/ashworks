@@ -118,44 +118,49 @@ fn class_setup(
     })
 }
 
-/// Shared borrowed state of the member phases.
-struct ClassDeclCtx<'a> {
+/// Read-only shared state of the member phases.
+struct ClassDeclInputs<'a> {
     abc: &'a Rc<Abc>,
     abc_index: &'a AbcIndexing,
-    convert_data: &'a mut ConvertData,
     swf_version: i32,
     class_index: i32,
     script_index: i32,
     is_interface: bool,
     fully_qualified_names: &'a [DottedChain],
+}
+
+/// Mutable shared state of the member phases.
+struct ClassDeclOutputs<'a> {
+    convert_data: &'a mut ConvertData,
     generated: &'a mut GeneratedNamespaces,
 }
 
 /// One `traits_stmts` member group of the class body.
 fn member_stmts(
-    ctx: &mut ClassDeclCtx,
+    inputs: &ClassDeclInputs<'_>,
+    outputs: &mut ClassDeclOutputs<'_>,
     traits: &[Trait],
     filter: &[TraitKindFilter],
     is_static: bool,
     ignored: &[String],
 ) -> Vec<Stmt> {
     traits_stmts(
-        ctx.is_interface,
+        inputs.is_interface,
         ignored,
-        ctx.fully_qualified_names,
+        inputs.fully_qualified_names,
         &TraitsStmtsInputs {
             traits,
             filter,
-            abc: ctx.abc,
-            abc_index: ctx.abc_index,
-            swf_version: ctx.swf_version,
+            abc: inputs.abc,
+            abc_index: inputs.abc_index,
+            swf_version: inputs.swf_version,
             is_static,
-            class_index: ctx.class_index,
-            script_index: ctx.script_index,
+            class_index: inputs.class_index,
+            script_index: inputs.script_index,
         },
         &mut TraitsStmtsOutputs {
-            convert_data: ctx.convert_data,
-            generated: ctx.generated,
+            convert_data: outputs.convert_data,
+            generated: outputs.generated,
         },
     )
 }
@@ -195,7 +200,8 @@ fn ignored_instance_names(
 /// Header/metadata/prefix assembly of the final
 /// class or interface statement.
 fn build_class_stmt(
-    ctx: &ClassDeclCtx,
+    inputs: &ClassDeclInputs<'_>,
+    outputs: &ClassDeclOutputs<'_>,
     parts: &ClassParts,
     trait_: &Trait,
     members: Vec<Stmt>,
@@ -204,18 +210,18 @@ fn build_class_stmt(
         &parts.pool,
         &parts.instance,
         parts.is_interface,
-        ctx.fully_qualified_names,
+        inputs.fully_qualified_names,
     );
-    let metadata = metadata_entries(ctx.abc, &parts.pool, trait_);
+    let metadata = metadata_entries(inputs.abc, &parts.pool, trait_);
     let mut prefix_lines: Vec<Rc<str>> = Vec::new();
-    if let Some(line) = ctx
+    if let Some(line) = outputs
         .convert_data
         .swf_metadata_lines
         .get(&parts.raw_class_name)
     {
         prefix_lines.push(Rc::from(line.as_str()));
     }
-    if let Some(lines) = ctx.convert_data.embed_lines.get(&parts.raw_class_name) {
+    if let Some(lines) = outputs.convert_data.embed_lines.get(&parts.raw_class_name) {
         prefix_lines.extend(lines.iter().map(|line| Rc::from(line.as_str())));
     }
     if parts.is_interface {
@@ -270,27 +276,30 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
     ) else {
         return Stmt::Empty;
     };
-    let mut ctx = ClassDeclCtx {
+    let inputs = ClassDeclInputs {
         abc,
         abc_index,
-        convert_data,
         swf_version,
         class_index: parts.class_index,
         script_index,
         is_interface: parts.is_interface,
         fully_qualified_names,
+    };
+    let mut outputs = ClassDeclOutputs {
+        convert_data,
         generated,
     };
     let (cinit_rc, cinit_cached, cinit_empty, iinit_rc, iinit_cached) = &parts.caches;
     let mut members: Vec<Stmt> = Vec::new();
     members.extend(member_stmts(
-        &mut ctx,
+        &inputs,
+        &mut outputs,
         &parts.class.traits,
         &[TraitKindFilter::SlotConst],
         true,
         &[],
     ));
-    if !ctx.convert_data.prepass
+    if !outputs.convert_data.prepass
         && let (Some(body_rc), Some(cached)) = (cinit_rc, cinit_cached)
         && !*cinit_empty
     {
@@ -303,30 +312,32 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
     let ignored_vars = ignored_instance_variable_names(
         abc,
         &parts.instance,
-        ctx.convert_data,
+        outputs.convert_data,
         &parts.pool,
         &parts.instance.traits,
     );
     members.extend(member_stmts(
-        &mut ctx,
+        &inputs,
+        &mut outputs,
         &parts.instance.traits,
         &[TraitKindFilter::SlotConst],
         false,
         &ignored_vars,
     ));
-    if !parts.is_interface && !ctx.convert_data.prepass {
+    if !parts.is_interface && !outputs.convert_data.prepass {
         members.push(constructor_stmt(
             abc,
             &parts.pool,
             &parts.instance,
             iinit_rc.as_ref(),
             iinit_cached.as_ref(),
-            ctx.convert_data,
+            outputs.convert_data,
             fully_qualified_names,
         ));
     }
     members.extend(member_stmts(
-        &mut ctx,
+        &inputs,
+        &mut outputs,
         &parts.class.traits,
         &[
             TraitKindFilter::Class,
@@ -336,10 +347,22 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
         true,
         &[],
     ));
+    finish_class_stmt(&inputs, &mut outputs, &parts, trait_, members)
+}
+
+/// Instance method-group tail of [`class_trait_stmt`].
+fn finish_class_stmt(
+    inputs: &ClassDeclInputs<'_>,
+    outputs: &mut ClassDeclOutputs<'_>,
+    parts: &ClassParts,
+    trait_: &Trait,
+    mut members: Vec<Stmt>,
+) -> Stmt {
     let ignored_names =
-        ignored_instance_names(ctx.convert_data, &parts.pool, &parts.instance.traits);
+        ignored_instance_names(outputs.convert_data, &parts.pool, &parts.instance.traits);
     members.extend(member_stmts(
-        &mut ctx,
+        inputs,
+        outputs,
         &parts.instance.traits,
         &[
             TraitKindFilter::Class,
@@ -349,5 +372,5 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
         false,
         &ignored_names,
     ));
-    build_class_stmt(&ctx, &parts, trait_, members)
+    build_class_stmt(inputs, outputs, parts, trait_, members)
 }

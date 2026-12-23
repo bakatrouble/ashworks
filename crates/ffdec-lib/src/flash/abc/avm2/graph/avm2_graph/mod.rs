@@ -26,6 +26,7 @@ pub mod check_try_finally_args;
 pub mod check_try_finally_helpers;
 pub mod final_hooks;
 pub mod finally_apply;
+pub(super) mod finally_setup;
 pub mod finally_switch_helpers;
 pub mod ignored_switches;
 pub mod ignored_switches_helpers;

@@ -9,11 +9,15 @@
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
-use crate::flash::xfl::shapefixer::morph_shape_fixer_merge::MergeSimilarArgs;
+use crate::flash::xfl::shapefixer::morph_shape_fixer_merge::{
+    MergeSimilarInputs, MergeSimilarOutputs,
+};
 
 use super::morph_shape_fixer_holes::fix_holes_and_anti_clockwise;
 use super::morph_shape_fixer_merge::merge_similar;
-use crate::flash::xfl::shapefixer::shape_fixer::{BeforeHandleArgs, ShapeFixerHook};
+use crate::flash::xfl::shapefixer::shape_fixer::{
+    BeforeHandleInputs, BeforeHandleOutputs, ShapeFixerHook,
+};
 
 /// Morph shape fixer (Java `MorphShapeFixer`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -23,33 +27,31 @@ impl MorphShapeFixer {
     /// Hook body (Java `beforeHandle` override,
     /// called from `ShapeFixer::fix` with the
     /// morph hook installed).
-    pub fn before_handle(args: BeforeHandleArgs) {
-        let BeforeHandleArgs {
-            shape_num,
-            shapes,
-            fill_styles0,
-            fill_styles1,
-            line_styles,
-            layers,
-            base_fill_styles,
-            base_line_styles,
-            fill_style_layers,
-            line_style_layers,
-        } = args;
-        let fill_style_layers: &[Option<FillStyleArray>] = fill_style_layers;
-        let line_style_layers: &[Option<LineStyleArray>] = line_style_layers;
+    pub fn before_handle(inputs: &BeforeHandleInputs<'_>, outputs: &mut BeforeHandleOutputs<'_>) {
+        let shape_num = inputs.shape_num;
+        let base_fill_styles = inputs.base_fill_styles;
+        let base_line_styles = inputs.base_line_styles;
+        let shapes = &mut *outputs.shapes;
+        let fill_styles0 = &mut *outputs.fill_styles0;
+        let fill_styles1 = &mut *outputs.fill_styles1;
+        let line_styles = &mut *outputs.line_styles;
+        let layers = &mut *outputs.layers;
+        let fill_style_layers: &[Option<FillStyleArray>] = &*outputs.fill_style_layers;
+        let line_style_layers: &[Option<LineStyleArray>] = &*outputs.line_style_layers;
         remove_empty_edges(shapes);
-        merge_similar(&mut MergeSimilarArgs {
-            shape_num,
-            shapes,
-            fill_styles0,
-            line_styles,
-            layers,
-            base_fill_styles,
-            base_line_styles,
-            fill_style_layers,
-            line_style_layers,
-        });
+        merge_similar(
+            &MergeSimilarInputs {
+                shape_num,
+                fill_styles0,
+                line_styles,
+                layers,
+                base_fill_styles,
+                base_line_styles,
+                fill_style_layers,
+                line_style_layers,
+            },
+            &mut MergeSimilarOutputs { shapes },
+        );
         merge_with_same_prefix(shapes, fill_styles0, fill_styles1, line_styles);
         clear_duplicate_paths_next_to_each_other(shapes, fill_styles0, line_styles);
         fix_holes_and_anti_clockwise(shapes, fill_styles0, fill_styles1, line_styles, layers);
@@ -222,7 +224,11 @@ fn merge_with_same_prefix(
 }
 
 impl ShapeFixerHook for MorphShapeFixer {
-    fn before_handle(&self, args: BeforeHandleArgs) {
-        Self::before_handle(args);
+    fn before_handle(
+        &self,
+        inputs: &BeforeHandleInputs<'_>,
+        outputs: &mut BeforeHandleOutputs<'_>,
+    ) {
+        Self::before_handle(inputs, outputs);
     }
 }

@@ -28,17 +28,22 @@ use super::straight_edge_record_advanced::StraightEdgeRecordAdvanced;
 use super::style_change_record_advanced::StyleChangeRecordAdvanced;
 use super::switched_fill_sides_fixer_fix::fix_switched_fills;
 
-/// Arguments for [`ShapeFixerHook::before_handle`] and
-/// the inherent `MorphShapeFixer::before_handle`.
-pub struct BeforeHandleArgs<'a> {
+/// Read-only inputs of [`ShapeFixerHook::before_handle`]
+/// and the inherent `MorphShapeFixer::before_handle`.
+pub struct BeforeHandleInputs<'a> {
     pub shape_num: i32,
+    pub base_fill_styles: &'a FillStyleArray,
+    pub base_line_styles: &'a LineStyleArray,
+}
+
+/// Mutable outputs of [`ShapeFixerHook::before_handle`]
+/// and the inherent `MorphShapeFixer::before_handle`.
+pub struct BeforeHandleOutputs<'a> {
     pub shapes: &'a mut Vec<Vec<BezierEdge>>,
     pub fill_styles0: &'a mut Vec<i32>,
     pub fill_styles1: &'a mut Vec<i32>,
     pub line_styles: &'a mut Vec<i32>,
     pub layers: &'a mut Vec<i32>,
-    pub base_fill_styles: &'a FillStyleArray,
-    pub base_line_styles: &'a LineStyleArray,
     pub fill_style_layers: &'a mut Vec<Option<FillStyleArray>>,
     pub line_style_layers: &'a mut Vec<Option<LineStyleArray>>,
 }
@@ -47,7 +52,7 @@ pub struct BeforeHandleArgs<'a> {
 /// override point; no-op by default).
 pub trait ShapeFixerHook {
     /// Hook body (Java `beforeHandle`).
-    fn before_handle(&self, args: BeforeHandleArgs);
+    fn before_handle(&self, inputs: &BeforeHandleInputs<'_>, outputs: &mut BeforeHandleOutputs<'_>);
 }
 
 /// No-op hook (Java base `ShapeFixer.beforeHandle`).
@@ -55,7 +60,12 @@ pub trait ShapeFixerHook {
 pub struct NoHook;
 
 impl ShapeFixerHook for NoHook {
-    fn before_handle(&self, _args: BeforeHandleArgs) {}
+    fn before_handle(
+        &self,
+        _inputs: &BeforeHandleInputs<'_>,
+        _outputs: &mut BeforeHandleOutputs<'_>,
+    ) {
+    }
 }
 
 /// Shape fixer (Java `ShapeFixer`).
@@ -304,18 +314,22 @@ impl ShapeFixer {
             hook,
         } = *args;
         let mut layered = split_to_layers(records);
-        hook.before_handle(BeforeHandleArgs {
-            shape_num,
-            shapes: &mut layered.shapes,
-            fill_styles0: &mut layered.fill_styles0,
-            fill_styles1: &mut layered.fill_styles1,
-            line_styles: &mut layered.line_styles,
-            layers: &mut layered.layers,
-            base_fill_styles,
-            base_line_styles,
-            fill_style_layers: &mut layered.fill_style_layers,
-            line_style_layers: &mut layered.line_style_layers,
-        });
+        hook.before_handle(
+            &BeforeHandleInputs {
+                shape_num,
+                base_fill_styles,
+                base_line_styles,
+            },
+            &mut BeforeHandleOutputs {
+                shapes: &mut layered.shapes,
+                fill_styles0: &mut layered.fill_styles0,
+                fill_styles1: &mut layered.fill_styles1,
+                line_styles: &mut layered.line_styles,
+                layers: &mut layered.layers,
+                fill_style_layers: &mut layered.fill_style_layers,
+                line_style_layers: &mut layered.line_style_layers,
+            },
+        );
         if fix_shapes {
             fix_switched_fills(FixSwitchedFillsArgs {
                 shape_num,

@@ -14,18 +14,20 @@ use crate::ir::print_arena::sl_take_items;
 use crate::ir::process_ifs::process_ifs;
 use crate::ir::{ExprKind, Lit, Stmt};
 
-/// Arguments for [`Avm2Graph::check_try_finally_after`].
-pub(super) struct FinallyAfterArgs<'a, 'b> {
-    pub(super) graph: &'a mut GraphContext,
-    pub(super) cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`Avm2Graph::check_try_finally_after`].
+pub(super) struct FinallyAfterInputs<'a> {
     pub(super) finally_index: i32,
     pub(super) finally_exception: &'a Option<ash_abc_core::structured::Exception>,
     pub(super) switch_part: &'a Option<GraphPartRef>,
     pub(super) default_part: &'a Option<GraphPartRef>,
     pub(super) finally_part: &'a Option<GraphPartRef>,
+    pub(super) inlined_finally: bool,
+}
+
+/// Mutable outputs of [`Avm2Graph::check_try_finally_after`].
+pub(super) struct FinallyAfterOutputs<'a> {
     pub(super) after_part: &'a mut Option<GraphPartRef>,
     pub(super) ex_after_part: &'a mut Option<GraphPartRef>,
-    pub(super) inlined_finally: bool,
     pub(super) finally_as_unnamed: &'a mut bool,
     pub(super) try_stop_part: &'a mut Vec<GraphPartRef>,
     pub(super) try_stop_part_kind: &'a mut Vec<StopPartKind>,

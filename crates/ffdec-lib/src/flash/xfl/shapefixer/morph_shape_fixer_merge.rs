@@ -22,10 +22,9 @@ fn is_empty_path(path: &[BezierEdge]) -> bool {
     path.iter().all(BezierEdge::is_empty)
 }
 
-/// Arguments for [`merge_similar`].
-pub(super) struct MergeSimilarArgs<'a> {
+/// Read-only inputs of [`merge_similar`].
+pub(super) struct MergeSimilarInputs<'a> {
     pub shape_num: i32,
-    pub shapes: &'a mut [Vec<BezierEdge>],
     pub fill_styles0: &'a [i32],
     pub line_styles: &'a [i32],
     pub layers: &'a [i32],
@@ -35,14 +34,22 @@ pub(super) struct MergeSimilarArgs<'a> {
     pub line_style_layers: &'a [Option<LineStyleArray>],
 }
 
+/// Mutable outputs of [`merge_similar`].
+pub(super) struct MergeSimilarOutputs<'a> {
+    pub shapes: &'a mut [Vec<BezierEdge>],
+}
+
 /// Merges similar closed paths (Java
 /// `mergeSimilar`; `Distances` threshold 10).
-pub(super) fn merge_similar(args: &mut MergeSimilarArgs) {
+pub(super) fn merge_similar(
+    inputs: &MergeSimilarInputs<'_>,
+    outputs: &mut MergeSimilarOutputs<'_>,
+) {
     let (closed_shapes, closed_fill, closed_line, closed_layers) = collect_closed_batches(
-        args.shapes,
-        args.fill_styles0,
-        args.line_styles,
-        args.layers,
+        &*outputs.shapes,
+        inputs.fill_styles0,
+        inputs.line_styles,
+        inputs.layers,
     );
     let mut replacements: HashMap<usize, usize> = HashMap::new();
     let mut removed_shapes: HashSet<usize> = HashSet::new();
@@ -58,7 +65,14 @@ pub(super) fn merge_similar(args: &mut MergeSimilarArgs) {
             if closed_layers[i1] != closed_layers[i2] {
                 continue;
             }
-            if !merge_pair_compatible(args, &closed_fill, &closed_line, closed_layers[i1], i1, i2) {
+            if !merge_pair_compatible(
+                inputs,
+                &closed_fill,
+                &closed_line,
+                closed_layers[i1],
+                i1,
+                i2,
+            ) {
                 continue;
             }
             if closed_shapes[i1].edges.len() <= 1 || closed_shapes[i2].edges.len() <= 1 {
@@ -87,7 +101,12 @@ pub(super) fn merge_similar(args: &mut MergeSimilarArgs) {
         &mut removed_shapes,
     );
 
-    apply_merge_replacements(args.shapes, &closed_shapes, &replacements, &removed_shapes);
+    apply_merge_replacements(
+        outputs.shapes,
+        &closed_shapes,
+        &replacements,
+        &removed_shapes,
+    );
 }
 
 /// Replacement dedup sweep of [`merge_similar`].
@@ -157,7 +176,7 @@ fn apply_merge_replacements(
 /// Fill/line style compatibility of one shape pair
 /// in [`merge_similar`].
 fn merge_pair_compatible(
-    args: &MergeSimilarArgs,
+    inputs: &MergeSimilarInputs<'_>,
     closed_fill: &[i32],
     closed_line: &[i32],
     closed_layer: i32,
@@ -165,7 +184,11 @@ fn merge_pair_compatible(
     i2: usize,
 ) -> bool {
     if closed_fill[i1] > 0 && closed_fill[i2] > 0 && closed_fill[i1] != closed_fill[i2] {
-        let fa = fill_array_for(closed_layer, args.base_fill_styles, args.fill_style_layers);
+        let fa = fill_array_for(
+            closed_layer,
+            inputs.base_fill_styles,
+            inputs.fill_style_layers,
+        );
         let Some(fa) = fa else { return false };
         let fs1 = fa
             .fill_styles
@@ -183,9 +206,13 @@ fn merge_pair_compatible(
         }
     }
     if closed_line[i1] > 0 && closed_line[i2] > 0 && closed_line[i1] != closed_line[i2] {
-        let lsa = line_array_for(closed_layer, args.base_line_styles, args.line_style_layers);
+        let lsa = line_array_for(
+            closed_layer,
+            inputs.base_line_styles,
+            inputs.line_style_layers,
+        );
         let Some(lsa) = lsa else { return false };
-        let equal = if args.shape_num <= 3 {
+        let equal = if inputs.shape_num <= 3 {
             let LineStyleArray::V1(list) = lsa else {
                 return false;
             };
