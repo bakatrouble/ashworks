@@ -6,6 +6,7 @@
 //! and unary batches; remaining items land per-batch
 //! with their translate slices (see the port map).
 
+pub mod action_graph_target_dialect;
 pub mod action_item;
 pub mod as2_class_member_scope;
 pub mod call_function_action_item;

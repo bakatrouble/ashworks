@@ -25,7 +25,11 @@ pub mod action;
 pub mod action_base;
 pub mod action_graph;
 pub mod action_graph_source;
-pub mod action_graph_target_dialect;
+/// Action graph dialect (defined in
+/// `graph::action_model::action_graph_target_dialect` with
+/// the action item model); re-exported here for the
+/// existing `action::` path.
+pub use crate::graph::action_model::action_graph_target_dialect;
 pub mod action_list;
 pub mod action_local_data;
 pub mod action_register_usage;

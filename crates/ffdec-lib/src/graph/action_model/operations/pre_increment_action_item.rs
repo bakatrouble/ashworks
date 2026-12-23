@@ -13,7 +13,7 @@
 
 use ash_ast::as3::ast::UnOp;
 
-use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::graph::ecma::to_number_as2;
 use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};

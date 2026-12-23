@@ -10,7 +10,7 @@ use crate::graph::model::binary_op_item::BinaryOpItemBaseInputs;
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::graph::action_model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 use crate::graph::action_model::push_value::PushValue;
 use crate::graph::ecma::to_number_as2;

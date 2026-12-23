@@ -23,7 +23,7 @@
 
 use ash_ast::as2::ast::BinaryOperator;
 
-use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::graph::action_model::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::graph::ecma::{ecma_equals, ecma_strict_equals, to_float_point};
 use crate::graph::equals_type_item::EqualsTypeItem;
 use crate::graph::eval_value::EcmaValue;

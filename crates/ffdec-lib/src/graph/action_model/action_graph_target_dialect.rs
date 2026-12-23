@@ -20,19 +20,20 @@ use std::rc::Rc;
 use ash_ast::as2::ast::{Declaration, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::flash::EcmaValue;
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::push_value::PushValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::item_enum::GraphItem;
 use crate::graph::model::false_item::FalseItem;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::true_item::TrueItem;
 
-use super::model::direct_value_action_item::DirectValueActionItem;
-use super::model::init_array_action_item::InitArrayActionItem;
-use super::model::init_object_action_item::InitObjectActionItem;
-use crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item;
-use crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item;
+use crate::graph::avm2_model::decimal_value_avm2_item::DecimalValueAvm2Item;
+use crate::graph::avm2_model::float4_value_avm2_item::Float4ValueAvm2Item;
+
+use super::direct_value_action_item::DirectValueActionItem;
+use super::init_array_action_item::InitArrayActionItem;
+use super::init_object_action_item::InitObjectActionItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
