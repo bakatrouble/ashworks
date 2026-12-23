@@ -61,7 +61,7 @@ fn call_property_and_method_printing() {
     });
     assert_eq!(
         render(&call_property, &local_data),
-        "_loc1_.myProp(1,\"x\")"
+        "_loc1_.myProp(1, \"x\")"
     );
     assert!(call_property.has_side_effect());
 

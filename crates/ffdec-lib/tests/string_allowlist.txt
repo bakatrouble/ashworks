@@ -4,11 +4,7 @@ as-format|flash/abc/avm2/model/alchemy_sign_extend_avm2_item.rs|1
 as-format|flash/abc/avm2/model/alchemy_store_avm2_item.rs|1
 as-format|flash/abc/avm2/model/avm2_item/format_property.rs|3
 as-format|flash/abc/avm2/model/avm2_item/get_definition.rs|1
-as-format|flash/abc/avm2/model/call_avm2_item.rs|2
-as-format|flash/abc/avm2/model/call_method_avm2_item.rs|2
-as-format|flash/abc/avm2/model/call_property_avm2_item.rs|1
-as-format|flash/abc/avm2/model/call_static_avm2_item.rs|2
-as-format|flash/abc/avm2/model/call_super_avm2_item.rs|3
+as-format|flash/abc/avm2/model/call_super_avm2_item.rs|2
 as-format|flash/abc/avm2/model/clauses/declaration_avm2_item/mod.rs|2
 as-format|flash/abc/avm2/model/clauses/declaration_avm2_item/tokens_dispatch.rs|7
 as-format|flash/abc/avm2/model/clauses/filter_avm2_item.rs|1
@@ -17,14 +13,13 @@ as-format|flash/abc/avm2/model/clauses/for_in_avm2_item.rs|1
 as-format|flash/abc/avm2/model/clauses/try_avm2_item.rs|3
 as-format|flash/abc/avm2/model/coerce_avm2_item/mod.rs|1
 as-format|flash/abc/avm2/model/construct_avm2_item.rs|3
-as-format|flash/abc/avm2/model/construct_super_avm2_item.rs|2
+as-format|flash/abc/avm2/model/construct_super_avm2_item.rs|1
 as-format|flash/abc/avm2/model/convert_avm2_item.rs|1
 as-format|flash/abc/avm2/model/decrement_avm2_item.rs|4
 as-format|flash/abc/avm2/model/default_xml_namespace.rs|1
 as-format|flash/abc/avm2/model/escape_x_attr_avm2_item.rs|1
 as-format|flash/abc/avm2/model/escape_x_elem_avm2_item.rs|1
 as-format|flash/abc/avm2/model/filtered_check_avm2_item.rs|1
-as-format|flash/abc/avm2/model/find_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/float4_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/full_multiname_avm2_item/append.rs|5
 as-format|flash/abc/avm2/model/get_descendants_avm2_item.rs|1
@@ -34,7 +29,7 @@ as-format|flash/abc/avm2/model/get_super_avm2_item.rs|2
 as-format|flash/abc/avm2/model/has_next_avm2_item.rs|1
 as-format|flash/abc/avm2/model/in_avm2_item.rs|1
 as-format|flash/abc/avm2/model/increment_avm2_item.rs|4
-as-format|flash/abc/avm2/model/init_property_avm2_item.rs|2
+as-format|flash/abc/avm2/model/init_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/init_vector_avm2_item.rs|1
 as-format|flash/abc/avm2/model/invalid_avm2_item.rs|1
 as-format|flash/abc/avm2/model/name_value_pair.rs|2
@@ -50,7 +45,7 @@ as-format|flash/abc/avm2/model/operations/multiply_avm2_item.rs|2
 as-format|flash/abc/avm2/model/operations/subtract_avm2_item.rs|2
 as-format|flash/abc/avm2/model/return_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_local_avm2_item.rs|2
-as-format|flash/abc/avm2/model/set_property_avm2_item.rs|2
+as-format|flash/abc/avm2/model/set_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_slot_avm2_item/mod.rs|3
 as-format|flash/abc/avm2/model/set_super_avm2_item/mod.rs|4
 as-format|flash/abc/avm2/model/this_avm2_item.rs|2

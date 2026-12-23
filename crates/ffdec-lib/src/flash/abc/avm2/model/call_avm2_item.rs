@@ -10,6 +10,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -157,28 +159,34 @@ impl GraphTargetItem for CallAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let function_toks = with_item(self.function, |item| item.tokens(local_data).render_as3())
-            .unwrap_or_default();
         let function_rc = must_rc(self.function);
         let function_any = function_rc.as_any();
-        let callee: String = if with_item(self.function, |item| item.get_precedence())
-            .unwrap_or_default()
+        let callee_expr = with_item(self.function, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        let callee = if with_item(self.function, |item| item.get_precedence()).unwrap_or_default()
             > PRECEDENCE_PRIMARY
             || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
         {
-            format!("({function_toks})")
+            As3Expr::spanless(As3ExprKind::Paren(vec![callee_expr]))
         } else {
-            function_toks
+            callee_expr
         };
-        let args_toks: Vec<String> = self
+        let args: Vec<As3Expr> = self
             .arguments
             .iter()
             .map(|argument| {
-                with_item(*argument, |item| item.tokens(local_data).render_as3())
-                    .unwrap_or_default()
+                with_item(*argument, |item| item.tokens(local_data)).map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
             })
             .collect();
-        ItemTokens::literal_as3(&format!("{callee}({})", args_toks.join(",")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(callee),
+            args,
+        }))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

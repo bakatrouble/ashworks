@@ -9,6 +9,7 @@
 use std::any::Any;
 
 use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as3::ast::{AssignOp, Expr as As3Expr, ExprKind as As3ExprKind};
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
@@ -19,6 +20,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::{as3_assign_op, as3_expr_text, as3_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens, objects_hash_code};
@@ -254,22 +256,36 @@ impl GraphTargetItem for InitPropertyAvm2Item {
             local_data,
             self.is_static,
             false,
-        )
-        .render_as3();
-        let tail: String = if let Some(compound_operator) = self.compound_operator {
-            let value_toks: String = self.compound_value.map_or_default(|__value_id| {
-                with_item(__value_id, |value| value.tokens(local_data).render_as3())
-                    .unwrap_or_default()
-            });
-            format!(" {}= {value_toks}", compound_operator.text())
-        } else {
-            let value_toks: String = self.get_value().map_or_default(|__value_id| {
-                with_item(__value_id, |value| value.tokens(local_data).render_as3())
-                    .unwrap_or_default()
-            });
-            format!(" = {value_toks}")
-        };
-        ItemTokens::literal_as3(&format!("{head}{tail}"))
+        );
+        let target = head.expr_as3();
+        if let Some(compound_operator) = self.compound_operator {
+            let value = self
+                .compound_value
+                .and_then(|value_id| with_item(value_id, |value| value.tokens(local_data)));
+            if let Some(op) = as3_assign_op(compound_operator) {
+                let value_expr = as3_option_expr(value);
+                return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
+                    op,
+                    target: Box::new(target),
+                    value: Box::new(value_expr),
+                }));
+            }
+            let value_toks = value.as_ref().map_or_default(ItemTokens::render_as3);
+            return ItemTokens::literal_as3(&format!(
+                "{} {}= {value_toks}",
+                as3_expr_text(target),
+                compound_operator.text()
+            ));
+        }
+        let value = self
+            .get_value()
+            .and_then(|value_id| with_item(value_id, |value| value.tokens(local_data)));
+        let value_expr = as3_option_expr(value);
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Assign {
+            op: AssignOp::Eq,
+            target: Box::new(target),
+            value: Box::new(value_expr),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

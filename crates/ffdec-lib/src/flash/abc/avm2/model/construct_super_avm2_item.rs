@@ -8,6 +8,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -122,11 +124,14 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let args_toks: Vec<String> = self
+        let args: Vec<As3Expr> = self
             .args
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data)).map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
             })
             .collect();
         let head: String = if render_item_empty(self.object) == "this" {
@@ -139,7 +144,11 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
                     .render_as3()
             )
         };
-        ItemTokens::literal_as3(&format!("{head}({})", args_toks.join(",")))
+        let callee = ItemTokens::literal_as3(&head).expr_as3();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(callee),
+            args,
+        }))
     }
 
     fn has_side_effect(&self) -> bool {

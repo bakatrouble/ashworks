@@ -6,6 +6,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -103,12 +105,12 @@ impl GraphTargetItem for FindPropertyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&format!(
-            "§§findproperty({})",
-            with_item(self.property_name, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        ))
+        let args = with_item(self.property_name, |item| item.tokens(local_data))
+            .map_or_else(Vec::new, |tokens| vec![tokens.expr_as3()]);
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+            name: "§§findproperty".to_string(),
+            args,
+        }))
     }
 
     fn has_return_value(&self) -> bool {

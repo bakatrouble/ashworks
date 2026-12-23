@@ -157,7 +157,7 @@ impl GraphTargetItem for GetSuperAvm2Item {
         } else {
             format!("super.{property_toks}")
         };
-        ItemTokens::literal_as3(&(head))
+        ItemTokens::as3_expr(ItemTokens::literal_as3(&head).expr_as3())
     }
 
     fn has_return_value(&self) -> bool {

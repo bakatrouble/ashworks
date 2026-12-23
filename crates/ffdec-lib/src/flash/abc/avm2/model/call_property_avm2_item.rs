@@ -8,6 +8,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -173,17 +175,22 @@ impl GraphTargetItem for CallPropertyAvm2Item {
             local_data,
             self.is_static,
             false,
-        )
-        .render_as3();
-        let args_toks: Vec<String> = self
+        );
+        let callee = head.expr_as3();
+        let args: Vec<As3Expr> = self
             .arguments
             .iter()
             .map(|argument| {
-                with_item(*argument, |item| item.tokens(local_data).render_as3())
-                    .unwrap_or_default()
+                with_item(*argument, |item| item.tokens(local_data)).map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
             })
             .collect();
-        ItemTokens::literal_as3(&format!("{head}({})", args_toks.join(",")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(callee),
+            args,
+        }))
     }
 
     fn has_side_effect(&self) -> bool {

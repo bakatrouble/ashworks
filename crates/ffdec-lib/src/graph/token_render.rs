@@ -7,16 +7,17 @@
 //! rendered texts.
 
 use ash_ast::as2::ast::{
-    Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind, Statement as As2Statement,
-    StatementKind as As2StatementKind,
+    BinaryOperator, Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind,
+    Statement as As2Statement, StatementKind as As2StatementKind,
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{
-    Expr as As3Expr, ExprKind as As3ExprKind, Program as As3Program, Stmt as As3Stmt,
+    AssignOp, Expr as As3Expr, ExprKind as As3ExprKind, Program as As3Program, Stmt as As3Stmt,
     StmtKind as As3StmtKind, TypeRef,
 };
 
 use crate::flash::ecma::number_to_string;
+use crate::graph::item_tokens::ItemTokens;
 
 /// AS3/AS2 quoted string literal (the former genco
 /// `write_quoted` escape spellings, identical in both
@@ -308,6 +309,40 @@ pub fn as3_delete_expr(inner: &str) -> As3Expr {
     let operand = as3_parsed_expr(inner)
         .unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(inner.to_string())));
     As3Expr::spanless(As3ExprKind::Delete(Box::new(operand)))
+}
+
+/// Optional AS3 fragment as an expression (empty
+/// placeholder when the child item is missing).
+#[must_use]
+pub fn as3_option_expr(tokens: Option<ItemTokens>) -> As3Expr {
+    tokens.map_or_else(
+        || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+        ItemTokens::expr_as3,
+    )
+}
+
+/// AS3 assignment operator for a typed compound
+/// operator (base and `*Assign` spellings both map;
+/// `None` for non-assignment operators).
+#[must_use]
+pub fn as3_assign_op(operator: BinaryOperator) -> Option<AssignOp> {
+    Some(match operator {
+        BinaryOperator::Assign => AssignOp::Eq,
+        BinaryOperator::Add | BinaryOperator::AddAssign => AssignOp::Plus,
+        BinaryOperator::Sub | BinaryOperator::SubAssign => AssignOp::Minus,
+        BinaryOperator::Multiply | BinaryOperator::MultiplyAssign => AssignOp::Star,
+        BinaryOperator::Divide | BinaryOperator::DivideAssign => AssignOp::Slash,
+        BinaryOperator::Modulo | BinaryOperator::ModuloAssign => AssignOp::Percent,
+        BinaryOperator::BitAnd | BinaryOperator::BitAndAssign => AssignOp::Amp,
+        BinaryOperator::BitOr | BinaryOperator::BitOrAssign => AssignOp::Pipe,
+        BinaryOperator::BitXor | BinaryOperator::BitXorAssign => AssignOp::Caret,
+        BinaryOperator::BitShiftLeft | BinaryOperator::BitShiftLeftAssign => AssignOp::Shl,
+        BinaryOperator::BitShiftRight | BinaryOperator::BitShiftRightAssign => AssignOp::Shr,
+        BinaryOperator::BitShiftRightUnsigned | BinaryOperator::BitShiftRightUnsignedAssign => {
+            AssignOp::ShrU
+        }
+        _ => return None,
+    })
 }
 
 /// `new <head>(<joined_args>)` AS3 expression
