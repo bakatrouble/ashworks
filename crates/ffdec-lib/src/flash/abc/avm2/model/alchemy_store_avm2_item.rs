@@ -142,12 +142,12 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
             with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
         let name = format!("s{type_size}");
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "{name}({value_toks},{})",
             with_item(self.ofs, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {

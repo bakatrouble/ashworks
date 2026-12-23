@@ -144,7 +144,7 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
                     .render_as3()
             )
         };
-        let callee = ItemTokens::literal_as3(&head).expr_as3();
+        let callee = ItemTokens::as3_parsed(&head);
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
             callee: Box::new(callee),
             args,

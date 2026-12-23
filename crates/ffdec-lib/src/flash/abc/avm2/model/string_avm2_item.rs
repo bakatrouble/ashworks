@@ -138,7 +138,7 @@ impl GraphTargetItem for StringAvm2Item {
         // Genco write_quoted escaping (\u00XX controls,
         // no \' escape) replaces the hand escaper here;
         // the denoted string values are identical.
-        ItemTokens::literal_as3(&quoted_string(&self.value).clone())
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&quoted_string(&self.value).clone()))
     }
 
     fn is_compile_time(&self) -> bool {

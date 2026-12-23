@@ -144,7 +144,7 @@ impl GraphTargetItem for TellTargetActionItem {
                 .collect(),
             None => Vec::new(),
         };
-        let target_expr = ItemTokens::literal_as2(&target_toks).expr_as2();
+        let target_expr = ItemTokens::as2_parsed(&target_toks);
         ItemTokens::as2_stmt(As2Spanned::new(
             As2Span::default(),
             As2StatementKind::TellTarget {

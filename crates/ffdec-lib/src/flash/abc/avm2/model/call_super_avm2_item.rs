@@ -164,7 +164,7 @@ impl GraphTargetItem for CallSuperAvm2Item {
         } else {
             format!("super.{multiname_toks}")
         };
-        let callee = ItemTokens::literal_as3(&head).expr_as3();
+        let callee = ItemTokens::as3_parsed(&head);
         let args: Vec<As3Expr> = self
             .arguments
             .iter()

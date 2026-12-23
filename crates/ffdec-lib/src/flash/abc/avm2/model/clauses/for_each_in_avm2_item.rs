@@ -233,9 +233,9 @@ impl GraphTargetItem for ForEachInAvm2Item {
         let expr_text = self.expression.tokens(local_data).render_as3();
         let for_toks = format!("for each({expr_text}) {body_toks}");
         if label_toks.is_empty() {
-            ItemTokens::literal_as3(&for_toks)
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&for_toks))
         } else {
-            ItemTokens::literal_as3(&format!("{label_toks}\n{for_toks}"))
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{label_toks}\n{for_toks}")))
         }
     }
 

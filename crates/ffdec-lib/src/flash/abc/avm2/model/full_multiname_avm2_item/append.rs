@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Printing port (split of `full_multiname_avm2_item`):
-//! Java `FullMultinameAVM2Item.appendTo` overload plus
-//! its `getGeneratedNamespace` / unsigned-decimal helpers.
-//! See the parent module for the stand-in list.
+//! Printing port (split of `full_multiname_avm2_item`): Java
+//! `FullMultinameAVM2Item.appendTo` overload. See parent module.
 
 use std::collections::HashSet;
 use std::fmt::Write as _;
@@ -25,7 +23,6 @@ use crate::flash::abc::avm2::model::avm2_item::format_property::{
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::item_arena::with_item;
-use crate::graph::token_render::as3_expr_text;
 use crate::graph::type_item::TypeItem;
 
 impl FullMultinameAvm2Item {
@@ -148,13 +145,13 @@ impl FullMultinameAvm2Item {
                 // SWF None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
-                return Some(ItemTokens::literal_as3(&identifier).expr_as3());
+                return Some(ItemTokens::as3_parsed(&identifier));
             }
             if is_ambiguous.is_some()
                 && let Some((kind, _)) = constants.multiname_single_namespace(self.multiname_index)
                 && let Some(prefix) = namespace_kind_to_prefix(kind)
             {
-                return Some(ItemTokens::literal_as3(prefix).expr_as3());
+                return Some(ItemTokens::as3_parsed(prefix));
             }
         }
         None
@@ -173,7 +170,7 @@ impl FullMultinameAvm2Item {
             && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
         {
             if is_valid_as3_name(local_name) {
-                ItemTokens::literal_as3(local_name).render_as3()
+                ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3()
             } else if is_unsigned_decimal(local_name) {
                 format!("[{local_name}]")
             } else {
@@ -181,7 +178,7 @@ impl FullMultinameAvm2Item {
                 format!("[{text}]")
             }
         } else {
-            ItemTokens::literal_as3(local_name).render_as3()
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3()
         }
     }
 
@@ -250,7 +247,7 @@ impl FullMultinameAvm2Item {
             .strip_prefix('[')
             .and_then(|rest| rest.strip_suffix(']'))
         {
-            let computed = ItemTokens::literal_as3(inner).expr_as3();
+            let computed = ItemTokens::as3_parsed(inner);
             ItemTokens::as3_expr(qualified_expr(qualifier, None, Some(computed), *is_attr))
         } else {
             ItemTokens::as3_expr(qualified_expr(
@@ -356,15 +353,17 @@ fn combined_qualifier(ns: Option<As3Expr>, prefix: Option<As3Expr>) -> Option<As
         (None, other) => other,
         (Some(one), None) => Some(one),
         (Some(one), Some(two)) => {
-            let text = format!("{}::{}", as3_expr_text(one), as3_expr_text(two));
-            Some(ItemTokens::literal_as3(&text).expr_as3())
+            let text = format!(
+                "{}::{}",
+                ItemTokens::as3_expr(one).render_as3(),
+                ItemTokens::as3_expr(two).render_as3()
+            );
+            Some(ItemTokens::as3_parsed(&text))
         }
     }
 }
 
-/// Out-of-range multiname fallback (`§§multiname(i)`,
-/// with any attribute/namespace prefix kept as leading
-/// text when present).
+/// Out-of-range multiname fallback (`§§multiname(i)`).
 fn multiname_fallback(index: i32, is_attr: bool, qualifier: Option<&As3Expr>) -> ItemTokens {
     let pseudo = As3Expr::spanless(As3ExprKind::PseudoCall {
         name: "§§multiname".to_string(),
@@ -378,11 +377,11 @@ fn multiname_fallback(index: i32, is_attr: bool, qualifier: Option<&As3Expr>) ->
         text.push('@');
     }
     if let Some(expr) = qualifier {
-        text.push_str(&as3_expr_text(expr.clone()));
+        text.push_str(&ItemTokens::as3_expr(expr.clone()).render_as3());
         text.push_str("::");
     }
     let _ = write!(text, "§§multiname({index})");
-    ItemTokens::as3_expr(ItemTokens::literal_as3(&text).expr_as3())
+    ItemTokens::as3_expr(ItemTokens::as3_parsed(&text))
 }
 
 /// Java regex `^0|[1-9][0-9]*$` (note: alternation, so a

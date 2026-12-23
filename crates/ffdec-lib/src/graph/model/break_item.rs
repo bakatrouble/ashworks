@@ -10,6 +10,9 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Statement as As2Statement;
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
@@ -103,11 +106,9 @@ impl SimpleValue for BreakItem {
 
 impl BreakItem {
     fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
-        // Deferred structured conversion: Break/Return stmt
-        // fragments render their own `;`, but the fragment
-        // contract here is unsuffixed legacy text
-        // (`needs_semicolon` writers append `;`). Converts
-        // with the final Text-variant deletion.
+        // Placeholder statement: stmt fragments render
+        // their own `;`, so the legacy unsuffixed text
+        // rides as payload (`needs_semicolon` is false).
         let text =
             if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end
             {
@@ -117,10 +118,11 @@ impl BreakItem {
             } else {
                 "break".to_string()
             };
-        ItemTokens::shared(
-            text,
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Placeholder(text)))
+        } else {
+            ItemTokens::as2_stmt(As2Statement::placeholder(text))
+        }
     }
 }
 
@@ -147,6 +149,11 @@ impl GraphTargetItem for BreakItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         self.tokens_fragment(local_data)
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        // Placeholder stmt fragments render their own `;`.
+        false
     }
 
     fn has_return_value(&self) -> bool {

@@ -119,7 +119,7 @@ impl GraphTargetItem for FindDefAvm2Item {
         if text.is_empty() {
             ItemTokens::empty(true)
         } else {
-            ItemTokens::literal_as3(&text)
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&text))
         }
     }
 

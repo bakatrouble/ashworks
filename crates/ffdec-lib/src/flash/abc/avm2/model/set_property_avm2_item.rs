@@ -22,7 +22,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 use crate::graph::simple_value::SimpleValue;
-use crate::graph::token_render::{as3_assign_op, as3_expr_text, as3_option_expr};
+use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, format_property_tokens};
@@ -280,11 +280,11 @@ impl GraphTargetItem for SetPropertyAvm2Item {
                 }));
             }
             let value_toks = value.as_ref().map_or_default(ItemTokens::render_as3);
-            return ItemTokens::literal_as3(&format!(
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
                 "{} {}= {value_toks}",
-                as3_expr_text(target),
+                ItemTokens::as3_expr(target).render_as3(),
                 compound_operator.text()
-            ));
+            )));
         }
         let value = self.get_value().and_then(|value| {
             with_item(handle_set_coerce(value, self.type_item), |item| {

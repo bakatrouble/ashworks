@@ -253,7 +253,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
             &local_data.used_deobfuscations,
         );
         if self.hide_value {
-            return ItemTokens::literal_as3(&name);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&name));
         }
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
@@ -281,7 +281,7 @@ impl GraphTargetItem for SetLocalAvm2Item {
             });
             format!(" = {value_toks}")
         };
-        ItemTokens::literal_as3(&format!("{name}{tail}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name}{tail}")))
     }
 
     fn has_side_effect(&self) -> bool {

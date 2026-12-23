@@ -268,7 +268,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 "undefined /* recursive function reference (id={}) */",
                 self.method_index
             );
-            return ItemTokens::literal_as3(&text);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&text));
         }
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /
@@ -331,10 +331,10 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 deobfuscation_mode: local_data.deobfuscation_mode,
             });
         }
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "function{name_toks}({params_toks}):{return_toks} {}",
             braced_text(&body_text)
-        ))
+        )))
     }
 
     fn is_empty(&self) -> bool {

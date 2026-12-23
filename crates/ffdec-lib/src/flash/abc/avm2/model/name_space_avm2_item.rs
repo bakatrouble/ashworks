@@ -101,7 +101,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if self.namespace_index == 0 {
-            return ItemTokens::literal_as3("*");
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed("*"));
         }
         let Some(constants) = local_data.constants_avm2.as_deref() else {
             // Java dereferences the pool unconditionally
@@ -125,7 +125,7 @@ impl GraphTargetItem for NameSpaceAvm2Item {
                 let mut used = local_data.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &last, &[]);
                 if !identifier.is_empty() {
-                    return ItemTokens::literal_as3(&identifier);
+                    return ItemTokens::as3_expr(ItemTokens::as3_parsed(&identifier));
                 }
             }
         }

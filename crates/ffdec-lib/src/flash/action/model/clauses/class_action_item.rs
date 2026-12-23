@@ -239,10 +239,10 @@ impl ClassActionItem {
         for name in &self.uninitialized_vars {
             member_toks.push(format!("var {name};"));
         }
-        ItemTokens::literal_as2(&format!(
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
             "class {name_toks}{extends_toks}{implements_toks} {}",
             braced_text(&member_toks.join("\n"))
-        ))
+        )))
     }
 }
 

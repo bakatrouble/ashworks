@@ -122,7 +122,10 @@ impl GraphTargetItem for Float4ValueAvm2Item {
                 format!("{}{suffix}", number_to_string(f64::from(*part)))
             })
             .collect();
-        ItemTokens::literal_as3(&format!("float4({})", parts.join(",")))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "float4({})",
+            parts.join(",")
+        )))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

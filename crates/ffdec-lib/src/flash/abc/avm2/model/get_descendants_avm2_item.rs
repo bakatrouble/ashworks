@@ -166,13 +166,12 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
                     .unwrap_or_default()
                     .render_as3(),
             ),
-            None => self
-                .name_str
-                .as_ref()
-                .map(|name_str| ItemTokens::literal_as3(name_str).render_as3()),
+            None => self.name_str.as_ref().map(|name_str| {
+                ItemTokens::as3_expr(ItemTokens::as3_parsed(name_str)).render_as3()
+            }),
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&format!("{object_toks}..{suffix}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{object_toks}..{suffix}")))
     }
 
     fn has_return_value(&self) -> bool {

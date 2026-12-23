@@ -133,12 +133,12 @@ macro_rules! post_op_item {
                 })
                 .unwrap_or_default()
                 .render_as2();
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::post_op_tokens(
                         &object_toks,
                         $operator,
                     )),
-                )
+                ))
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

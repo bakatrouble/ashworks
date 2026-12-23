@@ -192,7 +192,7 @@ impl GraphTargetItem for IntegerValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&self.formatted)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.formatted))
     }
 
     fn is_compile_time(&self) -> bool {

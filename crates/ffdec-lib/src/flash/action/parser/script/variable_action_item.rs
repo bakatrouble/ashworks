@@ -249,7 +249,7 @@ impl GraphTargetItem for VariableActionItem {
                 .map_or_default(|tokens| tokens.render_as2()),
             );
         }
-        ItemTokens::literal_as2(&out)
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&out))
     }
 
     fn has_return_value(&self) -> bool {

@@ -105,7 +105,7 @@ impl GraphTargetItem for DecLocalAvm2Item {
             self.reg_index,
             &local_data.used_deobfuscations,
         );
-        ItemTokens::literal_as3(&format!("{name}--"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name}--")))
     }
 
     fn has_side_effect(&self) -> bool {

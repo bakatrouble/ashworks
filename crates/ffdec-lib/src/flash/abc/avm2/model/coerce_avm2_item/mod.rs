@@ -145,10 +145,10 @@ impl GraphTargetItem for CoerceAvm2Item {
         // Same for ConvertAVM2Item (upstream note).
         let display_coerce;
         let Some(value_id) = self.get_value() else {
-            return ItemTokens::literal_as3("");
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
         };
         let Some(value) = item_rc(value_id) else {
-            return ItemTokens::literal_as3("");
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
         };
         let value_return_type = value.return_type(value_id);
         let type_name = render_item_empty(self.type_obj);
@@ -202,7 +202,7 @@ impl GraphTargetItem for CoerceAvm2Item {
         } else {
             value_toks
         };
-        ItemTokens::literal_as3(&(body))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&(body)))
     }
 
     fn get_not_coerced(&self, self_id: ItemId) -> ItemId {

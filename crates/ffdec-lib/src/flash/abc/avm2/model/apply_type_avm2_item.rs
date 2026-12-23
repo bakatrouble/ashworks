@@ -152,12 +152,12 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
             Some(format!(".<{}>", params_toks.join(",")))
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "{}{suffix}",
             with_item(self.object, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {

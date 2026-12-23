@@ -156,40 +156,7 @@ impl GraphTargetItem for AddActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        // Java AddActionItem.appendTo: when the right
-        // precedence reaches this precedence, parenthesize
-        // both sides asymmetrically (string + vs number +).
-        let precedence = self.bin.base().precedence;
-        let body: String = if with_item(self.bin.right_side, |item| item.get_precedence())
-            .unwrap_or_default()
-            >= precedence
-        {
-            let left_toks = with_item(self.bin.left_side, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let left_toks: String = if with_item(self.bin.left_side, |item| item.get_precedence())
-                .unwrap_or_default()
-                > precedence
-            {
-                format!("({left_toks})")
-            } else {
-                left_toks
-            };
-            let operator = self.bin.operator.text();
-            format!(
-                "{left_toks} {operator} ({})",
-                with_item(self.bin.right_side, |item| item
-                    .tokens(local_data)
-                    .render_as2())
-                .unwrap_or_default()
-            )
-        } else {
-            // into_as2 extracts the dialect tokens: the body
-            // is assembled as dialect Tokens in this branch.
-            self.bin.tokens_binary(local_data).render_as2()
-        };
-        ItemTokens::literal_as2(&(body))
+        self.bin.tokens_binary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

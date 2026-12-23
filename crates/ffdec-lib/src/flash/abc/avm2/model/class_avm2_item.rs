@@ -115,7 +115,7 @@ impl GraphTargetItem for ClassAvm2Item {
             } else {
                 print_identifier(None, &mut used, true, chain.get_last(), &[])
             };
-            return ItemTokens::literal_as3(&printed);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&printed));
         }
         let name_toks: String = (if let Some(index) = self.class_name_index
             && let Some(constants) = local_data.constants_avm2.as_deref()
@@ -127,12 +127,12 @@ impl GraphTargetItem for ClassAvm2Item {
                 false,
                 true,
             );
-            Some(ItemTokens::literal_as3(&name).render_as3())
+            Some(ItemTokens::as3_expr(ItemTokens::as3_parsed(&name)).render_as3())
         } else {
             None
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&name_toks)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&name_toks))
     }
 
     fn get_result_as_boolean(&self) -> bool {

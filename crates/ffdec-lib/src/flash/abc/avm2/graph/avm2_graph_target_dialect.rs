@@ -130,7 +130,9 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                 .render_as3()
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&format!("var _temp{suffix}_{temp_index}:* = {value_toks}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "var _temp{suffix}_{temp_index}:* = {value_toks}"
+        )))
     }
 
     /// Copy coerce (Java `copyCoerce`,

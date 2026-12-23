@@ -255,7 +255,7 @@ fn as2_arithmetic_ops_results_and_printing() {
         alloc_current(int_value(5)),
     );
     assert_eq!(subtract.get_result(), Some(EcmaValue::Number(-5.0)));
-    assert_eq!(render(&subtract), "- 5");
+    assert_eq!(render(&subtract), "-5");
 
     let add_v2 = AddActionItem::new(
         None,

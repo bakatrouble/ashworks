@@ -134,7 +134,9 @@ impl GraphTargetItem for HasNextAvm2Item {
         } else {
             "null".to_string()
         };
-        ItemTokens::literal_as3(&format!("§§hasnext({obj_toks},{index_toks})"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "§§hasnext({obj_toks},{index_toks})"
+        )))
     }
 
     fn has_return_value(&self) -> bool {

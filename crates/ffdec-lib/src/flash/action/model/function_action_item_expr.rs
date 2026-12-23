@@ -120,6 +120,6 @@ impl FunctionActionItem {
         } else {
             print_identifier(&fname)
         };
-        ItemTokens::literal_as2(&format!(" {text}"))
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(" {text}")))
     }
 }

@@ -116,7 +116,7 @@ pub fn operand_bitwise_tokens(operand: ItemId, local_data: &LocalData) -> ItemTo
                 if hex.len() % 2 == 1 {
                     hex.insert(0, '0');
                 }
-                return ItemTokens::literal_as2(&format!("0x{hex}"));
+                return ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!("0x{hex}")));
             }
         }
         operand.tokens(local_data)

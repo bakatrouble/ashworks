@@ -102,7 +102,9 @@ impl GraphTargetItem for DecimalValueAvm2Item {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         // Java: value.toActionScriptString().
-        ItemTokens::literal_as3(&self.value.to_action_script_string())
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(
+            &self.value.to_action_script_string(),
+        ))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

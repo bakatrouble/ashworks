@@ -86,12 +86,12 @@ macro_rules! string_command {
                 // spaceBeforeCallParenthesis(1); shared with
                 // SetTarget (no upstream site; inert at
                 // shipped defaults).
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::quoted_call_tokens(
                         $printed,
                         &escape_action_script_string(&self.$field),
                     )),
-                )
+                ))
             }
 
             fn has_side_effect(&self) -> bool {

@@ -95,7 +95,7 @@ impl GraphTargetItem for UnparsedAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&self.value)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.value))
     }
 
     fn has_return_value(&self) -> bool {

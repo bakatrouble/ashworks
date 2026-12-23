@@ -117,7 +117,9 @@ impl GraphTargetItem for FilterAvm2Item {
                 .render_as3()
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&format!("{collection_toks}.({expression_toks})"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "{collection_toks}.({expression_toks})"
+        )))
     }
 
     fn has_return_value(&self) -> bool {

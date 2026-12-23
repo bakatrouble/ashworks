@@ -140,9 +140,15 @@ impl GraphTargetItem for NewObjectAvm2Item {
             })
             .collect();
         if single_line {
-            ItemTokens::literal_as3(&format!("{{{}}}", pairs_toks.join(",")))
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+                "{{{}}}",
+                pairs_toks.join(",")
+            )))
         } else {
-            ItemTokens::literal_as3(&format!("{{\n    {}\n}}", pairs_toks.join(", ")))
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+                "{{\n    {}\n}}",
+                pairs_toks.join(", ")
+            )))
         }
     }
 

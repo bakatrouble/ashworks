@@ -128,7 +128,10 @@ impl GraphTargetItem for NewArrayAvm2Item {
                 with_item(*value, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
             })
             .collect();
-        ItemTokens::literal_as3(&format!("[{}]", values_toks.join(",")))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "[{}]",
+            values_toks.join(",")
+        )))
     }
 
     fn is_compile_time(&self) -> bool {

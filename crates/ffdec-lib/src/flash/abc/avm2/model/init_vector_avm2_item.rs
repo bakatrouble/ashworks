@@ -201,7 +201,10 @@ impl GraphTargetItem for InitVectorAvm2Item {
                 .unwrap_or_default()
             })
             .collect();
-        ItemTokens::literal_as3(&format!("<{subtype_toks}>[{}]", args_toks.join(",")))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "<{subtype_toks}>[{}]",
+            args_toks.join(",")
+        )))
     }
 
     fn has_return_value(&self) -> bool {

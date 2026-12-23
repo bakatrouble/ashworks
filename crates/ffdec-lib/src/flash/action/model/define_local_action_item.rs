@@ -182,7 +182,7 @@ impl GraphTargetItem for DefineLocalActionItem {
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
-            ItemTokens::literal_as2(&printed).render_as2()
+            ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
         } else {
             strip_quotes_tokens(&**must_rc(self.name), local_data).render_as2()
         };

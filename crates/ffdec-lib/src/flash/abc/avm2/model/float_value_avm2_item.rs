@@ -107,10 +107,10 @@ impl GraphTargetItem for FloatValueAvm2Item {
             None
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "{}{suffix}",
             number_to_string(f64::from(self.value))
-        ))
+        )))
     }
 
     fn is_compile_time(&self) -> bool {

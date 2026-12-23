@@ -120,7 +120,7 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let text = self.placeholder();
-        ItemTokens::literal_as2(&text)
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&text))
     }
 
     fn is_compile_time(&self) -> bool {

@@ -154,9 +154,9 @@ macro_rules! two_operand {
                     .unwrap_or_default()
                     .render_as2(),
                 ];
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
-                )
+                ))
             }
 
             fn has_side_effect(&self) -> bool {

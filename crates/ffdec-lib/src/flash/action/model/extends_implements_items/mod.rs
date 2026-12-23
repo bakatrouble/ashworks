@@ -106,12 +106,12 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2(&format!(
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
             "{} extends {}",
             with_item(self.subclass, |item| item.tokens(local_data).render_as2())
                 .unwrap_or_default(),
             strip_quotes_tokens(&**must_rc(self.superclass), local_data).render_as2()
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {
@@ -252,12 +252,12 @@ impl GraphTargetItem for ImplementsOpActionItem {
                     .unwrap_or_default()
             })
             .collect();
-        ItemTokens::literal_as2(&format!(
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
             "{} implements {}",
             with_item(self.subclass, |item| item.tokens(local_data).render_as2())
                 .unwrap_or_default(),
             supers_toks.join(",")
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {

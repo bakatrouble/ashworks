@@ -171,11 +171,11 @@ impl GraphTargetItem for GetLexAvm2Item {
             // Java GetLexAVM2Item.appendTo (:99):
             // getSrcData().localName = packageProperty.
             self.base().src_data_mut().local_name = Some(package_property.clone());
-            return ItemTokens::literal_as3(&package_property);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&package_property));
         }
         let Some(constants) = &local_data.constants_avm2 else {
             let raw = self.full_property_name.to_raw_string();
-            return ItemTokens::literal_as3(&raw);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&raw));
         };
         let (local_name, mut custom_ns) = constants.multiname_get_name_and_custom_namespace(
             self.multiname_index,
@@ -240,7 +240,7 @@ impl GraphTargetItem for GetLexAvm2Item {
                 prefix = format!("{identifier}::");
             }
         }
-        ItemTokens::literal_as3(&format!("{prefix}{local_name}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{prefix}{local_name}")))
     }
 
     fn has_return_value(&self) -> bool {

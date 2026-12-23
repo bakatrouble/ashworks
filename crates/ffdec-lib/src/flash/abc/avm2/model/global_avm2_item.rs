@@ -7,6 +7,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::ecma::object_type::ObjectType;
@@ -93,7 +96,9 @@ impl GraphTargetItem for GlobalAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3("global")
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
+            "global",
+        ))))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

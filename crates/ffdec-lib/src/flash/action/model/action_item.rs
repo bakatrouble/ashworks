@@ -178,7 +178,7 @@ pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens
         return tokens;
     }
     // Trailing newline is dynamic (needs_new_line gate).
-    tokens.append_text("\n");
+    tokens.append_suffix("\n");
     tokens
 }
 
@@ -209,7 +209,9 @@ pub fn strip_quotes_tokens<T: GraphTargetItem + ?Sized>(
     if let Some(item) = target.as_any().downcast_ref::<DirectValueActionItem>()
         && item.is_string()
     {
-        return ItemTokens::literal_as2(&item.get_as_string().unwrap_or_default());
+        return ItemTokens::as2_expr(ItemTokens::as2_parsed(
+            &item.get_as_string().unwrap_or_default(),
+        ));
     }
     target.tokens(local_data)
 }

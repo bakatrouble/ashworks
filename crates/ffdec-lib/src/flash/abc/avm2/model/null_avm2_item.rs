@@ -7,6 +7,8 @@ use std::any::Any;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::EcmaValue;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -86,7 +88,7 @@ impl GraphTargetItem for NullAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3("null")
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Null))
     }
 
     fn is_compile_time(&self) -> bool {

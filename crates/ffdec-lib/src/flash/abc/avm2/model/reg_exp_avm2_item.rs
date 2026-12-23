@@ -161,7 +161,7 @@ impl GraphTargetItem for RegExpAvm2Item {
             && !escaped.starts_with('*')
         {
             let text = format!("/{escaped}/{}", self.modifier);
-            return ItemTokens::literal_as3(&text);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&text));
         }
         let pattern_text = format!("\"{}\"", escape_action_script_string(&self.pattern));
         let modifier_toks: String = (if self.modifier.is_empty() {

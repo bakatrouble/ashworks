@@ -193,9 +193,9 @@ macro_rules! string_extract_item {
                         .unwrap_or_default()
                         .render_as2(),
                 ];
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
-                )
+                ))
             }
 
             fn get_result(&self) -> Option<EcmaValue> {

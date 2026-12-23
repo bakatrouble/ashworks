@@ -8,8 +8,9 @@ use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{BinOp as As3BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::graph::item_arena::ItemRc;
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
-use crate::graph::token_render::{as3_expr_text, as3_type_ref};
+use crate::graph::token_render::as3_type_ref;
 
 /// One operand as an AS3 expression (empty placeholder
 /// when the child is missing, parenthesized when the
@@ -56,15 +57,15 @@ pub(super) fn as3_binary_node(operator: BinaryOperator, left: As3Expr, right: As
     match operator {
         BinaryOperator::As => As3Expr::spanless(As3ExprKind::As {
             value: Box::new(left),
-            ty: as3_type_ref(&as3_expr_text(right)),
+            ty: as3_type_ref(&ItemTokens::as3_expr(right).render_as3()),
         }),
         BinaryOperator::Is => As3Expr::spanless(As3ExprKind::Is {
             value: Box::new(left),
-            ty: as3_type_ref(&as3_expr_text(right)),
+            ty: as3_type_ref(&ItemTokens::as3_expr(right).render_as3()),
         }),
         BinaryOperator::InstanceOf => As3Expr::spanless(As3ExprKind::InstanceOf {
             value: Box::new(left),
-            ty: as3_type_ref(&as3_expr_text(right)),
+            ty: as3_type_ref(&ItemTokens::as3_expr(right).render_as3()),
         }),
         _ => match as3_binop(operator) {
             Some(op) => As3Expr::spanless(As3ExprKind::Binary {
@@ -74,9 +75,9 @@ pub(super) fn as3_binary_node(operator: BinaryOperator, left: As3Expr, right: As
             }),
             None => As3Expr::spanless(As3ExprKind::Placeholder(format!(
                 "{} {} {}",
-                as3_expr_text(left.clone()),
+                ItemTokens::as3_expr(left.clone()).render_as3(),
                 operator.text(),
-                as3_expr_text(right)
+                ItemTokens::as3_expr(right).render_as3()
             ))),
         },
     }

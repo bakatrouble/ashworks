@@ -236,7 +236,7 @@ impl GraphTargetItem for CallMethodActionItem {
             .unwrap_or_default();
             format!("{object_toks}[{name_toks}]")
         };
-        let callee_expr = ItemTokens::literal_as2(&head).expr_as2();
+        let callee_expr = ItemTokens::as2_parsed(&head);
         let args: Vec<As2Expr> = self
             .arguments
             .iter()

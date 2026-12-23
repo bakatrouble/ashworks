@@ -179,7 +179,7 @@ impl GraphTargetItem for CallFunctionActionItem {
                 name_toks
             }
         };
-        let callee_expr = ItemTokens::literal_as2(&callee).expr_as2();
+        let callee_expr = ItemTokens::as2_parsed(&callee);
         let args: Vec<As2Expr> = self
             .arguments
             .iter()

@@ -134,7 +134,7 @@ impl GraphTargetItem for BitNotAvm2Item {
                 });
             if let Some(hex) = hex {
                 let text = format!("0x{hex}");
-                ItemTokens::literal_as3(&text).render_as3()
+                ItemTokens::as3_expr(ItemTokens::as3_parsed(&text)).render_as3()
             } else {
                 value.tokens(local_data).render_as3()
             }
@@ -142,7 +142,7 @@ impl GraphTargetItem for BitNotAvm2Item {
             "null".to_string()
         };
         let operator = self.unary.operator.text();
-        ItemTokens::literal_as3(&format!("{operator}{value_toks}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{operator}{value_toks}")))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

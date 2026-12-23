@@ -31,7 +31,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
-use crate::graph::token_render::{as3_assign_op, as3_expr_text, as3_option_expr};
+use crate::graph::token_render::{as3_assign_op, as3_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
@@ -151,7 +151,7 @@ impl SetSlotAvm2Item {
     /// Slot name tokens (Java `getName`).
     #[must_use]
     pub fn name_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&self.get_name_as_str(local_data))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(local_data)))
     }
 
     /// The corresponding get-slot item (Java
@@ -253,10 +253,10 @@ impl GraphTargetItem for SetSlotAvm2Item {
             let rendered = value.tokens(local_data).render_as3();
             if local_name == rendered {
                 // Assigning parameters to activation reg.
-                return ItemTokens::literal_as3("");
+                return ItemTokens::as3_expr(ItemTokens::as3_parsed(""));
             }
         }
-        let target = ItemTokens::literal_as3(&local_name).expr_as3();
+        let target = ItemTokens::as3_parsed(&local_name);
         // Java SetTypeIns.handleSetCoerce(value, type).toString
         // (2-arg funnel) for the plain value.
         if let Some(compound_operator) = self.compound_operator {
@@ -274,11 +274,11 @@ impl GraphTargetItem for SetSlotAvm2Item {
                 }));
             }
             let value_toks = value.as_ref().map_or_default(ItemTokens::render_as3);
-            return ItemTokens::literal_as3(&format!(
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
                 "{} {}= {value_toks}",
-                as3_expr_text(target),
+                ItemTokens::as3_expr(target).render_as3(),
                 compound_operator.text()
-            ));
+            )));
         }
         let value = self.get_value().and_then(|value| {
             with_item(handle_set_coerce(value, self.type_item), |item| {

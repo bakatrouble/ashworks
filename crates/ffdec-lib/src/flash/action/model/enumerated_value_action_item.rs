@@ -7,6 +7,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::ExprKind as As2ExprKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -87,7 +90,13 @@ impl GraphTargetItem for EnumeratedValueActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2("§§enumeration()")
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::PseudoCall {
+                name: "§§enumeration".to_string(),
+                args: Vec::new(),
+            },
+        ))
     }
 
     fn has_return_value(&self) -> bool {

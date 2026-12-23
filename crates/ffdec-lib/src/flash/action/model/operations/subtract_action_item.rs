@@ -7,7 +7,8 @@
 use crate::graph::model::binary_op_item::BinaryOpItemBaseArgs;
 use std::any::Any;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
@@ -152,52 +153,28 @@ impl GraphTargetItem for SubtractActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java SubtractActionItem.appendTo (coerce
         // arguments of nested toString dropped, as in
-        // the BinaryOpItemBase port).
-        let precedence = self.bin.base().precedence;
-        let body: String = if left_is_zero(self.bin.left_side) {
-            let operator = self.bin.operator.text();
+        // the BinaryOpItemBase port): a zero left side
+        // prints as a bare unary minus over the right.
+        if left_is_zero(self.bin.left_side) {
+            let precedence = self.bin.base().precedence;
             let right_precedence =
                 with_item(self.bin.right_side, |item| item.get_precedence()).unwrap_or_default();
-            let right_toks = with_item(self.bin.right_side, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let right_toks: String =
-                if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-                    format!("({right_toks})")
-                } else {
-                    right_toks
-                };
-            format!("{operator} {right_toks}")
-        } else if with_item(self.bin.right_side, |item| item.get_precedence()).unwrap_or_default()
-            >= precedence
-        {
-            let left_toks = with_item(self.bin.left_side, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let left_toks: String = if with_item(self.bin.left_side, |item| item.get_precedence())
-                .unwrap_or_default()
-                > precedence
-            {
-                format!("({left_toks})")
+            let right_expr = with_item(self.bin.right_side, |item| item.tokens(local_data))
+                .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+            let right = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+                As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Parenthesis(Box::new(right_expr)),
+                )
             } else {
-                left_toks
+                right_expr
             };
-            let operator = self.bin.operator.text();
-            format!(
-                "{left_toks} {operator} ({})",
-                with_item(self.bin.right_side, |item| item
-                    .tokens(local_data)
-                    .render_as2())
-                .unwrap_or_default()
-            )
-        } else {
-            // into_as2 extracts the dialect tokens: the body
-            // is assembled as dialect Tokens in this branch.
-            self.bin.tokens_binary(local_data).render_as2()
-        };
-        ItemTokens::literal_as2(&(body))
+            return ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::UnaryOperator(UnaryOperator::Sub, Box::new(right)),
+            ));
+        }
+        self.bin.tokens_binary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

@@ -175,7 +175,7 @@ impl GraphTargetItem for XmlAvm2Item {
             // (parser slice pending) and falls back to
             // `new XML("...")` when invalid; the port
             // takes the valid path.
-            return ItemTokens::literal_as3(&handled);
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&handled));
         }
         let mut parts_toks: Vec<String> = Vec::new();
         for index in 0..self.parts.len() {
@@ -225,7 +225,7 @@ impl GraphTargetItem for XmlAvm2Item {
                 ));
             }
         }
-        ItemTokens::literal_as3(&parts_toks.join(""))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&parts_toks.join("")))
     }
 
     fn has_return_value(&self) -> bool {

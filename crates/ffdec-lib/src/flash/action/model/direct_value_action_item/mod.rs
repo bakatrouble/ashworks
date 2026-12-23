@@ -29,8 +29,9 @@ mod copy_impl;
 use std::any::Any;
 use std::hash::{Hash, Hasher};
 
+use ash_ast::as2::ast::Expr as As2Expr;
+
 use crate::flash::EcmaValue;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
 use crate::graph::item_arena::{ItemArena, ItemId};
@@ -150,7 +151,9 @@ impl DirectValueActionItem {
     /// Unquoted token form (Java `appendToNoQuotes`).
     #[must_use]
     pub fn tokens_no_quotes(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2(&self.to_string_no_quotes(local_data))
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(
+            &self.to_string_no_quotes(local_data),
+        ))
     }
 
     /// Unquoted string form (Java `toStringNoQuotes`).
@@ -240,18 +243,9 @@ impl GraphTargetItem for DirectValueActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let body: String = match &self.value {
-            PushValue::Str(text) => {
-                let text = format!("\"{}\"", escape_action_script_string(text));
-                ItemTokens::literal_as2(&text).render_as2()
-            }
-            PushValue::Constant(index) => {
-                let text = format!(
-                    "\"{}\"",
-                    escape_action_script_string(&self.resolve_constant(index.index))
-                );
-                ItemTokens::literal_as2(&text).render_as2()
-            }
+        let expr: As2Expr = match &self.value {
+            PushValue::Str(text) => As2Expr::string(text.clone()),
+            PushValue::Constant(index) => As2Expr::string(self.resolve_constant(index.index)),
             PushValue::Register(register) => {
                 // Java records src-data (localName/regIndex)
                 // and prints through appendWithData
@@ -263,15 +257,11 @@ impl GraphTargetItem for DirectValueActionItem {
                     src_data.local_name = Some(register.translate());
                     src_data.reg_index = register.number;
                 }
-                let text = printed_register(register, local_data);
-                ItemTokens::literal_as2(&text).render_as2()
+                ItemTokens::as2_parsed(&printed_register(register, local_data))
             }
-            other => {
-                let text = push_value_to_ecma(other).to_string_value();
-                ItemTokens::literal_as2(&text).render_as2()
-            }
+            other => ItemTokens::as2_parsed(&push_value_to_ecma(other).to_string_value()),
         };
-        ItemTokens::literal_as2(&(body))
+        ItemTokens::as2_expr(expr)
     }
 
     fn is_compile_time(&self) -> bool {

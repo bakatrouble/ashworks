@@ -124,12 +124,12 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
             type_size = "f32x4".to_string();
         }
         let name = format!("l{type_size}");
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "{name}({})",
             with_item(self.ofs, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {

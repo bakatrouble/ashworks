@@ -216,7 +216,7 @@ impl SimpleValue for ThisAvm2Item {
 
 /// `<printed>.this` member expression.
 fn this_member(printed: &str) -> ItemTokens {
-    let base = ItemTokens::literal_as3(printed).expr_as3();
+    let base = ItemTokens::as3_parsed(printed);
     ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
         base: Box::new(base),
         selector: Selector::spanless(SelectorKind::Name(Symbol::intern("this"))),

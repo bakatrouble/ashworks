@@ -275,14 +275,16 @@ fn full_multiname_property_tokens(
         .render_as3();
     if operator_toks.is_empty() || null_condition {
         let head: String = head.unwrap_or_default();
-        return ItemTokens::literal_as3(&format!("{head}{operator_toks}{full_toks}"));
+        return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+            "{head}{operator_toks}{full_toks}"
+        )));
     }
     let base = head_expr(head.as_deref());
     let selector_kind = member_selector(&full_toks, true).unwrap_or_else(|| {
         SelectorKind::Qualified(Qualified {
             qualifier: None,
             name: None,
-            computed: Some(Box::new(ItemTokens::literal_as3(&full_toks).expr_as3())),
+            computed: Some(Box::new(ItemTokens::as3_parsed(&full_toks))),
             is_attr: false,
         })
     });
@@ -296,7 +298,7 @@ fn full_multiname_property_tokens(
 /// absent).
 fn head_expr(head: Option<&str>) -> As3Expr {
     match head {
-        Some(text) => ItemTokens::literal_as3(text).expr_as3(),
+        Some(text) => ItemTokens::as3_parsed(text),
         None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
     }
 }
@@ -337,19 +339,19 @@ fn attribute_qname_tokens(
     };
     if null_condition {
         let head: String = head.unwrap_or_default();
-        return ItemTokens::literal_as3(&format!(
+        return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "{head}{operator}@[new QName({},{name_toks})]",
             with_item(namespace, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ));
+        )));
     }
     let base = head_expr(head.as_deref());
     let ns_expr = with_item(namespace, |item| item.tokens(local_data)).map_or_else(
         || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
         ItemTokens::expr_as3,
     );
-    let name_expr = ItemTokens::literal_as3(&name_toks).expr_as3();
+    let name_expr = ItemTokens::as3_parsed(&name_toks);
     let qname_new = As3Expr::spanless(As3ExprKind::New {
         callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(
             ash_ids::Symbol::intern("QName"),

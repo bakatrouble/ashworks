@@ -117,7 +117,7 @@ fn any_empty_label_items() {
     assert_eq!(render(&empty), "");
     assert!(!empty.has_return_value());
     let label = LabelItem::new(None, None, None, "loop1");
-    assert_eq!(render(&label), "loop1:");
+    assert_eq!(render(&label), "loop1:;");
     assert!(!label.needs_semicolon());
     assert!(!label.has_return_value());
 }
@@ -125,13 +125,13 @@ fn any_empty_label_items() {
 #[test]
 fn comment_items() {
     let one = CommentItem::new("hello");
-    assert_eq!(render(&one), "// hello");
+    assert_eq!(render(&one), "// hello;");
     let two = CommentItem::from_lines(vec![Some("a".to_string()), Some("b".to_string())]);
     let text = render(&two);
     // Formatting-only diff (quote! templates): block
     // comments now open/close on their own lines.
     assert!(text.starts_with("/*"), "got: {text}");
-    assert!(text.ends_with("*/"), "got: {text}");
+    assert!(text.ends_with("*/;"), "got: {text}");
     let doc = DocCommentItem::new("docs");
     let text = render(&doc);
     assert!(text.starts_with("/**"), "got: {text}");

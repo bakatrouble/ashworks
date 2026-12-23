@@ -240,7 +240,7 @@ impl GraphTargetItem for GetVariableActionItem {
         if direct.is_some() && self.print_obfuscated_name {
             let text = direct.map_or_default(|item| item.to_string_no_quotes(local_data));
             let printed = print_identifier(&text);
-            return ItemTokens::literal_as2(&printed);
+            return ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed));
         }
         let valid_string_name = direct.is_some_and(|item| {
             item.is_string()

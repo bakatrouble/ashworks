@@ -3,6 +3,10 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
+
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -105,14 +109,15 @@ impl GraphTargetItem for DocCommentItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        // Deferred structured conversion: Comment stmt
-        // fragments render a trailing `;` at fragment
-        // level, breaking the legacy text contract.
-        // Converts with the final Text-variant deletion.
-        ItemTokens::shared(
-            self.comment_payload(),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        let payload = self.comment_payload();
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Comment(payload)))
+        } else {
+            ItemTokens::as2_stmt(As2Spanned::new(
+                As2Span::default(),
+                As2StatementKind::Comment(payload),
+            ))
+        }
     }
 
     fn is_empty(&self) -> bool {

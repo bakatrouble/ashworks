@@ -107,7 +107,7 @@ impl GraphTargetItem for ReturnValueAvm2Item {
         let value_toks: String = self.get_value().map_or_default(|__value_id| {
             with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
-        ItemTokens::literal_as3(&format!("return {value_toks}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("return {value_toks}")))
     }
 
     fn has_side_effect(&self) -> bool {

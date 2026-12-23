@@ -107,7 +107,7 @@ impl GraphTargetItem for DoubleValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&number_to_string(self.value))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&number_to_string(self.value)))
     }
 
     fn is_compile_time(&self) -> bool {

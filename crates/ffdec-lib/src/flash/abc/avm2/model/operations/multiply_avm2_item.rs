@@ -129,36 +129,7 @@ impl GraphTargetItem for MultiplyAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let bin = self.binary_base();
-        let left_toks = with_item(bin.left_side, |item| item.tokens(local_data).render_as3())
-            .unwrap_or_default();
-        let operator = bin.operator.text();
-        let body: String = if with_item(bin.right_side, |item| {
-            item.as_any()
-                .downcast_ref::<super::modulo_avm2_item::ModuloAvm2Item>()
-                .is_some()
-        })
-        .unwrap_or(false)
-        {
-            let left_toks: String = if with_item(bin.left_side, |item| item.get_precedence())
-                .unwrap_or_default()
-                > bin.base().precedence
-            {
-                format!("({left_toks})")
-            } else {
-                left_toks
-            };
-            format!(
-                "{left_toks} {operator} ({})",
-                with_item(bin.right_side, |item| item.tokens(local_data).render_as3())
-                    .unwrap_or_default()
-            )
-        } else {
-            // into_as3 extracts the dialect tokens: the body
-            // is assembled as dialect Tokens in this branch.
-            bin.tokens_binary(local_data).render_as3()
-        };
-        ItemTokens::literal_as3(&(body))
+        self.binary_base().tokens_binary(local_data)
     }
 
     fn is_compile_time(&self) -> bool {

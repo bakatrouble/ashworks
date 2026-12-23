@@ -167,13 +167,13 @@ macro_rules! load_like {
                     .unwrap_or_default()
                     .render_as2(),
                 ];
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::call_suffix_tokens(
                         $printed,
                         &args,
                         method_suffix(self.method),
                     )),
-                )
+                ))
             }
 
             fn has_side_effect(&self) -> bool {

@@ -68,7 +68,7 @@ pub(crate) fn get_definition_by_name_tokens(
         with_item(__value_id, |name| name.tokens(local_data).render_as3())
             .unwrap_or_else(String::new)
     });
-    Some(ItemTokens::literal_as3(&format!(
+    Some(ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
         "({callee}({prefix_toks}{name_toks}))"
-    )))
+    ))))
 }

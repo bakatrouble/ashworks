@@ -154,7 +154,7 @@ impl GraphTargetItem for InitObjectActionItem {
                 let name_toks: String = if simple_direct {
                     let printed =
                         print_identifier(&to_string_no_quotes_text(&**must_rc(*name), local_data));
-                    ItemTokens::literal_as2(&printed).render_as2()
+                    ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
                 } else {
                     let name_toks = with_item(*name, |item| item.tokens(local_data))
                         .unwrap_or_default()
@@ -179,7 +179,10 @@ impl GraphTargetItem for InitObjectActionItem {
                 format!("{name_toks}:{value_toks}")
             })
             .collect();
-        ItemTokens::literal_as2(&format!("{{{}}}", pairs_toks.join(",")))
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
+            "{{{}}}",
+            pairs_toks.join(",")
+        )))
     }
 
     fn has_side_effect(&self) -> bool {

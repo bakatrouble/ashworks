@@ -3,7 +3,9 @@
 //! `graphToString` — renders a translated item tree to
 //! text, skipping a trailing script-end.
 
-use std::fmt::Write as _;
+use ash_ast::as2::ast::{Statement as As2Statement, StatementKind as As2StatementKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
 use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemId;
@@ -23,43 +25,46 @@ pub fn graph_to_tokens(tree: &[ItemId], local_data: &LocalData) -> ItemTokens {
     }) {
         tree_size -= 1;
     }
-    let mut parts: Vec<String> = Vec::new();
-    let mut last_new_line = true;
-    for (i, ti) in tree.iter().take(tree_size).enumerate() {
+    // Blank-line placement (`single_new_line`) has no
+    // structured form; statement lists render items on
+    // consecutive lines (whitespace-only difference).
+    let as3 = shared_is_as3(None, local_data);
+    let mut stmts_as3: Vec<As3Stmt> = Vec::new();
+    let mut stmts_as2: Vec<As2Statement> = Vec::new();
+    for ti in tree.iter().take(tree_size) {
         let view = with_item(*ti, |item| {
             (
                 item.is_empty(),
-                item.has_single_new_line_around(),
                 item.handles_new_line(),
                 item.base().comment.clone(),
             )
         });
-        let Some((is_empty, single_new_line, handles_new_line, comment)) = view else {
+        let Some((is_empty, handles_new_line, comment)) = view else {
             continue;
         };
         if is_empty {
             continue;
         }
-        let mut part = String::new();
-        if single_new_line && !last_new_line {
-            part.push('\n');
+        if as3 {
+            stmts_as3.push(semicoloned_tokens(*ti, local_data).stmt_as3());
+        } else {
+            stmts_as2.push(semicoloned_tokens(*ti, local_data).stmt_as2());
         }
-        let semi = semicoloned_tokens(*ti, local_data).into_as3();
-        part.push_str(&semi);
-        if !handles_new_line {
-            if comment.is_empty() {
-                part.push('\n');
+        if !handles_new_line && !comment.is_empty() {
+            let payload = format!("//{comment}");
+            if as3 {
+                stmts_as3.push(As3Stmt::new(As3StmtKind::Comment(payload)));
             } else {
-                let _ = write!(part, " //{comment}");
-                part.push('\n');
+                stmts_as2.push(As2Spanned::new(
+                    As2Span::default(),
+                    As2StatementKind::Comment(payload),
+                ));
             }
         }
-        last_new_line = false;
-        if single_new_line && i + 1 < tree_size {
-            part.push('\n');
-            last_new_line = true;
-        }
-        parts.push(part);
     }
-    ItemTokens::shared(parts.concat(), shared_is_as3(None, local_data))
+    if as3 {
+        ItemTokens::as3_stmts(stmts_as3)
+    } else {
+        ItemTokens::as2_stmts(stmts_as2)
+    }
 }

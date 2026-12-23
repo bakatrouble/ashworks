@@ -191,7 +191,7 @@ impl GraphTargetItem for LocalRegAvm2Item {
             &local_data.used_deobfuscations,
         );
         self.base().src_data_mut().local_name = Some(name.clone());
-        ItemTokens::literal_as3(&name)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
     }
 
     fn get_through_register(&self, self_id: ItemId) -> ItemId {

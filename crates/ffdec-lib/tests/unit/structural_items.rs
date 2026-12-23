@@ -94,7 +94,7 @@ fn break_continue_print_without_nul_pass() {
     // Legacy WhileItem/ContinueItem rendering is retired
     // (dead append paths); BreakItem still prints plainly.
     let break_item = BreakItem::new(None, None, None, 1);
-    assert_eq!(render(&break_item), "break");
+    assert_eq!(render(&break_item), "break;");
     // Continue prints without a label suffix by default.
     let cont = ContinueItem::new(None, None, None, 9);
     assert!(!cont.label_required());

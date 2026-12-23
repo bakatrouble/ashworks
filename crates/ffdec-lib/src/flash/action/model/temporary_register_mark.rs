@@ -84,7 +84,7 @@ impl GraphTargetItem for TemporaryRegisterMark {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let out = String::new();
-        ItemTokens::literal_as2(&(out))
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&(out)))
     }
 
     fn is_empty(&self) -> bool {

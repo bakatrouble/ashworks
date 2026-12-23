@@ -140,13 +140,13 @@ macro_rules! inc_dec_item {
                     crate::graph::item_arena::with_item(self.object, |item| item.get_precedence())
                         .unwrap_or_default()
                         > PRECEDENCE_ADDITIVE;
-                ItemTokens::literal_as2(
+                ItemTokens::as2_expr(ItemTokens::as2_parsed(
                     &(crate::flash::action::model::action_item::pre_op_tokens(
                         &object_toks,
                         wrap,
                         $suffix,
                     )),
-                )
+                ))
             }
 
             fn is_compile_time(&self) -> bool {

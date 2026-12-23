@@ -142,7 +142,7 @@ impl GraphTargetItem for ExceptionAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = exception_var_name(&self.exception, local_data);
-        ItemTokens::literal_as3(&name)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
     }
 
     fn has_return_value(&self) -> bool {

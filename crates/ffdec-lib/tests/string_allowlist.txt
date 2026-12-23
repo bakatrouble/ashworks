@@ -32,11 +32,6 @@ as-format|flash/abc/avm2/model/new_function_avm2_item/mod.rs|2
 as-format|flash/abc/avm2/model/new_object_avm2_item.rs|2
 as-format|flash/abc/avm2/model/next_name_avm2_item.rs|1
 as-format|flash/abc/avm2/model/next_value_avm2_item.rs|1
-as-format|flash/abc/avm2/model/operations/add_avm2_item.rs|2
-as-format|flash/abc/avm2/model/operations/divide_avm2_item.rs|2
-as-format|flash/abc/avm2/model/operations/modulo_avm2_item.rs|2
-as-format|flash/abc/avm2/model/operations/multiply_avm2_item.rs|2
-as-format|flash/abc/avm2/model/operations/subtract_avm2_item.rs|2
 as-format|flash/abc/avm2/model/return_value_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_local_avm2_item.rs|2
 as-format|flash/abc/avm2/model/set_property_avm2_item.rs|1
@@ -54,8 +49,6 @@ as-format|flash/action/model/delete_action_item.rs|2
 as-format|flash/action/model/extends_implements_items/mod.rs|2
 as-format|flash/action/model/init_object_action_item.rs|3
 as-format|flash/action/model/new_method_action_item.rs|1
-as-format|flash/action/model/operations/add_action_item.rs|2
-as-format|flash/action/model/operations/subtract_action_item.rs|3
 as-format|flash/action/model/set_member_action_item.rs|3
 as-format|flash/action/model/set_variable_action_item.rs|1
 as-format|flash/action/model/store_register_action_item.rs|2

@@ -90,12 +90,12 @@ impl GraphTargetItem for InvalidAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "§§invalid({})",
             super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone())
                 .tokens(local_data)
                 .render_as3()
-        ))
+        )))
     }
 
     fn has_side_effect(&self) -> bool {

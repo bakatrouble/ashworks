@@ -128,7 +128,7 @@ impl GetSlotAvm2Item {
     /// Slot name tokens (Java `getName`).
     #[must_use]
     pub fn name_tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3(&self.get_name_as_str(local_data))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.get_name_as_str(local_data)))
     }
 
     /// Java `hashCode()` (`67`-based over scope and slot
@@ -174,7 +174,7 @@ impl GraphTargetItem for GetSlotAvm2Item {
         // Java GetSlotAVM2Item.appendTo (:88):
         // getSrcData().localName = name.
         self.base().src_data_mut().local_name = Some(name.clone());
-        ItemTokens::literal_as3(&name)
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
     }
 
     fn has_return_value(&self) -> bool {

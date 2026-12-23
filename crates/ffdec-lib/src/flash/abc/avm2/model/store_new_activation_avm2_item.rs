@@ -95,7 +95,7 @@ impl GraphTargetItem for StoreNewActivationAvm2Item {
         // addCurrentMethodData (highlight data is not
         // carried by the text writer); nothing is
         // printed, as in Java.
-        ItemTokens::literal_as3(&(out))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&(out)))
     }
 
     fn is_empty(&self) -> bool {

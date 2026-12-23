@@ -52,7 +52,9 @@ pub(super) fn empty_property_tokens(
     } else {
         effective_rc.tokens(local_data).render_as3()
     };
-    ItemTokens::literal_as3(&format!("{qualifier_toks}{name_toks}"))
+    ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
+        "{qualifier_toks}{name_toks}"
+    )))
 }
 
 /// Shadowed-trait qualifier (Java

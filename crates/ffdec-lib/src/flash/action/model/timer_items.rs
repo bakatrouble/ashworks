@@ -11,6 +11,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::EcmaValue;
 use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -90,7 +93,13 @@ impl GraphTargetItem for GetTimeActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2("getTimer()")
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("getTimer")),
+                args: Vec::new(),
+            },
+        ))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -208,7 +217,13 @@ impl GraphTargetItem for GetVersionActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2("getVersion()")
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("getVersion")),
+                args: Vec::new(),
+            },
+        ))
     }
 
     fn has_return_value(&self) -> bool {

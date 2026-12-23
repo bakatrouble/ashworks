@@ -23,7 +23,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
-use crate::graph::token_render::{as2_assign_operator, as2_expr_text, as2_option_expr};
+use crate::graph::token_render::{as2_assign_operator, as2_option_expr};
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase, is_valid_name, print_identifier};
@@ -203,7 +203,7 @@ impl GraphTargetItem for SetVariableActionItem {
                 .as_any()
                 .downcast_ref::<DirectValueActionItem>()
                 .map_or_default(|item| item.to_string_no_quotes(local_data));
-            let target = ItemTokens::literal_as2(&print_identifier(&name_text)).expr_as2();
+            let target = ItemTokens::as2_parsed(&print_identifier(&name_text));
             if let Some(operator) = self.compound_operator {
                 let value = self.compound_value.and_then(|value_id| {
                     with_item(value_id, |compound| compound.tokens(local_data))
@@ -216,11 +216,11 @@ impl GraphTargetItem for SetVariableActionItem {
                     ));
                 }
                 let value_toks = value.as_ref().map_or_default(ItemTokens::render_as2);
-                return ItemTokens::literal_as2(&format!(
+                return ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
                     "{} {}= {value_toks}",
-                    as2_expr_text(target),
+                    ItemTokens::as2_expr(target).render_as2(),
                     operator.text()
-                ));
+                )));
             }
             let value_expr = self.value().tokens(local_data).expr_as2();
             return ItemTokens::as2_expr(As2Spanned::new(

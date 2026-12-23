@@ -7,13 +7,13 @@
 //! rendered texts.
 
 use ash_ast::as2::ast::{
-    BinaryOperator, Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind,
-    Statement as As2Statement, StatementKind as As2StatementKind,
+    BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, Statement as As2Statement,
+    StatementKind as As2StatementKind,
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{
-    AssignOp, Expr as As3Expr, ExprKind as As3ExprKind, Program as As3Program, Stmt as As3Stmt,
-    StmtKind as As3StmtKind, TypeRef,
+    AssignOp, Expr as As3Expr, ExprKind as As3ExprKind, Stmt as As3Stmt, StmtKind as As3StmtKind,
+    TypeRef,
 };
 
 use crate::flash::ecma::number_to_string;
@@ -89,38 +89,6 @@ pub fn braced_text(body: &str) -> String {
     }
 }
 
-/// AS2 expression text rendered through `ash-print`
-/// (statement-wrapped, trailing `;` and newline stripped).
-#[must_use]
-pub fn as2_expr_text(expr: As2Expr) -> String {
-    let stmt = As2Spanned::expr_stmt(expr);
-    let document = As2Document {
-        statements: vec![stmt],
-    };
-    let options = ash_print::as2::PrintOptions {
-        max_width: usize::MAX,
-        ..ash_print::as2::PrintOptions::default()
-    };
-    let text = ash_print::as2::print_document(&document, &options);
-    let text = text.strip_suffix('\n').unwrap_or(&text);
-    text.strip_suffix(';').unwrap_or(text).to_string()
-}
-
-/// AS2 statement text rendered through `ash-print`
-/// (trailing newline stripped, `;` kept as printed).
-#[must_use]
-pub fn as2_stmt_text(stmt: As2Statement) -> String {
-    let document = As2Document {
-        statements: vec![stmt],
-    };
-    let options = ash_print::as2::PrintOptions {
-        max_width: usize::MAX,
-        ..ash_print::as2::PrintOptions::default()
-    };
-    let text = ash_print::as2::print_document(&document, &options);
-    text.strip_suffix('\n').unwrap_or(&text).to_string()
-}
-
 /// Parse a rendered AS2 expression text into a
 /// structured node when it reparses and reprints
 /// byte-identically.
@@ -134,7 +102,7 @@ pub fn as2_parsed_expr(text: &str) -> Option<As2Expr> {
         As2StatementKind::Expr(expr) => expr.clone(),
         _ => return None,
     };
-    if as2_expr_text(expr.clone()) == text {
+    if ItemTokens::as2_expr(expr.clone()).render_as2() == text {
         Some(expr)
     } else {
         None
@@ -155,7 +123,7 @@ pub fn as2_parsed_stmt(text: &str, semi: bool) -> Option<As2Statement> {
         return None;
     }
     let stmt = document.statements.into_iter().next()?;
-    let printed = as2_stmt_text(stmt.clone());
+    let printed = ItemTokens::as2_stmt(stmt.clone()).render_as2();
     let mut expected = text.to_string();
     if semi && !expected.ends_with(';') {
         expected.push(';');
@@ -227,34 +195,6 @@ pub fn as3_type_ref(text: &str) -> TypeRef {
     }
 }
 
-/// AS3 expression text rendered through `ash-print`
-/// (statement-wrapped, trailing `;` and newline stripped).
-#[must_use]
-pub fn as3_expr_text(expr: As3Expr) -> String {
-    let stmt = As3Stmt::new(As3StmtKind::Expr(expr));
-    let program = As3Program::new(Vec::new(), vec![stmt]);
-    let options = ash_print::as3::PrintOptions {
-        max_width: usize::MAX,
-        ..ash_print::as3::PrintOptions::default()
-    };
-    let text = ash_print::as3::print_program(&program, &options);
-    let text = text.strip_suffix('\n').unwrap_or(&text);
-    text.strip_suffix(';').unwrap_or(text).to_string()
-}
-
-/// AS3 statement text rendered through `ash-print`
-/// (trailing newline stripped, `;` kept as printed).
-#[must_use]
-pub fn as3_stmt_text(stmt: As3Stmt) -> String {
-    let program = As3Program::new(Vec::new(), vec![stmt]);
-    let options = ash_print::as3::PrintOptions {
-        max_width: usize::MAX,
-        ..ash_print::as3::PrintOptions::default()
-    };
-    let text = ash_print::as3::print_program(&program, &options);
-    text.strip_suffix('\n').unwrap_or(&text).to_string()
-}
-
 /// Parse a rendered AS3 expression text into a
 /// structured node when it reparses and reprints
 /// byte-identically.
@@ -268,7 +208,7 @@ pub fn as3_parsed_expr(text: &str) -> Option<As3Expr> {
         As3StmtKind::Expr(expr) => expr.clone(),
         _ => return None,
     };
-    if as3_expr_text(expr.clone()) == text {
+    if ItemTokens::as3_expr(expr.clone()).render_as3() == text {
         Some(expr)
     } else {
         None
@@ -290,7 +230,7 @@ pub fn as3_parsed_stmt(text: &str, semi: bool) -> Option<As3Stmt> {
         return None;
     }
     let stmt = program.statements.into_iter().next()?;
-    let printed = as3_stmt_text(stmt.clone());
+    let printed = ItemTokens::as3_stmt(stmt.clone()).render_as3();
     let mut expected = text.to_string();
     if semi && !expected.ends_with(';') {
         expected.push(';');

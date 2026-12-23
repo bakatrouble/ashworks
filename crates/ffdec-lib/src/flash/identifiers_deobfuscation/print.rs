@@ -258,7 +258,7 @@ pub fn print_type_text<S: std::hash::BuildHasher>(
 /// Appends one raw literal fragment to an erased tree
 /// in its own dialect (whole-fragment template).
 fn append_literal(out: &mut ItemTokens, text: &str) {
-    out.append_text(text);
+    out.append_suffix(text);
 }
 
 /// Appends an obfuscated identifier (Java static
@@ -327,7 +327,7 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
     }
     {
         // Line terminator in the sequential writer (no parent template rows).
-        out.append_text("\n");
+        out.append_suffix("\n");
         let mut comment_lines: Vec<String> = Vec::new();
         for obfuscated in used_deobfuscations {
             let Some(deobfuscated) = swf.obfuscated_identifier(obfuscated) else {
@@ -358,11 +358,11 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
         match out {
             ItemTokens::As3(_) => {
                 let text = doc.render_as3();
-                out.append_text(&text);
+                out.append_suffix(&text);
             }
             ItemTokens::As2(_) => {
                 let text = doc.render_as2();
-                out.append_text(&text);
+                out.append_suffix(&text);
             }
         }
     }

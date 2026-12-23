@@ -173,7 +173,7 @@ impl GraphTargetItem for NameValuePair {
             Some(value) => value.tokens(local_data).render_as3(),
             None => String::new(),
         };
-        ItemTokens::literal_as3(&format!("{name_toks}:{value_toks}"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name_toks}:{value_toks}")))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -131,9 +131,9 @@ impl GraphTargetItem for NextValueAvm2Item {
             let local_reg_toks = with_item(*local_reg, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3();
-            return ItemTokens::literal_as3(&(local_reg_toks));
+            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&(local_reg_toks)));
         }
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "§§nextvalue({},{})",
             with_item(self.index, |item| item.tokens(local_data))
                 .unwrap_or_default()
@@ -141,7 +141,7 @@ impl GraphTargetItem for NextValueAvm2Item {
             with_item(self.obj, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ))
+        )))
     }
 
     fn has_return_value(&self) -> bool {

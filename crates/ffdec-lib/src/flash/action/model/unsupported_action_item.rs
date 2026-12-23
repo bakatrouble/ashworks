@@ -97,7 +97,9 @@ impl GraphTargetItem for UnsupportedActionItem {
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
         let value = &self.value;
-        ItemTokens::literal_as2(&format!("// Unsupported by decompiler:{value}"))
+        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
+            "// Unsupported by decompiler:{value}"
+        )))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -152,12 +152,12 @@ impl GraphTargetItem for WithAvm2Item {
         // Java: formatting.spaceBeforeParenthesesWithParentheses
         // gates a space before "(" — shipped default
         // false (CodeFormatting), no plain-core hook.
-        ItemTokens::literal_as3(&format!(
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
             "with({}) {{",
             with_item(self.scope, |item| item.tokens(local_data))
                 .unwrap_or_default()
                 .render_as3()
-        ))
+        )))
     }
 
     fn needs_new_line(&self) -> bool {

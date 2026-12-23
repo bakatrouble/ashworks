@@ -5,6 +5,9 @@ use std::any::Any;
 
 use std::rc::Rc;
 
+use ash_ast::as2::ast::Statement as As2Statement;
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
+
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;
@@ -88,15 +91,14 @@ impl GraphTargetItem for LabelItem {
         &mut self.base
     }
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        // Deferred structured conversion: stmt fragments
-        // render a trailing `;`, but the fragment contract
-        // is the unsuffixed legacy `name:` text (and there
-        // is no bare-label node form). Converts with the
-        // final Text-variant deletion.
-        ItemTokens::shared(
-            format!("{}:", self.label_name),
-            shared_is_as3(self.base().dialect.as_deref(), local_data),
-        )
+        // Placeholder statement (no bare-label node form);
+        // the legacy `name:` text rides as payload.
+        let text = format!("{}:", self.label_name);
+        if shared_is_as3(self.base().dialect.as_deref(), local_data) {
+            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Placeholder(text)))
+        } else {
+            ItemTokens::as2_stmt(As2Statement::placeholder(text))
+        }
     }
 
     fn needs_new_line(&self) -> bool {

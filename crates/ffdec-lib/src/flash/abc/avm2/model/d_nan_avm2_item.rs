@@ -6,6 +6,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
@@ -91,8 +93,8 @@ impl GraphTargetItem for DNanAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        // Java comment: no distinct decimal-NaN constant ItemTokens::literal_as3(&(out))
-        ItemTokens::literal_as3("NaN")
+        // Java comment: no distinct decimal-NaN constant.
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number("NaN".to_string())))
     }
 
     fn has_return_value(&self) -> bool {

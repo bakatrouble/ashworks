@@ -236,9 +236,9 @@ impl GraphTargetItem for TypeItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = self.printable_name(local_data);
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
-            ItemTokens::as3_expr(ItemTokens::literal_as3(&name).expr_as3())
+            ItemTokens::as3_expr(ItemTokens::as3_parsed(&name))
         } else {
-            ItemTokens::as2_expr(ItemTokens::literal_as2(&name).expr_as2())
+            ItemTokens::as2_expr(ItemTokens::as2_parsed(&name))
         }
     }
 

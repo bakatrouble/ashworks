@@ -47,7 +47,7 @@ fn legacy_try_tokens(
         let body_toks = finally_tokens.render_as2();
         let _ = write!(out, " finally {body_toks}");
     }
-    ItemTokens::literal_as2(&out)
+    ItemTokens::as2_expr(ItemTokens::as2_parsed(&out))
 }
 
 /// Per-command statements for a clause body.

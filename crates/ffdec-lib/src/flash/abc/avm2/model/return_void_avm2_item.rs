@@ -89,7 +89,7 @@ impl GraphTargetItem for ReturnVoidAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as3("return")
+        ItemTokens::as3_expr(ItemTokens::as3_parsed("return"))
     }
 
     fn has_side_effect(&self) -> bool {

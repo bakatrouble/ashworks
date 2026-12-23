@@ -115,7 +115,7 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
             with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
         let name = format!("si{}", self.size);
-        ItemTokens::literal_as3(&format!("{name}({value_toks})"))
+        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name}({value_toks})")))
     }
 
     fn has_return_value(&self) -> bool {
