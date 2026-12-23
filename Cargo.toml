@@ -68,6 +68,10 @@ clap = "4.6.10"
 criterion = "0.8"
 crc32fast = "1"
 cssparser = "0.38"
+# Static enum dispatch for ffdec-lib's closed GraphItem enum
+# (trait forwarding generated from the single enum definition,
+# replacing the former generated dispatch tables).
+enum_dispatch = "0.3"
 genco = "0.20.2"
 indexmap = "2"
 # Progress display for ffdec-cli only: the ffdec-lib

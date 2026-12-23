@@ -14,6 +14,8 @@ name = "ffdec_lib"
 path = "src/lib.rs"
 
 [dependencies]
+# Static enum dispatch for the closed GraphItem enum.
+enum_dispatch = { workspace = true }
 quick-xml = { workspace = true }
 roxmltree = { workspace = true }
 genco-lang-avmasm = { workspace = true }
