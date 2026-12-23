@@ -5,13 +5,13 @@
 
 use std::rc::Rc;
 
+use super::graph_hooks_base::is_loop_break_target;
 use super::hooks::can_handle_loop;
 use super::hooks_dispatch::check_part_with_output;
-use super::print_helpers::is_loop_break_target;
 use super::print_stmt_connected::make_all_commands_cmd;
 use super::print_stop_visited::{CheckStopAndVisitedInputs, check_stop_and_visited};
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_helpers::BaseCheckPartWithOutputInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckPartWithOutputInputs;
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -21,10 +21,10 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::Stmt;
-use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 
 /// Arguments for [`check_loop_boundaries`].
-pub(crate) struct CheckLoopBoundariesArgs<'a, 'b> {
+pub(crate) struct CheckLoopBoundariesInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub state: &'a mut PrintState,
@@ -35,7 +35,7 @@ pub(crate) struct CheckLoopBoundariesArgs<'a, 'b> {
     pub local_line_start: Option<&'a SourceId>,
 }
 
-pub(crate) fn check_loop_boundaries(args: CheckLoopBoundariesArgs) -> bool {
+pub(crate) fn check_loop_boundaries(args: CheckLoopBoundariesInputs) -> bool {
     let mut args = args;
     let _ = args.local_line_start;
     let v_can_handle_loop = {
@@ -57,7 +57,7 @@ pub(crate) fn check_loop_boundaries(args: CheckLoopBoundariesArgs) -> bool {
 
 /// Ignored-loop scan of [`check_loop_boundaries`].
 fn scan_ignored_loop(
-    args: &mut CheckLoopBoundariesArgs,
+    args: &mut CheckLoopBoundariesInputs,
     v_can_handle_loop: bool,
 ) -> Option<LoopRef> {
     let mut ignored_loop: Option<LoopRef> = None;
@@ -86,7 +86,7 @@ fn scan_ignored_loop(
 /// Break-target sweep of [`check_loop_boundaries`];
 /// true when a break/continue was emitted.
 fn check_loop_break_targets(
-    args: &mut CheckLoopBoundariesArgs,
+    args: &mut CheckLoopBoundariesInputs,
     ignored_loop: Option<&LoopRef>,
 ) -> bool {
     for l in (0..args.cx.output.loops.len()).rev() {
@@ -222,9 +222,9 @@ pub(crate) fn entry_checks(
         return EntryOutcome::Break;
     };
     let part = checked;
-    state.precontinue_commands = stmt_list_new();
+    state.precontinue_commands = empty_stmt_list();
     let local_line_start = cx.inputs.local_data.borrow().line_start_instruction();
-    if check_loop_boundaries(CheckLoopBoundariesArgs {
+    if check_loop_boundaries(CheckLoopBoundariesInputs {
         graph,
         cx,
         state,

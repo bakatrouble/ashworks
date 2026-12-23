@@ -22,13 +22,16 @@ fn ptr(expr: &ExprRef) -> usize {
 pub(super) fn opt_eq(a: Option<&ExprRef>, b: Option<&ExprRef>, seen: &mut HashSet<Pair>) -> bool {
     match (a, b) {
         (None, None) => true,
-        (Some(a), Some(b)) => eq_inner(a, b, seen),
+        (Some(a), Some(b)) => exprs_equal_guarded(a, b, seen),
         _ => false,
     }
 }
 
 pub(super) fn list_eq(a: &[ExprRef], b: &[ExprRef], seen: &mut HashSet<Pair>) -> bool {
-    a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| eq_inner(x, y, seen))
+    a.len() == b.len()
+        && a.iter()
+            .zip(b.iter())
+            .all(|(x, y)| exprs_equal_guarded(x, y, seen))
 }
 
 /// Structural value equality (Java
@@ -36,7 +39,7 @@ pub(super) fn list_eq(a: &[ExprRef], b: &[ExprRef], seen: &mut HashSet<Pair>) ->
 /// `value_equals`/`item_equals`).
 #[must_use]
 pub fn expr_value_equals(a: &ExprRef, b: &ExprRef) -> bool {
-    eq_inner(a, b, &mut HashSet::new())
+    exprs_equal_guarded(a, b, &mut HashSet::new())
 }
 
 fn eq_group_a(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool> {
@@ -62,7 +65,9 @@ fn eq_group_a(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 init_property: ib,
                 ..
             },
-        ) => Some(ia == ib && eq_inner(ta, tb, seen) && opt_eq(va.as_ref(), vb.as_ref(), seen)),
+        ) => Some(
+            ia == ib && exprs_equal_guarded(ta, tb, seen) && opt_eq(va.as_ref(), vb.as_ref(), seen),
+        ),
         (
             ExprKind::Binary {
                 op: oa,
@@ -76,7 +81,9 @@ fn eq_group_a(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 right: rb,
                 ..
             },
-        ) => Some(oa == ob && eq_inner(la, lb, seen) && eq_inner(ra, rb, seen)),
+        ) => {
+            Some(oa == ob && exprs_equal_guarded(la, lb, seen) && exprs_equal_guarded(ra, rb, seen))
+        }
         (
             ExprKind::Unary {
                 op: oa,
@@ -88,7 +95,7 @@ fn eq_group_a(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 operand: pb,
                 ..
             },
-        ) => Some(oa == ob && eq_inner(pa, pb, seen)),
+        ) => Some(oa == ob && exprs_equal_guarded(pa, pb, seen)),
         (
             ExprKind::Coerce {
                 value: va, ty: ta, ..
@@ -98,7 +105,7 @@ fn eq_group_a(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
             },
         )
         | (ExprKind::Convert { value: va, ty: ta }, ExprKind::Convert { value: vb, ty: tb }) => {
-            Some(ta == tb && eq_inner(va, vb, seen))
+            Some(ta == tb && exprs_equal_guarded(va, vb, seen))
         }
         (
             ExprKind::Member {
@@ -153,7 +160,9 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 obj: ob,
                 ..
             },
-        ) => Some(va == vb && eq_inner(ia, ib, seen) && eq_inner(oa, ob, seen)),
+        ) => {
+            Some(va == vb && exprs_equal_guarded(ia, ib, seen) && exprs_equal_guarded(oa, ob, seen))
+        }
         (ExprKind::HasNext { obj: oa, index: ia }, ExprKind::HasNext { obj: ob, index: ib }) => {
             Some(opt_eq(oa.as_ref(), ob.as_ref(), seen) && opt_eq(ia.as_ref(), ib.as_ref(), seen))
         }
@@ -178,7 +187,7 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 callee: cb,
                 args: ab,
             },
-        ) => Some(eq_inner(ca, cb, seen) && list_eq(aa, ab, seen)),
+        ) => Some(exprs_equal_guarded(ca, cb, seen) && list_eq(aa, ab, seen)),
         (
             ExprKind::CallMethod {
                 receiver: ra,
@@ -190,7 +199,7 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 method: mb,
                 args: ab,
             },
-        ) => Some(ma == mb && eq_inner(ra, rb, seen) && list_eq(aa, ab, seen)),
+        ) => Some(ma == mb && exprs_equal_guarded(ra, rb, seen) && list_eq(aa, ab, seen)),
         (
             ExprKind::Index {
                 base: ba,
@@ -200,7 +209,7 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 base: bb,
                 index: ib,
             },
-        ) => Some(eq_inner(ba, bb, seen) && eq_inner(ia, ib, seen)),
+        ) => Some(exprs_equal_guarded(ba, bb, seen) && exprs_equal_guarded(ia, ib, seen)),
         (
             ExprKind::Filter {
                 object: oa,
@@ -210,13 +219,13 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 object: ob,
                 predicate: pb,
             },
-        ) => Some(eq_inner(oa, ob, seen) && eq_inner(pa, pb, seen)),
+        ) => Some(exprs_equal_guarded(oa, ob, seen) && exprs_equal_guarded(pa, pb, seen)),
         (ExprKind::Paren(ea), ExprKind::Paren(eb))
         | (ExprKind::Delete { target: ea }, ExprKind::Delete { target: eb })
         | (ExprKind::CheckFilter { object: ea }, ExprKind::CheckFilter { object: eb })
         | (ExprKind::FindProperty { name: ea }, ExprKind::FindProperty { name: eb })
         | (ExprKind::GetVariable { name: ea, .. }, ExprKind::GetVariable { name: eb, .. }) => {
-            Some(eq_inner(ea, eb, seen))
+            Some(exprs_equal_guarded(ea, eb, seen))
         }
         (
             ExprKind::Conditional {
@@ -229,12 +238,16 @@ fn eq_group_b(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool
                 then_: tb,
                 else_: eb,
             },
-        ) => Some(eq_inner(ca, cb, seen) && eq_inner(ta, tb, seen) && eq_inner(ea, eb, seen)),
+        ) => Some(
+            exprs_equal_guarded(ca, cb, seen)
+                && exprs_equal_guarded(ta, tb, seen)
+                && exprs_equal_guarded(ea, eb, seen),
+        ),
         _ => None,
     }
 }
 
-pub(super) fn eq_inner(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> bool {
+pub(super) fn exprs_equal_guarded(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> bool {
     // Legacy `TemporaryItem`/`SetTemporaryItem` have
     // no equality override (identity default false
     // over cloned items): temp nodes never compare

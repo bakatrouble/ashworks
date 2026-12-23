@@ -12,7 +12,7 @@ use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 use ffdec_lib::flash::types::shaperecords::style_change_record::StyleChangeRecord;
 use ffdec_lib::flash::xfl::shapefixer::morph_shape_fixer::MorphShapeFixer;
-use ffdec_lib::flash::xfl::shapefixer::shape_fixer::FixWithOptionsArgs;
+use ffdec_lib::flash::xfl::shapefixer::shape_fixer::FixWithOptionsInputs;
 use ffdec_lib::flash::xfl::shapefixer::shape_fixer::{NoHook, ShapeFixer};
 use ffdec_lib::flash::xfl::shapefixer::shape_record_advanced::ShapeRecordAdvanced;
 
@@ -101,12 +101,12 @@ fn shape_fixer_splits_crossing_edges() {
 }
 
 #[test]
-fn shape_fixer_old_detector_splits_crossing() {
+fn shape_fixer_legacy_detector_splits_crossing() {
     let mut shapes = vec![
         vec![BezierEdge::line(0.0, 0.0, 10.0, 10.0)],
         vec![BezierEdge::line(0.0, 10.0, 10.0, 0.0)],
     ];
-    ShapeFixer::detect_overlapping_edges_old(&mut shapes, &[0, 0], &[1, 1], &[0, 0], &[0, 0]);
+    ShapeFixer::detect_overlapping_edges_legacy(&mut shapes, &[0, 0], &[1, 1], &[0, 0], &[0, 0]);
     assert_eq!(shapes[0].len(), 2, "{:?}", shapes[0]);
     assert_eq!(shapes[1].len(), 2, "{:?}", shapes[1]);
     let end0 = *shapes[0][0].get_end_point();
@@ -131,7 +131,7 @@ fn shape_fixer_removes_tiny_fill_loop() {
     let base = FillStyleArray {
         fill_styles: vec![FillStyle::default()],
     };
-    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsArgs {
+    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsInputs {
         records: &records,
         shape_num: 3,
         base_fill_styles: &base,
@@ -174,7 +174,7 @@ fn shape_fixer_morph_hook_extracts_hole() {
     let base = FillStyleArray {
         fill_styles: vec![FillStyle::default()],
     };
-    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsArgs {
+    let out = ShapeFixer::default().fix_with_options(&FixWithOptionsInputs {
         records: &records,
         shape_num: 3,
         base_fill_styles: &base,

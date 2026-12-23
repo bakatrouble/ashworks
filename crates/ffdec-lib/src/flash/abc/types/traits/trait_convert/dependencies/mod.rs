@@ -45,7 +45,7 @@ pub fn trait_package(pool: &Avm2ConstantPool, trait_: &Trait) -> Option<DottedCh
 }
 
 /// Arguments for [`base_dependencies`].
-pub(super) struct BaseDependenciesArgs<'a> {
+pub(super) struct BaseDependenciesInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub trait_: &'a Trait,
@@ -58,8 +58,8 @@ pub(super) struct BaseDependenciesArgs<'a> {
 
 /// Base `Trait.getDependencies` (name
 /// namespace dep).
-pub(super) fn base_dependencies(args: BaseDependenciesArgs) {
-    let BaseDependenciesArgs {
+pub(super) fn base_dependencies(args: BaseDependenciesInputs) {
+    let BaseDependenciesInputs {
         abc_index,
         abc,
         trait_,
@@ -200,7 +200,7 @@ pub fn trait_get_dependencies(
         } else {
             ignore_package
         };
-        base_dependencies(BaseDependenciesArgs {
+        base_dependencies(BaseDependenciesInputs {
             abc_index,
             abc,
             trait_,

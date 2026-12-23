@@ -21,7 +21,7 @@ use super::{DEFAULT_FOO_SIZE, IdentifiersDeobfuscation};
 pub type NamesMap = HashMap<DottedChain, DottedChain>;
 
 /// Arguments for [`deobfuscate_name`].
-pub struct DeobfuscateNameArgs<'a> {
+pub struct DeobfuscateNameInputs<'a> {
     pub as3: bool,
     pub text: &'a str,
     pub first_uppercase: bool,
@@ -36,8 +36,8 @@ impl IdentifiersDeobfuscation {
     /// `deobfuscateName`, :588): `None` when the
     /// name is already valid (Java `null`).
     #[must_use]
-    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs) -> Option<String> {
-        let DeobfuscateNameArgs {
+    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameInputs) -> Option<String> {
+        let DeobfuscateNameInputs {
             as3,
             text,
             first_uppercase,
@@ -112,7 +112,7 @@ impl IdentifiersDeobfuscation {
         let mut ret: Vec<String> = Vec::with_capacity(pkg.len());
         let mut is_changed = false;
         for part in pkg.parts() {
-            let changed = self.deobfuscate_name(DeobfuscateNameArgs {
+            let changed = self.deobfuscate_name(DeobfuscateNameInputs {
                 as3,
                 text: &part.name,
                 first_uppercase: false,
@@ -160,7 +160,7 @@ impl IdentifiersDeobfuscation {
             changed = true;
             pkg = changed_pkg;
         }
-        if let Some(changed_name) = self.deobfuscate_name(DeobfuscateNameArgs {
+        if let Some(changed_name) = self.deobfuscate_name(DeobfuscateNameInputs {
             as3,
             text: &class_name,
             first_uppercase: true,
@@ -209,7 +209,7 @@ impl IdentifiersDeobfuscation {
 
     /// One place-object body (Java place branch);
     /// `true` when a name changed.
-    fn deobfuscate_place_body<P: PlaceObjectTypeTag>(
+    fn deobfuscate_place_object<P: PlaceObjectTypeTag>(
         &mut self,
         as3: bool,
         names_map: &mut NamesMap,
@@ -219,7 +219,7 @@ impl IdentifiersDeobfuscation {
     ) -> bool {
         let mut modified = false;
         if let Some(name) = place.get_instance_name().map(str::to_string) {
-            let changed = self.deobfuscate_name(DeobfuscateNameArgs {
+            let changed = self.deobfuscate_name(DeobfuscateNameInputs {
                 as3,
                 text: &name,
                 first_uppercase: false,
@@ -260,7 +260,7 @@ impl IdentifiersDeobfuscation {
     ) {
         macro_rules! place_body {
             ($place:expr) => {{
-                if self.deobfuscate_place_body(as3, names_map, rename_type, selected, $place) {
+                if self.deobfuscate_place_object(as3, names_map, rename_type, selected, $place) {
                     $place.tag.set_modified(true);
                 }
             }};

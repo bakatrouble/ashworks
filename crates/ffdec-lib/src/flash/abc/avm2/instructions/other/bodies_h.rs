@@ -13,16 +13,16 @@ pub mod set_super_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
-    use crate::flash::abc::avm2::instructions::set_type_ins::{HandleResultArgs, handle_result};
+    use crate::flash::abc::avm2::instructions::set_type_ins::{HandleResultInputs, handle_result};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::SetSuper;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::get_super_avm2_item::GetSuperAvm2Item;
     use crate::flash::abc::avm2::model::set_super_avm2_item::{
-        SetSuperAvm2Item, SetSuperAvm2ItemArgs,
+        SetSuperAvm2Item, SetSuperAvm2ItemInputs,
     };
     use crate::graph::graph_target_item::helpers::not_coerced_no_dup_id;
     use crate::graph::graph_target_item::objects_value_equals;
@@ -49,7 +49,7 @@ pub mod set_super_ins {
             let obj = ctx.pop_required();
             let resolution = resolve_property_type(ctx, obj, &multiname);
 
-            let mut result = SetSuperAvm2Item::new(SetSuperAvm2ItemArgs {
+            let mut result = SetSuperAvm2Item::new(SetSuperAvm2ItemInputs {
                 instruction: Some(ctx.ins_rc()),
                 line_start_ins: ctx.line_start_instruction.clone(),
                 value: Some(value),
@@ -83,7 +83,7 @@ pub mod set_super_ins {
                 }
             }
 
-            handle_result(HandleResultArgs {
+            handle_result(HandleResultInputs {
                 value,
                 stack: ctx.stack,
                 output: ctx.output,

@@ -15,10 +15,10 @@ pub mod back_edges;
 pub mod find_breaks;
 pub mod find_breaks_natural;
 pub mod find_breaks_targets;
+pub mod graph_part_key_set;
 pub mod parent_context;
-pub mod part_key_set;
 
-pub(crate) use part_key_set::PartKeySet;
+pub(crate) use graph_part_key_set::GraphPartKeySet;
 pub mod postdominator;
 pub mod reach;
 pub mod select_break;
@@ -49,7 +49,7 @@ impl Default for LoopDetector {
 }
 
 /// Arguments for [`detect_loops`].
-pub struct DetectLoopsArgs<'a> {
+pub struct DetectLoopsInputs<'a> {
     pub heads: &'a [GraphPartRef],
     pub loops: &'a mut Vec<LoopRef>,
     pub throw_states: &'a [ThrowState],
@@ -76,8 +76,8 @@ impl LoopDetector {
     }
 
     /// Detects loops (Java `detectLoops`).
-    pub fn detect_loops(self, args: DetectLoopsArgs) {
-        let DetectLoopsArgs {
+    pub fn detect_loops(self, args: DetectLoopsInputs) {
+        let DetectLoopsInputs {
             heads,
             loops,
             throw_states,
@@ -191,7 +191,7 @@ impl LoopDetector {
                     continue;
                 }
                 if let Some(leads_to_prev) =
-                    Self::part_leads_to_get_prev(case1, case2, back_edges, pnw, ordered_cases)
+                    Self::graph_part_leads_to_get_prev(case1, case2, back_edges, pnw, ordered_cases)
                 {
                     add_edge_unique(
                         &mut ignored_edges,
@@ -382,12 +382,12 @@ pub fn contains_edge(edges: &[GraphPartEdge], edge: &GraphPartEdge) -> bool {
 
 /// Part-set membership (Java `HashSet<GraphPart>` by
 /// `(start, end)`), used across the detector part-files.
-pub(crate) fn part_set_contains(parts: &[GraphPartRef], part: &GraphPartRef) -> bool {
+pub(crate) fn graph_part_set_contains(parts: &[GraphPartRef], part: &GraphPartRef) -> bool {
     contains_part(parts, part)
 }
 
 /// Inserts into a part set if absent (Java `Set.add`).
-pub(crate) fn part_set_insert(parts: &mut Vec<GraphPartRef>, part: GraphPartRef) {
+pub(crate) fn graph_part_set_insert(parts: &mut Vec<GraphPartRef>, part: GraphPartRef) {
     if !contains_part(parts, &part) {
         parts.push(part);
     }

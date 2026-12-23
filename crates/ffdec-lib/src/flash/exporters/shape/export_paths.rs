@@ -12,7 +12,7 @@ use crate::flash::types::rgba::Rgba;
 use super::export_line_style::ExportLineStyle;
 use super::i_edge::IEdge;
 use super::shape_export_data::ShapeExportData;
-use super::svg_helpers::gradient_parts;
+use super::svg_formatting::gradient_parts;
 use super::svg_shape_exporter::{PatternImage, SvgShapeExporter};
 use crate::flash::types::line_style2::LineStyle2;
 

@@ -264,11 +264,11 @@ fn remove_unread_with_read(
 /// form via the print context's marked set).
 pub fn handle_set_temporary_declarations(stmts: &mut Vec<Stmt>, dialect: Dialect) -> HashSet<i32> {
     let mut marked = HashSet::new();
-    handle_set_temporary_declarations_inner(stmts, dialect, &mut marked);
+    handle_set_temporary_declarations_marked(stmts, dialect, &mut marked);
     marked
 }
 
-fn handle_set_temporary_declarations_inner(
+fn handle_set_temporary_declarations_marked(
     stmts: &mut Vec<Stmt>,
     dialect: Dialect,
     marked: &mut HashSet<i32>,
@@ -322,7 +322,7 @@ fn handle_set_temporary_declarations_inner(
             _ => {}
         }
         for sub in stmts[i].subs_mut() {
-            handle_set_temporary_declarations_inner(sub, dialect, marked);
+            handle_set_temporary_declarations_marked(sub, dialect, marked);
         }
         i += 1;
     }

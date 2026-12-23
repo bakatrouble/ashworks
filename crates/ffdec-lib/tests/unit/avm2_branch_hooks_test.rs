@@ -18,7 +18,7 @@ use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
-use ffdec_lib::ir::print_arena::stmt_list_new;
+use ffdec_lib::ir::print_arena::empty_stmt_list;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
@@ -98,7 +98,7 @@ fn make_all_branch_commands_keeps_new_function_for_ternar() {
     let mut stack = TranslateStack::new(None);
     stack.set_connected_output(0, Vec::new(), None);
     stack.push(alloc_current(new_function_item()));
-    let list = stmt_list_new();
+    let list = empty_stmt_list();
     let has_empty = Reference::new(false);
     let mut found_gotos: Vec<Option<String>> = Vec::new();
     let mut part_codes = Vec::new();

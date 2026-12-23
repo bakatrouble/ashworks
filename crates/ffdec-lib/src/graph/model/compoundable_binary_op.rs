@@ -41,10 +41,10 @@ pub type BinaryOpSides = (ItemId, ItemId, BinaryOperator);
 /// enumerated as in [`is_compoundable_binary_op`].
 #[must_use]
 pub fn binary_op_sides(item_id: ItemId) -> Option<BinaryOpSides> {
-    with_item(item_id, binary_op_sides_inner).flatten()
+    with_item(item_id, binary_op_sides_of_item).flatten()
 }
 
-fn binary_op_sides_inner(item: &GraphItem) -> Option<BinaryOpSides> {
+fn binary_op_sides_of_item(item: &GraphItem) -> Option<BinaryOpSides> {
     fn sides(base: &BinaryOpItemBase) -> BinaryOpSides {
         (base.left_side, base.right_side, base.operator)
     }
@@ -139,10 +139,10 @@ fn binary_op_sides_inner(item: &GraphItem) -> Option<BinaryOpSides> {
 /// downcast to `CompoundableBinaryOp`).
 #[must_use]
 pub fn is_compoundable_binary_op(item_id: ItemId) -> bool {
-    with_item(item_id, is_compoundable_binary_op_inner).unwrap_or_default()
+    with_item(item_id, is_compoundable_binary_op_item).unwrap_or_default()
 }
 
-fn is_compoundable_binary_op_inner(item: &GraphItem) -> bool {
+fn is_compoundable_binary_op_item(item: &GraphItem) -> bool {
     item.as_item::<AddAvm2Item>().is_some()
         || item.as_item::<SubtractAvm2Item>().is_some()
         || item.as_item::<MultiplyAvm2Item>().is_some()

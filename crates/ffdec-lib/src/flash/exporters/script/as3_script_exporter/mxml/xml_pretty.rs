@@ -53,7 +53,7 @@ fn parse_xml(input: &str) -> Option<Vec<XmlElement>> {
                     return None;
                 }
                 stack.push(XmlElement {
-                    inner: normalize_inner(e.as_ref()),
+                    inner: normalize_start_tag(e.as_ref()),
                     name,
                     children: Vec::new(),
                 });
@@ -65,7 +65,7 @@ fn parse_xml(input: &str) -> Option<Vec<XmlElement>> {
                     return None;
                 }
                 let element = XmlElement {
-                    inner: normalize_inner(e.as_ref()),
+                    inner: normalize_start_tag(e.as_ref()),
                     name,
                     children: Vec::new(),
                 };
@@ -111,7 +111,7 @@ fn parse_xml(input: &str) -> Option<Vec<XmlElement>> {
 
 /// Start-tag content as the old scanner kept it: raw name +
 /// attributes, trailing slashes and whitespace trimmed.
-fn normalize_inner(raw: &str) -> String {
+fn normalize_start_tag(raw: &str) -> String {
     raw.trim_end_matches('/').trim_end().to_string()
 }
 

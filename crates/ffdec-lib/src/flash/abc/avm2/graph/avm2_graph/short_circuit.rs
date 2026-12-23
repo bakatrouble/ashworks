@@ -11,11 +11,11 @@ use crate::ir::query::{const_ecma_value, has_side_effect};
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-use crate::graph::graph::print_helpers::base_get_short_circuit_right_side;
+use crate::graph::graph::graph_hooks_base::base_get_short_circuit_right_side;
 
 impl Avm2Graph {
     /// Java `getShortCircuitRightSide` body.
-    pub(super) fn get_short_circuit_right_side_impl(
+    pub(super) fn get_short_circuit_right_side_avm2(
         &self,
         graph: &GraphContext,
         commands: &[Stmt],

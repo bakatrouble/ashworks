@@ -11,7 +11,7 @@
 //! dependency-set cycle guard is dropped (port box
 //! trees cannot cycle).
 
-mod copy_impl;
+mod arena_copy;
 
 use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};

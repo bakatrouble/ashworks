@@ -392,4 +392,4 @@ use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::logical_op_item::LogicalOpItem;
 use ffdec_lib::graph::unit_arena::must_rc;
 
-mod part2;
+mod comparison_ops;

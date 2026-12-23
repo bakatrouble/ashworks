@@ -15,7 +15,7 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;
-use super::class_decl::{ClassTraitStmtArgs, class_trait_stmt};
+use super::class_decl::{ClassTraitStmtInputs, class_trait_stmt};
 use super::method::{
     FunctionTraitStmtInputs, FunctionTraitStmtOutputs, MethodTraitStmtInputs,
     MethodTraitStmtOutputs, function_trait_stmt, method_trait_stmt,
@@ -148,7 +148,7 @@ pub fn trait_decl_stmt(
                 generated,
             },
         )],
-        4 => vec![class_trait_stmt(ClassTraitStmtArgs {
+        4 => vec![class_trait_stmt(ClassTraitStmtInputs {
             abc,
             abc_index,
             trait_,

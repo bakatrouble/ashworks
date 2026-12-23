@@ -85,7 +85,7 @@ impl GetLexAvm2Item {
 }
 
 /// Arguments for [`new`].
-pub struct GetLexAvm2ItemArgs<'a1, 'a2> {
+pub struct GetLexAvm2ItemInputs<'a1, 'a2> {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub multiname_index: i32,
@@ -100,8 +100,8 @@ impl GetLexAvm2Item {
     /// Constructs the item (Java constructor; resolves
     /// `fullPropertyName` through the adapter).
     #[must_use]
-    pub fn new(args: GetLexAvm2ItemArgs<'_, '_>) -> Self {
-        let GetLexAvm2ItemArgs {
+    pub fn new(args: GetLexAvm2ItemInputs<'_, '_>) -> Self {
+        let GetLexAvm2ItemInputs {
             instruction,
             line_start_ins,
             multiname_index,

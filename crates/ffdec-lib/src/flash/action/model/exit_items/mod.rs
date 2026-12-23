@@ -8,7 +8,7 @@
 //! dropped (no plain-core writer equivalent); `Return`
 //! accepts an optional value (Java null value slot).
 
-mod copy_impl;
+mod arena_copy;
 
 use ash_ast::as2::ast::StatementKind as As2StatementKind;
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};

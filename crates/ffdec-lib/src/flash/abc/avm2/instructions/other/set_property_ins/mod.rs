@@ -7,7 +7,7 @@
 //! `folds` -- splits recorded for the line gate).
 //! `InitPropertyIns` is in `init_property_ins`.
 
-pub mod fold_helpers;
+pub mod fold_checks;
 pub mod folds;
 pub mod handle;
 pub mod handle_dup;
@@ -73,7 +73,7 @@ impl InsBehavior for SetPropertyIns {
         abc: Option<&ash_abc_core::structured::Abc>,
     ) -> i32 {
         let multiname_index = ins.operands.first().copied().unwrap_or(0);
-        2 + super::super::ins_behavior::executing_helpers::multiname_stack_extra(
+        2 + super::super::ins_behavior::executing_name_resolution::multiname_stack_extra(
             abc,
             multiname_index,
         )

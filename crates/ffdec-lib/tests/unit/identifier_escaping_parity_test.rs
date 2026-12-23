@@ -25,7 +25,7 @@ use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::cla
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;
-use ffdec_lib::flash::helpers::utf8_helper::{utf8_decode, utf8_get_bytes, utf8_strip_escapes};
+use ffdec_lib::flash::helpers::utf8_codec::{utf8_decode, utf8_get_bytes, utf8_strip_escapes};
 use ffdec_lib::flash::identifiers_deobfuscation::print::{
     clear_cache, print_identifier_detached, print_type_text,
 };

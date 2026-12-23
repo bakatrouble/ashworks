@@ -30,7 +30,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-mod graph_source_impl;
+mod action_source_trait;
 
 use super::action::Action;
 use super::action_list::ActionList;

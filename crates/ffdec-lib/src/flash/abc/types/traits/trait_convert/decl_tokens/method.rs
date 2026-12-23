@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::graph::dotted_chain::DottedChain;
-use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
+use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::super::namespaces::GeneratedNamespaces;
 use super::common::{adjusted_fqn, metadata_entries};
@@ -26,7 +26,7 @@ use crate::flash::abc::types::method_cache::MethodCacheKey;
 const CLASS_INTERFACE: u8 = 0x04;
 pub(super) const FLAG_NATIVE: u8 = 0x20;
 
-pub(super) fn find_body(abc: &Rc<Abc>, method_index: u32) -> Option<Rc<MethodBody>> {
+pub(super) fn lookup_body_by_index(abc: &Rc<Abc>, method_index: u32) -> Option<Rc<MethodBody>> {
     abc.bodies
         .iter()
         .find(|body| body.method == method_index)
@@ -76,10 +76,10 @@ pub struct MethodTraitBodyOutputs<'a> {
 /// (conversion side effects only; the statement is
 /// discarded by the prepass caller).
 #[must_use]
-pub fn method_trait_body(
+pub fn converted_method_trait(
     inputs: &MethodTraitBodyInputs<'_>,
     outputs: &mut MethodTraitBodyOutputs<'_>,
-) -> Option<As3MethodBody> {
+) -> Option<ConvertedAs3Method> {
     let abc = inputs.abc;
     let abc_index = inputs.abc_index;
     let trait_ = inputs.trait_;
@@ -96,7 +96,7 @@ pub fn method_trait_body(
         is_static,
         initializer: 0,
     };
-    let body_rc = find_body(abc, trait_.method_info())?;
+    let body_rc = lookup_body_by_index(abc, trait_.method_info())?;
     let cached = if let Some(cached) = convert_data.cached_method(&key) {
         cached
     } else {
@@ -135,10 +135,10 @@ pub fn method_trait_body(
         )
     };
     if convert_data.prepass {
-        return Some(As3MethodBody::empty());
+        return Some(ConvertedAs3Method::empty());
     }
     let body = (*body_rc).clone();
-    Some(As3MethodBody {
+    Some(ConvertedAs3Method {
         fully_qualified_names: adjusted_fqn(
             abc,
             fully_qualified_names,
@@ -211,7 +211,7 @@ pub fn method_trait_stmt(
         None
     } else {
         Some(
-            method_trait_body(
+            converted_method_trait(
                 &MethodTraitBodyInputs {
                     abc,
                     abc_index,
@@ -297,7 +297,7 @@ pub fn function_trait_stmt(
             fully_qualified_names,
         },
     );
-    let body = method_trait_body(
+    let body = converted_method_trait(
         &MethodTraitBodyInputs {
             abc,
             abc_index,

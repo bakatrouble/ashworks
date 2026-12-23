@@ -21,7 +21,7 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::type_item::TypeItem;
 
-use super::fold_helpers::{boxes_type_eq, inc_dec_inner, type_is, usages_contain_single};
+use super::fold_checks::{boxes_type_eq, classify_inc_dec, type_is, usages_contain_single};
 
 /// Java `foldPrefixPropertyUpdate`.
 pub fn fold_prefix_property_update(
@@ -105,7 +105,7 @@ fn fold_prefix_match(
         return None;
     }
     let update_rc = must_rc(update);
-    let (is_increment, inner) = inc_dec_inner(update)?;
+    let (is_increment, inner) = classify_inc_dec(update)?;
     let inner_rc = must_rc(inner);
     let property = inner_rc
         .as_item::<GetPropertyAvm2Item>()

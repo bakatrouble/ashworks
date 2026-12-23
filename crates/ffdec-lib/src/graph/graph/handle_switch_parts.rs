@@ -7,7 +7,7 @@ use std::rc::Rc;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_switch_cases::PrintSwitchCaseCommandsInputs;
 use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_part::reachability::{LeadsToArgs, leads_to};
+use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::item_arena::SourceId;
 use crate::graph::loop_::LoopRef;
@@ -20,7 +20,7 @@ use crate::graph::graph_source::GraphSource;
 use crate::ir::process_switches::fix_switch_end;
 use crate::ir::{ExprRef, Stmt, SwitchCase};
 
-use super::common_part::get_most_common_part_inner;
+use super::common_part::get_most_common_part_walk;
 use super::handle_switch::unique_parts;
 use super::handle_switch_cases::{have_independent_switch_cases, sort_switch_case_bodies};
 use super::hooks::is_part_return_only;
@@ -39,7 +39,7 @@ pub(super) fn handle_switch_break_part(
     } else if terminal_cases {
         None
     } else {
-        get_most_common_part_inner(
+        get_most_common_part_walk(
             graph,
             &*cx.inputs.local_data.borrow(),
             case_body_parts,
@@ -56,7 +56,7 @@ pub(super) fn handle_switch_break_part(
         continuing_cases.retain(|part| !is_part_return_only(graph, part));
         if continuing_cases.len() > 1
             && continuing_cases.len() < case_count
-            && let Some(shared_tail) = get_most_common_part_inner(
+            && let Some(shared_tail) = get_most_common_part_walk(
                 graph,
                 &*cx.inputs.local_data.borrow(),
                 &continuing_cases,
@@ -98,7 +98,7 @@ pub(super) fn handle_switch_case_bodies_order(
         {
             for entry in &case_bodies {
                 if !Rc::ptr_eq(entry, break_part_ref)
-                    && leads_to(LeadsToArgs {
+                    && leads_to(LeadsToInputs {
                         local_data: &*cx.inputs.local_data.borrow(),
                         gr: graph,
                         code: code.as_ref(),

@@ -92,7 +92,7 @@ impl SwitchItem {
 }
 
 /// Arguments for [`new`].
-pub struct SwitchItemArgs {
+pub struct SwitchItemInputs {
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     pub instruction: Option<SourceId>,
     pub line_start_ins: Option<SourceId>,
@@ -106,8 +106,8 @@ pub struct SwitchItemArgs {
 impl SwitchItem {
     /// Constructs a switch item (Java constructor).
     #[must_use]
-    pub fn new(args: SwitchItemArgs) -> Self {
-        let SwitchItemArgs {
+    pub fn new(args: SwitchItemInputs) -> Self {
+        let SwitchItemInputs {
             dialect,
             instruction,
             line_start_ins,

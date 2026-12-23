@@ -142,15 +142,15 @@ macro_rules! two_operand_as2 {
     };
 }
 
-mod part_a;
+mod init_and_call_items;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_rc;
-use part_a::{
+use init_and_call_items::{
     convert_delete, convert_init_object, convert_new_method, convert_start_drag, load_like,
 };
-mod part_b;
-mod part_b_late;
-mod part_c;
+mod as2_family_b;
+mod string_navigation_items;
+mod unary_items;
 
 pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
@@ -244,11 +244,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         "random",
         "RandomNumberActionItem"
     );
-    convert_family_rest(ctx, item_id)
+    convert_integer_and_local_reg(ctx, item_id)
 }
 
 /// Family dispatch tail: temps, calls, literals.
-pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+pub(super) fn convert_integer_and_local_reg(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: ItemId,
+) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;
@@ -321,5 +324,5 @@ pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
         "stopDrag",
         "StopDragActionItem"
     );
-    part_c::convert_family_c(ctx, item_id)
+    string_navigation_items::convert_family_c(ctx, item_id)
 }

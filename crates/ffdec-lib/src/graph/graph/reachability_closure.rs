@@ -38,10 +38,10 @@ use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::fast_hasher::fast_hash_set;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
+use crate::graph::graph::reachability_cache::{ClosureData, GraphPartBitSet};
 use crate::graph::graph::reachability_cache::{MAX_CLOSURE_NODES, MAX_CLOSURE_WORDS_PER_CONTEXT};
 use crate::graph::graph::reachability_closure_dp::assign_slot;
-use crate::graph::graph::reachability_closure_dp::{closure_sets, part_ptr};
+use crate::graph::graph::reachability_closure_dp::{closure_sets, graph_part_ptr};
 use crate::graph::graph_part::reachability::{WalkContext, walk_context};
 use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::graph_target_item::target_base::add_path_steps;
@@ -73,7 +73,7 @@ enum BuildAbort {
     WordCap,
 }
 
-pub(crate) fn expand_part(
+pub(crate) fn expand_part_closure(
     graph: &GraphContext,
     local_data: &dyn BaseLocalData,
     part: &GraphPartRef,
@@ -86,7 +86,7 @@ pub(crate) fn expand_part(
 }
 
 /// Arguments for [`build_closure_region`].
-pub(crate) struct BuildClosureRegionArgs<'a> {
+pub(crate) struct BuildClosureRegionInputs<'a> {
     pub graph: &'a mut GraphContext,
     pub local_data: &'a dyn BaseLocalData,
     pub seed: &'a GraphPartRef,
@@ -97,8 +97,8 @@ pub(crate) struct BuildClosureRegionArgs<'a> {
     pub blocked_override: Option<&'a [usize]>,
 }
 
-pub(crate) fn build_closure_region(args: BuildClosureRegionArgs) -> Option<ClosureData> {
-    let BuildClosureRegionArgs {
+pub(crate) fn build_closure_region(args: BuildClosureRegionInputs) -> Option<ClosureData> {
+    let BuildClosureRegionInputs {
         graph,
         local_data,
         seed,
@@ -160,7 +160,7 @@ struct RegionCollect<'a> {
     terminal_ptrs: std::collections::HashSet<usize, FastBuildHasher>,
     nodes: Vec<GraphPartRef>,
     node_index: HashMap<usize, usize, FastBuildHasher>,
-    direct: Vec<PartBitSet>,
+    direct: Vec<GraphPartBitSet>,
     adjacency: Vec<Vec<usize>>,
     external: Vec<Vec<usize>>,
     frontier: Vec<Vec<usize>>,
@@ -207,8 +207,8 @@ impl<'a> RegionCollect<'a> {
     /// Collects the effective-node region from the seed.
     fn collect(&mut self, seed_effective: GraphPartRef) -> Result<(), BuildAbort> {
         self.nodes = vec![seed_effective];
-        self.node_index.insert(part_ptr(&self.nodes[0]), 0);
-        self.direct = vec![PartBitSet::new()];
+        self.node_index.insert(graph_part_ptr(&self.nodes[0]), 0);
+        self.direct = vec![GraphPartBitSet::new()];
         self.adjacency = vec![Vec::new()];
         self.external = vec![Vec::new()];
         self.frontier = vec![Vec::new()];
@@ -220,7 +220,7 @@ impl<'a> RegionCollect<'a> {
         // parents); aborted builds still count the nodes
         // collected so the budget trips on wasted work.
         self.expand_cache
-            .insert(part_ptr(&self.nodes[0]), Some(self.nodes[0].clone()));
+            .insert(graph_part_ptr(&self.nodes[0]), Some(self.nodes[0].clone()));
         self.stack = vec![0];
         while let Some(index) = self.stack.pop() {
             let node = self.nodes[index].clone();
@@ -244,12 +244,12 @@ impl<'a> RegionCollect<'a> {
         let global_index = get_reachability_part_index(self.graph, raw);
         let slot = assign_slot(&mut self.slots.0, &mut self.slots.1, global_index);
         self.direct[index].set(slot);
-        let raw_ptr = part_ptr(raw);
+        let raw_ptr = graph_part_ptr(raw);
         let cached = self.expand_cache.get(&raw_ptr).cloned();
         let effective = match cached {
             Some(Some(effective)) => effective,
             Some(None) => return Ok(()),
-            None => match expand_part(self.graph, self.local_data, raw) {
+            None => match expand_part_closure(self.graph, self.local_data, raw) {
                 Expand::Dead => {
                     self.expand_cache.insert(raw_ptr, None);
                     return Ok(());
@@ -264,7 +264,7 @@ impl<'a> RegionCollect<'a> {
                 }
             },
         };
-        let eff_ptr = part_ptr(&effective);
+        let eff_ptr = graph_part_ptr(&effective);
         if self.blocked.binary_search(&eff_ptr).is_ok() {
             return Ok(());
         }
@@ -284,7 +284,7 @@ impl<'a> RegionCollect<'a> {
             let new_index = self.nodes.len();
             self.node_index.insert(eff_ptr, new_index);
             self.nodes.push(effective);
-            self.direct.push(PartBitSet::new());
+            self.direct.push(GraphPartBitSet::new());
             self.adjacency.push(Vec::new());
             self.external.push(Vec::new());
             self.frontier.push(Vec::new());
@@ -313,12 +313,16 @@ fn build_closure_region_capped(
     // still come from the current throw states (the
     // subset candidate shares them by construction).
     let blocked = blocked_override.map_or(walk_ctx.blocked.clone(), <[usize]>::to_vec);
-    let seed_effective = match expand_part(graph, local_data, seed) {
+    let seed_effective = match expand_part_closure(graph, local_data, seed) {
         Expand::Substituted => return Err(BuildAbort::Structural),
         Expand::Dead => return Ok(empty_closure(blocked)),
         Expand::Effective(effective) => effective,
     };
-    if !first_can_be_loop_continue && blocked.binary_search(&part_ptr(&seed_effective)).is_ok() {
+    if !first_can_be_loop_continue
+        && blocked
+            .binary_search(&graph_part_ptr(&seed_effective))
+            .is_ok()
+    {
         return Ok(empty_closure(blocked));
     }
     let mut collect =
@@ -333,7 +337,7 @@ fn build_closure_region_capped(
         &mut collect.slots,
         &collect.nodes,
     );
-    let words = by_node.values().map(PartBitSet::word_count).sum();
+    let words = by_node.values().map(GraphPartBitSet::word_count).sum();
     // Charge the bitset DP work actually done:
     // `closure_sets` unions one backing-word row per
     // edge over region-local slots, so a build's true
@@ -369,7 +373,7 @@ fn register_raw(
     keys: &mut HashMap<(i32, i32), usize, FastBuildHasher>,
     part: &GraphPartRef,
 ) -> bool {
-    let ptr = part_ptr(part);
+    let ptr = graph_part_ptr(part);
     match keys.entry(part_key(part)) {
         Entry::Occupied(entry) => *entry.get() == ptr,
         Entry::Vacant(entry) => {

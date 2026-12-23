@@ -99,7 +99,7 @@ impl InitPropertyAvm2Item {
 }
 
 /// Arguments for [`new`].
-pub struct InitPropertyAvm2ItemArgs {
+pub struct InitPropertyAvm2ItemInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub object: ItemId,
@@ -114,8 +114,8 @@ impl InitPropertyAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    pub fn new(args: InitPropertyAvm2ItemArgs) -> Self {
-        let InitPropertyAvm2ItemArgs {
+    pub fn new(args: InitPropertyAvm2ItemInputs) -> Self {
+        let InitPropertyAvm2ItemInputs {
             instruction,
             line_start_ins,
             object,

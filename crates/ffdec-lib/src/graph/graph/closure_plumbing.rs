@@ -19,9 +19,9 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::effective_context::EffectiveContext;
 use crate::graph::graph::reachability_cache::ClosureData;
 use crate::graph::graph::reachability_cache::{
-    MAX_CLOSURE_WORDS_PER_CONTEXT, MAX_CLOSURE_WORDS_TOTAL, PartBitSet, identity_addr,
+    GraphPartBitSet, MAX_CLOSURE_WORDS_PER_CONTEXT, MAX_CLOSURE_WORDS_TOTAL, identity_addr,
 };
-use crate::graph::graph::reachability_closure::BuildClosureRegionArgs;
+use crate::graph::graph::reachability_closure::BuildClosureRegionInputs;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
@@ -188,7 +188,7 @@ pub fn closure_reachable_bits(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
-) -> Option<PartBitSet> {
+) -> Option<GraphPartBitSet> {
     graph.reach.closure_eff_current = None;
     prepare_reachability_cache(graph, identity_addr(local_data), loops, throw_states);
     let slot = graph.reach.reachability_cache_index?;
@@ -223,7 +223,7 @@ fn build_closure_for_current(
     first_can_be_loop_continue: bool,
 ) -> Option<ClosureData> {
     let effective = graph.reach.closure_eff_current?;
-    build_closure_for_current_as(BuildClosureForCurrentAsArgs {
+    build_closure_for_current_as(BuildClosureForCurrentAsInputs {
         graph,
         effective,
         local_data,
@@ -236,7 +236,7 @@ fn build_closure_for_current(
 }
 
 /// Arguments for [`build_closure_for_current_as`].
-struct BuildClosureForCurrentAsArgs<'a> {
+struct BuildClosureForCurrentAsInputs<'a> {
     pub graph: &'a mut GraphContext,
     pub effective: usize,
     pub local_data: &'a dyn BaseLocalData,
@@ -247,8 +247,8 @@ struct BuildClosureForCurrentAsArgs<'a> {
     pub blocked_override: Option<&'a [usize]>,
 }
 
-fn build_closure_for_current_as(args: BuildClosureForCurrentAsArgs) -> Option<ClosureData> {
-    let BuildClosureForCurrentAsArgs {
+fn build_closure_for_current_as(args: BuildClosureForCurrentAsInputs) -> Option<ClosureData> {
+    let BuildClosureForCurrentAsInputs {
         graph,
         effective,
         local_data,
@@ -267,7 +267,7 @@ fn build_closure_for_current_as(args: BuildClosureForCurrentAsArgs) -> Option<Cl
     // back with the new layer appended on every path.
     let mut layers = graph.reach.closures.remove(&effective).unwrap_or_default();
     let existing_words: usize = layers.iter().map(|layer| layer.words).sum();
-    let built = build_closure_region(BuildClosureRegionArgs {
+    let built = build_closure_region(BuildClosureRegionInputs {
         graph,
         local_data,
         seed,

@@ -44,7 +44,7 @@ use crate::flash::action::reader::entry::{
 };
 use crate::flash::tags::do_action_tag::DoActionTag;
 use crate::graph::model::local_data::LocalDataParts;
-use crate::ir::convert::convert_actions_body;
+use crate::ir::convert::finish_action_tree;
 use crate::ir::lower::indent_lines;
 use crate::ir::lower_as2::body_source;
 use crate::ir::names::PrintCtx;
@@ -197,7 +197,7 @@ fn append_actions(
         .state
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    let body = convert_actions_body(
+    let body = finish_action_tree(
         tree,
         &local_data.shared,
         &local_data.state,

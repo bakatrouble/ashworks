@@ -18,7 +18,7 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::special::ActionStore;
-use crate::flash::action::action_graph::wait_body::translate_wait_body;
+use crate::flash::action::action_graph::wait_actions::translate_wait_actions;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 
@@ -137,7 +137,7 @@ impl Action for ActionWaitForFrame2 {
         let frame = stack
             .pop_ir(&ld.shared, &ld.state, crate::ir::Dialect::As2)
             .unwrap_or_else(|| crate::ir::Expr::new(crate::ir::ExprKind::Pop(None, 0)));
-        let body = translate_wait_body(
+        let body = translate_wait_actions(
             local_data,
             &self.skipped,
             self.swf_version,

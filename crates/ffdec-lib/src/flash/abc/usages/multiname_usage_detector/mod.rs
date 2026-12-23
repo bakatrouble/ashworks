@@ -50,7 +50,7 @@ fn push_usage(ret: &mut [Vec<MultinameUsage>], index: usize, usage: MultinameUsa
 
 /// Last body for a method info (Java
 /// `ABC.findBody` last-wins map).
-fn find_body(abc: &Abc, method_info: u32) -> Option<&MethodBody> {
+fn lookup_body_by_index(abc: &Abc, method_info: u32) -> Option<&MethodBody> {
     abc.bodies
         .iter()
         .rev()

@@ -20,7 +20,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_enum::GraphItem;
 
 use super::super::simple::deobfuscate_pop_instruction;
-use super::super::simple_old::{is_get_local, is_set_local, register_id};
+use super::super::simple_walk::{is_get_local, is_set_local, register_id};
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;

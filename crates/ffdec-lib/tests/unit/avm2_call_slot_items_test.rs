@@ -4,9 +4,9 @@
 //! super family (`GetSuper`/`SetSuper`), slot family
 //! (`GetSlot`/`SetSlot`).
 
-use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemArgs;
-use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemArgs;
-use ffdec_lib::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemInputs;
+use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemInputs;
+use ffdec_lib::flash::abc::avm2::model::set_super_avm2_item::SetSuperAvm2ItemInputs;
 use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::model::call_method_avm2_item::CallMethodAvm2Item;
@@ -44,7 +44,7 @@ fn call_property_and_method_printing() {
     let abc_rc = Rc::new(make_abc());
     let local_data = make_local_data(&abc_rc);
 
-    let call_property = CallPropertyAvm2Item::new(CallPropertyAvm2ItemArgs {
+    let call_property = CallPropertyAvm2Item::new(CallPropertyAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         is_void: false,
@@ -142,7 +142,7 @@ fn super_family_printing() {
         "super.myProp"
     );
 
-    let set_super = SetSuperAvm2Item::new(SetSuperAvm2ItemArgs {
+    let set_super = SetSuperAvm2Item::new(SetSuperAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         value: Some(alloc_current(Box::new(IntegerValueAvm2Item::new(
@@ -202,7 +202,7 @@ fn slot_family_printing() {
         "myProp"
     );
 
-    let set_slot = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+    let set_slot = SetSlotAvm2Item::new(SetSlotAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         scope: alloc_current(local_reg(1)),
@@ -226,7 +226,7 @@ fn slot_family_printing() {
         .state
         .local_reg_names
         .insert(5, "myProp".to_string());
-    let self_assign = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+    let self_assign = SetSlotAvm2Item::new(SetSlotAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         scope: alloc_current(local_reg(1)),

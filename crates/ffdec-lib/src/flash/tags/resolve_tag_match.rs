@@ -33,8 +33,7 @@ use super::import_assets_tag::ImportAssetsTag;
 use super::import_assets2_tag::ImportAssets2Tag;
 use super::metadata_tag::MetadataTag;
 use super::place_image_private_tag::PlaceImagePrivateTag;
-use super::resolve_helpers::{data_range, finish_remaining, payload_stream, resolve_with};
-use super::resolve_tag_match_late::resolve_tag_match_late;
+use super::resolve_tag_match_deferred::resolve_tag_match_deferred;
 use super::resolved_tag::ResolvedTag;
 use super::script_limits_tag::ScriptLimitsTag;
 use super::set_tab_index_tag::SetTabIndexTag;
@@ -45,6 +44,7 @@ use super::start_sound_tag::StartSoundTag;
 use super::start_sound2_tag::StartSound2Tag;
 use super::symbol_class_tag::SymbolClassTag;
 use super::tag_stub::TagStub;
+use super::tag_stub_resolution::{data_range, finish_remaining, payload_stream, resolve_with};
 use super::unknown_tag::UnknownTag;
 use super::video_frame_tag::VideoFrameTag;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -306,7 +306,7 @@ fn resolve_tag_group_d(stub: &TagStub, data: ByteArrayRange) -> Option<ResolvedT
 
 pub(crate) fn resolve_tag_match(stub: &TagStub) -> ResolvedTag {
     let data = data_range(stub);
-    if let Some(resolved) = resolve_tag_match_late(stub) {
+    if let Some(resolved) = resolve_tag_match_deferred(stub) {
         return resolved;
     }
     if let Some(resolved) = super::resolve_tag_group_a::resolve_tag_group_a(stub, data.clone()) {

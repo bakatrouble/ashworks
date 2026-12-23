@@ -90,7 +90,7 @@ pub(super) struct Flow {
     unknown: usize,
 }
 
-use super::flow_args::BlockTryArgs;
+use super::block_try_inputs::BlockTryInputs;
 
 impl Flow {
     pub(super) fn new(code_size: i32) -> Self {
@@ -171,7 +171,7 @@ impl Flow {
                     let normal = self.block(code, boundaries[0], next_ip, sections, after);
                     self.nodes[index].normal_next = Some(normal);
                 } else if let Some(try_action) = any.downcast_ref::<ActionTry>() {
-                    let normal = self.block_try(&BlockTryArgs {
+                    let normal = self.block_try(&BlockTryInputs {
                         code,
                         container_index: index,
                         try_action,
@@ -212,8 +212,8 @@ impl Flow {
     }
 
     #[must_use]
-    fn block_try(&mut self, args: &BlockTryArgs) -> usize {
-        let BlockTryArgs {
+    fn block_try(&mut self, args: &BlockTryInputs) -> usize {
+        let BlockTryInputs {
             code,
             container_index,
             try_action,

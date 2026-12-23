@@ -46,7 +46,7 @@ impl std::ops::BitOr for TraitFilter {
 }
 
 /// Arguments for [`push_trait_def`].
-struct PushTraitDefArgs<'a> {
+struct PushTraitDefInputs<'a> {
     pub def: &'a PropertyDef,
     pub ci_name: &'a str,
     pub is_static: bool,
@@ -101,7 +101,7 @@ impl AbcIndexing {
         let is_object = ci_name == "Object";
         if get_instance {
             for def in self.instance_properties.keys() {
-                self.push_trait_def(PushTraitDefArgs {
+                self.push_trait_def(PushTraitDefInputs {
                     def,
                     ci_name,
                     is_static: false,
@@ -114,7 +114,7 @@ impl AbcIndexing {
         }
         if get_static {
             for def in self.class_properties.keys() {
-                self.push_trait_def(PushTraitDefArgs {
+                self.push_trait_def(PushTraitDefInputs {
                     def,
                     ci_name,
                     is_static: true,
@@ -174,8 +174,8 @@ impl AbcIndexing {
         Avm2ConstantPool::new(abc.clone()).namespace_kind(def.prop_ns_index)
     }
 
-    fn push_trait_def(&self, args: PushTraitDefArgs) {
-        let PushTraitDefArgs {
+    fn push_trait_def(&self, args: PushTraitDefInputs) {
+        let PushTraitDefInputs {
             def,
             ci_name,
             is_static,

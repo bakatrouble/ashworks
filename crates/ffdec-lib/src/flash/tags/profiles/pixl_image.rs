@@ -108,7 +108,7 @@ impl PixlImage {
     /// Header-scan phase of [`Self::from_data`]: payload
     /// window, relocation-count check, and the `LIXP`
     /// header scan.
-    fn scan_header_impl(
+    fn scan_pixl_header(
         sis: &SwfInputStream<'_>,
         data: &ByteArrayRange,
     ) -> Result<(ByteArrayRange, usize, usize), EndOfStreamException> {
@@ -151,7 +151,7 @@ impl PixlImage {
         sis: &mut SwfInputStream<'_>,
         data: ByteArrayRange,
     ) -> Result<Self, EndOfStreamException> {
-        let (payload, header_offset, footer_len) = Self::scan_header_impl(sis, &data)?;
+        let (payload, header_offset, footer_len) = Self::scan_pixl_header(sis, &data)?;
 
         let character_id = sis.read_ui16()?;
         let reserved = sis.read_ui16()?;

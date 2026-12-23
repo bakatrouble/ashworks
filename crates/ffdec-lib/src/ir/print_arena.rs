@@ -25,7 +25,7 @@ pub type StmtList = Rc<RefCell<GraphPartMarkedArrayList<Stmt>>>;
 
 /// Constructs an empty shared statement list.
 #[must_use]
-pub fn stmt_list_new() -> StmtList {
+pub fn empty_stmt_list() -> StmtList {
     Rc::new(RefCell::new(GraphPartMarkedArrayList::new()))
 }
 

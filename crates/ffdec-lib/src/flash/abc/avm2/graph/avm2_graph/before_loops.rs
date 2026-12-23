@@ -25,7 +25,7 @@ use crate::graph::graph::make_graph::search_part;
 
 impl Avm2Graph {
     /// Java `beforeGetLoops`.
-    pub(super) fn before_get_loops_impl(
+    pub(super) fn before_get_loops_avm2(
         &self,
         graph: &mut GraphContext,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
@@ -51,7 +51,7 @@ impl Avm2Graph {
             }
         }
         drop(code);
-        self.get_ignored_switches_impl(graph, avm2_local_data, all_parts, throw_states);
+        self.get_ignored_switches_avm2(graph, avm2_local_data, all_parts, throw_states);
         let integer_switches_ips: HashSet<i32> = avm2_local_data
             .ignored_switches
             .values()
@@ -99,7 +99,7 @@ impl Avm2Graph {
 
 impl Avm2Graph {
     /// Java `afterGetLoops` body.
-    pub(super) fn after_get_loops_impl(&self, local_data: &Rc<RefCell<dyn BaseLocalData>>) {
+    pub(super) fn after_get_loops_avm2(&self, local_data: &Rc<RefCell<dyn BaseLocalData>>) {
         let _ = self;
         let mut borrowed = local_data.borrow_mut();
         if let Some(avm2_data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {

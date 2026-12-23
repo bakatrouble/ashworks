@@ -48,7 +48,7 @@ pub mod construct_ins {
         }
 
         fn translate(&self, ctx: &mut InsTranslateCtx) {
-            let (args, obj) = pop_construct_args(ctx);
+            let (args, obj) = pop_construct_operands(ctx);
             if try_xml_construct(ctx, obj, &args) {
                 return;
             }
@@ -107,7 +107,7 @@ pub mod construct_ins {
     }
 
     /// Pops construct arguments and the object.
-    fn pop_construct_args(ctx: &mut InsTranslateCtx) -> (Vec<ItemId>, ItemId) {
+    fn pop_construct_operands(ctx: &mut InsTranslateCtx) -> (Vec<ItemId>, ItemId) {
         let arg_count = ctx.checked_arg_count(ctx.operand(0));
         let mut args: Vec<ItemId> = Vec::new();
         for _ in 0..arg_count.max(0) {

@@ -42,7 +42,7 @@ pub fn fix_jpeg(data: &[u8]) -> Vec<u8> {
         };
         if second != SOI && second != EOI {
             out.extend_from_slice(&[0xFF, second]);
-            cursor.copy_rest(&mut out);
+            cursor.copy_remaining_bytes(&mut out);
             return out;
         }
         if second == EOI {
@@ -55,21 +55,21 @@ pub fn fix_jpeg(data: &[u8]) -> Vec<u8> {
                     out.extend_from_slice(&[0xFF, EOI, 0xFF, SOI]);
                     push_if_present(&mut out, val1b);
                     push_if_present(&mut out, val2);
-                    cursor.copy_rest(&mut out);
+                    cursor.copy_remaining_bytes(&mut out);
                     return out;
                 }
             } else {
                 out.extend_from_slice(&[0xFF, EOI]);
                 push_if_present(&mut out, val1);
                 push_if_present(&mut out, val2);
-                cursor.copy_rest(&mut out);
+                cursor.copy_remaining_bytes(&mut out);
                 return out;
             }
         }
         out.extend_from_slice(&[0xFF, SOI]);
     } else {
         out.push(first);
-        cursor.copy_rest(&mut out);
+        cursor.copy_remaining_bytes(&mut out);
         return out;
     }
 
@@ -147,7 +147,7 @@ impl Cursor<'_> {
         }
     }
 
-    fn copy_rest(&mut self, out: &mut Vec<u8>) {
+    fn copy_remaining_bytes(&mut self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.data[self.pos..]);
         self.pos = self.data.len();
     }

@@ -2,7 +2,7 @@
 //! Morph-shape pose interpolation (Java
 //! `SHAPERECORD` morph lerp subset).
 
-use crate::flash::xfl::converter::shape::ConvertShapePlanesArgs;
+use crate::flash::xfl::converter::shape::ConvertShapePlanesInputs;
 use ash_xfl::TimelineElement;
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -62,7 +62,7 @@ pub(crate) fn morph_pose(
                 .iter()
                 .map(|f| morph_fill_at(f, ratio))
                 .collect(),
-            morph_lines_v2(t, ratio),
+            morph_second_version_lines(t, ratio),
             4,
         )),
         _ => None,
@@ -188,7 +188,7 @@ fn morph_lines_v1(t: &DefineMorphShapeTag, ratio: i32) -> LineStyleArray {
     }
 }
 
-fn morph_lines_v2(t: &DefineMorphShape2Tag, ratio: i32) -> LineStyleArray {
+fn morph_second_version_lines(t: &DefineMorphShape2Tag, ratio: i32) -> LineStyleArray {
     match &t.morph_line_styles {
         MorphLineStyleArray::V2(list) => {
             LineStyleArray::V2(list.iter().map(|l| morph_line2_at(l, ratio)).collect())
@@ -270,7 +270,7 @@ pub(super) fn morph_elements(
     let Some((records, fills, strokes, shape_num)) = morph_pose(&tag, ratio) else {
         return Vec::new();
     };
-    let planes = convert_shape_planes(ConvertShapePlanesArgs {
+    let planes = convert_shape_planes(ConvertShapePlanesInputs {
         converter,
         mat,
         shape_num,

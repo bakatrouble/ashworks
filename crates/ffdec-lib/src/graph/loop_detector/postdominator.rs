@@ -8,10 +8,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_edge::GraphPartEdge;
-use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_contains};
+use crate::graph::loop_detector::{LoopDetector, contains_edge, graph_part_set_contains};
 use crate::graph::prev_next_walker::PrevNextWalker;
 use std::collections::hash_map::Entry;
 
@@ -19,7 +19,7 @@ type Key = (i32, i32);
 type Successors = Vec<(GraphPartRef, Vec<GraphPartRef>)>;
 
 /// Arguments for [`find_nearest_common_post_dominator`].
-pub struct FindNearestCommonPostDominatorArgs<'a> {
+pub struct FindNearestCommonPostDominatorInputs<'a> {
     pub start_parts: &'a [GraphPartRef],
     pub back_edges: &'a [GraphPartEdge],
     pub stop_parts: &'a [GraphPartRef],
@@ -34,9 +34,9 @@ impl LoopDetector {
     #[must_use]
     pub fn find_nearest_common_post_dominator(
         self,
-        args: &FindNearestCommonPostDominatorArgs,
+        args: &FindNearestCommonPostDominatorInputs,
     ) -> Option<GraphPartRef> {
-        let FindNearestCommonPostDominatorArgs {
+        let FindNearestCommonPostDominatorInputs {
             start_parts,
             back_edges,
             stop_parts,
@@ -108,7 +108,7 @@ fn build_successor_graph(
 /// ordering (Java second phase). Java uses `BitSet[]`
 /// (LoopDetector.java:1063); SipHash sets per node were the
 /// hot spot on large successor graphs.
-fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec<usize>>) {
+fn compute_post_dominators(successors: &Successors) -> (Vec<GraphPartBitSet>, Vec<Vec<usize>>) {
     let parts_len = successors.len();
     let indices: HashMap<Key, usize, FastBuildHasher> = successors
         .iter()
@@ -126,16 +126,16 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec
         })
         .collect();
 
-    let mut post_dominators: Vec<PartBitSet> = Vec::with_capacity(parts_len);
+    let mut post_dominators: Vec<GraphPartBitSet> = Vec::with_capacity(parts_len);
     let mut post_dominator_order: Vec<Vec<usize>> = Vec::with_capacity(parts_len);
     for (i, (_, nexts)) in successors.iter().enumerate() {
         if nexts.is_empty() {
-            let mut only = PartBitSet::new();
+            let mut only = GraphPartBitSet::new();
             only.set(i);
             post_dominators.push(only);
             post_dominator_order.push(vec![i]);
         } else {
-            post_dominators.push(PartBitSet::all_set(parts_len));
+            post_dominators.push(GraphPartBitSet::all_set(parts_len));
             post_dominator_order.push(all_indices.clone());
         }
     }
@@ -163,7 +163,7 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec
                 continue;
             }
             computed[i] = next.iter().map(|succ| versions[*succ]).collect();
-            let mut updated = PartBitSet::new();
+            let mut updated = GraphPartBitSet::new();
             if let Some(first) = next.first() {
                 updated.clone_from(&post_dominators[*first]);
                 for other in &next[1..] {
@@ -197,7 +197,7 @@ fn compute_post_dominators(successors: &Successors) -> (Vec<PartBitSet>, Vec<Vec
 /// selection (Java third phase).
 fn select_nearest(
     successors: &Successors,
-    post_dominators: &[PartBitSet],
+    post_dominators: &[GraphPartBitSet],
     post_dominator_order: &[Vec<usize>],
     start_parts: &[GraphPartRef],
     excluded_candidates: &[GraphPartRef],
@@ -210,7 +210,7 @@ fn select_nearest(
         .map(|(index, part)| (part_key(part), index))
         .collect();
 
-    let mut common: Option<PartBitSet> = None;
+    let mut common: Option<GraphPartBitSet> = None;
     let mut common_order: Vec<usize> = Vec::new();
     for start_part in start_parts {
         let index = *indices.get(&part_key(start_part))?;
@@ -230,7 +230,7 @@ fn select_nearest(
         .iter()
         .filter(|index| common.get(**index))
         .map(|index| parts[*index].clone())
-        .filter(|part| !part_set_contains(excluded_candidates, part))
+        .filter(|part| !graph_part_set_contains(excluded_candidates, part))
         .collect();
     if common_candidates.is_empty() {
         return None;
@@ -278,8 +278,8 @@ fn select_nearest(
         };
         let candidate_sum = distance_sums[&part_key(candidate)];
         let result_sum = distance_sums[&part_key(&current)];
-        let candidate_direct = part_set_contains(direct_out_parts, candidate);
-        let result_direct = part_set_contains(direct_out_parts, &current);
+        let candidate_direct = graph_part_set_contains(direct_out_parts, candidate);
+        let result_direct = graph_part_set_contains(direct_out_parts, &current);
         let better = candidate_sum < result_sum
             || (candidate_sum == result_sum && candidate_direct && !result_direct)
             || (candidate_sum == result_sum

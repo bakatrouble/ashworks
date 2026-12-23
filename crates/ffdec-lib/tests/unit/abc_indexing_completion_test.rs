@@ -9,7 +9,7 @@
 //! under the layout limit (the original build/lookup
 //! tests stay there).
 
-use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::lookup_types::FindPropertyTypeOrCallTypeArgs;
+use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::lookup_types::FindPropertyTypeOrCallTypeInputs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -216,7 +216,7 @@ fn index_find_property_type_or_call_type() {
     let index = indexing();
     let cls = DottedChain::parse_with_suffix(Some("com.example.Foo"));
     let (ret, call_ret, found_static) =
-        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeArgs {
+        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeInputs {
             cls_chain: &cls,
             prop_name: "bar",
             ns_index: 2,
@@ -231,7 +231,7 @@ fn index_find_property_type_or_call_type() {
     assert_eq!(found_static, Some(false));
 
     let (ret, call_ret, found_static) =
-        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeArgs {
+        index.find_property_type_or_call_type(&FindPropertyTypeOrCallTypeInputs {
             cls_chain: &cls,
             prop_name: "nope",
             ns_index: 0,

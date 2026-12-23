@@ -24,7 +24,7 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use std::collections::HashMap;
 
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::model::function_action_item::FunctionActionItem;
@@ -333,8 +333,8 @@ impl Action for ActionDefineFunction2 {
         res
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs) {
-        let TranslateContainerArgs {
+    fn action_translate_container(&self, args: TranslateContainerInputs) {
+        let TranslateContainerInputs {
             contents: content,
             line_start_item,
             stack,
@@ -343,7 +343,7 @@ impl Action for ActionDefineFunction2 {
             variables: _variables,
             functions,
         } = args;
-        let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
+        let func_list = FunctionActionItem::nested_function_items(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(
             Vec::new(),

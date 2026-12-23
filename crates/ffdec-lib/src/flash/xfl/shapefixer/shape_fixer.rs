@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.xfl.shapefixer.ShapeFixer`
 //! (layer split/combine + fix pipeline; sweep
 //! overlap detection in `shape_fixer_sweep`,
-//! the old O(n^2) detector in `shape_fixer_old`).
+//! the old O(n^2) detector in `shape_fixer_legacy`).
 //!
 //! Deviations: `Configuration.flaExportFixShapes`
 //! (shipped default `true`, `Configuration.java`
@@ -20,7 +20,7 @@ use crate::flash::math::point2d::Point2d;
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
-use crate::flash::xfl::shapefixer::switched_fill_sides_fixer_fix::FixSwitchedFillsArgs;
+use crate::flash::xfl::shapefixer::switched_fill_sides_fixer_fix::FixSwitchedFillsInputs;
 
 use super::curved_edge_record_advanced::CurvedEdgeRecordAdvanced;
 use super::shape_record_advanced::ShapeRecordAdvanced;
@@ -261,7 +261,7 @@ fn combine_layers(layered: &LayeredShapes) -> Vec<ShapeRecordAdvanced> {
 }
 
 /// Arguments for [`fix_with_options`].
-pub struct FixWithOptionsArgs<'a> {
+pub struct FixWithOptionsInputs<'a> {
     pub records: &'a [ShapeRecord],
     pub shape_num: i32,
     pub base_fill_styles: &'a FillStyleArray,
@@ -286,7 +286,7 @@ impl ShapeFixer {
         base_line_styles: &LineStyleArray,
         was_small: bool,
     ) -> Vec<ShapeRecordAdvanced> {
-        self.fix_with_options(&FixWithOptionsArgs {
+        self.fix_with_options(&FixWithOptionsInputs {
             records,
             shape_num,
             base_fill_styles,
@@ -302,8 +302,8 @@ impl ShapeFixer {
     /// `fix(records, shapeNum, base, base,
     /// wasSmall, tinyFillLoopSpan)`).
     #[must_use]
-    pub fn fix_with_options(&self, args: &FixWithOptionsArgs) -> Vec<ShapeRecordAdvanced> {
-        let FixWithOptionsArgs {
+    pub fn fix_with_options(&self, args: &FixWithOptionsInputs) -> Vec<ShapeRecordAdvanced> {
+        let FixWithOptionsInputs {
             records,
             shape_num,
             base_fill_styles,
@@ -331,7 +331,7 @@ impl ShapeFixer {
             },
         );
         if fix_shapes {
-            fix_switched_fills(FixSwitchedFillsArgs {
+            fix_switched_fills(FixSwitchedFillsInputs {
                 shape_num,
                 records,
                 fill_styles: base_fill_styles,

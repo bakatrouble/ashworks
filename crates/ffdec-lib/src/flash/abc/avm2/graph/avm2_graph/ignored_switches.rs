@@ -18,7 +18,7 @@ use super::{FINALLY_KIND_REGISTER_BASED, FINALLY_KIND_STACK_BASED};
 
 impl Avm2Graph {
     /// Java `getIgnoredSwitches`.
-    pub(super) fn get_ignored_switches_impl(
+    pub(super) fn get_ignored_switches_avm2(
         &self,
         graph: &mut GraphContext,
         local_data: &mut Avm2LocalData,

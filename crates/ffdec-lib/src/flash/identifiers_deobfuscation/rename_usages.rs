@@ -156,11 +156,11 @@ fn usage_walk_traits(
                 "class"
             }
             1..=3 => {
-                usage_walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
+                walk_one_method_usages(abc, tr.method_info(), ret, visited_classes, visited_bodies);
                 "method"
             }
             5 => {
-                usage_walk_body(abc, tr.method_info(), ret, visited_classes, visited_bodies);
+                walk_one_method_usages(abc, tr.method_info(), ret, visited_classes, visited_bodies);
                 "function"
             }
             0 => "var",
@@ -170,7 +170,7 @@ fn usage_walk_traits(
         usage_set_type(ret, str_index, usage_type);
     }
 }
-fn usage_walk_body(
+fn walk_one_method_usages(
     abc: &Abc,
     method_index: u32,
     ret: &mut HashMap<u32, String>,

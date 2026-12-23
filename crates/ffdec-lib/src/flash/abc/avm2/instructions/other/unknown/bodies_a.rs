@@ -15,7 +15,7 @@ pub mod abs_jump_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::AbsJump;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AbsJumpIns instruction behavior (Java `AbsJumpIns`).
@@ -72,7 +72,7 @@ pub mod add_d_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::AddD;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AddDIns instruction behavior (Java `AddDIns`).
@@ -124,7 +124,7 @@ pub mod alloc_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Alloc;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// AllocIns instruction behavior (Java `AllocIns`).
@@ -181,7 +181,7 @@ pub mod call_interface_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallInterface;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CallInterfaceIns instruction behavior (Java `CallInterfaceIns`).
@@ -218,7 +218,7 @@ pub mod call_super_id_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallSuperId;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CallSuperIdIns instruction behavior (Java `CallSuperIdIns`).
@@ -255,7 +255,7 @@ pub mod code_gen_op_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::CodeGenOp;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// CodeGenOpIns instruction behavior (Java `CodeGenOpIns`).
@@ -312,7 +312,7 @@ pub mod concat_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Concat;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// ConcatIns instruction behavior (Java `ConcatIns`).

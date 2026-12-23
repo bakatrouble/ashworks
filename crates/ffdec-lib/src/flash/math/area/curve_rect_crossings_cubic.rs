@@ -3,7 +3,7 @@
 //! `curve_rect_crossings` (Java `Curve`
 //! rectangle-crossing statics).
 use super::curve::{Curve, RECT_INTERSECTS};
-use super::curve_rect_crossings::RectCrossingsForLineArgs;
+use super::curve_rect_crossings::RectCrossingsForLineInputs;
 use crate::flash::math::point2d::{Point2d, Rect2d};
 
 /// Arguments for the early-exit phase of
@@ -101,7 +101,7 @@ impl Curve {
             return Some(RECT_INTERSECTS);
         }
         if level > 52 {
-            return Some(Self::rect_crossings_for_line(&RectCrossingsForLineArgs {
+            return Some(Self::rect_crossings_for_line(&RectCrossingsForLineInputs {
                 crossings_in: crossings,
                 bounds,
                 x0,

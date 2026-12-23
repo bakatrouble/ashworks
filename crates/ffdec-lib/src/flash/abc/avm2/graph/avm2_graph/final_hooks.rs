@@ -21,7 +21,7 @@ use super::Avm2Graph;
 impl Avm2Graph {
     /// Java `processOther`: strip trailing continues to
     /// `last_loop_id` from try/catch/finally branches.
-    pub(super) fn process_other_impl(&self, list: &mut [crate::ir::Stmt], last_loop_id: i64) {
+    pub(super) fn process_other_avm2(&self, list: &mut [crate::ir::Stmt], last_loop_id: i64) {
         let _ = self;
         if list.is_empty() {
             return;
@@ -57,7 +57,7 @@ impl Avm2Graph {
     /// the shared base struct (extension fields; the
     /// register-usage map is cloned from the AVM2 local
     /// data — Java aliases the same map).
-    pub(super) fn get_final_data_impl(
+    pub(super) fn get_final_data_avm2(
         &self,
         local_data: &dyn BaseLocalData,
         loops: Vec<LoopRef>,
@@ -80,7 +80,7 @@ impl Avm2Graph {
     /// uninitialized; the port's lists are always
     /// present, so an empty backup restores as a clear,
     /// matching the null case observably).
-    pub(super) fn backup_walked_impl(
+    pub(super) fn backup_walked_avm2(
         &self,
         local_data: &dyn BaseLocalData,
     ) -> Option<Box<dyn Any>> {
@@ -95,7 +95,7 @@ impl Avm2Graph {
     /// Java `restoreWalkedLocalData`: restore the
     /// parsed-exception lists in place (Java clears and
     /// re-adds because copies share the lists).
-    pub(super) fn restore_walked_impl(
+    pub(super) fn restore_walked_avm2(
         &self,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         backup: Option<Box<dyn Any>>,
@@ -123,7 +123,7 @@ impl Avm2Graph {
     /// Java `prepareBranchLocalData`: copy the AVM2
     /// local data, then replace the local scope stack
     /// with a fresh stack holding the same items.
-    pub(super) fn prepare_branch_impl(
+    pub(super) fn prepare_branch_avm2(
         &self,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
     ) -> Rc<RefCell<dyn BaseLocalData>> {

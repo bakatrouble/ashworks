@@ -13,7 +13,7 @@ pub mod multiply_p_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::MultiplyP;
@@ -64,7 +64,7 @@ pub mod negate_p_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::NegateP;
@@ -130,7 +130,7 @@ pub mod push_decimal_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::PushDecimal;
@@ -215,7 +215,7 @@ pub mod push_dnan_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::PushDNan;
@@ -290,7 +290,7 @@ pub mod subtract_p_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::SubtractP;

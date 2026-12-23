@@ -19,7 +19,7 @@ use crate::graph::graph_part::{GraphPartRef, part_key};
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 
-pub use crate::graph::graph::part_bitset::PartBitSet;
+pub use crate::graph::graph::graph_part_bitset::GraphPartBitSet;
 
 /// Identity address of a trait object (Java
 /// `System.identityHashCode` consistency stand-in).
@@ -71,7 +71,7 @@ impl ReachabilitySourceKey {
 #[derive(Debug, Clone)]
 pub struct ClosureData {
     /// Reachable sets by effective node pointer.
-    pub by_node: HashMap<usize, PartBitSet, FastBuildHasher>,
+    pub by_node: HashMap<usize, GraphPartBitSet, FastBuildHasher>,
     /// Blocked continue/precontinue pointers (phase-1 loops).
     pub blocked: Vec<usize>,
     /// Total backing words (cache budget accounting).
@@ -132,7 +132,7 @@ pub const MAX_GRAPHR_MEMO_REFS: usize = 1 << 20;
 #[derive(Debug, Default)]
 pub struct ReachabilityCache {
     /// Reachable sets by source key (Java `reachableBySource`).
-    pub reachable_by_source: HashMap<(usize, bool), PartBitSet, FastBuildHasher>,
+    pub reachable_by_source: HashMap<(usize, bool), GraphPartBitSet, FastBuildHasher>,
     /// Sources already queried once (Java `queriedSources`).
     pub queried_sources: HashSet<(usize, bool), FastBuildHasher>,
 }
@@ -140,7 +140,7 @@ pub struct ReachabilityCache {
 impl ReachabilityCache {
     /// Cached reachable set for a key, if present.
     #[must_use]
-    pub fn get(&self, key: &ReachabilitySourceKey) -> Option<&PartBitSet> {
+    pub fn get(&self, key: &ReachabilitySourceKey) -> Option<&GraphPartBitSet> {
         self.reachable_by_source.get(&key.cache_key())
     }
 
@@ -152,7 +152,7 @@ impl ReachabilityCache {
 
     /// Inserts a reachable set; true when the key is new (Java
     /// `reachableBySource.put` returning null).
-    pub fn insert(&mut self, key: &ReachabilitySourceKey, bits: PartBitSet) -> bool {
+    pub fn insert(&mut self, key: &ReachabilitySourceKey, bits: GraphPartBitSet) -> bool {
         self.reachable_by_source
             .insert(key.cache_key(), bits)
             .is_none()
@@ -169,7 +169,7 @@ impl ReachabilityCache {
     pub fn words_of(&self, key: &ReachabilitySourceKey) -> Option<usize> {
         self.reachable_by_source
             .get(&key.cache_key())
-            .map(PartBitSet::word_count)
+            .map(GraphPartBitSet::word_count)
     }
 }
 

@@ -2,10 +2,10 @@
 //! `printGraph` entry wrapper and stack holder (split
 //! of `Graph.java`).
 
-use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
+use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
 use std::rc::Rc;
 
-use super::print_graph::print_graph_inner;
+use super::print_graph::print_graph_with_cx;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -58,7 +58,7 @@ pub fn print_graph(
     let ret = inputs.ret.clone();
     let recursion_level = inputs.recursion_level;
 
-    print_graph_inner(
+    print_graph_with_cx(
         graph,
         cx,
         stack,

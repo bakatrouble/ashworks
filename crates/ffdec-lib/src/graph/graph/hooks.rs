@@ -10,13 +10,13 @@ use std::rc::Rc;
 
 use super::base_make_all_commands;
 use super::base_make_all_commands_stmt;
+use super::graph_hooks_base::base_can_handle_loop;
+use super::graph_hooks_base::base_can_handle_visited;
+use super::graph_hooks_base::base_can_use_precontinue;
+use super::graph_hooks_base::base_get_if_expression;
+use super::graph_hooks_base::base_is_part_return_only;
 use super::handle_switch::base_get_independent_switch_case_tail;
 use super::print_branches::base_make_all_branch_commands_cmd;
-use super::print_helpers::base_can_handle_loop;
-use super::print_helpers::base_can_handle_visited;
-use super::print_helpers::base_can_use_precontinue;
-use super::print_helpers::base_get_if_expression;
-use super::print_helpers::base_is_part_return_only;
 use super::print_if_branch::base_handle_ternar;
 use super::process_switches::base_process_other;
 use super::translate::base_after_get_loops;

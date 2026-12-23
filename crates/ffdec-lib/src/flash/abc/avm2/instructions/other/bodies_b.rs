@@ -12,7 +12,7 @@ pub mod get_descendants_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::GetDescendants;
@@ -140,7 +140,7 @@ pub mod get_global_slot_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
         search_slot_name, slot_type_of,
     };
 
@@ -203,14 +203,14 @@ pub mod get_lex_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
         multiname_str, scan_slot_const_type,
     };
     use crate::flash::abc::avm2::instructions::other::get_property_ins::PropertyTypeResolution;
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::GetLex;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
-    use crate::flash::abc::avm2::model::get_lex_avm2_item::{GetLexAvm2Item, GetLexAvm2ItemArgs};
+    use crate::flash::abc::avm2::model::get_lex_avm2_item::{GetLexAvm2Item, GetLexAvm2ItemInputs};
     use crate::graph::item_arena::alloc_current;
     use crate::graph::type_item::TypeItem;
 
@@ -250,7 +250,7 @@ pub mod get_lex_ins {
                 "getlex requires constants in local data",
             );
             ctx.stack.push_auto(
-                alloc_current(Box::new(GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+                alloc_current(Box::new(GetLexAvm2Item::new(GetLexAvm2ItemInputs {
                     instruction: Some(ctx.ins_rc()),
                     line_start_ins: ctx.line_start_instruction.clone(),
                     multiname_index,

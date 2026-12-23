@@ -14,7 +14,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_METH
 
 use super::find_body_index;
 use super::traits_walk::walk_traits;
-use super::{AbcWalker, HandleMethodBodyArgs, HandleMethodInfoInputs, WalkType};
+use super::{AbcWalker, HandleMethodBodyInputs, HandleMethodInfoInputs, WalkType};
 
 /// Read-only inputs of [`optional_handle_class`].
 pub struct OptionalHandleClassInputs<'a, S> {
@@ -302,7 +302,7 @@ pub fn optional_handle_method_body<S: BuildHasher + Clone>(
         return;
     }
     handled_bodies.insert(index);
-    walker.handle_method_body(HandleMethodBodyArgs {
+    walker.handle_method_body(HandleMethodBodyInputs {
         abc,
         index,
         script_index,

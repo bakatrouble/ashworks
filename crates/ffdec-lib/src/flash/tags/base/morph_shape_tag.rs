@@ -63,7 +63,7 @@ struct WalkState {
 
 /// Style-change step (Java MorphShapeTag.java:302-332):
 /// a side without a style change rewinds its index.
-fn style_change_step(
+fn process_style_change(
     state: &mut WalkState,
     edge1: &ShapeRecord,
     edge2: &ShapeRecord,
@@ -101,7 +101,7 @@ fn style_change_step(
 }
 
 /// Curved step (Java MorphShapeTag.java:360-372).
-fn curved_step(
+fn process_curved_segment(
     state: &mut WalkState,
     cer1: &CurvedEdgeRecord,
     cer2: &CurvedEdgeRecord,
@@ -127,7 +127,7 @@ fn curved_step(
 /// Straight step (Java MorphShapeTag.java:385-398).
 /// Preserves the upstream `posY += ser.deltaX`
 /// typo (:395).
-fn straight_step(
+fn process_straight_segment(
     state: &mut WalkState,
     ser1: &StraightEdgeRecord,
     ser2: &StraightEdgeRecord,
@@ -183,7 +183,7 @@ pub fn get_shape_at_ratio(
         if matches!(edge1, ShapeRecord::StyleChange(_))
             || matches!(edge2, ShapeRecord::StyleChange(_))
         {
-            let record = style_change_step(
+            let record = process_style_change(
                 &mut state,
                 edge1,
                 edge2,
@@ -206,10 +206,10 @@ pub fn get_shape_at_ratio(
         }
         if matches!(edge1, ShapeRecord::Curved(_)) || matches!(edge2, ShapeRecord::Curved(_)) {
             if let (Some(cer1), Some(cer2)) = (as_curved(edge1), as_curved(edge2)) {
-                final_records.push(curved_step(&mut state, &cer1, &cer2, ratio));
+                final_records.push(process_curved_segment(&mut state, &cer1, &cer2, ratio));
             }
         } else if let (Some(ser1), Some(ser2)) = (as_straight(edge1), as_straight(edge2)) {
-            final_records.push(straight_step(&mut state, &ser1, &ser2, ratio));
+            final_records.push(process_straight_segment(&mut state, &ser1, &ser2, ratio));
         }
         start_index += 1;
         end_index += 1;

@@ -4,8 +4,8 @@ use super::gaps::{Gap, Mark, build_gaps};
 use super::logos_token::RawToken;
 use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
-    LexError, LitSpan, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
-    push_token, sat_u32,
+    LexError, LitSpan, Span, Token, TokenKind, is_ident_start, is_identifier_part_char, keyword,
+    lex_error, push_token, sat_u32,
 };
 use logos::Logos;
 
@@ -150,7 +150,7 @@ impl<'a> Cursor<'a> {
                 return Err(lex_error(start, self.line, self.col, "Syntax error."));
             }
             rest.char_indices()
-                .find(|&(_, ch)| !is_ident_part(ch))
+                .find(|&(_, ch)| !is_identifier_part_char(ch))
                 .map_or(rest.len(), |(offset, _)| offset)
         } else {
             lexer.span().end

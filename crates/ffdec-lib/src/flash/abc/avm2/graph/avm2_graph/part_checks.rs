@@ -12,7 +12,7 @@ use crate::graph::model::any_item::AnyItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
-use super::finally_switch_helpers::is_opcode;
+use super::finally_switch_search::is_opcode;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph::print_state::PrintCx;
@@ -36,7 +36,7 @@ impl Avm2Graph {
     }
 
     /// Java `checkPart` body (null-output dispatch).
-    pub(super) fn check_part_impl(
+    pub(super) fn check_part_avm2(
         _graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         prev: Option<&GraphPartRef>,
@@ -64,13 +64,13 @@ impl Avm2Graph {
         SCRATCH_STACK.with(|cell| {
             let mut stack = cell.borrow_mut();
             stack.clear();
-            Self::check_part_with_output_impl(None, &mut stack, data, prev, part)
+            Self::check_part_with_output_avm2(None, &mut stack, data, prev, part)
         })
     }
 
     /// Java `checkPartWithOutput` (output may be
     /// `None` from `checkPart`).
-    pub(super) fn check_part_with_output_impl(
+    pub(super) fn check_part_with_output_avm2(
         output: Option<&StmtList>,
         stack: &mut TranslateStack,
         local_data: &Avm2LocalData,
@@ -178,7 +178,7 @@ impl Avm2Graph {
     }
 
     /// Java `isPartEmpty`.
-    pub(super) fn is_part_empty_impl(&self, part: &GraphPartRef) -> bool {
+    pub(super) fn is_part_empty_avm2(&self, part: &GraphPartRef) -> bool {
         let (start, end, next_len) = {
             let borrowed = part.borrow();
             (borrowed.start, borrowed.end, borrowed.next_parts.len())
@@ -209,7 +209,7 @@ impl Avm2Graph {
     /// Java `checkGraph` (body past the target search
     /// is commented out upstream; preserved as the
     /// search loop).
-    pub(super) fn check_graph_impl(&self, graph: &GraphContext, all_blocks: &[GraphPartRef]) {
+    pub(super) fn check_graph_avm2(&self, graph: &GraphContext, all_blocks: &[GraphPartRef]) {
         let Some(body) = &self.body else {
             return;
         };
@@ -240,6 +240,6 @@ impl Avm2Graph {
     ) -> Option<GraphPartRef> {
         let borrowed = local_data.borrow();
         let data = borrowed.as_any().downcast_ref::<Avm2LocalData>()?;
-        Self::check_part_with_output_impl(Some(output), stack, data, prev, part)
+        Self::check_part_with_output_avm2(Some(output), stack, data, prev, part)
     }
 }

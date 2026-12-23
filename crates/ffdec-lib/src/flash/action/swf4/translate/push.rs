@@ -77,7 +77,7 @@ pub fn translate_push(
                     )))
                 }
             }
-            PushValue::Register(register) => translate_register_push(TranslateRegisterPushArgs {
+            PushValue::Register(register) => translate_register_push(TranslateRegisterPushInputs {
                 register,
                 src,
                 line,
@@ -101,7 +101,7 @@ pub fn translate_push(
 }
 
 /// Arguments for [`translate_register_push`].
-struct TranslateRegisterPushArgs<'a> {
+struct TranslateRegisterPushInputs<'a> {
     pub register: &'a RegisterNumber,
     pub src: Option<SourceId>,
     pub line: Option<SourceId>,
@@ -112,8 +112,8 @@ struct TranslateRegisterPushArgs<'a> {
     pub output: &'a mut Vec<ItemId>,
 }
 
-fn translate_register_push(args: TranslateRegisterPushArgs) -> ItemId {
-    let TranslateRegisterPushArgs {
+fn translate_register_push(args: TranslateRegisterPushInputs) -> ItemId {
+    let TranslateRegisterPushInputs {
         register,
         src,
         line,

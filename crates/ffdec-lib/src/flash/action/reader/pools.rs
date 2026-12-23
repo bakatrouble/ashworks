@@ -46,7 +46,7 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
     let start_ip = actions[0].get_address();
     let mut visited_map: HashMap<i64, usize> = HashMap::new();
     let mut visited_containers: Vec<i64> = Vec::new();
-    walk(WalkArgs {
+    walk(WalkInputs {
         actions,
         by_address: &by_address,
         ip_in: start_ip,
@@ -59,7 +59,7 @@ pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
 }
 
 /// Arguments for [`walk`].
-struct WalkArgs<'a> {
+struct WalkInputs<'a> {
     pub actions: &'a mut [ActionBox],
     pub by_address: &'a HashMap<i64, usize>,
     pub ip_in: i64,
@@ -114,8 +114,8 @@ fn classify_pool_action(action: &dyn Action, ip: i64, action_len: i64) -> Act {
     }
 }
 
-fn walk(args: WalkArgs) -> bool {
-    let WalkArgs {
+fn walk(args: WalkInputs) -> bool {
+    let WalkInputs {
         actions,
         by_address,
         ip_in,
@@ -188,7 +188,7 @@ fn walk(args: WalkArgs) -> bool {
                         if size != 0 {
                             let inner_start = ip + current_len;
                             let inner_end = ip + current_len + size;
-                            let changed = walk(WalkArgs {
+                            let changed = walk(WalkInputs {
                                 actions,
                                 by_address,
                                 ip_in: inner_start,

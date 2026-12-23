@@ -5,8 +5,8 @@
 //! `resolvePopsAfterExitIfs` moved to the IR in
 //! , `ir::final_passes` / `ir::resolve_pops`.)
 
+use super::continue_search::contains_pop_items;
 use super::hooks_dispatch::has_shared_operand_stack;
-use super::search_helpers::contains_pop_items;
 use crate::graph::block::{is_block_item, with_block_subs_mut};
 use crate::graph::graph::GraphContext;
 use crate::graph::item_arena::ensure_unit;

@@ -14,7 +14,7 @@ pub mod call_prop_void_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
         multiname_stack_extra, unwrap_temporary_find_property,
     };
     use crate::flash::abc::avm2::instructions::ins_behavior::{
@@ -25,7 +25,7 @@ pub mod call_prop_void_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::call_property_avm2_item::{
-        CallPropertyAvm2Item, CallPropertyAvm2ItemArgs,
+        CallPropertyAvm2Item, CallPropertyAvm2ItemInputs,
     };
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
@@ -62,7 +62,7 @@ pub mod call_prop_void_ins {
 
             ctx.stack
                 .add_to_output(alloc_current(Box::new(CallPropertyAvm2Item::new(
-                    CallPropertyAvm2ItemArgs {
+                    CallPropertyAvm2ItemInputs {
                         instruction: Some(ctx.ins_rc()),
                         line_start_ins: ctx.line_start_instruction.clone(),
                         is_void: true,
@@ -117,7 +117,7 @@ pub mod call_property_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
         multiname_stack_extra, unwrap_temporary_find_property,
     };
     use crate::flash::abc::avm2::instructions::ins_behavior::{
@@ -128,7 +128,7 @@ pub mod call_property_ins {
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
     use crate::flash::abc::avm2::model::call_property_avm2_item::{
-        CallPropertyAvm2Item, CallPropertyAvm2ItemArgs,
+        CallPropertyAvm2Item, CallPropertyAvm2ItemInputs,
     };
     use crate::flash::ecma::not_compile_time::NotCompileTime;
     use crate::graph::item_arena::ItemId;
@@ -166,7 +166,7 @@ pub mod call_property_ins {
 
             ctx.stack.push_auto(
                 alloc_current(Box::new(CallPropertyAvm2Item::new(
-                    CallPropertyAvm2ItemArgs {
+                    CallPropertyAvm2ItemInputs {
                         instruction: Some(ctx.ins_rc()),
                         line_start_ins: ctx.line_start_instruction.clone(),
                         is_void: false,
@@ -235,7 +235,7 @@ pub mod call_static_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::method_name_of;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::method_name_of;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallStatic;

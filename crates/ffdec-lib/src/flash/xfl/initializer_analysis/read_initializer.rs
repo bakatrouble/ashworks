@@ -34,7 +34,7 @@ use crate::numconv::sat_i64;
 /// field names to component definitions.
 /// Conversion phase of [`read_initializer`]: the
 /// `__setProp_` gate, method fetch, body conversion.
-fn convert_initializer_body(
+fn recognize_setprop_initializer(
     swf: &Swf,
     abc_index: &AbcIndexing,
     pack: &ScriptPack,
@@ -122,7 +122,7 @@ pub(super) fn read_initializer(
     fields: &HashMap<String, std::sync::Arc<ComponentDefinition>>,
     deobfuscation_mode: i32,
 ) -> Option<Initializer> {
-    let (converted, body, pool) = convert_initializer_body(
+    let (converted, body, pool) = recognize_setprop_initializer(
         swf,
         abc_index,
         pack,

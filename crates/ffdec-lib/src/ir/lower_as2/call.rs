@@ -142,12 +142,12 @@ impl Lower<'_> {
                     )),
                 }
             }
-            _ => self.call_family_rest(expr),
+            _ => self.super_and_query_call(expr),
         }
     }
 
     /// Second dispatch group of [`Self::call_family`].
-    fn call_family_rest(&self, expr: &ExprRef) -> ast::Expr {
+    fn super_and_query_call(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::SuperConstruct { prefix, args } => {
                 ast::Expr::call(self.super_base(prefix.as_ref()), self.args(args))

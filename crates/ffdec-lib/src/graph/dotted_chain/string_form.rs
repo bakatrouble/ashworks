@@ -12,7 +12,7 @@ use crate::flash::identifiers_deobfuscation::escape::unescape_o_identifier;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::flash::swf::Swf;
 
-use super::{DottedChain, PathPart};
+use super::{DottedChain, DottedChainSegment};
 
 /// Java `String.hashCode()` over UTF-16 code units
 /// (`h = 31 * h + unit`), wrapping, as used by
@@ -39,7 +39,9 @@ impl DottedChain {
             Some(name) => Self {
                 parts: name
                     .split('.')
-                    .map(|part| PathPart::new(unescape_o_identifier(swf, part), false, ""))
+                    .map(|part| {
+                        DottedChainSegment::new(unescape_o_identifier(swf, part), false, "")
+                    })
                     .collect(),
             },
         }

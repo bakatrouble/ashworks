@@ -16,8 +16,8 @@ use ash_abc_core::structured::{Abc, Trait};
 
 use super::optional::{optional_handle_class, optional_handle_method_info};
 use super::{
-    AbcWalker, HandleMetadataInfoInputs, HandleTraitFunctionArgs,
-    HandleTraitMethodGetterSetterArgs, HandleTraitSlotConstInputs, WalkType,
+    AbcWalker, HandleMetadataInfoInputs, HandleTraitFunctionInputs,
+    HandleTraitMethodGetterSetterInputs, HandleTraitSlotConstInputs, WalkType,
 };
 
 /// Read-only inputs of [`walk_traits`].
@@ -128,7 +128,7 @@ fn walk_one_trait<S: BuildHasher + Clone>(
             );
             outputs
                 .walker
-                .handle_trait_function(HandleTraitFunctionArgs {
+                .handle_trait_function(HandleTraitFunctionInputs {
                     abc: inputs.abc,
                     trait_,
                     script_index: inputs.script_index,
@@ -187,7 +187,7 @@ fn walk_one_trait_method<S: BuildHasher + Clone>(
     );
     outputs
         .walker
-        .handle_trait_method_getter_setter(HandleTraitMethodGetterSetterArgs {
+        .handle_trait_method_getter_setter(HandleTraitMethodGetterSetterInputs {
             abc: inputs.abc,
             trait_,
             script_index: inputs.script_index,

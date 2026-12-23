@@ -25,7 +25,7 @@ use super::super::super::action_item::{
 };
 use super::super::super::as2_class_member_scope::As2ClassMemberScope;
 use super::super::super::function_action_item::FunctionActionItem;
-use super::super::class_helpers::make_print_obfuscated;
+use super::super::class_item_detection::make_print_obfuscated;
 use super::super::without_global;
 use super::ClassActionItem;
 

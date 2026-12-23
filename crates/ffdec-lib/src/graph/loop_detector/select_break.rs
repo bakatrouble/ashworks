@@ -8,15 +8,15 @@ use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
-use crate::graph::loop_detector::PartKeySet;
-use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
+use crate::graph::loop_detector::GraphPartKeySet;
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorInputs;
 use crate::graph::loop_detector::{
-    LoopDetector, part_set_insert, reach::CandidateResult, reach::compare_candidates,
+    LoopDetector, graph_part_set_insert, reach::CandidateResult, reach::compare_candidates,
 };
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 
 /// Arguments for [`try_condition_completion`].
-struct TryConditionCompletionArgs<'a> {
+struct TryConditionCompletionInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub walker: &'a ThrowPrevNextWalker,
     pub back_edges: &'a [GraphPartEdge],
@@ -122,7 +122,7 @@ impl LoopDetector {
         let excluded_targets = &mut *outputs.excluded_targets;
         let local_out_parts = &mut *outputs.local_out_parts;
 
-        if self.try_condition_completion(&TryConditionCompletionArgs {
+        if self.try_condition_completion(&TryConditionCompletionInputs {
             loop_ref,
             walker,
             back_edges,
@@ -157,7 +157,7 @@ impl LoopDetector {
         }
 
         if let Some(common_exit) =
-            self.find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+            self.find_nearest_common_post_dominator(&FindNearestCommonPostDominatorInputs {
                 start_parts: local_out_parts,
                 back_edges,
                 stop_parts: classified_abrupt_targets,
@@ -232,7 +232,7 @@ impl LoopDetector {
         if !dead_end_out_parts.is_empty() && dead_end_out_parts.len() < local_out_parts.len() {
             for part in &dead_end_out_parts.clone() {
                 local_out_parts.retain(|existing| !part_eq(existing, part));
-                part_set_insert(excluded_targets, part.clone());
+                graph_part_set_insert(excluded_targets, part.clone());
             }
         } else {
             dead_end_out_parts.clear();
@@ -243,7 +243,7 @@ impl LoopDetector {
         // Key set alongside the ordered vec (Java set
         // semantics): per-part linear scans over the
         // accumulated reachable set are quadratic here.
-        let mut all_out_keys = PartKeySet::from_parts(&all_out_reachable);
+        let mut all_out_keys = GraphPartKeySet::from_parts(&all_out_reachable);
         for edge in considered_outside_edges {
             let out_part = &edge.to;
             if contains_part(&dead_end_out_parts, out_part) {
@@ -266,7 +266,7 @@ impl LoopDetector {
             }
             all_reachable.push(reachable);
         }
-        let exception_keys = PartKeySet::from_parts(exception_targets);
+        let exception_keys = GraphPartKeySet::from_parts(exception_targets);
         all_out_reachable.retain(|part| !exception_keys.contains(part));
 
         (all_out_reachable, all_reachable)
@@ -275,8 +275,8 @@ impl LoopDetector {
     /// Condition-completion exit (Java inline phase of
     /// `findBreaks`): assigns `loopBreak` when the condition can
     /// finish the script at a shared terminating tail.
-    fn try_condition_completion(self, args: &TryConditionCompletionArgs) -> bool {
-        let TryConditionCompletionArgs {
+    fn try_condition_completion(self, args: &TryConditionCompletionInputs) -> bool {
+        let TryConditionCompletionInputs {
             loop_ref,
             walker,
             back_edges,
@@ -297,7 +297,7 @@ impl LoopDetector {
         if let Some(completion) = &condition_completion
             && contains_part(local_out_parts, completion)
             && self
-                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorInputs {
                     start_parts: local_out_parts,
                     back_edges,
                     stop_parts: classified_abrupt_targets,

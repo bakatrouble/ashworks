@@ -14,7 +14,10 @@ pub(crate) fn strip_coerce(mut expr: &ExprRef) -> &ExprRef {
 }
 
 /// Resolves the `handleSetCoerce` value (set_type_ins.rs:49-79).
-pub(crate) fn set_value_inner<'a>(value: &'a ExprRef, ty: Option<&TypeExpr>) -> &'a ExprRef {
+pub(crate) fn resolve_set_coerce_value<'a>(
+    value: &'a ExprRef,
+    ty: Option<&TypeExpr>,
+) -> &'a ExprRef {
     let inner = match (&value.kind, ty) {
         (
             ExprKind::Convert {

@@ -21,9 +21,9 @@ use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::ir::counters::add_path_step;
+use crate::ir::counters::increment_path_counter;
 
-use super::super::simple_old::{is_get_local, is_set_local, register_id};
+use super::super::simple_walk::{is_get_local, is_set_local, register_id};
 use super::execute::{IfOutcome, handle_if_type, is_inline};
 use super::{
     EXECUTION_LIMIT, ExecutionResult, deobfuscate_pop_instruction, is_not_compile_time, is_ok_code,
@@ -71,7 +71,7 @@ pub(crate) fn run_execution<S: BuildHasher>(
     state: &mut ExecutionState,
 ) -> bool {
     loop {
-        add_path_step();
+        increment_path_counter();
         if state.idx > state.end_idx {
             break;
         }
@@ -86,7 +86,7 @@ pub(crate) fn run_execution<S: BuildHasher>(
             break;
         }
         state.modified |= code.code.inline_jump_exit();
-        match execute_step(code, registers, abc, inline_ins, result, state, current) {
+        match execute_one_instruction(code, registers, abc, inline_ins, result, state, current) {
             StepOutcome::Next | StepOutcome::Skip => {}
             StepOutcome::Break => break,
         }
@@ -239,7 +239,7 @@ fn capture_result(
 }
 
 /// One execution step over `current`.
-fn execute_step<S: BuildHasher>(
+fn execute_one_instruction<S: BuildHasher>(
     code: &mut CodeUnderEdit<'_>,
     registers: &mut RegisterState<'_, S>,
     abc: &Rc<Abc>,

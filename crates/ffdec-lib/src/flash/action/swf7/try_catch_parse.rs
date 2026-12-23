@@ -8,7 +8,7 @@ use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 
 /// Takes one container part (Java `contents.get(i)`;
 /// empty when absent, where Java would throw).
-pub(super) fn take_part(content: &mut [Vec<Stmt>], index: usize) -> Vec<Stmt> {
+pub(super) fn take_container_segment(content: &mut [Vec<Stmt>], index: usize) -> Vec<Stmt> {
     content.get_mut(index).map_or_else(Vec::new, std::mem::take)
 }
 
@@ -34,7 +34,7 @@ fn parse_register_name(text: &str) -> Option<i32> {
 
 /// Branch handling of [`parse_catch_typed`]: consumes
 /// the true/false statement lists for one typed catch.
-struct CatchBranchesArgs<'a> {
+struct CatchBranchesInputs<'a> {
     on_true: Vec<Stmt>,
     on_false: Vec<Stmt>,
     on_false_pos: usize,
@@ -43,7 +43,7 @@ struct CatchBranchesArgs<'a> {
 }
 
 /// Outcome of [`handle_catch_branches`].
-enum CatchStep {
+enum CatchOutcome {
     /// Continue the loop with this body/position.
     Restart(Vec<Stmt>, usize),
     /// Continue the loop unchanged.
@@ -52,8 +52,8 @@ enum CatchStep {
     Break,
 }
 
-fn handle_catch_branches(args: CatchBranchesArgs<'_>) -> CatchStep {
-    let CatchBranchesArgs {
+fn handle_catch_branches(args: CatchBranchesInputs<'_>) -> CatchOutcome {
+    let CatchBranchesInputs {
         on_true,
         on_false,
         on_false_pos,
@@ -68,12 +68,12 @@ fn handle_catch_branches(args: CatchBranchesArgs<'_>) -> CatchStep {
         catch_body.remove(0);
         commands.push(catch_body);
         if on_false.len() <= on_false_pos {
-            return CatchStep::Break;
+            return CatchOutcome::Break;
         }
         if !matches!(on_false[on_false_pos], Stmt::Pop(..)) {
-            return CatchStep::Break;
+            return CatchOutcome::Break;
         }
-        return CatchStep::Restart(on_false, on_false_pos + 1);
+        return CatchOutcome::Restart(on_false, on_false_pos + 1);
     }
     if on_false.len() > on_false_pos
         && let Some(name) = define_local_name(&on_false[on_false_pos])
@@ -83,11 +83,11 @@ fn handle_catch_branches(args: CatchBranchesArgs<'_>) -> CatchStep {
         catch_body.remove(0);
         commands.push(catch_body);
         if !on_true.is_empty() && matches!(on_true[0], Stmt::Pop(..)) {
-            return CatchStep::Restart(on_true, 1);
+            return CatchOutcome::Restart(on_true, 1);
         }
-        return CatchStep::Keep;
+        return CatchOutcome::Keep;
     }
-    CatchStep::Break
+    CatchOutcome::Break
 }
 
 /// Header-match phase of [`parse_catch_typed`]: matches
@@ -190,19 +190,19 @@ pub(super) fn parse_catch_typed(
             on_false.clone_from(&body);
             on_false_pos = pos + 3;
         }
-        match handle_catch_branches(CatchBranchesArgs {
+        match handle_catch_branches(CatchBranchesInputs {
             on_true,
             on_false,
             on_false_pos,
             names,
             commands,
         }) {
-            CatchStep::Restart(new_body, new_pos) => {
+            CatchOutcome::Restart(new_body, new_pos) => {
                 body = new_body;
                 pos = new_pos;
             }
-            CatchStep::Keep => {}
-            CatchStep::Break => break 'loopex,
+            CatchOutcome::Keep => {}
+            CatchOutcome::Break => break 'loopex,
         }
     }
     if let Some(name) = body.get(pos).and_then(define_local_name) {

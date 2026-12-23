@@ -7,8 +7,8 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::deobfuscation::get_set;
 use ffdec_lib::flash::abc::avm2::deobfuscation::jumps;
 use ffdec_lib::flash::abc::avm2::deobfuscation::push_false_if_false;
-use ffdec_lib::flash::abc::avm2::deobfuscation::registers_old;
-use ffdec_lib::flash::abc::avm2::deobfuscation::simple_old;
+use ffdec_lib::flash::abc::avm2::deobfuscation::register_search;
+use ffdec_lib::flash::abc::avm2::deobfuscation::simple_walk;
 use ffdec_lib::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes;
 
 fn body(code: Vec<u8>) -> MethodBody {
@@ -118,7 +118,7 @@ fn get_set_same_register_becomes_pop() {
 }
 
 #[test]
-fn simple_old_folds_constant_branch() {
+fn simple_walk_folds_constant_branch() {
     // pushtrue; iftrue +0; returnvoid. The
     // constant branch folds away.
     let mut method_body = body(vec![0x26, 0x11, 0x00, 0x00, 0x00, 0x47]);
@@ -150,7 +150,7 @@ fn simple_old_folds_constant_branch() {
         scripts: vec![],
         bodies: vec![],
     });
-    simple_old::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    simple_walk::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
     assert!(
         code.code.iter().all(|ins| ins.definition.name != "iftrue"),
         "constant branch folded: {:?}",
@@ -162,7 +162,7 @@ fn simple_old_folds_constant_branch() {
 }
 
 #[test]
-fn registers_old_substitutes_register_value() {
+fn register_search_substitutes_register_value() {
     // pushbyte 5; setlocal1; getlocal1; pop;
     // returnvoid -> register substitution
     // removes the setlocal/getlocal pair.
@@ -195,7 +195,7 @@ fn registers_old_substitutes_register_value() {
         scripts: vec![],
         bodies: vec![],
     });
-    registers_old::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    register_search::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
     assert!(
         code.code
             .iter()

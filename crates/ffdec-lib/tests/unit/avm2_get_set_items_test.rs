@@ -4,9 +4,9 @@
 //! `SetProperty`, `InitProperty` items.
 
 use ash_ast::as2::ast::BinaryOperator;
-use ffdec_lib::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2ItemArgs;
-use ffdec_lib::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemArgs;
-use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::get_lex_avm2_item::GetLexAvm2ItemInputs;
+use ffdec_lib::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemInputs;
+use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemInputs;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -102,7 +102,7 @@ fn get_lex_and_descendants_printing() {
     let local_data = make_local_data(&abc_rc);
     let constants = Avm2ConstantPool::new(abc_rc.clone());
     let used: HashSet<String> = HashSet::new();
-    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         multiname_index: 1,
@@ -114,7 +114,7 @@ fn get_lex_and_descendants_printing() {
     });
     assert_eq!(get_lex.get_raw_property_name(), "com.example.myProp");
     assert_eq!(render(&boxed(get_lex.arena_copy()), &local_data), "myProp");
-    let same_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+    let same_lex = GetLexAvm2Item::new(GetLexAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         multiname_index: 1,
@@ -125,7 +125,7 @@ fn get_lex_and_descendants_printing() {
         used_deobfuscations: &used,
     });
     assert!(boxed(get_lex.arena_copy()).item_equals(&Rc::new(boxed(same_lex.arena_copy()))));
-    let other_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+    let other_lex = GetLexAvm2Item::new(GetLexAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         multiname_index: 2,
@@ -231,7 +231,7 @@ fn set_and_init_property_paths() {
             true, None, None, 1, None,
         ))
     };
-    let mut set_property = SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
+    let mut set_property = SetPropertyAvm2Item::new(SetPropertyAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         object: alloc_current(boxed(LocalRegAvm2Item::new(None, None, 1, None, None))),
@@ -267,7 +267,7 @@ fn set_and_init_property_paths() {
         "_loc1_.myProp += 3"
     );
 
-    let init_property = InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
+    let init_property = InitPropertyAvm2Item::new(InitPropertyAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         object: alloc_current(boxed(LocalRegAvm2Item::new(None, None, 1, None, None))),
@@ -371,7 +371,7 @@ fn get_lex_lexical_branch_records_src_data_local_name() {
     local_data.shared.abc_index = Some(Rc::new(indexing));
     local_data.shared.script_index = 0;
     let used: HashSet<String> = HashSet::new();
-    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemArgs {
+    let get_lex = GetLexAvm2Item::new(GetLexAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         multiname_index: 1,

@@ -24,7 +24,7 @@ use super::tag_stub::TagStub;
 
 pub use super::resolved_tag::ResolvedTag;
 
-use super::resolve_helpers::{data_range, resolve_with};
+use super::tag_stub_resolution::{data_range, resolve_with};
 
 /// Resolves one stub without SWF context (Java
 /// `resolveTag` with `swf == null`).

@@ -38,7 +38,7 @@ use crate::flash::helpers::swf_decompiler_plugin::SWFDecompilerListener;
 use crate::flash::swf::container::Swf;
 use helpers::{
     PushFinishScan, push_registers_collect, push_registers_finish, push_registers_rewrite,
-    push_registers_tail, push_values,
+    push_values, scan_push_registers_return,
 };
 
 /// Cleaner for ActionDefineFunction push registers
@@ -111,7 +111,7 @@ impl ActionDefineFunctionPushRegistersCleaner {
         }
 
         let Some((return_reg, pos)) =
-            push_registers_tail(code, start_index, count, &pushed_registers)
+            scan_push_registers_return(code, start_index, count, &pushed_registers)
         else {
             return false;
         };

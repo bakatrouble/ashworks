@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::Action;
@@ -178,7 +178,7 @@ pub(super) fn handle_container(
 
     let line_start = inner_cell.borrow().line_start_instruction();
     if let Some(action) = find_action_box(action_rc) {
-        action.action_translate_container(TranslateContainerArgs {
+        action.action_translate_container(TranslateContainerInputs {
             contents: outs,
             line_start_item: line_start,
             stack,

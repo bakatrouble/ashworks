@@ -21,7 +21,7 @@ impl ConstantPool {
     }
 
     /// Replaces the pool strings (Java `setNew`).
-    pub fn set_new(&mut self, constants: Vec<String>) {
+    pub fn set_constants(&mut self, constants: Vec<String>) {
         self.constants = constants;
     }
 

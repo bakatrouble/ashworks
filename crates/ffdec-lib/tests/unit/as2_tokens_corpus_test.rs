@@ -18,7 +18,7 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::ir::Dialect;
-use ffdec_lib::ir::convert::convert_actions_body;
+use ffdec_lib::ir::convert::finish_action_tree;
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
 
@@ -131,7 +131,7 @@ fn as2_tokens_match_old_printer_over_corpus_subset() {
                 .clone_from(&params.used_deobfuscations);
             // Scripts that cannot translate/print are not counted.
             total_scripts += 1;
-            let body = convert_actions_body(
+            let body = finish_action_tree(
                 tree,
                 &local_data.shared,
                 &local_data.state,

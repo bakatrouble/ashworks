@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use super::final_process_avm2_equal::{Pair, eq_inner, list_eq, opt_eq};
+use super::final_process_avm2_equal::{Pair, exprs_equal_guarded, list_eq, opt_eq};
 use super::{ExprKind, ExprRef};
 
 pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> Option<bool> {
@@ -16,8 +16,8 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
             pa.len() == pb.len()
                 && pa.iter().zip(pb.iter()).all(|(x, y)| {
                     x.name_paren == y.name_paren
-                        && eq_inner(&x.name, &y.name, seen)
-                        && eq_inner(&x.value, &y.value, seen)
+                        && exprs_equal_guarded(&x.name, &y.name, seen)
+                        && exprs_equal_guarded(&x.value, &y.value, seen)
                 }),
         ),
         (
@@ -33,7 +33,7 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
                 integer: nb,
                 ..
             },
-        ) => Some(ia == ib && na == nb && eq_inner(va, vb, seen)),
+        ) => Some(ia == ib && na == nb && exprs_equal_guarded(va, vb, seen)),
         (
             ExprKind::ApplyType {
                 object: oa,
@@ -43,7 +43,7 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
                 object: ob,
                 params: pb,
             },
-        ) => Some(eq_inner(oa, ob, seen) && list_eq(pa, pb, seen)),
+        ) => Some(exprs_equal_guarded(oa, ob, seen) && list_eq(pa, pb, seen)),
         (
             ExprKind::Descendants {
                 object: oa,
@@ -53,7 +53,7 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
                 object: ob,
                 name: nb,
             },
-        ) => Some(eq_inner(oa, ob, seen) && eq_inner(na, nb, seen)),
+        ) => Some(exprs_equal_guarded(oa, ob, seen) && exprs_equal_guarded(na, nb, seen)),
         (
             ExprKind::SuperMember {
                 prefix: pa,
@@ -63,7 +63,7 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
                 prefix: pb,
                 name: nb,
             },
-        ) => Some(opt_eq(pa.as_ref(), pb.as_ref(), seen) && eq_inner(na, nb, seen)),
+        ) => Some(opt_eq(pa.as_ref(), pb.as_ref(), seen) && exprs_equal_guarded(na, nb, seen)),
         (
             ExprKind::SuperCall {
                 prefix: pa,
@@ -77,7 +77,7 @@ pub(super) fn eq_group_c(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
             },
         ) => Some(
             opt_eq(pa.as_ref(), pb.as_ref(), seen)
-                && eq_inner(na, nb, seen)
+                && exprs_equal_guarded(na, nb, seen)
                 && list_eq(aa, ab, seen),
         ),
         (
@@ -107,7 +107,7 @@ pub(super) fn eq_group_d(a: &ExprRef, b: &ExprRef, seen: &mut HashSet<Pair>) -> 
                 ns_prefix: nb,
                 name: mub,
             },
-        ) => Some(qa == qb && na == nb && eq_inner(mua, mub, seen)),
+        ) => Some(qa == qb && na == nb && exprs_equal_guarded(mua, mub, seen)),
         (
             ExprKind::NameExpr {
                 text: ta,

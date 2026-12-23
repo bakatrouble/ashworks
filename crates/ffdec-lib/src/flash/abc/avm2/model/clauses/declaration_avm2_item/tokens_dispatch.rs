@@ -29,7 +29,7 @@ use super::DeclarationAvm2Item;
 
 impl DeclarationAvm2Item {
     #[must_use]
-    pub fn tokens_rest(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    pub fn tokens_for_set_local(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
         if let Some(set_local) = assignment_rc.as_item::<SetLocalAvm2Item>() {
             let local_name = local_reg_name(
@@ -111,11 +111,15 @@ impl DeclarationAvm2Item {
                 init,
             );
         }
-        self.tokens_tail(shared, state)
+        self.tokens_for_set_property(shared, state)
     }
 
     #[must_use]
-    pub fn tokens_tail(&self, shared: &SharedContext, state: &RenderState) -> ItemTokens {
+    pub fn tokens_for_set_property(
+        &self,
+        shared: &SharedContext,
+        state: &RenderState,
+    ) -> ItemTokens {
         let assignment_rc = must_rc(self.assignment);
         if let Some(set_property) = assignment_rc.as_item::<SetPropertyAvm2Item>() {
             let resolved_name = must_rc(set_property.property_name)

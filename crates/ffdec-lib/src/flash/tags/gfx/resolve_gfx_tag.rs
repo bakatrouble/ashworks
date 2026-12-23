@@ -4,10 +4,10 @@
 //! 1000-1009; otherwise the standard switch /
 //! `UnknownTag` fallback applies).
 
-use super::super::resolve_helpers::{data_range, resolve_with};
 use super::super::resolve_tag::resolve_tag_with_version;
 use super::super::resolved_tag::ResolvedTag;
 use super::super::tag_stub::TagStub;
+use super::super::tag_stub_resolution::{data_range, resolve_with};
 use super::define_compacted_font::DefineCompactedFont;
 use super::define_external_gradient::DefineExternalGradient;
 use super::define_external_image::DefineExternalImage;

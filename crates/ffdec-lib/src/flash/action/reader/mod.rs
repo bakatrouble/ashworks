@@ -164,7 +164,7 @@ fn read_swf5_action(
     Ok(Some(action))
 }
 
-fn read_action_inner(
+fn read_action_dispatch(
     sis: &mut SwfInputStream<'_>,
     version: i32,
 ) -> Result<Option<Box<dyn Action>>, EndOfStreamException> {
@@ -270,7 +270,7 @@ fn read_action_inner(
 /// `ActionUnknown` until their slices land.
 #[must_use]
 pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn Action>> {
-    read_action_inner(sis, version).ok().flatten()
+    read_action_dispatch(sis, version).ok().flatten()
 }
 
 pub mod boolean_context;

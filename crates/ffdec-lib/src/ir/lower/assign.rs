@@ -7,7 +7,7 @@ use ash_ast::as3::ast::{self as ast, AssignOp};
 use ash_ids::Symbol;
 
 use super::Lower;
-use crate::ir::coerce::{set_value_inner, strip_coerce};
+use crate::ir::coerce::{resolve_set_coerce_value, strip_coerce};
 use crate::ir::{BinOp, ExprKind, ExprRef, TypeExpr};
 
 /// Compound assignment operator text to asc form.
@@ -76,7 +76,7 @@ impl Lower<'_> {
         } else {
             let value = value.map_or_else(
                 || ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
-                |v| self.expr(set_value_inner(v, ty)),
+                |v| self.expr(resolve_set_coerce_value(v, ty)),
             );
             Some((AssignOp::Eq, value))
         }
@@ -155,7 +155,7 @@ impl Lower<'_> {
                     right: Box::new(if additive { Self::paren(rhs) } else { rhs }),
                 }))
             }
-            (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
+            (Some(v), _) => Some(self.expr(resolve_set_coerce_value(v, ty))),
             (None, _) => None,
         }
     }

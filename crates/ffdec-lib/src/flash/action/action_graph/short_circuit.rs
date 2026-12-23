@@ -15,7 +15,7 @@ use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 use super::super::model::action_item::is_valid_name;
 use super::ActionGraph;
-use crate::graph::graph::print_helpers::base_get_short_circuit_right_side;
+use crate::graph::graph::graph_hooks_base::base_get_short_circuit_right_side;
 use crate::ir::query::children;
 
 /// Whether an expression is an `§§enumerate`/
@@ -36,7 +36,7 @@ fn is_enumerate_call(expr: &ExprRef) -> bool {
     matches!(&expr.kind, ExprKind::Call { callee, .. } if callee_name(callee).is_some_and(|n| n == "§§enumerate" || n == "§§enumeration"))
 }
 
-pub(super) fn get_short_circuit_right_side_impl(
+pub(super) fn get_short_circuit_right_side_avm2(
     state: &ActionGraph,
     graph: &GraphContext,
     commands: &[Stmt],
@@ -100,7 +100,7 @@ pub(super) fn get_short_circuit_right_side_impl(
     base_get_short_circuit_right_side(graph, commands)
 }
 
-pub(super) fn prepare_short_circuit_condition_impl(
+pub(super) fn prepare_short_circuit_condition(
     state: &ActionGraph,
     _graph: &GraphContext,
     condition: ExprRef,

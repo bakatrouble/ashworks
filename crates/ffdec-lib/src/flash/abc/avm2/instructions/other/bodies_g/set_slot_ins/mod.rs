@@ -5,11 +5,11 @@
 
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
-use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemArgs;
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultInputs;
+use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2ItemInputs;
 use crate::graph::item_enum::GraphItem;
 
-use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
     search_slot_name, slot_type_of,
 };
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
@@ -110,7 +110,7 @@ pub fn handle_set_slot(
 
     let slot_type = slot_type_of(ctx, slot_index, obj);
 
-    let mut result = SetSlotAvm2Item::new(SetSlotAvm2ItemArgs {
+    let mut result = SetSlotAvm2Item::new(SetSlotAvm2ItemInputs {
         instruction: Some(ctx.ins_rc()),
         line_start_ins: ctx.line_start_instruction.clone(),
         scope: obj,
@@ -142,7 +142,7 @@ pub fn handle_set_slot(
         }
     }
 
-    handle_result(HandleResultArgs {
+    handle_result(HandleResultInputs {
         value,
         stack: ctx.stack,
         output: ctx.output,

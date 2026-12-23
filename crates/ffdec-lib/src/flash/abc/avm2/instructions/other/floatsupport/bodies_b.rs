@@ -14,7 +14,7 @@ pub mod push_float_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::PushFloat;
@@ -110,7 +110,7 @@ pub mod sf32x4_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Sf32x4;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// Sf32x4 instruction behavior (Java `Sf32x4Ins`).

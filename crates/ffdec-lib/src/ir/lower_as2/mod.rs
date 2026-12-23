@@ -154,7 +154,7 @@ pub fn lower_stmts(ctx: &PrintCtx, stmts: &[Stmt]) -> Vec<ast::Statement> {
 /// Lower a converted body (its temp-declaration marks merged
 /// into the context, as the token printer does).
 #[must_use]
-pub fn lower_body(ctx: &PrintCtx, body: &Body) -> Vec<ast::Statement> {
+pub fn lower_body_to_stmts(ctx: &PrintCtx, body: &Body) -> Vec<ast::Statement> {
     let mut merged = ctx.clone();
     merged
         .temp_declarations
@@ -178,7 +178,7 @@ pub fn stmt_source(ctx: &PrintCtx, stmt: &Stmt) -> String {
 /// AST-printed source of a converted method body.
 #[must_use]
 pub fn body_source(ctx: &PrintCtx, body: &Body) -> String {
-    print_stmts(lower_body(ctx, body))
+    print_stmts(lower_body_to_stmts(ctx, body))
 }
 
 /// AST-printed source of a converted method body with every

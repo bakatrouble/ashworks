@@ -7,7 +7,7 @@ use std::any::Any;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use crate::graph::item_arena::alloc_current;
@@ -99,8 +99,8 @@ impl Action for ActionWith {
         2
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs) {
-        let TranslateContainerArgs {
+    fn action_translate_container(&self, args: TranslateContainerInputs) {
+        let TranslateContainerInputs {
             contents: content,
             line_start_item: _line_start_item,
             stack,

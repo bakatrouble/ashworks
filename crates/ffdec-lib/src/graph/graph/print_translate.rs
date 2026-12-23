@@ -21,7 +21,7 @@ use super::hooks_dispatch::get_next_parts;
 use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_helpers::{BaseCheckInputs, BaseCheckPartOutputInputs};
+use crate::graph::graph::graph_hooks_base::{BaseCheckInputs, BaseCheckPartOutputInputs};
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::{GraphSource, TranslatePartArgs};
@@ -31,11 +31,11 @@ use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::node::Node;
 use crate::ir::print_arena::{
-    StmtList, sl_extend_plain, sl_last, sl_len, sl_snapshot, stmt_list_new,
+    StmtList, empty_stmt_list, sl_extend_plain, sl_last, sl_len, sl_snapshot,
 };
 
 /// Arguments for [`translate_into_output`].
-pub(crate) struct TranslateIntoOutputArgs<'a, 'b> {
+pub(crate) struct TranslateIntoOutputInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub stack: &'a mut TranslateStack,
@@ -46,8 +46,8 @@ pub(crate) struct TranslateIntoOutputArgs<'a, 'b> {
     pub linear_output_start: usize,
 }
 
-pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<GraphPartRef> {
-    let TranslateIntoOutputArgs {
+pub(crate) fn translate_into_output(args: TranslateIntoOutputInputs) -> Option<GraphPartRef> {
+    let TranslateIntoOutputInputs {
         graph,
         cx,
         stack,
@@ -191,7 +191,7 @@ pub(crate) fn translate_and_check(
     let linear_output_start = inputs.linear_output_start;
     let current_loop = inputs.current_loop;
     let recursion_level = inputs.recursion_level;
-    let output = stmt_list_new();
+    let output = empty_stmt_list();
     setup_connected_output(graph, stack, part, current_ret, &output);
     let stop = check_part_output(
         graph,
@@ -210,7 +210,7 @@ pub(crate) fn translate_and_check(
     let mut parse_next = true;
     if stop {
         parse_next = false;
-    } else if let Some(restart) = translate_into_output(TranslateIntoOutputArgs {
+    } else if let Some(restart) = translate_into_output(TranslateIntoOutputInputs {
         graph,
         cx,
         stack,

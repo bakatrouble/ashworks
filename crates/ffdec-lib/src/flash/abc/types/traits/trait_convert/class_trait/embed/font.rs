@@ -10,7 +10,7 @@ use crate::flash::tags::define_font4_tag::DefineFont4Tag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
 /// Arguments for [`font_embed_lines`].
-pub(super) struct FontEmbedLinesArgs<'a> {
+pub(super) struct FontEmbedLinesInputs<'a> {
     pub swf: &'a Swf,
     pub assets_dir: &'a str,
     pub stem: &'a str,
@@ -28,8 +28,8 @@ pub(super) struct FontEmbedLinesArgs<'a> {
 /// FontTag.java:789), matching the file the
 /// font exporter writes.
 #[must_use]
-pub(super) fn font_embed_lines(args: &FontEmbedLinesArgs) -> Vec<String> {
-    let FontEmbedLinesArgs {
+pub(super) fn font_embed_lines(args: &FontEmbedLinesInputs) -> Vec<String> {
+    let FontEmbedLinesInputs {
         swf,
         assets_dir,
         stem,
@@ -120,16 +120,16 @@ fn unicode_range(codes: &[i32]) -> String {
     let mut last = codes[0];
     for &code in &codes[1..] {
         if last + 1 != code {
-            parts.push(range_part(first, last));
+            parts.push(format_unicode_range(first, last));
             first = code;
         }
         last = code;
     }
-    parts.push(range_part(first, last));
+    parts.push(format_unicode_range(first, last));
     parts.join(",")
 }
 
-fn range_part(first: i32, last: i32) -> String {
+fn format_unicode_range(first: i32, last: i32) -> String {
     if first == last {
         format!("U+{first:04X}")
     } else {

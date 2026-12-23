@@ -12,13 +12,13 @@
 //! begin block and type unification in
 //! `inject_ir_begin.rs`.
 
-use crate::flash::abc::avm2::avm2_code::inject_ir_snap::ProcessSnapArgs;
+use crate::flash::abc::avm2::avm2_code::inject_ir_snap::ProcessSnapInputs;
 use std::collections::HashSet;
 
 use ash_abc_core::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;
+use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::is_slot_const_trait;
 use crate::ir::{ExprRef, Stmt};
 
 use super::inject_declare_ir::DeclaredRegisters;
@@ -123,7 +123,7 @@ fn inject_walk_stmts(
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
             process_snap(
-                ProcessSnapArgs {
+                ProcessSnapInputs {
                     snap,
                     is_current: position == 0,
                     index: i,
@@ -178,7 +178,7 @@ fn inject_walk_exprs(
         let mut inserted = 0usize;
         for (position, snap) in snapshot.iter().enumerate() {
             process_snap(
-                ProcessSnapArgs {
+                ProcessSnapInputs {
                     snap,
                     is_current: position == 0,
                     index: i,

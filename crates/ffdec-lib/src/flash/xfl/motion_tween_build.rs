@@ -40,7 +40,7 @@ use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionB
 use crate::numconv::exact_eq;
 
 /// Arguments for [`verify_channels`].
-pub(crate) struct VerifyChannelsArgs<'a> {
+pub(crate) struct VerifyChannelsInputs<'a> {
     pub samples: &'a [Sample],
     pub start: usize,
     pub end: usize,
@@ -51,8 +51,8 @@ pub(crate) struct VerifyChannelsArgs<'a> {
     pub budget: &'a mut TweenDetectionBudget,
 }
 
-pub(crate) fn verify_channels(args: VerifyChannelsArgs) -> Result<bool, BudgetExhausted> {
-    let VerifyChannelsArgs {
+pub(crate) fn verify_channels(args: VerifyChannelsInputs) -> Result<bool, BudgetExhausted> {
+    let VerifyChannelsInputs {
         samples,
         start,
         end,

@@ -19,7 +19,7 @@ use ffdec_lib::graph::loop_::{Loop, LoopRef};
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
-use ffdec_lib::ir::print_arena::{StmtList, sl_push, sl_snapshot, stmt_list_new};
+use ffdec_lib::ir::print_arena::{StmtList, empty_stmt_list, sl_push, sl_snapshot};
 use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 use crate::graph_test::{StubCode, StubInsn, link};
@@ -243,7 +243,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
     let outer = Loop::new(1, Some(outer_head), Some(b_part.clone()));
     let inner = Loop::new(2, Some(inner_head.clone()), Some(inner_exit));
     inner.borrow_mut().loop_pre_continue = Some(pre_part);
-    let ret = stmt_list_new();
+    let ret = empty_stmt_list();
     let universal = Stmt::UniversalLoop {
         cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
         body: Vec::new(),
@@ -253,7 +253,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
     };
     sl_push(&ret, universal.clone());
     let data = LoopLocalData::new(
-        stmt_list_new(),
+        empty_stmt_list(),
         Vec::new(),
         Vec::new(),
         ret,
@@ -262,7 +262,7 @@ fn handle_loop_break_walk_nested_precontinue_restore() {
             part: Some(b_part),
             is_loop: true,
             loop_item: Some(universal.clone()),
-            commands: stmt_list_new(),
+            commands: empty_stmt_list(),
             li: None,
             current_loop: Some(outer.clone()),
             loop_type_found: false,

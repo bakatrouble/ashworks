@@ -37,12 +37,15 @@ use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
-fn find_body(abc: &Abc, method_index: u32) -> Option<&ash_abc_core::structured::MethodBody> {
+fn lookup_body_by_index(
+    abc: &Abc,
+    method_index: u32,
+) -> Option<&ash_abc_core::structured::MethodBody> {
     abc.bodies.iter().find(|body| body.method == method_index)
 }
 
 fn decode(abc: &Rc<Abc>, method_index: u32) -> Option<Avm2Code> {
-    let body = find_body(abc, method_index)?;
+    let body = lookup_body_by_index(abc, method_index)?;
     Some(Avm2Code::from_code_bytes(&body.code, Some(body)))
 }
 
@@ -217,7 +220,7 @@ fn parse_method_body_deps(
     let number_context = &mut *outputs.number_context;
     let visited_methods = &mut *outputs.visited_methods;
     let method_u32 = u32::try_from(method_index).unwrap_or(0);
-    let Some(body) = find_body(abc, method_u32).cloned() else {
+    let Some(body) = lookup_body_by_index(abc, method_u32).cloned() else {
         return;
     };
     traits_get_dependencies(

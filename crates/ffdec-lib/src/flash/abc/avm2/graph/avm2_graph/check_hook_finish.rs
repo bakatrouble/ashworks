@@ -5,13 +5,13 @@
 use crate::flash::abc::avm2::graph::avm2_graph::check_collect::CollectCaseBodiesInputs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::graph_hooks_base::part_is_loop_cont_bre_pre;
 use crate::graph::graph::handle_switch::{SwitchInputs, handle_switch};
 use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
-use crate::graph::graph::print_helpers::part_is_loop_cont_bre_pre;
+use crate::graph::graph::print_graph::print_graph_with_cx;
+use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
 use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_part::reachability::{LeadsToArgs, leads_to};
+use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::stop_part_kind::StopPartKind;
@@ -20,7 +20,7 @@ use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_snapshot, sl_take_ite
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-use super::check_hook_helpers::{opt_part_eq, strict_sides};
+use super::check_sides::{opt_graph_part_eq, strict_sides};
 
 impl Avm2Graph {
     /// Collect phase of [`Self::check_impl`]; `None`
@@ -139,7 +139,7 @@ impl Avm2Graph {
                 .next_parts
                 .get(branch_num)
                 .is_some_and(|next| {
-                    opt_part_eq(
+                    opt_graph_part_eq(
                         self.get_index_lookup_switch_target(next).as_ref(),
                         index_switch_part,
                     )
@@ -183,7 +183,7 @@ impl Avm2Graph {
         for reference in part.borrow().refs.clone() {
             if !part_eq(&reference, orig_part) {
                 let borrowed = cx.inputs.local_data.borrow();
-                if !leads_to(LeadsToArgs {
+                if !leads_to(LeadsToInputs {
                     local_data: &*borrowed,
                     gr: graph,
                     code,
@@ -202,7 +202,7 @@ impl Avm2Graph {
             for reference in second_body.borrow().refs.clone() {
                 if !part_eq(&reference, orig_part) {
                     let borrowed = cx.inputs.local_data.borrow();
-                    if !leads_to(LeadsToArgs {
+                    if !leads_to(LeadsToInputs {
                         local_data: &*borrowed,
                         gr: graph,
                         code,
@@ -292,7 +292,7 @@ impl Avm2Graph {
             if let Some(ti_item) = ti_ref {
                 ret_items.push(ti_item);
             } else {
-                let ret_cell = print_graph_inner(
+                let ret_cell = print_graph_with_cx(
                     graph,
                     cx,
                     stack,

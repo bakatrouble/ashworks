@@ -120,12 +120,12 @@ fn materialize_object(
             memo_insert(memo, key, amf.clone());
             Ok(ImportedValue::Amf(amf))
         }
-        other => materialize_object_rest(value, object, memo, key, other),
+        other => materialize_object_by_type_name(value, object, memo, key, other),
     }
 }
 
 /// Remaining type arms of [`materialize_object`].
-fn materialize_object_rest(
+fn materialize_object_by_type_name(
     value: &JsValue,
     object: &Rc<RefCell<JsObject>>,
     memo: &mut Vec<(usize, Amf3Value)>,

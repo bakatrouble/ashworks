@@ -12,7 +12,7 @@ use super::common_part::get_most_common_part;
 use super::get_loops::get_loops_walk;
 use crate::graph::graph::GraphContext;
 
-use super::get_loops_args::{
+use super::loop_walk_inputs::{
     GetLoopsWalkInputs, GetLoopsWalkOutputs, WalkBranchesInputs, WalkBranchesOutputs,
 };
 

@@ -4,7 +4,7 @@
 //! continue merging, and the after-part print.
 //! Step-7 flip onto IR statements.
 
-use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
+use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
 use std::collections::HashMap;
 
 use ash_abc_core::structured::Exception;
@@ -22,7 +22,7 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_push};
 use crate::ir::{Catch, Stmt};
 
-use crate::graph::graph::print_graph::print_graph_inner;
+use crate::graph::graph::print_graph::print_graph_with_cx;
 use crate::graph::item_arena::alloc_current;
 use crate::ir::process_ifs::process_ifs;
 
@@ -74,7 +74,7 @@ fn build_catches(cx: &PrintCx<'_>, exceptions: &[Exception], bodies: &[Vec<Stmt>
 }
 
 /// Arguments for [`assemble_try_item`].
-pub(super) struct AssembleTryItemArgs<'a, 'b> {
+pub(super) struct AssembleTryItemInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub current_ret: &'a StmtList,
@@ -240,8 +240,8 @@ fn pop_max_continue(mut blocks: Vec<&mut Vec<Stmt>>, current_ret: &StmtList) {
 /// Assembles the try item and prints the
 /// after part (Java `checkTry` tail).
 #[must_use]
-pub(super) fn assemble_try_item(args: AssembleTryItemArgs) -> bool {
-    let AssembleTryItemArgs {
+pub(super) fn assemble_try_item(args: AssembleTryItemInputs) -> bool {
+    let AssembleTryItemInputs {
         graph,
         cx,
         current_ret,
@@ -304,7 +304,7 @@ pub(super) fn assemble_try_item(args: AssembleTryItemArgs) -> bool {
             stack.push(alloc_current(Box::new(AnyItem::new())));
         }
         let after_clone = after.clone();
-        print_graph_inner(
+        print_graph_with_cx(
             graph,
             cx,
             stack,

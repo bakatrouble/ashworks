@@ -4,7 +4,7 @@
 //! The two Java files are kept as separate items here
 //! (one module; mapping recorded in the port map).
 
-mod copy_impl;
+mod arena_copy;
 
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase, objects_value_equals};

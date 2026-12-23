@@ -341,7 +341,7 @@ impl FlasmLexer {
     fn scan_identifier_end(&self, start: usize) -> usize {
         let mut end = start + 1;
         while let Some(c) = self.input.get(end).copied() {
-            if !is_jletter_part(c) {
+            if !is_jletter_digit_char(c) {
                 break;
             }
             end += 1;
@@ -365,6 +365,6 @@ pub(super) fn is_jletter_start(c: char) -> bool {
 }
 
 /// `[:jletterdigit:]` part (`.flex:94`).
-pub(super) fn is_jletter_part(c: char) -> bool {
+pub(super) fn is_jletter_digit_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '$'
 }

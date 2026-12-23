@@ -11,8 +11,8 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::common_part::get_most_common_part;
 use crate::graph::graph::make_graph::search_part;
-use crate::graph::graph::print_graph::print_graph_inner;
-use crate::graph::graph::print_graph_args::PrintGraphInnerInputs;
+use crate::graph::graph::print_graph::print_graph_with_cx;
+use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::stop_part_kind::StopPartKind;
@@ -20,9 +20,9 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::sl_take_items;
 
 use super::Avm2Graph;
-use super::check_try::{CheckTryDetectArgs, TryDetection};
+use super::check_try::{CheckTryDetectInputs, TryDetection};
 use super::check_try_finally::FinallyCtx;
-use super::check_try_finally_args::CheckTryFinallyPrintArgs;
+use super::check_try_finally_print_inputs::CheckTryFinallyPrintInputs;
 
 /// Mutable state of the try detection walk.
 pub(super) struct TryDetectWalk<'a, 'b> {
@@ -52,9 +52,9 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
     /// Runs the full detection phase.
     pub(super) fn run(
         owner: &'a Avm2Graph,
-        args: CheckTryDetectArgs<'a, 'b>,
+        args: CheckTryDetectInputs<'a, 'b>,
     ) -> Option<TryDetection> {
-        let CheckTryDetectArgs {
+        let CheckTryDetectInputs {
             graph,
             cx,
             current_ret,
@@ -266,7 +266,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
             }
         }
         let mut try_stack = self.stack.clone();
-        let ret_cell = print_graph_inner(
+        let ret_cell = print_graph_with_cx(
             &mut *self.graph,
             &mut *self.cx,
             &mut try_stack,
@@ -299,7 +299,7 @@ impl<'a, 'b> TryDetectWalk<'a, 'b> {
         };
         if self.finally_exception.is_some() {
             self.owner
-                .check_try_finally_print(CheckTryFinallyPrintArgs {
+                .check_try_finally_print(CheckTryFinallyPrintInputs {
                     graph: &mut *self.graph,
                     cx: &mut *self.cx,
                     stack: &mut *self.stack,

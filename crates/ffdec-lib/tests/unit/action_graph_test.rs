@@ -22,7 +22,7 @@ use ffdec_lib::flash::action::action_second_pass::ActionSecondPassContext;
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::unit_arena::alloc_source_current;
-use ffdec_lib::ir::convert::convert_body;
+use ffdec_lib::ir::convert::convert_top_level_items;
 use ffdec_lib::ir::{ExprKind, Lit, Stmt};
 
 fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
@@ -159,7 +159,8 @@ fn increment_of_register_store_hoists_undefined_define() {
     )));
     let inc = alloc_current(Box::new(IncrementActionItem::new(None, None, store)));
     let parts = LocalDataParts::new();
-    let (mut body, _report) = convert_body(&[inc], &parts.shared, &parts.state, Dialect::As2);
+    let (mut body, _report) =
+        convert_top_level_items(&[inc], &parts.shared, &parts.state, Dialect::As2);
     make_define_registers_up(&mut body.stmts, &mut HashSet::new());
     assert!(
         matches!(

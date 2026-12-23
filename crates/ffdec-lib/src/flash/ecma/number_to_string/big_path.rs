@@ -23,7 +23,7 @@ thread_local! {
 /// Java `bigPowerOf5` (EcmaNumberToString.java:609-649):
 /// 5^power, recursively via 5^(p/2) * 5^(p-q).
 #[must_use]
-pub fn big_power_of_5(power: i32) -> BigUint {
+pub fn big_power_of_five(power: i32) -> BigUint {
     let power_u = wrap_usize_i32(power);
     POWER_OF_5_CACHE.with(|cache| {
         {
@@ -38,7 +38,7 @@ pub fn big_power_of_5(power: i32) -> BigUint {
             // 5^p = 5^q * 5^r with q = p/2, r = p-q.
             let q = power >> 1;
             let r = power - q;
-            big_power_of_5(q) * big_power_of_5(r)
+            big_power_of_five(q) * big_power_of_five(r)
         };
         let mut borrowed = cache.borrow_mut();
         if borrowed.len() <= power_u {
@@ -52,10 +52,10 @@ pub fn big_power_of_5(power: i32) -> BigUint {
 /// Java `multiplyPowerOf5And2`
 /// (EcmaNumberToString.java:657-669).
 #[must_use]
-pub fn multiply_power_of_5_and_2(value: &BigUint, p5: i32, p2: i32) -> BigUint {
+pub fn multiply_power_of_five_and_two(value: &BigUint, p5: i32, p2: i32) -> BigUint {
     let mut result = value.clone();
     if p5 != 0 {
-        result *= big_power_of_5(p5);
+        result *= big_power_of_five(p5);
     }
     if p2 != 0 {
         result = shift_big_integer_left(&result, p2);
@@ -66,8 +66,8 @@ pub fn multiply_power_of_5_and_2(value: &BigUint, p5: i32, p2: i32) -> BigUint {
 /// Java `constructPowerOf5And2`
 /// (EcmaNumberToString.java:678-692).
 #[must_use]
-pub fn construct_power_of_5_and_2(p5: i32, p2: i32) -> BigUint {
-    let mut value = big_power_of_5(p5);
+pub fn construct_power_of_five_and_two(p5: i32, p2: i32) -> BigUint {
+    let mut value = big_power_of_five(p5);
     if p2 != 0 {
         value = shift_big_integer_left(&value, p2);
     }
@@ -123,7 +123,7 @@ pub struct HardOutcome {
 }
 
 /// Arguments for [`hard_big_loop`].
-pub struct HardBigLoopArgs {
+pub struct HardBigLoopInputs {
     pub bits: u64,
     pub b5: i32,
     pub b2: i32,
@@ -140,8 +140,8 @@ pub struct HardBigLoopArgs {
 /// have had `common2factor` removed and the `M2 < 0`
 /// rescale applied by the caller (construction).
 #[must_use]
-pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
-    let HardBigLoopArgs {
+pub fn hard_big_loop(args: &HardBigLoopInputs) -> HardOutcome {
+    let HardBigLoopInputs {
         bits,
         b5,
         b2,
@@ -151,9 +151,9 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
         m2,
         mut dec_exponent,
     } = *args;
-    let mut bval = multiply_power_of_5_and_2(&BigUint::from(bits), b5, b2);
-    let mut sval = construct_power_of_5_and_2(s5, s2);
-    let mut mval = construct_power_of_5_and_2(m5, m2);
+    let mut bval = multiply_power_of_five_and_two(&BigUint::from(bits), b5, b2);
+    let mut sval = construct_power_of_five_and_two(s5, s2);
+    let mut mval = construct_power_of_five_and_two(m5, m2);
 
     // Normalize so BigInteger division works better.
     let shift_bias = wrap_i32_u32(bits.leading_zeros()) - 4;
@@ -225,7 +225,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
 /// (EcmaNumberToString.java:469-473):
 /// `nBitsPowerOf5[p]`, or `3p` past the table.
 #[must_use]
-pub fn n_bits_power_of_5(power5: i32) -> i32 {
+pub fn n_bits_power_of_five(power5: i32) -> i32 {
     if power5 < wrap_i32_usize(N_BITS_POWER_OF_5.len()) {
         N_BITS_POWER_OF_5[wrap_usize_i32(power5)]
     } else {

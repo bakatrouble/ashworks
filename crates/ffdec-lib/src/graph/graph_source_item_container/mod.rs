@@ -45,13 +45,13 @@ use crate::numconv::wrap_i32;
 
 /// `ActionTry` container impl (split for the <400-line
 /// layout limit; mapping in the port map).
-pub(super) mod try_impl;
+pub(super) mod try_container;
 
 /// Arguments for
 /// [`GraphSourceItemContainer::translate_container`] and
 /// `Action::action_translate_container` (identical
 /// working sets; the container trait delegates).
-pub struct TranslateContainerArgs<'a> {
+pub struct TranslateContainerInputs<'a> {
     pub contents: Vec<Vec<crate::ir::Stmt>>,
     pub line_start_item: Option<SourceId>,
     pub stack: &'a mut TranslateStack,
@@ -86,7 +86,7 @@ pub trait GraphSourceItemContainer: std::fmt::Debug {
     fn get_reg_names(&self) -> HashMap<i32, String>;
     /// Translates the container (Java `translateContainer`,
     /// `:88`); delegates to `Action::action_translate_container`.
-    fn translate_container(&self, args: TranslateContainerArgs);
+    fn translate_container(&self, args: TranslateContainerInputs);
     /// Container name (Java `getName`, `:95`); Java `null`
     /// ports as `None`.
     fn get_name(&self) -> Option<String>;
@@ -188,7 +188,7 @@ impl GraphSourceItemContainer for ActionDefineFunction {
         HashMap::new()
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs) {
+    fn translate_container(&self, args: TranslateContainerInputs) {
         Action::action_translate_container(self, args);
     }
 
@@ -224,7 +224,7 @@ impl GraphSourceItemContainer for ActionWith {
         HashMap::new()
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs) {
+    fn translate_container(&self, args: TranslateContainerInputs) {
         Action::action_translate_container(self, args);
     }
 
@@ -262,7 +262,7 @@ impl GraphSourceItemContainer for ActionDefineFunction2 {
         ActionDefineFunction2::get_reg_names(self)
     }
 
-    fn translate_container(&self, args: TranslateContainerArgs) {
+    fn translate_container(&self, args: TranslateContainerInputs) {
         Action::action_translate_container(self, args);
     }
 

@@ -19,11 +19,11 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
 use super::super::model::clauses::try_action_item::TryActionItem;
 use super::field::ub_i32;
-use super::try_catch_parse::{parse_catch_typed, take_part};
+use super::try_catch_parse::{parse_catch_typed, take_container_segment};
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 
@@ -189,8 +189,8 @@ impl Action for ActionTry {
         self
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs) {
-        let TranslateContainerArgs {
+    fn action_translate_container(&self, args: TranslateContainerInputs) {
+        let TranslateContainerInputs {
             contents: mut content,
             line_start_item: _line_start_item,
             stack,
@@ -203,14 +203,14 @@ impl Action for ActionTry {
         // `parse_catch_typed` below). Step-7 flip: the
         // try statement is emitted as a recorded-IR
         // carrier (converted verbatim downstream).
-        let try_commands = take_part(&mut content, 0);
+        let try_commands = take_container_segment(&mut content, 0);
         let mut catch_names: Vec<crate::ir::ExprRef> = Vec::new();
         let mut catch_types: Vec<Option<crate::ir::ExprRef>> = Vec::new();
         let mut catch_commands: Vec<Vec<crate::ir::Stmt>> = Vec::new();
         let mut p = 0usize;
         if self.catch_block_flag {
             p += 1;
-            let body = take_part(&mut content, p);
+            let body = take_container_segment(&mut content, p);
             if self.catch_in_register_flag {
                 parse_catch_typed(
                     body,
@@ -231,7 +231,7 @@ impl Action for ActionTry {
         }
         let finally_commands = if self.finally_block_flag {
             p += 1;
-            take_part(&mut content, p)
+            take_container_segment(&mut content, p)
         } else {
             Vec::new()
         };

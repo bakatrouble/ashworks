@@ -11,14 +11,14 @@ use crate::graph::basic_prev_next_walker::BasicPrevNextWalker;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
-use crate::graph::loop_detector::find_breaks_natural::ClassifyAbruptNaturalArgs;
+use crate::graph::loop_detector::find_breaks_natural::ClassifyAbruptNaturalInputs;
 use crate::graph::loop_detector::find_breaks_targets::{
-    CollectLoopBreakTargets, CollectLoopBreakTargetsArgs,
+    CollectLoopBreakTargets, CollectLoopBreakTargetsInputs,
 };
 use crate::graph::loop_detector::parent_context::CollectParentContextInputs;
-use crate::graph::loop_detector::reach::IsSharedPreContinueJoinArgs;
+use crate::graph::loop_detector::reach::IsSharedPreContinueJoinInputs;
 use crate::graph::loop_detector::select_break::{SelectLoopBreakInputs, SelectLoopBreakOutputs};
-use crate::graph::loop_detector::{LoopDetector, PartKeySet, add_edge_unique};
+use crate::graph::loop_detector::{GraphPartKeySet, LoopDetector, add_edge_unique};
 use crate::graph::prev_next_walker::PrevNextWalker;
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 use crate::graph::throw_state::ThrowState;
@@ -93,7 +93,7 @@ impl LoopDetector {
         for (index, loop_ref) in loops.iter().enumerate() {
             let walker = &loop_walkers[index];
             let loop_body = loop_ref.borrow().loop_body.clone();
-            let loop_body_keys = PartKeySet::from_parts(&loop_body);
+            let loop_body_keys = GraphPartKeySet::from_parts(&loop_body);
             let mut outside_edges: Vec<GraphPartEdge> = Vec::new();
             for part in &loop_body {
                 for next in walker.get_next(part) {
@@ -160,7 +160,7 @@ impl LoopDetector {
             out_parts,
             natural_out_parts,
             considered_outside_edges,
-        } = Self::collect_loop_break_targets(&CollectLoopBreakTargetsArgs {
+        } = Self::collect_loop_break_targets(&CollectLoopBreakTargetsInputs {
             sub_throw_states,
             loop_continue: loop_continue.as_ref(),
             parent_continues: &parent_continues,
@@ -188,7 +188,7 @@ impl LoopDetector {
         );
 
         let mut excluded_targets: Vec<GraphPartRef> = classified_abrupt_targets.clone();
-        let mut excluded_target_keys = PartKeySet::from_parts(&excluded_targets);
+        let mut excluded_target_keys = GraphPartKeySet::from_parts(&excluded_targets);
         for part in &exception_targets {
             if excluded_target_keys.insert(part) {
                 excluded_targets.push(part.clone());
@@ -196,7 +196,7 @@ impl LoopDetector {
         }
 
         let mut local_out_parts: Vec<GraphPartRef> = out_parts.clone();
-        let excluded_keys = PartKeySet::from_parts(&excluded_targets);
+        let excluded_keys = GraphPartKeySet::from_parts(&excluded_targets);
         local_out_parts.retain(|part| !excluded_keys.contains(part));
 
         self.select_loop_break(
@@ -240,13 +240,13 @@ impl LoopDetector {
         let out_parts = inputs.out_parts;
         let abrupt_targets = &mut *outputs.abrupt_targets;
 
-        let out_part_keys = PartKeySet::from_parts(out_parts);
-        let parent_break_keys = PartKeySet::from_parts(parent_breaks);
+        let out_part_keys = GraphPartKeySet::from_parts(out_parts);
+        let parent_break_keys = GraphPartKeySet::from_parts(parent_breaks);
         if natural_out_parts.is_empty() {
             self.classify_abrupt_natural(
                 &out_part_keys,
                 &parent_break_keys,
-                ClassifyAbruptNaturalArgs {
+                ClassifyAbruptNaturalInputs {
                     loop_ref,
                     walker,
                     back_edges,
@@ -262,7 +262,7 @@ impl LoopDetector {
         let mut classified_abrupt_targets: Vec<GraphPartRef> = abrupt_targets.clone();
         if !natural_out_parts.is_empty() && !abrupt_targets.is_empty() {
             let mut stop_targets: Vec<GraphPartRef> = abrupt_targets.clone();
-            let mut stop_target_keys = PartKeySet::from_parts(&stop_targets);
+            let mut stop_target_keys = GraphPartKeySet::from_parts(&stop_targets);
             for part in exception_targets {
                 if stop_target_keys.insert(part) {
                     stop_targets.push(part.clone());
@@ -282,19 +282,19 @@ impl LoopDetector {
                 ignored_edges,
                 false,
             );
-            let mut boundary_target_insert_keys = PartKeySet::from_parts(&boundary_targets);
+            let mut boundary_target_insert_keys = GraphPartKeySet::from_parts(&boundary_targets);
             for part in &natural_continuation {
                 if boundary_target_insert_keys.insert(part) {
                     boundary_targets.push(part.clone());
                 }
             }
-            let natural_continuation_keys = PartKeySet::from_parts(&natural_continuation);
+            let natural_continuation_keys = GraphPartKeySet::from_parts(&natural_continuation);
             for target in parent_continues {
                 if natural_continuation_keys.contains(target)
                     && !parent_break_keys.contains(target)
                     && LoopDetector::is_parent_pre_continue_only(loop_ref, target)
                     && (target.borrow().next_parts.len() > 1
-                        || self.is_shared_pre_continue_join(&IsSharedPreContinueJoinArgs {
+                        || self.is_shared_pre_continue_join(&IsSharedPreContinueJoinInputs {
                             target,
                             out_parts,
                             abrupt_targets,
@@ -308,8 +308,8 @@ impl LoopDetector {
                     classified_abrupt_targets.retain(|part| !part_eq(part, target));
                 }
             }
-            let boundary_target_keys = PartKeySet::from_parts(&boundary_targets);
-            let mut classified_keys = PartKeySet::from_parts(&classified_abrupt_targets);
+            let boundary_target_keys = GraphPartKeySet::from_parts(&boundary_targets);
+            let mut classified_keys = GraphPartKeySet::from_parts(&classified_abrupt_targets);
             for out_part in out_parts {
                 if boundary_target_keys.contains(out_part) {
                     continue;

@@ -9,8 +9,8 @@
 //! passes (legacy order).
 
 use super::cond_tails_check::is_block_stmt;
-use super::cond_tails_nested::structure_nested_conditional_tail;
-use super::cond_tails_one::structure_one_loop_tail;
+use super::cond_tails_nested::structure_nested_conditional_suffix;
+use super::cond_tails_one::structure_one_loop_suffix;
 use super::{Dialect, Stmt};
 
 /// Structures shared conditional tails (Java
@@ -44,11 +44,11 @@ fn walk(commands: &mut [Stmt], root: &[Stmt], next_loop_id: &mut i64, dialect: D
             i += 1;
             continue;
         }
-        if structure_nested_conditional_tail(commands, i, root, next_loop_id, dialect) {
+        if structure_nested_conditional_suffix(commands, i, root, next_loop_id, dialect) {
             i += 1;
             continue;
         }
-        structure_one_loop_tail(commands, i, root, next_loop_id, dialect);
+        structure_one_loop_suffix(commands, i, root, next_loop_id, dialect);
         i += 1;
     }
 }

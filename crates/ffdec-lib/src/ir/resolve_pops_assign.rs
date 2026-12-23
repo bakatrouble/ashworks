@@ -116,11 +116,11 @@ fn assign_pops_children(
             }
             assign_pops_expr(name, targets, seen);
         }
-        _ => assign_pops_children_rest(kind, targets, seen),
+        _ => assign_pops_super_and_object(kind, targets, seen),
     }
 }
 
-fn assign_pops_children_rest(
+fn assign_pops_super_and_object(
     kind: &mut ExprKind,
     targets: &[(usize, ExprRef)],
     seen: &mut HashSet<usize>,
@@ -197,11 +197,11 @@ fn assign_pops_children_rest(
                 assign_pops_expr(&mut pair.value, targets, seen);
             }
         }
-        _ => assign_pops_children_tail(kind, targets, seen),
+        _ => assign_pops_coerce_apply_type(kind, targets, seen),
     }
 }
 
-fn assign_pops_children_tail(
+fn assign_pops_coerce_apply_type(
     kind: &mut ExprKind,
     targets: &[(usize, ExprRef)],
     seen: &mut HashSet<usize>,
@@ -253,10 +253,10 @@ pub(super) fn assign_pops_stmt(stmt: &mut Stmt, targets: &[(usize, ExprRef)]) {
         return;
     }
     let mut seen: HashSet<usize> = HashSet::new();
-    assign_pops_stmt_inner(stmt, targets, &mut seen);
+    assign_pops_stmt_kinds(stmt, targets, &mut seen);
 }
 
-fn assign_pops_stmt_inner(
+fn assign_pops_stmt_kinds(
     stmt: &mut Stmt,
     targets: &[(usize, ExprRef)],
     seen: &mut HashSet<usize>,
@@ -326,7 +326,7 @@ fn assign_pops_stmt_inner(
     }
     for sub in stmt.subs_mut() {
         for s in sub {
-            assign_pops_stmt_inner(s, targets, seen);
+            assign_pops_stmt_kinds(s, targets, seen);
         }
     }
 }

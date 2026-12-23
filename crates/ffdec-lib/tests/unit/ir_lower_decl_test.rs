@@ -128,7 +128,7 @@ fn lower_method_with_body_resolves_reg_names() {
     ctx.reg_names.insert(1, "outer".to_string());
     let mut reg_names = std::collections::HashMap::new();
     reg_names.insert(1, "local".to_string());
-    let body = ffdec_lib::ir::As3MethodBody {
+    let body = ffdec_lib::ir::ConvertedAs3Method {
         body: Body {
             stmts: vec![Stmt::Return(Some(Expr::new(ExprKind::Local {
                 reg: 1,

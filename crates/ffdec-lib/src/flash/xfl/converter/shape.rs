@@ -135,7 +135,7 @@ pub struct ShapePlane {
 }
 
 /// Arguments for [`convert_shape_planes`].
-pub struct ConvertShapePlanesArgs<'a, 'b> {
+pub struct ConvertShapePlanesInputs<'a, 'b> {
     pub converter: &'b mut Converter<'a>,
     pub mat: &'b Matrix,
     pub shape_num: i32,
@@ -151,8 +151,8 @@ pub struct ConvertShapePlanesArgs<'a, 'b> {
 /// `XFLConverter.java:970-1225`, direct-record
 /// deviation documented at module level).
 #[must_use]
-pub fn convert_shape_planes(args: ConvertShapePlanesArgs) -> Vec<ShapePlane> {
-    let ConvertShapePlanesArgs {
+pub fn convert_shape_planes(args: ConvertShapePlanesInputs) -> Vec<ShapePlane> {
+    let ConvertShapePlanesInputs {
         converter,
         mat,
         shape_num,

@@ -25,7 +25,7 @@ use crate::flash::action::swf4::push::PushValue;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::must_rc;
 
-fn pop_args(stack: &mut TranslateStack, count: i64) -> Vec<ItemId> {
+fn pop_argument_items(stack: &mut TranslateStack, count: i64) -> Vec<ItemId> {
     let mut args = Vec::new();
     let mut remaining = count;
     while remaining > 0 {
@@ -35,7 +35,11 @@ fn pop_args(stack: &mut TranslateStack, count: i64) -> Vec<ItemId> {
     args
 }
 
-fn pop_init_args(stack: &mut TranslateStack, count: i64, action_name: &str) -> Vec<ItemId> {
+fn pop_init_argument_items(
+    stack: &mut TranslateStack,
+    count: i64,
+    action_name: &str,
+) -> Vec<ItemId> {
     let mut args = Vec::new();
     let mut remaining = count;
     while remaining > 0 {
@@ -56,7 +60,7 @@ pub fn call_function(
     let line = line_of(local_data);
     let function_name = pop_required(stack);
     let num_args = pop_long(stack);
-    let args = pop_args(stack, num_args);
+    let args = pop_argument_items(stack, num_args);
     let mut item = CallFunctionActionItem::new(src, line, function_name, args);
     let key = to_string_no_quotes(
         &must_rc(function_name),
@@ -82,7 +86,7 @@ pub fn call_method(
     let method_name = pop_required(stack);
     let script_object = pop_required(stack);
     let num_args = pop_long(stack);
-    let args = pop_args(stack, num_args);
+    let args = pop_argument_items(stack, num_args);
     if let Some(direct) = must_rc(method_name).as_item::<DirectValueActionItem>()
         && direct.is_string()
         && let Some(method_text) = direct.get_as_string()
@@ -144,7 +148,7 @@ pub fn new_object(
 ) {
     let object_name = pop_required(stack);
     let num_args = pop_long(stack);
-    let args = pop_args(stack, num_args);
+    let args = pop_argument_items(stack, num_args);
     stack.push(alloc_current(Box::new(NewObjectActionItem::new(
         src_of(action),
         line_of(local_data),
@@ -163,7 +167,7 @@ pub fn new_method(
     let method_name = pop_required(stack);
     let script_object = pop_required(stack);
     let num_args = pop_long(stack);
-    let args = pop_args(stack, num_args);
+    let args = pop_argument_items(stack, num_args);
     stack.push(alloc_current(Box::new(NewMethodActionItem::new(
         src_of(action),
         line_of(local_data),
@@ -181,7 +185,7 @@ pub fn init_array(
     _output: &mut Vec<ItemId>,
 ) {
     let num_args = pop_long(stack);
-    let args = pop_init_args(stack, num_args, "ActionInitArray");
+    let args = pop_init_argument_items(stack, num_args, "ActionInitArray");
     stack.push(alloc_current(Box::new(InitArrayActionItem::new(
         src_of(action),
         line_of(local_data),
@@ -230,7 +234,7 @@ pub fn implements_op(
 ) {
     let subclass = pop_required(stack);
     let count = pop_long(stack);
-    let superclasses = pop_args(stack, count);
+    let superclasses = pop_argument_items(stack, count);
     stack.add_to_output(alloc_current(Box::new(ImplementsOpActionItem::new(
         src_of(action),
         line_of(local_data),
@@ -248,7 +252,7 @@ pub fn fscommand2(
     _output: &mut Vec<ItemId>,
 ) {
     let num_args = pop_long(stack);
-    let args = pop_args(stack, num_args);
+    let args = pop_argument_items(stack, num_args);
     stack.push(alloc_current(Box::new(FSCommand2ActionItem::new(
         src_of(action),
         line_of(local_data),

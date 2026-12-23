@@ -5,7 +5,7 @@
 //! merging, winner selection, phase propagation, and re-walks.
 //! See `get_loops.rs` for the module-level porting notes.
 
-use crate::graph::graph::get_loops_args::{GetLoopsWalkInputs, GetLoopsWalkOutputs};
+use crate::graph::graph::loop_walk_inputs::{GetLoopsWalkInputs, GetLoopsWalkOutputs};
 use std::rc::Rc;
 
 use super::get_loops::get_loops_walk;

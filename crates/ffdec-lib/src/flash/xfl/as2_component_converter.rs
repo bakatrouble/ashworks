@@ -147,7 +147,7 @@ impl As2State {
                     .insert(character_id, definition.name.clone());
             }
         }
-        state.apply_registration_tail(swf);
+        state.finish_registration_analysis(swf);
         state
     }
 
@@ -156,7 +156,7 @@ impl As2State {
     /// false result clears components (initializers and
     /// bundled likewise discarded; legacy registrations
     /// stay, as in Java).
-    fn apply_registration_tail(&mut self, swf: &Swf) {
+    fn finish_registration_analysis(&mut self, swf: &Swf) {
         if self.components.is_empty() {
             return;
         }

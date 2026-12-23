@@ -20,7 +20,7 @@ use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::usages::get_colliding_multiname_usages;
 use crate::flash::abc::usages::multinames::MultinameUsage;
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 
 /// Multiname string at an index (`Utf8Helper.decode`, as
 /// elsewhere in the port's pool adapters).

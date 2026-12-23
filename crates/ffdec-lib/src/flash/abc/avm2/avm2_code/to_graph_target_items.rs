@@ -32,8 +32,8 @@ use crate::ir::resolve_pops::promote_unpopped_pushes;
 use crate::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use crate::ir::resolve_pops_tree::resolve_pops_tree;
 
-use super::to_graph_target_items_args::{
-    InjectIrDeclarationsArgs, ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
+use super::to_graph_target_items_inputs::{
+    InjectIrDeclarationsInputs, ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use super::to_graph_target_items_phases::{
     BoundaryOut, post_translate_boundary, promote_and_finish_traits, run_final_process_phase,
@@ -108,7 +108,7 @@ impl Avm2Code {
             };
         }
         if let Some(body_ref) = &args.body {
-            inject_ir_declarations(InjectIrDeclarationsArgs {
+            inject_ir_declarations(InjectIrDeclarationsInputs {
                 stmts: &mut stmts,
                 abc: &args.abc,
                 body: body_ref,
@@ -187,8 +187,8 @@ impl Avm2Code {
 /// `toGraphTargetItems`; legacy port in
 /// `to_graph_items_declarations.rs`, IR ports in
 /// `inject_ir*`).
-fn inject_ir_declarations(args: InjectIrDeclarationsArgs) {
-    let InjectIrDeclarationsArgs {
+fn inject_ir_declarations(args: InjectIrDeclarationsInputs) {
+    let InjectIrDeclarationsInputs {
         stmts,
         abc,
         body,

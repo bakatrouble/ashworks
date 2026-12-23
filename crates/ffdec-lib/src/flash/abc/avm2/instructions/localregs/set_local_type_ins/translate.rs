@@ -4,7 +4,7 @@
 //! the `top == inside` identity check ports as
 //! structural value equality).
 
-use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultInputs;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
@@ -114,7 +114,7 @@ pub fn translate_set_local(ctx: &mut InsTranslateCtx, reg_id: i32) {
         result.directly_caused_by_dup = true;
     }
 
-    handle_result(HandleResultArgs {
+    handle_result(HandleResultInputs {
         value,
         stack: ctx.stack,
         output: ctx.output,

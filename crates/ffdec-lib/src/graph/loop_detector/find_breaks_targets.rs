@@ -5,11 +5,11 @@
 
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::graph_part_edge::GraphPartEdge;
-use crate::graph::loop_detector::{LoopDetector, PartKeySet, contains_edge};
+use crate::graph::loop_detector::{GraphPartKeySet, LoopDetector, contains_edge};
 use crate::graph::throw_state::ThrowState;
 
 /// Arguments for [`LoopDetector::collect_loop_break_targets`].
-pub(super) struct CollectLoopBreakTargetsArgs<'a> {
+pub(super) struct CollectLoopBreakTargetsInputs<'a> {
     pub(super) sub_throw_states: &'a [ThrowState],
     pub(super) loop_continue: Option<&'a GraphPartRef>,
     pub(super) parent_continues: &'a [GraphPartRef],
@@ -32,9 +32,9 @@ impl LoopDetector {
     /// Exception/abrupt/outside target collection of
     /// `find_loop_break`.
     pub(super) fn collect_loop_break_targets(
-        args: &CollectLoopBreakTargetsArgs<'_>,
+        args: &CollectLoopBreakTargetsInputs<'_>,
     ) -> CollectLoopBreakTargets {
-        let CollectLoopBreakTargetsArgs {
+        let CollectLoopBreakTargetsInputs {
             sub_throw_states,
             loop_continue,
             parent_continues,
@@ -42,10 +42,10 @@ impl LoopDetector {
             edges_outside,
             ignored_edges,
         } = args;
-        let parent_continue_keys = PartKeySet::from_parts(parent_continues);
-        let parent_break_keys = PartKeySet::from_parts(parent_breaks);
+        let parent_continue_keys = GraphPartKeySet::from_parts(parent_continues);
+        let parent_break_keys = GraphPartKeySet::from_parts(parent_breaks);
         let mut exception_targets: Vec<GraphPartRef> = Vec::new();
-        let mut exception_keys = PartKeySet::from_parts(&exception_targets);
+        let mut exception_keys = GraphPartKeySet::from_parts(&exception_targets);
         for state in *sub_throw_states {
             let mut catch_parts: Vec<GraphPartRef> = state.catch_parts.clone();
             if catch_parts.is_empty()
@@ -69,7 +69,7 @@ impl LoopDetector {
         }
 
         let mut abrupt_targets: Vec<GraphPartRef> = parent_breaks.to_vec();
-        let mut abrupt_keys = PartKeySet::from_parts(&abrupt_targets);
+        let mut abrupt_keys = GraphPartKeySet::from_parts(&abrupt_targets);
         for part in *parent_continues {
             if abrupt_keys.insert(part) {
                 abrupt_targets.push(part.clone());
@@ -77,9 +77,9 @@ impl LoopDetector {
         }
 
         let mut out_parts: Vec<GraphPartRef> = Vec::new();
-        let mut out_part_keys = PartKeySet::from_parts(&out_parts);
+        let mut out_part_keys = GraphPartKeySet::from_parts(&out_parts);
         let mut natural_out_parts: Vec<GraphPartRef> = Vec::new();
-        let mut natural_out_keys = PartKeySet::from_parts(&natural_out_parts);
+        let mut natural_out_keys = GraphPartKeySet::from_parts(&natural_out_parts);
         let mut considered_outside_edges: Vec<GraphPartEdge> = Vec::new();
         for edge in *edges_outside {
             if contains_edge(ignored_edges, edge) {

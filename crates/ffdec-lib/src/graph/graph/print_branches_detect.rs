@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use crate::graph::graph::loop_local_data::LoopLocalDataInputs;
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::loop_local_data::LoopLocalData;
@@ -18,18 +18,18 @@ use crate::graph::graph_source::GraphSource;
 /// Back-edge key set by (from, to) part keys.
 type EdgeKeySet = std::collections::HashSet<((i32, i32), (i32, i32)), FastBuildHasher>;
 use super::closure_plumbing::closure_reachable_bits;
+use super::graph_hooks_base::create_translate_stack;
+use super::graph_hooks_base::is_terminal_exit_part;
 use super::handle_loop::handle_loop;
-use super::print_helpers::create_translate_stack;
-use super::print_helpers::is_terminal_exit_part;
 use super::reachability::get_common_part;
 use super::reachability_plumbing::get_reachability_part_index;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_set;
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph_part::reachability::{get_reachable_parts, leads_to};
 use crate::graph::loop_::Loop;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
 /// Loop key sets of [`detect_always_break_loops`].
@@ -64,7 +64,7 @@ pub(super) fn detect_break_key_sets(
 /// [`detect_always_break_loops`].
 pub(super) fn detect_break_ref_ok(
     graph: &mut GraphContext,
-    part_reachable: Option<&PartBitSet>,
+    part_reachable: Option<&GraphPartBitSet>,
     r: &GraphPartRef,
     part: &GraphPartRef,
     ig: &std::collections::HashSet<(i32, i32), FastBuildHasher>,
@@ -93,7 +93,7 @@ pub(super) fn detect_break_reachable(
     cx: &PrintCx<'_>,
     part: &GraphPartRef,
     code: &dyn GraphSource,
-) -> PartBitSet {
+) -> GraphPartBitSet {
     // Transitive closure when available; identical bit
     // set to the `getReachableParts` walk below.
     closure_reachable_bits(
@@ -119,7 +119,7 @@ pub(super) fn detect_break_reachable(
 
 /// Arguments for [`detect_break_resolve_common`].
 #[derive(Clone, Copy)]
-pub(super) struct DetectBreakCommonArgs<'a, 'b> {
+pub(super) struct DetectBreakCommonInputs<'a, 'b> {
     pub(super) cx: &'a PrintCx<'b>,
     pub(super) code: &'a dyn GraphSource,
     pub(super) r: &'a GraphPartRef,
@@ -132,7 +132,7 @@ pub(super) struct DetectBreakCommonArgs<'a, 'b> {
 /// Common-part resolution of [`detect_always_break_loops`].
 pub(super) fn detect_break_resolve_common(
     graph: &mut GraphContext,
-    args: DetectBreakCommonArgs,
+    args: DetectBreakCommonInputs,
 ) -> Option<GraphPartRef> {
     let mut n2 = get_common_part(
         graph,
@@ -169,7 +169,7 @@ pub(super) fn detect_break_resolve_common(
     if n2.is_none()
         && let Some(shared) = args.shared_exit
         && !args.ig.contains(&part_key(shared))
-        && leads_to(LeadsToArgs {
+        && leads_to(LeadsToInputs {
             local_data: &*args.cx.inputs.local_data.borrow(),
             gr: graph,
             code: args.code,
@@ -201,7 +201,7 @@ pub(super) struct BreakCreateOutputs<'a> {
     pub(super) current_ret: &'a mut StmtList,
     pub(super) ret_local: &'a mut StmtList,
     pub(super) ig: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
-    pub(super) part_reachable: &'a mut Option<PartBitSet>,
+    pub(super) part_reachable: &'a mut Option<GraphPartBitSet>,
     pub(super) stack: &'a mut Vec<GraphPartRef>,
     pub(super) visited: &'a mut std::collections::HashSet<(i32, i32), FastBuildHasher>,
 }
@@ -243,7 +243,7 @@ pub(super) fn detect_break_create_loop(
     cx.output.loops.push(el.clone());
     *part_reachable = None;
     ig.insert(part_key(&n2_part));
-    let commands = stmt_list_new();
+    let commands = empty_stmt_list();
     let new_loop_stmt = Stmt::UniversalLoop {
         cond: vec![Expr::new(ExprKind::Lit(Lit::Bool(true)))],
         body: Vec::new(),
@@ -277,7 +277,7 @@ pub(super) fn detect_break_create_loop(
     state.li = Some(new_loop_stmt);
     state.loop_type_found = true;
     state.do_while_candidate = false;
-    state.precontinue_commands = stmt_list_new();
+    state.precontinue_commands = empty_stmt_list();
     state.s_pre_loop = Some(create_translate_stack(graph, cx.inputs.path));
     state.current_loop = Some(el);
     ret_local.clone_from(current_ret);

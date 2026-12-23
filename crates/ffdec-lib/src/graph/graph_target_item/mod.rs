@@ -17,7 +17,7 @@ pub mod precedence;
 pub mod print_budget;
 pub mod simplify;
 pub mod target_base;
-pub mod token_helpers;
+pub mod token_rendering;
 
 mod needed_sources;
 
@@ -27,4 +27,4 @@ pub use needed_sources::default_needed_sources;
 pub use precedence::*;
 pub use simplify::simplify_something;
 pub use target_base::TargetBase;
-pub use token_helpers::{block_tokens, block_tokens_ids, commands_tokens, semicoloned_tokens};
+pub use token_rendering::{block_tokens, block_tokens_ids, commands_tokens, semicoloned_tokens};

@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::is_slot_const_trait;
+use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::is_slot_const_trait;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
 use crate::flash::abc::types::convert_data::TraitKey;
 use crate::ir::query;
@@ -67,10 +67,10 @@ pub(super) fn is_declaration_stmt(stmt: &Stmt) -> bool {
 /// preorder over IR children).
 pub(super) fn expr_tree(expr: &ExprRef, out: &mut Vec<ExprRef>) {
     let mut visited: HashSet<usize> = HashSet::new();
-    expr_tree_inner(expr, out, &mut visited);
+    collect_expr_tree_nodes(expr, out, &mut visited);
 }
 
-fn expr_tree_inner(expr: &ExprRef, out: &mut Vec<ExprRef>, visited: &mut HashSet<usize>) {
+fn collect_expr_tree_nodes(expr: &ExprRef, out: &mut Vec<ExprRef>, visited: &mut HashSet<usize>) {
     // Shared subtrees (dup DAGs) walk once per distinct
     // node, mirroring legacy identity-visited walks.
     let key = std::rc::Rc::as_ptr(expr).cast::<()>() as usize;
@@ -84,12 +84,12 @@ fn expr_tree_inner(expr: &ExprRef, out: &mut Vec<ExprRef>, visited: &mut HashSet
             ..
         } = &expr.kind
         {
-            expr_tree_inner(computed, out, visited);
+            collect_expr_tree_nodes(computed, out, visited);
         }
         return;
     }
     for child in query::children(expr) {
-        expr_tree_inner(&child, out, visited);
+        collect_expr_tree_nodes(&child, out, visited);
     }
 }
 

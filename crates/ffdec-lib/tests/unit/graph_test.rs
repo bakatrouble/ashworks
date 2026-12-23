@@ -16,7 +16,7 @@ use ffdec_lib::graph::graph::populate::{deep_copy, populate_parts, reset_graph};
 use ffdec_lib::graph::graph::reachability::get_common_part;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
-use ffdec_lib::graph::graph_part::reachability::{LeadsToArgs, leads_to};
+use ffdec_lib::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
 use ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException;
 use ffdec_lib::graph::graph_source::{GraphSource, TranslatePartArgs};
@@ -291,7 +291,7 @@ fn leads_to_and_common_parts() {
     link(&p1, std::slice::from_ref(&p3));
     link(&p2, std::slice::from_ref(&p3));
 
-    assert!(leads_to(LeadsToArgs {
+    assert!(leads_to(LeadsToInputs {
         local_data: &ld,
         gr: &mut graph,
         code: code.as_ref(),
@@ -301,7 +301,7 @@ fn leads_to_and_common_parts() {
         throw_states: &[],
         first_can_be_loop_continue: true,
     }));
-    assert!(!leads_to(LeadsToArgs {
+    assert!(!leads_to(LeadsToInputs {
         local_data: &ld,
         gr: &mut graph,
         code: code.as_ref(),
@@ -311,7 +311,7 @@ fn leads_to_and_common_parts() {
         throw_states: &[],
         first_can_be_loop_continue: true,
     }));
-    assert!(!leads_to(LeadsToArgs {
+    assert!(!leads_to(LeadsToInputs {
         local_data: &ld,
         gr: &mut graph,
         code: code.as_ref(),

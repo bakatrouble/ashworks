@@ -51,7 +51,7 @@ fn single_contains(map: &[(BezierEdge, i32)], key: &BezierEdge) -> bool {
 }
 
 /// Arguments for [`fix_sides_in_layer`].
-struct FixSidesInLayerArgs<'a> {
+struct FixSidesInLayerInputs<'a> {
     pub fill_list: &'a [Vec<IEdge>],
     pub shapes: &'a mut [Vec<BezierEdge>],
     pub fill_styles0: &'a mut [i32],
@@ -62,8 +62,8 @@ struct FixSidesInLayerArgs<'a> {
     pub global_to_local: &'a FastHashMap<i32, i32>,
 }
 
-fn fix_sides_in_layer(args: FixSidesInLayerArgs) {
-    let FixSidesInLayerArgs {
+fn fix_sides_in_layer(args: FixSidesInLayerInputs) {
+    let FixSidesInLayerInputs {
         fill_list,
         shapes,
         fill_styles0,
@@ -279,7 +279,7 @@ fn global_to_local_map(
 }
 
 /// Arguments for [`fix_switched_fills`].
-pub struct FixSwitchedFillsArgs<'a> {
+pub struct FixSwitchedFillsInputs<'a> {
     pub shape_num: i32,
     pub records: &'a [ShapeRecord],
     pub fill_styles: &'a FillStyleArray,
@@ -292,8 +292,8 @@ pub struct FixSwitchedFillsArgs<'a> {
 
 /// Fixes switched fill sides (Java
 /// `fixSwitchedFills`).
-pub fn fix_switched_fills(args: FixSwitchedFillsArgs) {
-    let FixSwitchedFillsArgs {
+pub fn fix_switched_fills(args: FixSwitchedFillsInputs) {
+    let FixSwitchedFillsInputs {
         shape_num,
         records,
         fill_styles,
@@ -315,7 +315,7 @@ pub fn fix_switched_fills(args: FixSwitchedFillsArgs) {
     let mut from = 0_usize;
     for i in 1..layers.len() {
         if layers[i] != layers[i - 1] {
-            fix_sides_in_layer(FixSidesInLayerArgs {
+            fix_sides_in_layer(FixSidesInLayerInputs {
                 fill_list,
                 shapes,
                 fill_styles0,
@@ -329,7 +329,7 @@ pub fn fix_switched_fills(args: FixSwitchedFillsArgs) {
         }
     }
     if let Some(&last_layer) = layers.last() {
-        fix_sides_in_layer(FixSidesInLayerArgs {
+        fix_sides_in_layer(FixSidesInLayerInputs {
             fill_list,
             shapes,
             fill_styles0,

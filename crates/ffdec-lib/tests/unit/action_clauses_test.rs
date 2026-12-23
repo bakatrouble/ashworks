@@ -21,7 +21,7 @@ use ffdec_lib::graph::item_arena::{current_arena, id_from_box, ids_from_boxes, o
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
-use ffdec_lib::ir::convert::convert_body;
+use ffdec_lib::ir::convert::convert_top_level_items;
 
 fn ensure_unit() {
     if current_arena().is_none() {
@@ -201,7 +201,8 @@ fn clause_items_convert_to_clause_stmts() {
 
     fn convert_one(item_id: ItemId) -> Stmt {
         let parts = LocalDataParts::new();
-        let (body, _report) = convert_body(&[item_id], &parts.shared, &parts.state, Dialect::As2);
+        let (body, _report) =
+            convert_top_level_items(&[item_id], &parts.shared, &parts.state, Dialect::As2);
         body.stmts.into_iter().next().expect("one converted stmt")
     }
 

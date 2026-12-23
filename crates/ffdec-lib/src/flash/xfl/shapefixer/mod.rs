@@ -12,7 +12,7 @@ pub mod morph_shape_fixer_merge;
 pub mod path_area;
 pub mod path_converter_app;
 pub mod shape_fixer;
-pub mod shape_fixer_old;
+pub mod shape_fixer_legacy;
 pub mod shape_fixer_sweep;
 pub mod shape_fixer_tiny;
 pub mod shape_record_advanced;

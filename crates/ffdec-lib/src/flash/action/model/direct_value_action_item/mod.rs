@@ -25,7 +25,7 @@
 //!   string first, as Java's conversion of the pooled
 //!   string would. Register values convert to 0.
 
-mod copy_impl;
+mod printed_register;
 use std::hash::{Hash, Hasher};
 
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -48,7 +48,7 @@ mod hash;
 use super::constant_pool::ConstantPool;
 pub use hash::push_value_to_ecma;
 
-mod clone_impl;
+mod arena_copy;
 
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::item_arena::ItemRc;
@@ -56,8 +56,8 @@ use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
 use crate::numconv::sat_i64;
-use clone_impl::printed_register;
 use hash::{is_level_name, java_value_hash, push_value_to_number};
+use printed_register::printed_register;
 
 /// Direct literal value (Java `DirectValueActionItem`).
 #[derive(Debug)]

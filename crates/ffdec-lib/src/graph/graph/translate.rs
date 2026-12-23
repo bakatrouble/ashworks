@@ -9,11 +9,12 @@
 //! (Java dereferences `heads`).
 
 use crate::graph::graph::print_stack_ref::PrintGraphInputs;
-use crate::graph::graph_part::reachability::LeadsToArgs;
-use crate::graph::loop_detector::DetectLoopsArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
+use crate::graph::loop_detector::DetectLoopsInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::graph_hooks_base::create_translate_stack;
 use super::hooks::after_get_loops;
 use super::hooks::before_get_loops;
 use super::hooks::clear_loops;
@@ -21,7 +22,6 @@ use super::hooks::get_final_data;
 use super::hooks::get_throw_states;
 use super::hooks_dispatch::final_process_stack;
 use super::hooks_dispatch::prepare_second_pass;
-use super::print_helpers::create_translate_stack;
 use super::print_stack_ref::print_graph;
 use super::script_end::process_script_end;
 use crate::flash::base_local_data::BaseLocalData;
@@ -41,7 +41,7 @@ use crate::graph::second_pass_exception::SecondPassException;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::helpers::reference::Reference;
-use crate::ir::print_arena::{StmtList, sl_take_items, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_take_items};
 
 /// First-pass print of [`translate`]; returns the
 /// printed statements and found goto labels.
@@ -56,7 +56,7 @@ fn first_pass_print(
     let mut part_codes: Vec<(GraphPartRef, StmtList)> = Vec::new();
     let mut part_code_pos: Vec<(GraphPartRef, i32)> = Vec::new();
     let mut visited: Vec<GraphPartRef> = Vec::new();
-    let ret_cell = stmt_list_new();
+    let ret_cell = empty_stmt_list();
     {
         // Nested prints (newfunction renders) budget
         // against this graph's own size; see
@@ -117,7 +117,7 @@ pub fn translate(
             None => (Vec::new(), Vec::new(), false),
         }
     };
-    detector.detect_loops(DetectLoopsArgs {
+    detector.detect_loops(DetectLoopsInputs {
         heads: &heads,
         loops: &mut loops,
         throw_states: &throw_states,
@@ -337,7 +337,7 @@ pub fn get_back_edges(
             if skip {
                 continue;
             }
-            if leads_to(LeadsToArgs {
+            if leads_to(LeadsToInputs {
                 local_data,
                 gr: graph,
                 code: code.as_ref(),

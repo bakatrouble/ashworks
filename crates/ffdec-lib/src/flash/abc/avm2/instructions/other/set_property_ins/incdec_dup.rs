@@ -41,7 +41,7 @@ pub(super) fn seg4_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(FinishDupChainSegmentArgs {
+    finish_dup_chain_segment(FinishDupChainSegmentInputs {
         ctx,
         regs,
         name_reg,
@@ -122,7 +122,7 @@ pub(super) fn seg4_no_result_air(
 }
 
 /// Arguments for [`finish_dup_chain_segment`].
-struct FinishDupChainSegmentArgs<'a, 'b> {
+struct FinishDupChainSegmentInputs<'a, 'b> {
     pub ctx: &'a mut InsTranslateCtx<'b>,
     pub regs: &'a LocalIncDec,
     pub name_reg: Option<i32>,
@@ -138,8 +138,8 @@ struct FinishDupChainSegmentArgs<'a, 'b> {
 /// removes the three output entries, moves to stack,
 /// pushes Post.
 #[must_use]
-fn finish_dup_chain_segment(args: FinishDupChainSegmentArgs) -> bool {
-    let FinishDupChainSegmentArgs {
+fn finish_dup_chain_segment(args: FinishDupChainSegmentInputs) -> bool {
+    let FinishDupChainSegmentInputs {
         ctx,
         regs,
         name_reg,
@@ -221,7 +221,7 @@ pub(super) fn seg6_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(FinishDupChainSegmentArgs {
+    finish_dup_chain_segment(FinishDupChainSegmentInputs {
         ctx,
         regs,
         name_reg: None,
@@ -248,7 +248,7 @@ pub(super) fn seg10_with_result(
     else {
         return false;
     };
-    finish_dup_chain_segment(FinishDupChainSegmentArgs {
+    finish_dup_chain_segment(FinishDupChainSegmentInputs {
         ctx,
         regs,
         name_reg: None,

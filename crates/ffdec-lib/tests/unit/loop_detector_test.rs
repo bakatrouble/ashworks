@@ -8,7 +8,7 @@
 
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef, part_eq};
 use ffdec_lib::graph::loop_::LoopRef;
-use ffdec_lib::graph::loop_detector::DetectLoopsArgs;
+use ffdec_lib::graph::loop_detector::DetectLoopsInputs;
 use ffdec_lib::graph::loop_detector::LoopDetector;
 
 pub(crate) fn part(start: i32) -> GraphPartRef {
@@ -36,7 +36,7 @@ pub(crate) fn detect(
     // [null]); our detector signature takes plain parts, and the
     // null entry never matches a part — dropping it here is
     // behavior-equal for that test (verified there).
-    detector.detect_loops(DetectLoopsArgs {
+    detector.detect_loops(DetectLoopsInputs {
         heads: std::slice::from_ref(entry),
         loops: &mut loops,
         throw_states: &[],

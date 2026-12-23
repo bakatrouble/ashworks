@@ -9,7 +9,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 
 use super::FINALLY_KIND_UNKNOWN;
-use super::finally_switch_helpers::{
+use super::finally_switch_search::{
     get_real_refs, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;

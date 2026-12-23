@@ -15,9 +15,11 @@ use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
-use super::abc_helpers::{builtin_ns_chain, find_class_namespace, find_script_private_namespace};
+use super::abc_namespaces::{
+    builtin_ns_chain, find_class_namespace, find_script_private_namespace,
+};
 use crate::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item;
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 
 const KIND_NAMESPACE: i32 = 8;
 const KIND_PACKAGE: i32 = 22;

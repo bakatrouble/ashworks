@@ -141,11 +141,14 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         BinOp::Sub,
         "SubtractAvm2Item"
     );
-    convert_family_rest(ctx, item_id)
+    convert_integer_and_local_reg(ctx, item_id)
 }
 
 /// Family dispatch tail: shifts, bits, comparisons.
-pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+pub(super) fn convert_integer_and_local_reg(
+    ctx: &mut ConvertCtx<'_>,
+    item_id: ItemId,
+) -> ConvResult {
     let item_rc = must_rc(item_id);
     let any = &*item_rc;
     binop!(
@@ -218,11 +221,11 @@ pub(super) fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> 
     binop!(ctx, item_id, any, LeAvm2Item, BinOp::Le, "LeAvm2Item");
     binop!(ctx, item_id, any, GtAvm2Item, BinOp::Gt, "GtAvm2Item");
     binop!(ctx, item_id, any, GeAvm2Item, BinOp::Ge, "GeAvm2Item");
-    convert_family_tail(ctx, item_id)
+    convert_model_in_and_binary(ctx, item_id)
 }
 
 /// Family dispatch tail: type ops and fallthroughs.
-pub(super) fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+pub(super) fn convert_model_in_and_binary(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;

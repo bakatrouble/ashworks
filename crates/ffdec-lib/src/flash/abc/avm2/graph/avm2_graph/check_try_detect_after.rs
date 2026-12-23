@@ -58,7 +58,7 @@ impl TryDetectWalk<'_, '_> {
                     if throw_state.exception_id == e_id
                         && let Some(target) = &throw_state.target_part
                         && let Some(possible_after) =
-                            super::throw_state_helpers::find_nearest_part_outside_catch(
+                            super::throw_state_queries::find_nearest_part_outside_catch(
                                 target,
                                 &throw_state.catch_parts,
                             )

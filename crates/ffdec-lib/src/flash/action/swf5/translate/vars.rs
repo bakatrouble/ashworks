@@ -14,11 +14,11 @@ use crate::flash::action::model::{
     PostIncrementActionItem,
 };
 use crate::flash::action::swf4::translate::pop_required;
-use crate::flash::action::swf5::translate::vars_inner::{
+use crate::flash::action::swf5::translate::set_member::{
     HandleSetMemberInnerInputs, HandleSetMemberInnerOutputs,
 };
 
-use super::vars_inner::handle_set_member_inner;
+use super::set_member::handle_set_member_compound;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
@@ -181,7 +181,7 @@ pub fn handle_set_member(
     }
     // Try body (the setter finally below runs on every
     // exit path through it, as in Java).
-    handle_set_member_inner(
+    handle_set_member_compound(
         stack,
         &HandleSetMemberInnerInputs {
             setter,

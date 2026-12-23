@@ -27,7 +27,7 @@ use crate::ir::Stmt;
 use crate::ir::names::PrintCtx;
 
 /// Arguments for [`slot_const_stmt`].
-struct SlotConstStmtArgs<'a> {
+struct SlotConstStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub trait_: &'a Trait,
     pub value: Option<&'a crate::ir::ExprRef>,
@@ -63,7 +63,7 @@ impl Lower<'_> {
             .map_or(self.ctx().fully_qualified_names.as_slice(), |s| {
                 s.as_slice()
             });
-        self.slot_const_stmt(&SlotConstStmtArgs {
+        self.slot_const_stmt(&SlotConstStmtInputs {
             abc: &abc,
             trait_,
             value: value.as_ref(),
@@ -74,8 +74,8 @@ impl Lower<'_> {
         })
     }
 
-    fn slot_const_stmt(&self, args: &SlotConstStmtArgs) -> ast::Stmt {
-        let SlotConstStmtArgs {
+    fn slot_const_stmt(&self, args: &SlotConstStmtInputs) -> ast::Stmt {
+        let SlotConstStmtInputs {
             abc,
             trait_,
             value,

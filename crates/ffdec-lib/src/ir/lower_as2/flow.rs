@@ -180,7 +180,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for each ({}) {}",
                     self.src(expr),
-                    self.braced_body(body)
+                    self.braced_block_text(body)
                 )),
             );
         }
@@ -197,7 +197,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ({}) {}",
                     self.src(expr),
-                    self.braced_body(body)
+                    self.braced_block_text(body)
                 )),
             );
         };
@@ -208,7 +208,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ({variable} in {}) {}",
                     self.src(right),
-                    self.braced_body(body)
+                    self.braced_block_text(body)
                 )),
             );
         }
@@ -294,7 +294,7 @@ impl Lower<'_> {
                     // token printer prints every clause.
                     use std::fmt::Write as _;
                     let _ = whole;
-                    let mut text = format!("try {}", self.braced_body(body));
+                    let mut text = format!("try {}", self.braced_block_text(body));
                     for catch in catches {
                         let ty = if catch.ty.is_empty() {
                             String::new()
@@ -305,11 +305,11 @@ impl Lower<'_> {
                             text,
                             " catch ({}{ty}) {}",
                             catch.var,
-                            self.braced_body(&catch.body)
+                            self.braced_block_text(&catch.body)
                         );
                     }
                     if catches.is_empty() || !finally_stmts.is_empty() {
-                        let _ = write!(text, " finally {}", self.braced_body(finally_stmts));
+                        let _ = write!(text, " finally {}", self.braced_block_text(finally_stmts));
                     }
                     return ast::Statement::placeholder(text);
                 }

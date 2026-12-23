@@ -85,7 +85,7 @@ pub fn read_value(
                 Ok(object_ref(object_table, u))
             }
         }
-        other => read_value_rest(
+        other => read_array_object_value(
             input,
             serializers,
             object_table,
@@ -97,7 +97,7 @@ pub fn read_value(
 }
 
 /// Array/object markers of [`read_value`].
-fn read_value_rest(
+fn read_array_object_value(
     input: &mut Amf3InputStream<'_>,
     serializers: &Serializers,
     object_table: &mut Vec<Amf3Value>,
@@ -143,7 +143,7 @@ fn read_value_rest(
                 Ok(object_ref(object_table, u))
             }
         }
-        other => read_value_tail(
+        other => read_vector_value(
             input,
             serializers,
             object_table,
@@ -155,7 +155,7 @@ fn read_value_rest(
 }
 
 /// Vector markers of [`read_value`].
-fn read_value_tail(
+fn read_vector_value(
     input: &mut Amf3InputStream<'_>,
     serializers: &Serializers,
     object_table: &mut Vec<Amf3Value>,

@@ -32,7 +32,7 @@ use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 use crate::graph::dotted_chain::DottedChain;
 
-pub mod abc_helpers;
+pub mod abc_namespaces;
 pub mod method_info;
 pub mod namespace;
 pub mod scan;
@@ -40,7 +40,7 @@ pub mod scan_types;
 
 pub use method_info::{parse_dependencies_from_method_info, parse_dependencies_from_new_functions};
 
-pub use abc_helpers::abc_ns_value_to_name;
+pub use abc_namespaces::abc_ns_value_to_name;
 
 use namespace::parse_dependencies_from_ns;
 
@@ -81,7 +81,7 @@ pub fn parse_dependencies_from_multiname(
     let dependencies = &mut *outputs.dependencies;
     let uses = &mut *outputs.uses;
 
-    parse_from_multiname_inner(
+    parse_from_multiname(
         &ParseFromMultinameInnerInputs {
             abc_index,
             abc,
@@ -132,7 +132,7 @@ pub fn parse_dependencies_from_multiname_member(
     let dependencies = &mut *outputs.dependencies;
     let uses = &mut *outputs.uses;
 
-    parse_from_multiname_inner(
+    parse_from_multiname(
         &ParseFromMultinameInnerInputs {
             abc_index,
             abc,
@@ -165,7 +165,7 @@ struct ParseFromMultinameInnerOutputs<'a> {
     pub uses: &'a mut NamespaceUses,
 }
 
-fn parse_from_multiname_inner(
+fn parse_from_multiname(
     inputs: &ParseFromMultinameInnerInputs<'_>,
     outputs: &mut ParseFromMultinameInnerOutputs<'_>,
 ) {
@@ -186,7 +186,7 @@ fn parse_from_multiname_inner(
     if let PoolMultiname::TypeName { name, params } = multiname {
         let (qname_index, params) = (*name, params.clone());
         if qname_index != 0 {
-            parse_from_multiname_inner(
+            parse_from_multiname(
                 &ParseFromMultinameInnerInputs {
                     abc_index,
                     abc,
@@ -202,7 +202,7 @@ fn parse_from_multiname_inner(
         }
         for param in params {
             if param != 0 {
-                parse_from_multiname_inner(
+                parse_from_multiname(
                     &ParseFromMultinameInnerInputs {
                         abc_index,
                         abc,

@@ -9,9 +9,9 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::item_arena::SourceId;
 use crate::graph::stop_part_kind::StopPartKind;
-use crate::ir::print_arena::{StmtList, sl_push, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list, sl_push};
 
-use super::print_graph_tail::loop_precontinue_walk;
+use super::loop_precontinue::loop_precontinue_walk;
 use super::print_loop_boundary::{EntryChecksInputs, EntryOutcome, entry_checks};
 use crate::ir::{Expr, ExprKind, Lit, Stmt};
 
@@ -52,7 +52,7 @@ pub(crate) fn loop_header_stmt(
     // here the loop item's commands are taken at
     // handleLoop time, so currentRet is a fresh
     // cell and loop_item receives its contents then.
-    *current_ret = stmt_list_new();
+    *current_ret = empty_stmt_list();
     state.li = state.loop_item.clone();
     LoopHeaderOutcome::Header
 }

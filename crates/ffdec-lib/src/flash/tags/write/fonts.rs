@@ -152,7 +152,7 @@ fn stage_glyph_data(
     Ok((glyph_data, offsets))
 }
 
-fn write_font23_body(
+fn write_font23_record(
     leading: i32,
     advances: &[i32],
     bounds_table: &[Rect],
@@ -259,7 +259,7 @@ fn write_font23_body(
 
 /// DefineFont2Tag.getData (:281).
 pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(
+    write_font23_record(
         tag.font_leading,
         &tag.font_advance_table,
         &tag.font_bounds_table,
@@ -288,7 +288,7 @@ pub fn write_define_font2(tag: &DefineFont2Tag, sos: &mut SwfOutputStream) -> Sw
 
 /// DefineFont3Tag.getData (:270).
 pub fn write_define_font3(tag: &DefineFont3Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    write_font23_body(
+    write_font23_record(
         tag.font_leading,
         &tag.font_advance_table,
         &tag.font_bounds_table,

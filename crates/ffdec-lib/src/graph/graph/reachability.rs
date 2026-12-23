@@ -9,7 +9,7 @@
 //! identity checks on parts are `Rc::ptr_eq`. Java debug-flag
 //! `System.err` prints are dropped (flags are constants false).
 
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use super::closure_plumbing::closure_reachable_bits;
@@ -20,7 +20,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::loop_::LoopRef;
@@ -41,7 +41,7 @@ pub(crate) struct CommonPartKey {
     local_data_addr: usize,
 }
 
-fn part_ptr(part: &GraphPartRef) -> usize {
+fn graph_part_ptr(part: &GraphPartRef) -> usize {
     Rc::as_ptr(part).cast::<u8>() as usize
 }
 
@@ -52,12 +52,12 @@ fn throw_fingerprint(states: &[ThrowState]) -> Vec<usize> {
     for state in states {
         fingerprint.push(wrap_usize_u32(state.exception_id.cast_unsigned()));
         fingerprint.push(wrap_usize_u32(state.state.cast_unsigned()));
-        fingerprint.push(state.target_part.as_ref().map_or(0, part_ptr));
-        fingerprint.push(state.start_part.as_ref().map_or(0, part_ptr));
+        fingerprint.push(state.target_part.as_ref().map_or(0, graph_part_ptr));
+        fingerprint.push(state.start_part.as_ref().map_or(0, graph_part_ptr));
         fingerprint.push(state.throwing_parts.len());
-        fingerprint.extend(state.throwing_parts.iter().map(part_ptr));
+        fingerprint.extend(state.throwing_parts.iter().map(graph_part_ptr));
         fingerprint.push(state.catch_parts.len());
-        fingerprint.extend(state.catch_parts.iter().map(part_ptr));
+        fingerprint.extend(state.catch_parts.iter().map(graph_part_ptr));
     }
     fingerprint
 }
@@ -90,7 +90,7 @@ impl CommonPartKey {
         break_keys.sort_unstable();
         break_keys.dedup();
         Self {
-            part_ptrs: parts.iter().map(part_ptr).collect(),
+            part_ptrs: parts.iter().map(graph_part_ptr).collect(),
             continue_keys,
             break_keys,
             throw_fingerprint: throw_fingerprint(throw_states),
@@ -184,7 +184,7 @@ fn get_common_part_compute(
     // on switch-heavy bodies. Bits are exact for this
     // context, so answers match `leadsTo` bit-for-bit;
     // sources without a fetched set fall back to it.
-    let mut bits_cache: std::collections::HashMap<usize, Option<PartBitSet>, FastBuildHasher> =
+    let mut bits_cache: std::collections::HashMap<usize, Option<GraphPartBitSet>, FastBuildHasher> =
         fast_hash_map();
     for p in parts {
         if loop_continue_keys.contains(&part_key(p)) {
@@ -205,7 +205,7 @@ fn get_common_part_compute(
             });
             let reachable = entry.as_ref().map(|bits| bits.get(p_index));
             let reachable = reachable.unwrap_or_else(|| {
-                leads_to(LeadsToArgs {
+                leads_to(LeadsToInputs {
                     local_data,
                     gr: graph,
                     code: code.as_ref(),

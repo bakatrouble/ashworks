@@ -18,7 +18,7 @@ use crate::flash::amf::amf3::object_type_serialize_handler::Serializers;
 use crate::flash::amf::amf3::traits::Traits;
 use crate::flash::amf::amf3::types::basic_type::BasicType;
 
-use super::value_writes_tail::write_value_rest;
+use super::value_writes_dispatch::write_xml_byte_array_value;
 use super::{Amf3OutputStream, Amf3WriteError, Amf3WriteResult, count_i64};
 use crate::flash::amf::amf3::types::array_type::ArrayType;
 use crate::flash::amf::amf3::types::object_type::ObjectType;
@@ -249,7 +249,7 @@ pub fn write_value(
             )?;
         }
         other => {
-            write_value_rest(
+            write_xml_byte_array_value(
                 out,
                 other,
                 serializers,

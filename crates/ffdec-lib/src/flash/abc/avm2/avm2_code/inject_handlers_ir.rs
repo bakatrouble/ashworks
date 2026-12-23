@@ -16,11 +16,11 @@ use crate::graph::type_item::TypeItem;
 use crate::ir::convert::convert_ty_opt;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt, TypeExpr};
 
-use super::inject_declare_ir::{DeclAssign, DeclaredRegisters, handle_declare_reg_ir};
-use super::inject_handlers_ir_args::{
+use super::declaration_handler_inputs::{
     HandleSetPropertyDeclarationIrInputs, HandleSetPropertyDeclarationIrOutputs,
     HandleSetSlotDeclarationIrInputs, HandleSetSlotDeclarationIrOutputs,
 };
+use super::inject_declare_ir::{DeclAssign, DeclaredRegisters, handle_declare_reg_ir};
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::DeclWrapped;
 use crate::flash::abc::avm2::avm2_code::inject_declare_ir::declared_ty;
 

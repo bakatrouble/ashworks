@@ -27,14 +27,14 @@ use crate::ir::Stmt;
 use super::super::namespaces::GeneratedNamespaces;
 use super::class::{plain_name, traits_stmts};
 use super::class_setup::{
-    InitializerCaches, cached_initializers, class_header_parts, constructor_stmt,
-    ignored_instance_variable_names, initializer_body,
+    InitializerCaches, cached_initializer_method, cached_initializers, class_header_parts,
+    constructor_stmt, ignored_instance_variable_names,
 };
 use super::common::metadata_entries;
 use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
 
 /// Arguments for [`class_trait_stmt`].
-pub struct ClassTraitStmtArgs<'a> {
+pub struct ClassTraitStmtInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub trait_: &'a Trait,
@@ -254,8 +254,8 @@ fn build_class_stmt(
 
 /// Class/interface trait declaration statement.
 #[must_use]
-pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
-    let ClassTraitStmtArgs {
+pub fn class_trait_stmt(args: ClassTraitStmtInputs) -> Stmt {
+    let ClassTraitStmtInputs {
         abc,
         abc_index,
         trait_,
@@ -306,7 +306,7 @@ pub fn class_trait_stmt(args: ClassTraitStmtArgs) -> Stmt {
         // The cinit cache carries the empty used/seen sets
         // `cached_initializers` converted with, matching
         // the token form's print context for this body.
-        let body = initializer_body(abc, body_rc, cached, fully_qualified_names);
+        let body = cached_initializer_method(abc, body_rc, cached, fully_qualified_names);
         members.push(Stmt::As3InlineBody(Box::new(body)));
     }
     let ignored_vars = ignored_instance_variable_names(

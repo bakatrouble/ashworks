@@ -67,7 +67,7 @@ impl LoopItemBase {
 
 /// Views an item as a loop item (Java `instanceof LoopItem`),
 /// dispatching over the concrete loop item types.
-fn as_loop_item_inner(item: &GraphItem) -> Option<&dyn LoopItem> {
+fn loop_item_of_graph_item(item: &GraphItem) -> Option<&dyn LoopItem> {
     use crate::graph::model::dowhile_item::DoWhileItem;
     use crate::graph::model::for_item::ForItem;
     use crate::graph::model::switch_item::SwitchItem;
@@ -96,11 +96,12 @@ fn as_loop_item_inner(item: &GraphItem) -> Option<&dyn LoopItem> {
 /// `instanceof LoopItem` dispatch).
 #[must_use]
 pub fn loop_ref_of(arena: &ItemArena, item_id: ItemId) -> Option<LoopRef> {
-    as_loop_item_inner(arena.get(item_id)).map(|li| li.loop_ref().clone())
+    loop_item_of_graph_item(arena.get(item_id)).map(|li| li.loop_ref().clone())
 }
 
 /// `(loop id, has_base_body)` of a loop item in `arena`.
 #[must_use]
 pub fn loop_info_of(arena: &ItemArena, item_id: ItemId) -> Option<(i64, bool)> {
-    as_loop_item_inner(arena.get(item_id)).map(|li| (li.loop_ref().borrow().id, li.has_base_body()))
+    loop_item_of_graph_item(arena.get(item_id))
+        .map(|li| (li.loop_ref().borrow().id, li.has_base_body()))
 }

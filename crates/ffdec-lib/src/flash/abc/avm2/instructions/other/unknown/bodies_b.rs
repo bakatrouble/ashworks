@@ -15,7 +15,7 @@ pub mod decode_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Decode;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DecodeIns instruction behavior (Java `DecodeIns`).
@@ -72,7 +72,7 @@ pub mod del_descendants_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::DelDescendants;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DelDescendantsIns instruction behavior (Java `DelDescendantsIns`).
@@ -129,7 +129,7 @@ pub mod delete_property_late_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::DeletePropertyLate;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DeletePropertyLateIns instruction behavior (Java `DeletePropertyLateIns`).
@@ -186,7 +186,7 @@ pub mod double_to_atom_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::DoubleToAtom;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// DoubleToAtomIns instruction behavior (Java `DoubleToAtomIns`).
@@ -243,7 +243,7 @@ pub mod find_prop_global_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::FindPropGlobal;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// FindPropGlobalIns instruction behavior (Java `FindPropGlobalIns`).
@@ -304,7 +304,7 @@ pub mod find_prop_global_strict_ins {
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// FindPropGlobalStrictIns instruction behavior (Java `FindPropGlobalStrictIns`).

@@ -79,17 +79,17 @@ pub type GraphReachMemo = std::collections::HashMap<
     FastBuildHasher,
 >;
 
-fn part_ptr(part: &GraphPartRef) -> usize {
+fn graph_part_ptr(part: &GraphPartRef) -> usize {
     Rc::as_ptr(part).cast::<u8>() as usize
 }
 
 fn opt_ptr(slot: Option<&GraphPartRef>) -> usize {
-    slot.map_or(0, part_ptr)
+    slot.map_or(0, graph_part_ptr)
 }
 
 /// Sorted, deduplicated part pointers (set snapshots).
 fn sorted_ptrs<'a>(parts: impl Iterator<Item = &'a GraphPartRef>) -> Vec<usize> {
-    let mut ptrs: Vec<usize> = parts.map(part_ptr).collect();
+    let mut ptrs: Vec<usize> = parts.map(graph_part_ptr).collect();
     ptrs.sort_unstable();
     ptrs.dedup();
     ptrs
@@ -113,7 +113,7 @@ fn normalize(
                 sorted_ptrs(data.ignored_switches.values()),
                 data.finally_jumps
                     .iter()
-                    .map(|(source, target)| (part_ptr(source), part_ptr(target)))
+                    .map(|(source, target)| (graph_part_ptr(source), graph_part_ptr(target)))
                     .collect(),
             ),
             None => (false, false, Vec::new(), Vec::new(), Vec::new()),
@@ -156,7 +156,7 @@ fn normalize(
         let mut keys: Vec<(i32, i32)> = ts.throwing_parts.iter().map(part_key).collect();
         keys.sort_unstable();
         keys.dedup();
-        let tuple = (part_ptr(target), keys);
+        let tuple = (graph_part_ptr(target), keys);
         // Hash prefilter: full tuple equality still decides
         // (collisions fall through to the linear contains).
         let fingerprint = tuple.1.iter().fold(0xcbf2_9ce4_8422_2325u64, |hash, key| {
@@ -227,10 +227,10 @@ fn snapshot_hash(snapshot: &GraphReachSnapshot) -> u64 {
 /// Memo key within one snapshot: source identity and
 /// sorted stop-part identities.
 fn memo_key(source: &GraphPartRef, stop_parts: &[GraphPartRef]) -> (usize, Vec<usize>) {
-    let mut stops: Vec<usize> = stop_parts.iter().map(part_ptr).collect();
+    let mut stops: Vec<usize> = stop_parts.iter().map(graph_part_ptr).collect();
     stops.sort_unstable();
     stops.dedup();
-    (part_ptr(source), stops)
+    (graph_part_ptr(source), stops)
 }
 
 pub fn graphreach_memo_get(

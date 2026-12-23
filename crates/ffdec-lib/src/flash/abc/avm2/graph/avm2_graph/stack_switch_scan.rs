@@ -14,14 +14,14 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::throw_state::ThrowState;
 
-use super::finally_switch_helpers::{
+use super::finally_switch_search::{
     find_finally_selector_switch, is_opcode, is_set_local_ins, set_local_register_id, stack_pos,
 };
 use super::local_regs_usage::walk_local_regs_usage;
 use crate::graph::graph::make_graph::search_part;
 
 /// Arguments for [`scan_stack_based_switch`].
-pub(super) struct ScanStackBasedSwitchArgs<'a> {
+pub(super) struct ScanStackBasedSwitchInputs<'a> {
     pub graph: &'a GraphContext,
     pub code: &'a [Avm2Instruction],
     pub local_data: &'a mut Avm2LocalData,
@@ -80,8 +80,8 @@ fn scan_pop_for_lookup(
 /// Scans found pop/setlocal ips for the finally
 /// dispatch switch (Java `loopFound` block).
 #[must_use]
-pub(super) fn scan_stack_based_switch(args: ScanStackBasedSwitchArgs) -> Option<GraphPartRef> {
-    let ScanStackBasedSwitchArgs {
+pub(super) fn scan_stack_based_switch(args: ScanStackBasedSwitchInputs) -> Option<GraphPartRef> {
+    let ScanStackBasedSwitchInputs {
         graph,
         code,
         local_data,

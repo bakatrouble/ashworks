@@ -15,7 +15,7 @@ use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::ir::Stmt;
 
-use super::to_graph_ir_promote_loop_helpers::{
+use super::promote_loop_steps::{
     PromotePrep, PromoteWalkInputs, PromoteWalkOutputs, PropOutcome, promote_prep, promote_prop,
     promote_set_slot,
 };

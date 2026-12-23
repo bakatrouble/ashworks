@@ -19,7 +19,7 @@ use crate::ir::print_arena::StmtList;
 
 use super::Avm2Graph;
 use super::check_hook_finish::{CheckCollected, CheckFinishInputs};
-use super::check_hook_helpers::{CheckRegisterSides, check_impl_register_values};
+use super::check_sides::{CheckRegisterSides, check_impl_register_values};
 
 /// Read-only inputs of [`check_impl`].
 pub(super) struct CheckImplInputs<'a> {
@@ -67,7 +67,7 @@ impl Avm2Graph {
 
     /// Java `check`.
     #[must_use]
-    pub(super) fn check_impl(
+    pub(super) fn check_avm2(
         &self,
         graph: &mut GraphContext,
         cx: &mut PrintCx<'_>,

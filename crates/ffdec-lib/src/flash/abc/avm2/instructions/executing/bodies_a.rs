@@ -196,7 +196,7 @@ pub mod call_method_ins {
     use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::method_name_of;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::method_name_of;
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::CallMethod;

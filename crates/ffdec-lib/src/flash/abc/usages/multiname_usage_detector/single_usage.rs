@@ -13,7 +13,7 @@ use super::super::multinames::{MultinameUsage, TRAITS_TYPE_SCRIPT};
 use super::single_usage_traits::{
     class_trait_bodies, class_trait_names, method_trait_usage, slot_const_usage,
 };
-use super::{Ctx, find_body};
+use super::{Ctx, lookup_body_by_index};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 /// Usages of one multiname (Java
@@ -172,7 +172,7 @@ pub(super) fn check_multiname_in_method(
             is_initializer: ctx.is_initializer,
         });
     }
-    let Some(body) = find_body(abc, method_info) else {
+    let Some(body) = lookup_body_by_index(abc, method_info) else {
         return;
     };
     find_multiname_in_traits(

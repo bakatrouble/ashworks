@@ -3,7 +3,7 @@
 //! (one module per Java file: `Point`, `ExportRectangle`,
 //! `Matrix`, `SVGExporter` subset). `FillStyle`/
 //! `LineStyle` svg-transform types live with the shape
-//! exporter (`shape::svg_helpers`).
+//! exporter (`shape::svg_formatting`).
 
 pub mod export_rectangle;
 pub mod matrix;

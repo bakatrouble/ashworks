@@ -86,7 +86,7 @@ pub mod delete_property_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 
     use crate::flash::abc::avm2::instructions::other::get_property_ins::resolve_property_type;
@@ -214,7 +214,7 @@ pub mod find_property_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_lda;
@@ -301,7 +301,7 @@ pub mod find_property_strict_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
 
     use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_lda;

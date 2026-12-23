@@ -49,7 +49,7 @@ use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item_mut;
-use crate::ir::counters::add_path_step;
+use crate::ir::counters::increment_path_counter;
 
 /// Java `toSourceOutput` parameters (bundled for the
 /// port; see module doc for omissions).
@@ -169,7 +169,14 @@ impl Avm2Code {
         let mut ip = params.start;
         let end = params.end;
         while ip <= end {
-            match self.source_step(params, visited, &mut local_data, &code_rc, &mut ip, end)? {
+            match self.emit_next_source_statement(
+                params,
+                visited,
+                &mut local_data,
+                &code_rc,
+                &mut ip,
+                end,
+            )? {
                 StepOutcome::Advance => {}
                 StepOutcome::Break => break,
             }
@@ -178,7 +185,7 @@ impl Avm2Code {
     }
 
     /// One source-output loop step over `*ip`.
-    fn source_step(
+    fn emit_next_source_statement(
         &mut self,
         params: &mut ToSourceParams<'_>,
         visited: &mut [bool],
@@ -203,7 +210,7 @@ impl Avm2Code {
             params.stack.simplify();
         }
         visited[*ip] = true;
-        add_path_step();
+        increment_path_counter();
         let ins = self.code[*ip].dup();
         if params.stack.is_empty() {
             *params.line_start_item = Some(Rc::new(ins.dup()));

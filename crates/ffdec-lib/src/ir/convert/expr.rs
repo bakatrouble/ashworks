@@ -148,11 +148,11 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
     if any.as_item::<FalseItem>().is_some() {
         return Some(("FalseItem", lit(ExprKind::Lit(Lit::Bool(false)), item_id)));
     }
-    convert_family_rest(ctx, item_id)
+    convert_integer_and_local_reg(ctx, item_id)
 }
 
 /// Second downcast chain of [`convert_family`].
-fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+fn convert_integer_and_local_reg(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;
@@ -199,11 +199,11 @@ fn convert_family_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
             ),
         ));
     }
-    convert_family_tail(ctx, item_id)
+    convert_member_access_items(ctx, item_id)
 }
 
 /// Third downcast chain of [`convert_family`].
-fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
+fn convert_member_access_items(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;

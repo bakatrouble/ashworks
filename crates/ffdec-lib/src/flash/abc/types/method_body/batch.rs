@@ -30,7 +30,7 @@
 //! its own `Rc<Abc>` per chunk and returns only `Send` data:
 //! item count + rendered text, or the failure message.
 
-use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use std::cell::RefCell;
@@ -231,7 +231,7 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
         };
     };
     let method = body.method;
-    let result = catch_unwind(AssertUnwindSafe(|| decompile_body_inner(abc, body)));
+    let result = catch_unwind(AssertUnwindSafe(|| decompile_render_one_method(abc, body)));
     match result {
         Ok((item_count, text)) => BatchBodyOutcome {
             body_index,
@@ -257,7 +257,7 @@ fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
 /// The probe body proper: decode, translate,
 /// render the body (IR tokens after conversion and
 /// the final passes, shared `LocalData`).
-fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
+fn decompile_render_one_method(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
     // Java convert prelude (MethodBody.java:666-676) on a
     // cloned body: fixJumps drops instructions with invalid
     // jump targets before graph building.

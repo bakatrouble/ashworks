@@ -17,7 +17,7 @@
 /// plus fraction digits / 256, rendered like
 /// Java `DecimalFormat("0.##")` (English,
 /// grouping off, half-even rounding).
-fn format_decimal_2(value: f64) -> String {
+fn format_decimal_two_places(value: f64) -> String {
     let rounded = (value * 100.0).round_ties_even() / 100.0;
     let text = format!("{rounded:.2}");
     let trimmed = text.trim_end_matches('0').trim_end_matches('.');
@@ -122,7 +122,7 @@ fn rewrite_hex_fractions(text: &str) -> String {
                     }
                     let value = f64::from(p1) + f64::from(p2) / 256.0;
                     result.push_str(&text[copied_from..i]);
-                    result.push_str(&format_decimal_2(value));
+                    result.push_str(&format_decimal_two_places(value));
                     i = k;
                     copied_from = k;
                     continue;

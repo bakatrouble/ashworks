@@ -42,7 +42,7 @@ fn body_of(item: &Stmt) -> Option<&[Stmt]> {
     }
 }
 
-fn take_body(item: &mut Stmt) -> Vec<Stmt> {
+fn extract_loop_statements(item: &mut Stmt) -> Vec<Stmt> {
     match item {
         Stmt::While { body, .. } => std::mem::take(body),
         Stmt::If { then_, .. } => std::mem::take(then_),
@@ -179,7 +179,7 @@ fn restructure_for_in_branch1(
         && left_value_enumerated
     {
         let mut item_box = list.remove(index);
-        let mut body = take_body(&mut item_box);
+        let mut body = extract_loop_statements(&mut item_box);
         if detection.inner_if_removed && !body.is_empty() {
             body.remove(0);
         }
@@ -269,7 +269,7 @@ fn restructure_for_in_at(
     }
     // Branch 2 (Java generic): checkedBody aliased.
     let mut item_box = list.remove(index);
-    let mut body = take_body(&mut item_box);
+    let mut body = extract_loop_statements(&mut item_box);
     if detection.inner_if_removed && !body.is_empty() {
         body.remove(0);
     }

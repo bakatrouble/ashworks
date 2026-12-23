@@ -6,7 +6,9 @@
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
-use crate::graph::loop_detector::{LoopDetector, PartKeySet, contains_edge, part_set_insert};
+use crate::graph::loop_detector::{
+    GraphPartKeySet, LoopDetector, contains_edge, graph_part_set_insert,
+};
 use crate::graph::prev_next_walker::PrevNextWalker;
 
 /// Read-only inputs of [`collect_parent_context`].
@@ -52,13 +54,13 @@ impl LoopDetector {
                 )
             };
             if let Some(part) = parent_break {
-                part_set_insert(&mut parent_breaks, part);
+                graph_part_set_insert(&mut parent_breaks, part);
             }
             if let Some(part) = parent_continue {
-                part_set_insert(&mut parent_continues, part);
+                graph_part_set_insert(&mut parent_continues, part);
             }
             if let Some(part) = parent_pre {
-                part_set_insert(&mut parent_continues, part);
+                graph_part_set_insert(&mut parent_continues, part);
             }
             parent = next_parent;
         }
@@ -66,7 +68,7 @@ impl LoopDetector {
         // Natural exit via the loop's own continue part (see the
         // Java comment): remove those parent continues here.
         let mut natural_parent_continues: Vec<GraphPartRef> = Vec::new();
-        let mut natural_parent_keys = PartKeySet::from_parts(&natural_parent_continues);
+        let mut natural_parent_keys = GraphPartKeySet::from_parts(&natural_parent_continues);
         let direct_parent_continue = loop_ref
             .borrow()
             .parent_loop
@@ -96,7 +98,7 @@ impl LoopDetector {
             let mut dispatch_parts: Vec<GraphPartRef> = loop_body.to_vec();
             for case_part in &switch_parts[i] {
                 let refs = case_part.borrow().refs.clone();
-                let ref_keys = PartKeySet::from_parts(&refs);
+                let ref_keys = GraphPartKeySet::from_parts(&refs);
                 dispatch_parts.retain(|part| ref_keys.contains(part));
             }
             if dispatch_parts.is_empty() {
@@ -108,12 +110,12 @@ impl LoopDetector {
                         basic_walker,
                         ignored_edges,
                     );
-                    let reachable_keys = PartKeySet::from_parts(&reachable);
+                    let reachable_keys = GraphPartKeySet::from_parts(&reachable);
                     let hits_continue = loop_continue
                         .as_ref()
                         .is_some_and(|part| reachable_keys.contains(part));
                     if hits_continue {
-                        part_set_insert(&mut parent_breaks, switch_break.clone());
+                        graph_part_set_insert(&mut parent_breaks, switch_break.clone());
                         break;
                     }
                 }

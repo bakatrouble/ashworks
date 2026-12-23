@@ -20,7 +20,7 @@ pub struct RectCrossingsForQuadInputs {
 }
 
 /// Arguments for [`rect_crossings_for_line`].
-pub struct RectCrossingsForLineArgs {
+pub struct RectCrossingsForLineInputs {
     pub crossings_in: i32,
     pub bounds: Rect2d,
     pub x0: f64,
@@ -40,7 +40,7 @@ struct RectWalkState {
 impl RectWalkState {
     fn close_to_mov(&mut self) {
         if self.current != self.move_to {
-            self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineArgs {
+            self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineInputs {
                 crossings_in: self.crossings,
                 bounds: self.bounds,
                 x0: self.current.x,
@@ -59,7 +59,7 @@ impl RectWalkState {
                 self.current = pt;
             }
             PathSegment::LineTo(pt) => {
-                self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineArgs {
+                self.crossings = Curve::rect_crossings_for_line(&RectCrossingsForLineInputs {
                     crossings_in: self.crossings,
                     bounds: self.bounds,
                     x0: self.current.x,
@@ -152,8 +152,8 @@ impl Curve {
     /// Line rect crossings (Java
     /// `rectCrossingsForLine`).
     #[must_use]
-    pub fn rect_crossings_for_line(args: &RectCrossingsForLineArgs) -> i32 {
-        let RectCrossingsForLineArgs {
+    pub fn rect_crossings_for_line(args: &RectCrossingsForLineInputs) -> i32 {
+        let RectCrossingsForLineInputs {
             crossings_in,
             bounds,
             x0,
@@ -279,7 +279,7 @@ impl Curve {
             return RECT_INTERSECTS;
         }
         if level > 52 {
-            return Self::rect_crossings_for_line(&RectCrossingsForLineArgs {
+            return Self::rect_crossings_for_line(&RectCrossingsForLineInputs {
                 crossings_in: crossings,
                 bounds,
                 x0,

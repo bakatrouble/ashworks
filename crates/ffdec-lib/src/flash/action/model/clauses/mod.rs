@@ -17,7 +17,7 @@
 //!   `LocalData` (the trait signature borrows it).
 
 pub mod class_action_item;
-mod class_helpers;
+mod class_item_detection;
 pub mod for_in_action_item;
 pub mod if_frame_loaded_action_item;
 pub mod interface_action_item;

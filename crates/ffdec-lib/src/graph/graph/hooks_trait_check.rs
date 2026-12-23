@@ -2,9 +2,9 @@
 //! `check`-family split of `GraphHooks` (super-trait;
 //! see `hooks_trait` module doc).
 
-use crate::graph::graph::print_helpers::BaseCheckInputs;
-use crate::graph::graph::print_helpers::BaseCheckPartOutputInputs;
-use crate::graph::graph::print_helpers::BaseCheckPartWithOutputInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckPartOutputInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckPartWithOutputInputs;
 
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
@@ -13,9 +13,9 @@ use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
-use super::print_helpers::base_check;
-use super::print_helpers::base_check_part_output;
-use super::print_helpers::base_check_part_with_output;
+use super::graph_hooks_base::base_check;
+use super::graph_hooks_base::base_check_part_output;
+use super::graph_hooks_base::base_check_part_with_output;
 use super::translate_part::base_check_loop;
 
 /// `check`-family hooks (Java `check` /

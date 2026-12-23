@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use super::hooks::can_handle_visited;
-use super::print_graph_tail::ensure_part_label;
+use super::loop_precontinue::ensure_part_label;
 use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::graph::GraphContext;

@@ -1,6 +1,6 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
-use super::token::{LexError, LitSpan, TokenKind, is_ident_part};
+use super::token::{LexError, LitSpan, TokenKind, is_identifier_part_char};
 use crate::diag::AscCode;
 
 /// What the previous significant token was, driving the two contextual
@@ -147,7 +147,7 @@ pub(crate) fn scan_regex(
         k += 1;
     }
     if let Some(ch) = src.get(k..).and_then(|rest| rest.chars().next())
-        && is_ident_part(ch)
+        && is_identifier_part_char(ch)
     {
         return Err(fail(k + ch.len_utf8()));
     }

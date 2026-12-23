@@ -94,11 +94,11 @@ impl ResolvedTag {
             Self::DefineBitsJpeg4(tag) => bits::write_define_bits_jpeg4(tag, sos),
             Self::DoAction(tag) => sprite_action::write_do_action(tag, sos),
             Self::DefineButtonSound(tag) => button::write_define_button_sound(tag, sos),
-            _ => self.get_data_rest(sos),
+            _ => self.write_remaining_tags(sos),
         }
     }
 
-    fn get_data_rest(&self, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
+    fn write_remaining_tags(&self, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
         match self {
             Self::DefineButtonCxform(tag) => button::write_define_button_cxform(tag, sos),
             Self::ProductInfo(tag) => simple::write_product_info(tag, sos),

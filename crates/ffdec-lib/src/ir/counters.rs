@@ -39,7 +39,7 @@ pub fn add_cloned(n: usize) {
 }
 
 /// Adds one symbolic-execution path step.
-pub fn add_path_step() {
+pub fn increment_path_counter() {
     PATH_STEPS.fetch_add(1, Ordering::Relaxed);
 }
 

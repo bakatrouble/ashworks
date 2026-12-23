@@ -30,7 +30,7 @@
 //!   (Java maps codes through the font charset in
 //!   `getCharacters`, DefineFont2Tag.java:670-677).
 
-use crate::flash::abc::types::traits::trait_convert::class_trait::embed::font::FontEmbedLinesArgs;
+use crate::flash::abc::types::traits::trait_convert::class_trait::embed::font::FontEmbedLinesInputs;
 use std::collections::{HashMap, HashSet};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -247,7 +247,7 @@ fn embed_lines_for_character(
                 )])
             }
         }
-        ResolvedTag::DefineFont2(tag) => Some(font_embed_lines(&FontEmbedLinesArgs {
+        ResolvedTag::DefineFont2(tag) => Some(font_embed_lines(&FontEmbedLinesInputs {
             swf,
             assets_dir,
             stem: &stem,
@@ -257,7 +257,7 @@ fn embed_lines_for_character(
             italic: tag.font_flags_italic,
             codes: &tag.code_table,
         })),
-        ResolvedTag::DefineFont3(tag) => Some(font_embed_lines(&FontEmbedLinesArgs {
+        ResolvedTag::DefineFont3(tag) => Some(font_embed_lines(&FontEmbedLinesInputs {
             swf,
             assets_dir,
             stem: &stem,
@@ -271,7 +271,7 @@ fn embed_lines_for_character(
             // Java DefineFontTag takes name/flags/codes
             // from its DefineFontInfo companion tag.
             let info = font_info_parts(swf, tag.font_id);
-            Some(font_embed_lines(&FontEmbedLinesArgs {
+            Some(font_embed_lines(&FontEmbedLinesInputs {
                 swf,
                 assets_dir,
                 stem: &stem,

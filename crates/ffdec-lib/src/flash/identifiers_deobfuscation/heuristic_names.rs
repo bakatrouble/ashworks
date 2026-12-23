@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::Abc;
 
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::flash::swf::Swf;
 use crate::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;

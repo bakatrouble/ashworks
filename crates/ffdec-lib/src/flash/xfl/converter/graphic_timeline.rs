@@ -4,7 +4,7 @@
 //! graphic symbols; split from `library` for
 //! the layout limit).
 
-use crate::flash::xfl::converter::shape::ConvertShapePlanesArgs;
+use crate::flash::xfl::converter::shape::ConvertShapePlanesInputs;
 use ash_xfl::{Layer, RawAttrs};
 
 use super::timeline::KEY_MODE_SHAPE_LAYERS;
@@ -26,7 +26,7 @@ pub(super) fn graphic_symbol_timeline(
     };
     let small = converter.small_shapes.contains(&character_id);
     let mat = super::shape::identity_matrix();
-    let planes = super::shape::convert_shape_planes(ConvertShapePlanesArgs {
+    let planes = super::shape::convert_shape_planes(ConvertShapePlanesInputs {
         converter,
         mat: &mat,
         shape_num: super::character::shape_num(tag),

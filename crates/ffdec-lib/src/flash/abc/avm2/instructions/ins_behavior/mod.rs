@@ -15,12 +15,12 @@
 //! overrides read (the `AbcIndexing` field lands with
 //! that slice).
 
-pub mod dispatch_late;
-pub mod dispatch_more;
-pub mod executing_helpers;
-pub mod ir_helpers;
+pub mod executing_name_resolution;
+pub mod ir_dual_carry;
+pub mod jumps_construction_dispatch;
 pub mod multiname_size;
 pub mod multiname_to_type;
+pub mod subpackage_dispatch;
 
 pub use multiname_size::{multiname_required_stack_size, multiname_required_stack_size_abc};
 pub use multiname_to_type::{default_verify, multiname_to_type};
@@ -372,6 +372,6 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::SetLocal1 => Some(&localregs::LocalregsBehavior::SetLocal1Ins),
         avm2_instructions::SetLocal2 => Some(&localregs::LocalregsBehavior::SetLocal2Ins),
         avm2_instructions::SetLocal3 => Some(&localregs::LocalregsBehavior::SetLocal3Ins),
-        _ => dispatch_more::behavior_for_jumps_construction(code),
+        _ => jumps_construction_dispatch::behavior_for_jumps_construction(code),
     }
 }

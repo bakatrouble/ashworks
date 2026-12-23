@@ -6,7 +6,7 @@ use super::final_process_avm2::{
     Avm2FinalCtx, stmt_assign_object_full, stmt_assign_value, strip_not_coerced,
 };
 use super::final_process_avm2_enum::{
-    ScanDeadSetlocalsArgs, scan_dead_setlocals, stmt_to_expr_clone,
+    ScanDeadSetlocalsInputs, scan_dead_setlocals, stmt_to_expr_clone,
 };
 use super::final_process_avm2_equal::expr_value_equals;
 use super::{Expr, ExprKind, ExprRef, Stmt};
@@ -154,7 +154,7 @@ pub(super) fn rewrite_direct_for_in(
     } = parts;
     let mut collection: Option<ExprRef> = Some(hn_obj.clone());
     if let ExprKind::Local { reg, .. } = &hn_obj.kind {
-        scan_dead_setlocals(ScanDeadSetlocalsArgs {
+        scan_dead_setlocals(ScanDeadSetlocalsInputs {
             list,
             loop_index: &mut *loop_index,
             reg_index: *reg,
@@ -166,7 +166,7 @@ pub(super) fn rewrite_direct_for_in(
         });
     }
     if let ExprKind::Local { reg, .. } = &hn_index.kind {
-        scan_dead_setlocals(ScanDeadSetlocalsArgs {
+        scan_dead_setlocals(ScanDeadSetlocalsInputs {
             list,
             loop_index: &mut *loop_index,
             reg_index: *reg,

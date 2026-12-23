@@ -36,7 +36,7 @@ use std::rc::Rc;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
@@ -180,7 +180,7 @@ pub trait Action: GraphSourceItem {
 
     /// Container translation (Java `translateContainer`);
     /// default no-op (non-container actions).
-    fn action_translate_container(&self, _args: TranslateContainerArgs) {}
+    fn action_translate_container(&self, _args: TranslateContainerInputs) {}
 
     /// Execution (Java `execute(LocalDataArea)`,
     /// abstract upstream — every action implements

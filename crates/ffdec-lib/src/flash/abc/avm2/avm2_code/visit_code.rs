@@ -107,7 +107,7 @@ impl Avm2Code {
     /// predecessor lists, seeded for every position
     /// and walked from 0 plus each exception target.
     #[must_use]
-    pub fn visit_code_body(&self, body: &MethodBody) -> HashMap<i32, Vec<i32>> {
+    pub fn compute_code_predecessors(&self, body: &MethodBody) -> HashMap<i32, Vec<i32>> {
         let mut refs: HashMap<i32, Vec<i32>> = HashMap::new();
         for i in 0..i32::try_from(self.code.len()).unwrap_or(i32::MAX) {
             refs.insert(i, Vec::new());
@@ -133,7 +133,7 @@ impl Avm2Code {
         body: &mut MethodBody,
         min_changed_ip_ref: &Reference<i32>,
     ) -> i32 {
-        let refs = self.visit_code_body(body);
+        let refs = self.compute_code_predecessors(body);
         let mut cnt: i32 = 0;
         let mut min_changed_ip: i32 = -1;
         let size = i32::try_from(self.code.len()).unwrap_or(i32::MAX);

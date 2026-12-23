@@ -21,7 +21,7 @@ use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;
 
 use super::path_data::PathDataBuilder;
-use super::svg_helpers::{
+use super::svg_formatting::{
     UNIT_DIVISOR, WIND_NONZERO, base64_encode, java_double, java_f32, populate_gradient,
     svg_transformation_string,
 };

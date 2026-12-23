@@ -28,7 +28,7 @@ use crate::graph::type_item::TypeItem;
 
 use std::rc::Rc;
 
-use super::super::fold_helpers::{inc_dec_inner, type_is, usages_contain_single};
+use super::super::fold_checks::{classify_inc_dec, type_is, usages_contain_single};
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
@@ -63,10 +63,10 @@ pub fn fold_postfix_property_update(
         return false;
     }
     let start = ctx.output.len() - 3;
-    let Some(tail) = fold_postfix_tail(ctx, start, loaded) else {
+    let Some(tail) = extract_postfix_fold_output(ctx, start, loaded) else {
         return false;
     };
-    let FoldTail {
+    let FoldOutput {
         original,
         old_box,
         old_value,
@@ -77,7 +77,7 @@ pub fn fold_postfix_property_update(
     let Some(inner_parts) = fold_postfix_property(&original, update) else {
         return false;
     };
-    let FoldPropertyInner {
+    let FoldPropertyInputs {
         is_increment,
         inner,
         duplicate,
@@ -131,7 +131,7 @@ pub fn fold_postfix_property_update(
 }
 
 /// Output-tail bundle of [`fold_postfix_property_update`].
-struct FoldTail {
+struct FoldOutput {
     original: SetTemporaryItem,
     old_box: Option<ItemId>,
     old_value: DuplicateSourceItem,
@@ -141,11 +141,11 @@ struct FoldTail {
 }
 
 /// Tail-3 extraction of [`fold_postfix_property_update`].
-fn fold_postfix_tail(
+fn extract_postfix_fold_output(
     ctx: &InsTranslateCtx,
     start: usize,
     loaded: &LocalRegAvm2Item,
-) -> Option<FoldTail> {
+) -> Option<FoldOutput> {
     let original = ({
         {
             {
@@ -202,7 +202,7 @@ fn fold_postfix_tail(
     if saved.reg_index != loaded.reg_index || !objects_value_equals(computed, update) {
         return None;
     }
-    Some(FoldTail {
+    Some(FoldOutput {
         original,
         old_box,
         old_value,
@@ -213,7 +213,7 @@ fn fold_postfix_tail(
 }
 
 /// Inner-property bundle of [`fold_postfix_property_update`].
-struct FoldPropertyInner {
+struct FoldPropertyInputs {
     is_increment: bool,
     inner: ItemId,
     duplicate: DuplicateItem,
@@ -224,9 +224,12 @@ struct FoldPropertyInner {
 
 /// Inner/property extraction of
 /// [`fold_postfix_property_update`].
-fn fold_postfix_property(original: &SetTemporaryItem, update: ItemId) -> Option<FoldPropertyInner> {
+fn fold_postfix_property(
+    original: &SetTemporaryItem,
+    update: ItemId,
+) -> Option<FoldPropertyInputs> {
     let update_rc = must_rc(update);
-    let (is_increment, inner) = inc_dec_inner(update)?;
+    let (is_increment, inner) = classify_inc_dec(update)?;
     let inner_rc = must_rc(inner);
     let duplicate = inner_rc
         .as_item::<DuplicateItem>()
@@ -251,7 +254,7 @@ fn fold_postfix_property(original: &SetTemporaryItem, update: ItemId) -> Option<
     let property = pe_rc
         .as_item::<GetPropertyAvm2Item>()
         .map(GetPropertyAvm2Item::arena_copy)?;
-    Some(FoldPropertyInner {
+    Some(FoldPropertyInputs {
         is_increment,
         inner,
         duplicate,

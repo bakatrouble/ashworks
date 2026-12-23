@@ -107,12 +107,12 @@ impl Lower<'_> {
             | ExprKind::Filter { .. }
             | ExprKind::Swap
             | ExprKind::Pop(..) => self.call_family(expr),
-            _ => self.expr_rest(expr),
+            _ => self.binary_unary_and_member_expr(expr),
         }
     }
 
     /// Second dispatch group of [`Self::expr`].
-    fn expr_rest(&self, expr: &ExprRef) -> ast::Expr {
+    fn binary_unary_and_member_expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Paren(inner) => {
                 if let ExprKind::Comma(items) = &inner.kind {
@@ -156,12 +156,12 @@ impl Lower<'_> {
                         })
                 }
             }
-            _ => self.expr_rest2(expr),
+            _ => self.assign_literal_conditional_expr(expr),
         }
     }
 
     /// Third dispatch group of [`Self::expr`].
-    fn expr_rest2(&self, expr: &ExprRef) -> ast::Expr {
+    fn assign_literal_conditional_expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::AssignLocal {
                 reg,

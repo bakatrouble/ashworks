@@ -84,7 +84,7 @@ pub(super) fn read_place_flags(
 
 /// Result of the conditional-tail phase of
 /// [`PlaceObject3Tag::from_data`].
-pub(super) struct PlaceTail {
+pub(super) struct PlaceConditionalValues {
     pub(super) surface_filter_list: Option<Vec<Option<Filter>>>,
     pub(super) blend_mode: i32,
     pub(super) bitmap_cache: i32,
@@ -95,11 +95,11 @@ pub(super) struct PlaceTail {
 }
 
 /// Conditional-tail phase of [`PlaceObject3Tag::from_data`].
-pub(super) fn read_place_tail(
+pub(super) fn read_place_conditional_flags(
     sis: &mut SwfInputStream<'_>,
     data: &ByteArrayRange,
     flags: &Place3Flags,
-) -> Result<PlaceTail, EndOfStreamException> {
+) -> Result<PlaceConditionalValues, EndOfStreamException> {
     let surface_filter_list = if flags.place_flag_has_filter_list() {
         Some(sis.read_filter_list()?)
     } else {
@@ -135,7 +135,7 @@ pub(super) fn read_place_tail(
     } else {
         None
     };
-    Ok(PlaceTail {
+    Ok(PlaceConditionalValues {
         surface_filter_list,
         blend_mode,
         bitmap_cache,

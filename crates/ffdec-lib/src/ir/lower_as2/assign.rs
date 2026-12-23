@@ -7,7 +7,7 @@ use ash_ast::as2::ast::{self as ast, BinaryOperator, Declaration};
 use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
-use crate::ir::coerce::{set_value_inner, strip_coerce};
+use crate::ir::coerce::{resolve_set_coerce_value, strip_coerce};
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::{BinOp, ExprKind, ExprRef, ObjectPair, Stmt, TypeExpr};
 
@@ -92,7 +92,7 @@ impl Lower<'_> {
         } else {
             let value = value.map_or_else(
                 || ast::Expr::placeholder(String::new()),
-                |v| self.expr(set_value_inner(v, ty)),
+                |v| self.expr(resolve_set_coerce_value(v, ty)),
             );
             Some((BinaryOperator::Assign, value))
         }
@@ -160,7 +160,7 @@ impl Lower<'_> {
                     if additive { Self::paren(rhs) } else { rhs },
                 ))
             }
-            (Some(v), _) => Some(self.expr(set_value_inner(v, ty))),
+            (Some(v), _) => Some(self.expr(resolve_set_coerce_value(v, ty))),
             (None, _) => None,
         }
     }

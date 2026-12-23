@@ -166,12 +166,15 @@ impl SwfOutputStream {
     /// BEST_COMPRESSION (Java `writeBytesZlib`,
     /// line 2094: `new Deflater(9)`).
     pub fn write_bytes_zlib(&mut self, data: &[u8]) -> SwfOutputResult<()> {
-        let compressed = Self::compress_byte_array_inner(data)?;
+        let compressed = Self::compress_byte_array(data)?;
         self.write_bytes(&compressed);
         Ok(())
     }
 
-    fn compress_byte_array_inner(data: &[u8]) -> SwfOutputResult<Vec<u8>> {
+    /// Compresses a byte array with zlib at
+    /// BEST_COMPRESSION (Java static
+    /// `compressByteArray`, line 2107).
+    pub fn compress_byte_array(data: &[u8]) -> SwfOutputResult<Vec<u8>> {
         let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(9));
         encoder
             .write_all(data)
@@ -179,13 +182,6 @@ impl SwfOutputStream {
         encoder
             .finish()
             .map_err(|ex| SwfOutputException::Message(ex.to_string()))
-    }
-
-    /// Compresses a byte array with zlib at
-    /// BEST_COMPRESSION (Java static
-    /// `compressByteArray`, line 2107).
-    pub fn compress_byte_array(data: &[u8]) -> SwfOutputResult<Vec<u8>> {
-        Self::compress_byte_array_inner(data)
     }
 
     /// Writes PIX24 struct (Java

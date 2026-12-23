@@ -3,9 +3,9 @@
 //! (split of `hooks.rs`): subclass hooks first,
 //! `base_*` bodies otherwise.
 
-use crate::graph::graph::print_helpers::BaseCheckInputs;
-use crate::graph::graph::print_helpers::BaseCheckPartOutputInputs;
-use crate::graph::graph::print_helpers::BaseCheckPartWithOutputInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckPartOutputInputs;
+use crate::graph::graph::graph_hooks_base::BaseCheckPartWithOutputInputs;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,12 +19,12 @@ use super::base_get_sub_graphs;
 use super::base_prepare_branch_local_data;
 use super::base_restore_walked_local_data;
 use super::final_process::base_final_process_stack;
-use super::print_helpers::base_check;
-use super::print_helpers::base_check_part_output;
-use super::print_helpers::base_check_part_with_output;
-use super::print_helpers::base_get_short_circuit_right_side;
-use super::print_helpers::base_has_shared_operand_stack;
-use super::print_helpers::base_prepare_short_circuit_condition;
+use super::graph_hooks_base::base_check;
+use super::graph_hooks_base::base_check_part_output;
+use super::graph_hooks_base::base_check_part_with_output;
+use super::graph_hooks_base::base_get_short_circuit_right_side;
+use super::graph_hooks_base::base_has_shared_operand_stack;
+use super::graph_hooks_base::base_prepare_short_circuit_condition;
 use super::process_switches::base_supports_labeled_breaks_and_continues;
 use super::translate::base_prepare_second_pass;
 use super::translate_part::base_check_loop;

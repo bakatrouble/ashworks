@@ -64,12 +64,12 @@ pub fn get_shadowed_trait_qualifier(
     property_name: ItemId,
 ) -> Option<String> {
     with_item(property_name, |property_name| {
-        get_shadowed_trait_qualifier_inner(shared, state, property_name)
+        get_shadowed_trait_qualifier_from_state(shared, state, property_name)
     })
     .flatten()
 }
 
-fn get_shadowed_trait_qualifier_inner(
+fn get_shadowed_trait_qualifier_from_state(
     shared: &SharedContext,
     state: &RenderState,
     property_name: &GraphItem,

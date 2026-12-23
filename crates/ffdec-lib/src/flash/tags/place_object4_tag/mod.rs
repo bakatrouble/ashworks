@@ -190,7 +190,7 @@ impl PlaceObject4Tag {
     ) -> Result<Self, EndOfStreamException> {
         let flags = Self::read_place_flags(sis)?;
         let fields = Self::read_place_fields(sis, &data, flags)?;
-        let amf_data = Self::read_amf_tail(sis)?;
+        let amf_data = Self::read_trailing_amf_object(sis)?;
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
             place_flag_has_clip_actions: Self::place_flag(flags, 0),
@@ -351,7 +351,7 @@ impl PlaceObject4Tag {
     }
 
     /// Trailing AMF3 object of `from_data`.
-    fn read_amf_tail(
+    fn read_trailing_amf_object(
         sis: &mut SwfInputStream<'_>,
     ) -> Result<Option<Amf3Value>, EndOfStreamException> {
         Ok(if sis.available() > 0 {

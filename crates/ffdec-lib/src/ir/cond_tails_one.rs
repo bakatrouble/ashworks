@@ -5,7 +5,7 @@
 //! `graph/graph/one_loop_tail.rs`) that wraps a shared
 //! suffix in a single universal loop.
 
-use super::cond_tails_check::{can_move_conditional_tail, stmt_addr, unconditional_transfer};
+use super::cond_tails_check::{can_move_conditional_suffix, stmt_addr, unconditional_transfer};
 use super::{Dialect, Expr, ExprKind, Lit, Stmt};
 
 fn true_cond() -> Vec<crate::ir::ExprRef> {
@@ -22,7 +22,7 @@ fn make_break(loop_id: i64) -> Stmt {
 
 /// One-loop form (Java inline phase of
 /// `structureSharedConditionalTails`).
-pub(super) fn structure_one_loop_tail(
+pub(super) fn structure_one_loop_suffix(
     commands: &mut [Stmt],
     index: usize,
     root: &[Stmt],
@@ -113,7 +113,7 @@ fn structure_one_loop_tail_side(
             stmt_addr(&target[j])
         };
         if !matches!(commands[index], Stmt::If { .. })
-            || !can_move_conditional_tail(
+            || !can_move_conditional_suffix(
                 root,
                 &commands[index],
                 label_addr,

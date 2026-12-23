@@ -207,7 +207,7 @@ impl AmfLexer {
     fn scan_identifier_text(&mut self) -> String {
         let mut text = String::new();
         while let Some(ch) = self.peek() {
-            if is_jletter_part(ch) {
+            if is_jletter_digit_char(ch) {
                 text.push(ch);
                 self.pos += 1;
             } else {
@@ -339,6 +339,6 @@ fn is_jletter_start(ch: char) -> bool {
 }
 
 /// `[:jletterdigit:]` approximation.
-fn is_jletter_part(ch: char) -> bool {
+fn is_jletter_digit_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_' || ch == '$'
 }

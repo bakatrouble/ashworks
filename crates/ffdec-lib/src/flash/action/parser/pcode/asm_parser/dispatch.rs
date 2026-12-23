@@ -76,7 +76,7 @@ pub(super) fn parse_action(
         "stopsounds" => Box::new(ActionStopSounds::new()),
         "togglequality" => Box::new(ActionToggleQuality::new()),
         "waitforframe" => field_ctors::from_wait_for_frame(lexer, charset, version)?,
-        other => parse_action_rest(
+        other => parse_action_middle_table(
             instruction_name,
             other,
             lexer,
@@ -93,7 +93,7 @@ pub(super) fn parse_action(
 }
 
 /// Middle arms of [`parse_action`].
-fn parse_action_rest(
+fn parse_action_middle_table(
     instruction_name: &str,
     lower: &str,
     lexer: &mut FlasmLexer,
@@ -145,7 +145,7 @@ fn parse_action_rest(
         "trace" => Box::new(ActionTrace::new()),
         "waitforframe2" => field_ctors::from_wait_for_frame2(lexer, charset, version)?,
         other => {
-            return parse_action_tail(
+            return parse_action_final_table(
                 instruction_name,
                 other,
                 lexer,
@@ -160,7 +160,7 @@ fn parse_action_rest(
 }
 
 /// Tail arms of [`parse_action`].
-fn parse_action_tail(
+fn parse_action_final_table(
     instruction_name: &str,
     lower: &str,
     lexer: &mut FlasmLexer,

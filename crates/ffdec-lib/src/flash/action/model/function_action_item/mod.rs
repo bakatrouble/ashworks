@@ -6,9 +6,9 @@
 //! empty (Java fallback); highlight/function hooks
 //! dropped; scope swap runs on a cloned `LocalData`.
 
-mod clone_impl;
-mod copy_impl;
-mod tokens_impl;
+mod arena_copy;
+mod function_target_item;
+mod manual_clone;
 
 use std::collections::HashMap;
 
@@ -161,7 +161,7 @@ impl FunctionActionItem {
     /// Inner functions collected from a functions map
     /// (Java `translateContainer` funcList build).
     #[must_use]
-    pub fn inner_functions_from(functions: &HashMap<String, ItemId>) -> Vec<ItemId> {
+    pub fn nested_function_items(functions: &HashMap<String, ItemId>) -> Vec<ItemId> {
         functions
             .values()
             .copied()

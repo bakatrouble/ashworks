@@ -8,7 +8,7 @@ use ash_ast::as2::span::{Span, Spanned};
 
 use super::Lower;
 use super::assign::assign_op;
-use crate::ir::coerce::set_value_inner;
+use crate::ir::coerce::resolve_set_coerce_value;
 use crate::ir::{ExprKind, ExprRef, TypeExpr};
 
 /// One `var` binding in expression position.
@@ -87,7 +87,7 @@ impl Lower<'_> {
 }
 
 /// Arguments for [`store_kind`].
-pub(super) struct StoreKindArgs<'a> {
+pub(super) struct StoreKindInputs<'a> {
     pub lower: &'a Lower<'a>,
     pub name: &'a str,
     pub define: bool,
@@ -98,8 +98,8 @@ pub(super) struct StoreKindArgs<'a> {
     pub compound_value: Option<&'a ExprRef>,
 }
 
-pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
-    let StoreKindArgs {
+pub(super) fn store_kind(args: &StoreKindInputs) -> ast::Expr {
+    let StoreKindInputs {
         lower,
         name,
         define,
@@ -146,7 +146,7 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
         (None, Some(value)) if !hide_value => ast::Expr::binary(
             ast::BinaryOperator::Assign,
             ast::Expr::ident(name),
-            lower.expr(set_value_inner(value, None)),
+            lower.expr(resolve_set_coerce_value(value, None)),
         ),
         (None, _) => ast::Expr::ident(name),
     }

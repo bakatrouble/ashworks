@@ -10,7 +10,7 @@ use ash_abc_core::constant_pool::ConstantPool;
 use ash_abc_core::structured::Abc;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::Avm2Deobfuscation;
-use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::DeobfuscateNameArgs;
+use ffdec_lib::flash::abc::avm2::avm2_deobfuscation::DeobfuscateNameInputs;
 use ffdec_lib::flash::abc::rename_type::RenameType;
 use ffdec_lib::flash::identifiers_deobfuscation::rename::NamesMap;
 use ffdec_lib::flash::swf::Swf;
@@ -93,14 +93,14 @@ fn validity_checks() {
     assert!(!deobfuscation.is_valid_package_name(6)); // 9bad.pkg
     assert!(deobfuscation.is_valid_package_name(0));
     // isValidNSPart direct.
-    assert!(deobfuscation.is_valid_ns_part(""));
-    assert!(deobfuscation.is_valid_ns_part("a:b.c"));
-    assert!(deobfuscation.is_valid_ns_part("a..b"));
-    assert!(!deobfuscation.is_valid_ns_part(":a"));
-    assert!(!deobfuscation.is_valid_ns_part("9a"));
-    assert!(!deobfuscation.is_valid_ns_part("native"));
-    assert!(!deobfuscation.is_valid_ns_part("café"));
-    assert!(!deobfuscation.is_valid_ns_part("a b"));
+    assert!(deobfuscation.is_valid_namespace_segment(""));
+    assert!(deobfuscation.is_valid_namespace_segment("a:b.c"));
+    assert!(deobfuscation.is_valid_namespace_segment("a..b"));
+    assert!(!deobfuscation.is_valid_namespace_segment(":a"));
+    assert!(!deobfuscation.is_valid_namespace_segment("9a"));
+    assert!(!deobfuscation.is_valid_namespace_segment("native"));
+    assert!(!deobfuscation.is_valid_namespace_segment("café"));
+    assert!(!deobfuscation.is_valid_namespace_segment("a b"));
     // builtInNs.
     assert_eq!(
         deobfuscation
@@ -124,7 +124,7 @@ fn deobfuscate_name_in_place_and_cached() {
     let mut usage_types: HashMap<i32, String> = HashMap::new();
     let usages: HashSet<i32> = HashSet::new();
     let mut names_map: NamesMap = HashMap::new();
-    let index = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+    let index = deobfuscation.deobfuscate_name(DeobfuscateNameInputs {
         string_usage_types: &mut usage_types,
         string_usages: &usages,
         namespace_usages: &usages,
@@ -136,7 +136,7 @@ fn deobfuscate_name_in_place_and_cached() {
     assert_eq!(index, 1);
     assert_eq!(pool.get_string(1), "name_1");
     // Now valid: unchanged on the second pass.
-    let again = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+    let again = deobfuscation.deobfuscate_name(DeobfuscateNameInputs {
         string_usage_types: &mut usage_types,
         string_usages: &usages,
         namespace_usages: &usages,
@@ -149,7 +149,7 @@ fn deobfuscate_name_in_place_and_cached() {
     assert_eq!(pool.get_string(1), "name_1");
     // A second invalid name under the default
     // usage type increments the counter.
-    let index6 = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+    let index6 = deobfuscation.deobfuscate_name(DeobfuscateNameInputs {
         string_usage_types: &mut usage_types,
         string_usages: &usages,
         namespace_usages: &usages,
@@ -169,7 +169,7 @@ fn deobfuscate_name_with_string_usage_preserves_original() {
     let string_usages: HashSet<i32> = HashSet::from([1]);
     let namespace_usages: HashSet<i32> = HashSet::new();
     let mut names_map: NamesMap = HashMap::new();
-    let index = deobfuscation.deobfuscate_name(DeobfuscateNameArgs {
+    let index = deobfuscation.deobfuscate_name(DeobfuscateNameInputs {
         string_usage_types: &mut usage_types,
         string_usages: &string_usages,
         namespace_usages: &namespace_usages,

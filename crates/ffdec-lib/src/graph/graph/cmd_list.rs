@@ -26,7 +26,7 @@ pub type CmdList = Rc<RefCell<GraphPartMarkedArrayList<Node>>>;
 /// Constructs an empty shared command list (Java
 /// `new GraphPartMarkedArrayList<>()`).
 #[must_use]
-pub fn cmd_list_new() -> CmdList {
+pub fn empty_command_list() -> CmdList {
     Rc::new(RefCell::new(GraphPartMarkedArrayList::new()))
 }
 

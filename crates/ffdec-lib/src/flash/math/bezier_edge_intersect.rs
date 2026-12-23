@@ -9,7 +9,7 @@ use super::intersections::Intersections;
 use super::point2d::Point2d;
 
 /// Arguments for [`intersects_subdiv`].
-struct IntersectsSubdivArgs<'a> {
+struct IntersectsSubdivInputs<'a> {
     pub b2: &'a BezierEdge,
     pub start1: f64,
     pub end1: f64,
@@ -103,11 +103,16 @@ impl BezierEdge {
     /// Aggregated intersection parameters (Java
     /// `intersectsOld`; the stderr debug prints
     /// are dropped).
-    pub fn intersects_old(&self, b2: &Self, t1_ref: &mut Vec<f64>, t2_ref: &mut Vec<f64>) -> bool {
+    pub fn legacy_intersects(
+        &self,
+        b2: &Self,
+        t1_ref: &mut Vec<f64>,
+        t2_ref: &mut Vec<f64>,
+    ) -> bool {
         let mut inter_points: Vec<Point2d> = Vec::new();
         let mut t1_all: Vec<f64> = Vec::new();
         let mut t2_all: Vec<f64> = Vec::new();
-        let ret = self.intersects_subdiv(IntersectsSubdivArgs {
+        let ret = self.intersects_subdiv(IntersectsSubdivInputs {
             b2,
             start1: 0.0,
             end1: 1.0,
@@ -148,8 +153,8 @@ impl BezierEdge {
         ret
     }
 
-    fn intersects_subdiv(&self, args: IntersectsSubdivArgs) -> bool {
-        let IntersectsSubdivArgs {
+    fn intersects_subdiv(&self, args: IntersectsSubdivInputs) -> bool {
+        let IntersectsSubdivInputs {
             b2,
             start1,
             end1,
@@ -195,7 +200,7 @@ impl BezierEdge {
         let half1 = start1 + (end1 - start1) / 2.0;
         let half2 = start2 + (end2 - start2) / 2.0;
         let mut ok = false;
-        if first_left.intersects_subdiv(IntersectsSubdivArgs {
+        if first_left.intersects_subdiv(IntersectsSubdivInputs {
             b2: &second_left,
             start1,
             end1: half1,
@@ -207,7 +212,7 @@ impl BezierEdge {
         }) {
             ok = true;
         }
-        if first_left.intersects_subdiv(IntersectsSubdivArgs {
+        if first_left.intersects_subdiv(IntersectsSubdivInputs {
             b2: &second_right,
             start1,
             end1: half1,
@@ -219,7 +224,7 @@ impl BezierEdge {
         }) {
             ok = true;
         }
-        if first_right.intersects_subdiv(IntersectsSubdivArgs {
+        if first_right.intersects_subdiv(IntersectsSubdivInputs {
             b2: &second_left,
             start1: half1,
             end1,
@@ -231,7 +236,7 @@ impl BezierEdge {
         }) {
             ok = true;
         }
-        if first_right.intersects_subdiv(IntersectsSubdivArgs {
+        if first_right.intersects_subdiv(IntersectsSubdivInputs {
             b2: &second_right,
             start1: half1,
             end1,

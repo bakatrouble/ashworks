@@ -52,16 +52,16 @@ pub(super) struct FinallyCtx {
     pub(super) ex_after_part: Option<GraphPartRef>,
 }
 
-use super::check_try_finally_args::CheckTryFinallyPrintArgs;
-use super::check_try_finally_helpers::{
-    FinallyAfterInputs, FinallyAfterOutputs, FinallyPrintArgs, finally_items_inlined,
+use super::check_try_finally_print_inputs::CheckTryFinallyPrintInputs;
+use super::finally_printing::{
+    FinallyAfterInputs, FinallyAfterOutputs, FinallyPrintInputs, finally_items_inlined,
     finally_print_finally, finally_print_try,
 };
 
 impl Avm2Graph {
     /// Java `checkTry` finally branch.
-    pub(super) fn check_try_finally_print(&self, args: CheckTryFinallyPrintArgs) {
-        let CheckTryFinallyPrintArgs {
+    pub(super) fn check_try_finally_print(&self, args: CheckTryFinallyPrintInputs) {
+        let CheckTryFinallyPrintInputs {
             graph,
             cx,
             stack,
@@ -121,7 +121,7 @@ impl Avm2Graph {
         let try_commands =
             finally_print_try(graph, cx, stack, part, try_stop_part, try_stop_part_kind);
         finally_print_finally(
-            &mut FinallyPrintArgs {
+            &mut FinallyPrintInputs {
                 graph: &mut *graph,
                 cx: &mut *cx,
                 stack: &mut *stack,

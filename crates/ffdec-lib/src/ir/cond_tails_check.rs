@@ -68,7 +68,7 @@ pub(super) fn collect_jump_addrs(items: &[Stmt], label_name: &str, out: &mut Vec
 
 /// Whether the shared tail can move (Java
 /// `canMoveConditionalTail`).
-pub(super) fn can_move_conditional_tail(
+pub(super) fn can_move_conditional_suffix(
     root: &[Stmt],
     branch: &Stmt,
     label_addr: usize,
@@ -150,7 +150,7 @@ fn branch_tail_ok(branch: &Stmt, label_addr: usize, jump_addr: usize, dialect: D
 
 /// Whether a nested tail can be structured (Java
 /// `canStructureNestedTail`).
-pub(super) fn can_structure_nested_tail(
+pub(super) fn can_structure_nested_suffix(
     root: &[Stmt],
     label_name: &str,
     prefix: &[Stmt],

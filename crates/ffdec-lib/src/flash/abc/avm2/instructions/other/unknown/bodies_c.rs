@@ -64,7 +64,7 @@ pub mod invalid_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Invalid;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// InvalidIns instruction behavior (Java `InvalidIns`).
@@ -101,7 +101,7 @@ pub mod mark_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Mark;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// MarkIns instruction behavior (Java `MarkIns`).
@@ -158,7 +158,7 @@ pub mod prologue_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Prologue;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// PrologueIns instruction behavior (Java `PrologueIns`).
@@ -215,7 +215,7 @@ pub mod push_constant_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::PushConstant;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// PushConstantIns instruction behavior (Java `PushConstantIns`).
@@ -277,7 +277,7 @@ pub mod send_enter_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::SendEnter;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// SendEnterIns instruction behavior (Java `SendEnterIns`).

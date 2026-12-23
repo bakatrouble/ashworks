@@ -22,7 +22,7 @@ use crate::graph::graph::closure_plumbing::closure_contains_prepared;
 use crate::graph::graph::closure_plumbing::note_effective_miss;
 use crate::graph::graph::closure_plumbing::prepare_closure_context;
 use crate::graph::graph::hooks_dispatch::check_part;
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph::reachability_plumbing::cache_reachability_prepared;
 use crate::graph::graph::reachability_plumbing::cached_reachability_contains_prepared;
 use crate::graph::graph::reachability_plumbing::get_reachability_part_index;
@@ -103,7 +103,7 @@ pub struct HasPathToInputs<'a> {
 
 /// Mutable outputs of [`has_path_to`].
 pub struct HasPathToOutputs<'a> {
-    pub reachable_parts: Option<&'a mut PartBitSet>,
+    pub reachable_parts: Option<&'a mut GraphPartBitSet>,
     pub visited: &'a mut VisitedGraphParts,
 }
 
@@ -210,8 +210,8 @@ pub fn get_reachable_parts(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
-) -> PartBitSet {
-    let mut reachable_parts = PartBitSet::new();
+) -> GraphPartBitSet {
+    let mut reachable_parts = GraphPartBitSet::new();
     let mut visited = VisitedGraphParts::new(code.size());
     let _ = has_path_to(
         gr,
@@ -233,7 +233,7 @@ pub fn get_reachable_parts(
 }
 
 /// Arguments for [`leads_to`].
-pub struct LeadsToArgs<'a> {
+pub struct LeadsToInputs<'a> {
     pub local_data: &'a dyn BaseLocalData,
     pub gr: &'a mut GraphContext,
     pub code: &'a dyn GraphSource,
@@ -247,8 +247,8 @@ pub struct LeadsToArgs<'a> {
 /// Whether `from` leads to `part` (Java `GraphPart.leadsTo`),
 /// consulting and populating the graph reachability cache.
 #[must_use]
-pub fn leads_to(args: LeadsToArgs) -> bool {
-    let LeadsToArgs {
+pub fn leads_to(args: LeadsToInputs) -> bool {
+    let LeadsToInputs {
         local_data,
         gr,
         code,

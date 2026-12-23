@@ -31,7 +31,7 @@ pub use name_resolution::{
 use std::rc::Rc;
 
 use crate::flash::abc::types::decimal128::Decimal128;
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::Abc;
 

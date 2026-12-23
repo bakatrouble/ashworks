@@ -4,7 +4,7 @@
 //! (core edge model; `yAt`/`quadraticBBox`
 //! helpers split into `bezier_edge_eval`).
 
-use super::bezier_edge_eval::{format_decimal_3, java_double_to_string};
+use super::bezier_edge_eval::{format_decimal_three_places, java_double_to_string};
 use super::bezier_utils::BezierUtils;
 use super::intersections::Intersections;
 use super::point2d::{Point2d, Rect2d, java_round};
@@ -213,23 +213,23 @@ impl BezierEdge {
     pub fn to_svg(&self) -> String {
         let mut ret = String::new();
         ret.push_str("M ");
-        ret.push_str(&format_decimal_3(self.points[0].x));
+        ret.push_str(&format_decimal_three_places(self.points[0].x));
         ret.push(' ');
-        ret.push_str(&format_decimal_3(self.points[0].y));
+        ret.push_str(&format_decimal_three_places(self.points[0].y));
         ret.push(' ');
         if self.points.len() == 3 {
             ret.push_str("Q ");
         } else {
             ret.push_str("L ");
         }
-        ret.push_str(&format_decimal_3(self.points[1].x));
+        ret.push_str(&format_decimal_three_places(self.points[1].x));
         ret.push(' ');
-        ret.push_str(&format_decimal_3(self.points[1].y));
+        ret.push_str(&format_decimal_three_places(self.points[1].y));
         if self.points.len() == 3 {
             ret.push(' ');
-            ret.push_str(&format_decimal_3(self.points[2].x));
+            ret.push_str(&format_decimal_three_places(self.points[2].x));
             ret.push(' ');
-            ret.push_str(&format_decimal_3(self.points[2].y));
+            ret.push_str(&format_decimal_three_places(self.points[2].y));
         }
         ret
     }

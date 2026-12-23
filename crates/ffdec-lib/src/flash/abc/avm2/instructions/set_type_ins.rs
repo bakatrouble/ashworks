@@ -48,7 +48,7 @@ fn is_unbounded(item: ItemId) -> bool {
 
 /// Whether two type items are equal (Java
 /// `GraphTargetItem.equals` on type items).
-fn type_equals_inner(a: &GraphItem, b: &GraphItem) -> bool {
+fn type_items_equal(a: &GraphItem, b: &GraphItem) -> bool {
     match (a.as_item::<TypeItem>(), b.as_item::<TypeItem>()) {
         (Some(left), Some(right)) => left.type_eq(right),
         _ => {
@@ -59,7 +59,7 @@ fn type_equals_inner(a: &GraphItem, b: &GraphItem) -> bool {
 
 fn type_equals(a: ItemId, b: ItemId) -> bool {
     with_item(a, |a| {
-        with_item(b, |b| type_equals_inner(a, b)).unwrap_or_default()
+        with_item(b, |b| type_items_equal(a, b)).unwrap_or_default()
     })
     .unwrap_or_default()
 }
@@ -88,10 +88,10 @@ pub fn handle_set_coerce(value: ItemId, type_item: Option<ItemId>) -> ItemId {
     {
         return inner;
     }
-    let is_int_or_uint = type_equals_inner(&type_rc, &GraphItem::from(TypeItem::int()))
-        || type_equals_inner(&type_rc, &GraphItem::from(TypeItem::uint()));
+    let is_int_or_uint = type_items_equal(&type_rc, &GraphItem::from(TypeItem::int()))
+        || type_items_equal(&type_rc, &GraphItem::from(TypeItem::uint()));
     if is_int_or_uint
-        && type_equals_inner(
+        && type_items_equal(
             &must_rc(inside_convert_type),
             &GraphItem::from(TypeItem::number()),
         )
@@ -132,7 +132,7 @@ fn set_result_value(result: ItemId, new_value: ItemId, wrap_coerce: bool) {
 }
 
 /// Arguments for [`handle_result`].
-pub struct HandleResultArgs<'a, S> {
+pub struct HandleResultInputs<'a, S> {
     pub value: ItemId,
     pub stack: &'a mut TranslateStack,
     pub output: &'a mut Vec<ItemId>,
@@ -145,8 +145,8 @@ pub struct HandleResultArgs<'a, S> {
 
 /// Java `SetTypeIns.handleResult` (reachable prefix;
 /// see module doc).
-pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultArgs<S>) {
-    let HandleResultArgs {
+pub fn handle_result<S: std::hash::BuildHasher>(args: HandleResultInputs<S>) {
+    let HandleResultInputs {
         value,
         stack,
         output,

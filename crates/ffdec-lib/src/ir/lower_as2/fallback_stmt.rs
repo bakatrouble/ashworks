@@ -86,7 +86,7 @@ impl Lower<'_> {
                 Span::default(),
                 As2StatementKind::Return(vec![self.expr(value)]),
             ),
-            _ => self.gap_stmt_rest(stmt),
+            _ => self.gap_for_in_stmt(stmt),
         }
     }
 
@@ -161,7 +161,7 @@ impl Lower<'_> {
     }
 
     /// Second dispatch group of [`Self::gap_stmt`].
-    fn gap_stmt_rest(&self, stmt: &Stmt) -> As2Statement {
+    fn gap_for_in_stmt(&self, stmt: &Stmt) -> As2Statement {
         match stmt {
             Stmt::ForIn {
                 each,
@@ -182,7 +182,7 @@ impl Lower<'_> {
                         As2Statement::placeholder(format!(
                             "for ({}) {}",
                             self.src(expr),
-                            self.braced_body(body)
+                            self.braced_block_text(body)
                         )),
                     );
                 };
@@ -195,7 +195,7 @@ impl Lower<'_> {
                             "for each ({} in {}) {}",
                             self.wrapped_src(left, prec, WrapSide::Left),
                             self.wrapped_src(right, prec, WrapSide::Right),
-                            self.braced_body(body)
+                            self.braced_block_text(body)
                         )),
                     );
                 }
@@ -233,16 +233,18 @@ impl Lower<'_> {
                 else {
                     return As2Statement::placeholder(String::new());
                 };
-                Spanned::expr_stmt(super::declare::store_kind(&super::declare::StoreKindArgs {
-                    lower: self,
-                    name,
-                    define: true,
-                    temporary: false,
-                    hide_value: *hide_value,
-                    value: value.as_ref(),
-                    compound: compound.as_deref(),
-                    compound_value: compound_value.as_ref(),
-                }))
+                Spanned::expr_stmt(super::declare::store_kind(
+                    &super::declare::StoreKindInputs {
+                        lower: self,
+                        name,
+                        define: true,
+                        temporary: false,
+                        hide_value: *hide_value,
+                        value: value.as_ref(),
+                        compound: compound.as_deref(),
+                        compound_value: compound_value.as_ref(),
+                    },
+                ))
             }
             _ => As2Statement::placeholder(super::stmt_source(self.ctx(), stmt)),
         }

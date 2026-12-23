@@ -294,18 +294,7 @@ impl Crossings {
         xhi: f64,
         yhi: f64,
     ) -> Option<Self> {
-        Self::find_crossings_path_inner(segments, winding_nonzero, xlo, ylo, xhi, yhi)
-    }
-
-    fn find_crossings_path_inner(
-        segments: &[PathSegment],
-        nonzero: bool,
-        xlo: f64,
-        ylo: f64,
-        xhi: f64,
-        yhi: f64,
-    ) -> Option<Self> {
-        let mut cross = if nonzero {
+        let mut cross = if winding_nonzero {
             Self::non_zero(xlo, ylo, xhi, yhi)
         } else {
             Self::even_odd(xlo, ylo, xhi, yhi)

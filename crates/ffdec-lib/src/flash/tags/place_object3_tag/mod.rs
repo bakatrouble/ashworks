@@ -21,7 +21,7 @@ use super::tag::Tag;
 pub mod flags;
 pub mod setters;
 
-use flags::{PlaceTail, read_place_flags, read_place_tail};
+use flags::{PlaceConditionalValues, read_place_conditional_flags, read_place_flags};
 
 /// PlaceObject3 tag (Java `PlaceObject3Tag`).
 #[expect(
@@ -274,7 +274,7 @@ impl PlaceObject3Tag {
         } else {
             0
         };
-        let PlaceTail {
+        let PlaceConditionalValues {
             surface_filter_list,
             blend_mode,
             bitmap_cache,
@@ -282,7 +282,7 @@ impl PlaceObject3Tag {
             visible,
             background_color,
             clip_actions,
-        } = read_place_tail(sis, &data, &flags)?;
+        } = read_place_conditional_flags(sis, &data, &flags)?;
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
             place_flag_has_clip_actions: flags.place_flag_has_clip_actions(),

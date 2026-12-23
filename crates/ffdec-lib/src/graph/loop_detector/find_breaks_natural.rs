@@ -5,14 +5,14 @@
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
-use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
-use crate::graph::loop_detector::{LoopDetector, PartKeySet};
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorInputs;
+use crate::graph::loop_detector::{GraphPartKeySet, LoopDetector};
 use crate::graph::throw_prev_next_walker::ThrowPrevNextWalker;
 
 /// Arguments for [`classify_abrupt`].
 /// Arguments for the natural-outs phase of
 /// `classify_abrupt`.
-pub(super) struct ClassifyAbruptNaturalArgs<'a> {
+pub(super) struct ClassifyAbruptNaturalInputs<'a> {
     pub loop_ref: &'a LoopRef,
     pub walker: &'a ThrowPrevNextWalker,
     pub back_edges: &'a [GraphPartEdge],
@@ -26,11 +26,11 @@ pub(super) struct ClassifyAbruptNaturalArgs<'a> {
 impl LoopDetector {
     pub(super) fn classify_abrupt_natural(
         self,
-        out_part_keys: &PartKeySet,
-        parent_break_keys: &PartKeySet,
-        args: ClassifyAbruptNaturalArgs,
+        out_part_keys: &GraphPartKeySet,
+        parent_break_keys: &GraphPartKeySet,
+        args: ClassifyAbruptNaturalInputs,
     ) {
-        let ClassifyAbruptNaturalArgs {
+        let ClassifyAbruptNaturalInputs {
             loop_ref,
             walker,
             back_edges,
@@ -49,7 +49,7 @@ impl LoopDetector {
                 continue;
             }
             let mut boundaries: Vec<GraphPartRef> = abrupt_targets.clone();
-            let mut boundary_keys_set = PartKeySet::from_parts(&boundaries);
+            let mut boundary_keys_set = GraphPartKeySet::from_parts(&boundaries);
             for part in exception_targets {
                 if boundary_keys_set.insert(part) {
                     boundaries.push(part.clone());
@@ -57,11 +57,11 @@ impl LoopDetector {
             }
             boundaries.retain(|part| !part_eq(part, target));
             let mut local_exits: Vec<GraphPartRef> = out_parts.to_vec();
-            let boundary_keys = PartKeySet::from_parts(&boundaries);
+            let boundary_keys = GraphPartKeySet::from_parts(&boundaries);
             local_exits.retain(|part| !boundary_keys.contains(part));
             if local_exits.len() > 1
                 && self
-                    .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                    .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorInputs {
                         start_parts: &local_exits,
                         back_edges,
                         stop_parts: &boundaries,

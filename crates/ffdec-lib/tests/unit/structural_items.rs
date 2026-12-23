@@ -28,7 +28,7 @@ use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::script_end_item::ScriptEndItem;
 use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
 use ffdec_lib::graph::model::switch_item::SwitchItem;
-use ffdec_lib::graph::model::switch_item::SwitchItemArgs;
+use ffdec_lib::graph::model::switch_item::SwitchItemInputs;
 use ffdec_lib::graph::model::temporary_item::TemporaryItem;
 use ffdec_lib::graph::model::ternar_op_item::TernarOpItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
@@ -75,7 +75,7 @@ fn switch_printing_and_remove_value() {
     // append path); the structural removeValue behavior
     // stays covered below.
     // removeValue(0): case 7 removed; mapping renumbers 1 -> 0.
-    let mut switch = SwitchItem::new(SwitchItemArgs {
+    let mut switch = SwitchItem::new(SwitchItemInputs {
         dialect: None,
         instruction: None,
         line_start_ins: None,

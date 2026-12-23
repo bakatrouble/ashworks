@@ -2,7 +2,7 @@
 //! `TraitClass.getDependencies` (split of
 //! `dependencies` for the layout limit).
 
-use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenciesArgs;
+use crate::flash::abc::types::traits::trait_convert::dependencies::BaseDependenciesInputs;
 use crate::flash::abc::types::traits::trait_convert::dependencies::{
     TraitsGetDependenciesInputs, TraitsGetDependenciesOutputs,
 };
@@ -32,7 +32,7 @@ use super::base_dependencies;
 use super::traits_get_dependencies;
 
 /// Arguments for [`class_hierarchy_deps`].
-struct ClassHierarchyDepsArgs<'a> {
+struct ClassHierarchyDepsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub script_index: i32,
@@ -44,11 +44,11 @@ struct ClassHierarchyDepsArgs<'a> {
 /// Superclass/interface dependency phase of
 /// [`class_dependencies`].
 fn class_hierarchy_deps(
-    args: ClassHierarchyDepsArgs,
+    args: ClassHierarchyDepsInputs,
     instance: &Instance,
     package_name: Option<&DottedChain>,
 ) {
-    let ClassHierarchyDepsArgs {
+    let ClassHierarchyDepsInputs {
         abc,
         abc_index,
         script_index,
@@ -135,7 +135,7 @@ pub(super) fn class_dependencies(
     let dependencies = &mut *outputs.dependencies;
     let uses = &mut *outputs.uses;
     let number_context = &mut *outputs.number_context;
-    base_dependencies(BaseDependenciesArgs {
+    base_dependencies(BaseDependenciesInputs {
         abc_index,
         abc,
         trait_,
@@ -191,7 +191,7 @@ fn class_member_deps(inputs: &ClassMemberDepsInputs<'_>, outputs: &mut ClassMemb
         package_name,
     } = *inputs;
     class_hierarchy_deps(
-        ClassHierarchyDepsArgs {
+        ClassHierarchyDepsInputs {
             abc,
             abc_index,
             script_index,

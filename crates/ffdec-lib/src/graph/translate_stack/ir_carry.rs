@@ -133,7 +133,7 @@ impl TranslateStack {
         state: &RenderState,
         dialect: Dialect,
     ) -> Option<ExprRef> {
-        let (old, ir) = self.pop_entry_impl()?;
+        let (old, ir) = self.pop_entry_and_ir()?;
         if let Some(ir) = ir {
             self.record_addr_for(old, &ir);
             return Some(ir);

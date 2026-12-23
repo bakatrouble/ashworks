@@ -150,7 +150,7 @@ impl ColorTransform {
     /// Java `hashCode` over the eight getters.
     #[must_use]
     pub fn hash_code(&self) -> i32 {
-        color_transform_hash(&ColorTransformHashArgs {
+        color_transform_hash(&ColorTransformHashInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),
@@ -164,7 +164,7 @@ impl ColorTransform {
 }
 
 /// Arguments for [`color_transform_hash`].
-pub struct ColorTransformHashArgs {
+pub struct ColorTransformHashInputs {
     pub red_add: i32,
     pub green_add: i32,
     pub blue_add: i32,
@@ -177,8 +177,8 @@ pub struct ColorTransformHashArgs {
 
 /// Java `ColorTransform.hashCode` chain.
 #[must_use]
-pub fn color_transform_hash(args: &ColorTransformHashArgs) -> i32 {
-    let ColorTransformHashArgs {
+pub fn color_transform_hash(args: &ColorTransformHashInputs) -> i32 {
+    let ColorTransformHashInputs {
         red_add,
         green_add,
         blue_add,
@@ -201,7 +201,7 @@ pub fn color_transform_hash(args: &ColorTransformHashArgs) -> i32 {
 }
 
 /// Arguments for [`format_color_transform`].
-pub struct FormatColorTransformArgs {
+pub struct FormatColorTransformInputs {
     pub red_add: i32,
     pub green_add: i32,
     pub blue_add: i32,
@@ -215,8 +215,8 @@ pub struct FormatColorTransformArgs {
 /// Java `ColorTransform.toString` format over the
 /// effective getter values.
 #[must_use]
-pub fn format_color_transform(args: &FormatColorTransformArgs) -> String {
-    let FormatColorTransformArgs {
+pub fn format_color_transform(args: &FormatColorTransformInputs) -> String {
+    let FormatColorTransformInputs {
         red_add,
         green_add,
         blue_add,
@@ -248,7 +248,7 @@ impl Eq for ColorTransform {}
 
 impl fmt::Display for ColorTransform {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&format_color_transform(&FormatColorTransformArgs {
+        f.write_str(&format_color_transform(&FormatColorTransformInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),

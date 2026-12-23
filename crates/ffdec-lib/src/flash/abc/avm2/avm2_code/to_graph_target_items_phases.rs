@@ -19,9 +19,9 @@ use crate::ir::{Dialect, ExprRef, Stmt};
 
 use super::Avm2Code;
 use super::to_graph_ir_finish::finish_trait_list_ir;
+use super::to_graph_ir_finishing::apply_trailing_trims_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
-use super::to_graph_ir_tail::apply_trailing_trims_ir;
-use super::to_graph_target_items_args::{ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs};
+use super::to_graph_target_items_inputs::{ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs};
 use crate::ir::cond_tails::structure_shared_conditional_tails;
 use crate::ir::convert::BODY_CONVERSION_BUDGET;
 use crate::ir::convert::size::COMPUTED_LIMIT;

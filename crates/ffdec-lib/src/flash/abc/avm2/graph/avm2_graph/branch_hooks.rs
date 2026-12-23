@@ -31,7 +31,7 @@ fn strip_coerce(expr: &ExprRef) -> ExprRef {
 impl Avm2Graph {
     /// Java `makeAllCommands`: drop anonymous-function
     /// stack items (often obfuscated), then base move.
-    pub(super) fn make_all_commands_impl(
+    pub(super) fn make_all_commands_avm2(
         &self,
         graph: &GraphContext,
         commands: &mut Vec<ItemId>,
@@ -44,7 +44,7 @@ impl Avm2Graph {
 
     /// Java `makeAllCommands` on IR statements (step-7
     /// flip).
-    pub(super) fn make_all_commands_stmt_impl(
+    pub(super) fn make_all_commands_stmt_avm2(
         &self,
         graph: &GraphContext,
         cx: &mut PrintCx<'_>,
@@ -59,7 +59,7 @@ impl Avm2Graph {
     /// Java `makeAllBranchCommands`: ternar candidates
     /// keep new-functions via the base move; other
     /// branches use the AVM2 `makeAllCommands` strip.
-    pub(super) fn make_all_branch_commands_impl(
+    pub(super) fn make_all_branch_commands_avm2(
         &self,
         graph: &GraphContext,
         cx: &mut PrintCx<'_>,
@@ -79,7 +79,7 @@ impl Avm2Graph {
     /// Java `getIfExpression`: pop the result; a
     /// dup-caused marked setlocal is cloned to the
     /// output with its value hidden.
-    pub(super) fn get_if_expression_impl(
+    pub(super) fn get_if_expression_avm2(
         &self,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
@@ -121,7 +121,7 @@ impl Avm2Graph {
     /// `self.swf_version` (Java reads it from the
     /// local data built with the same value —
     /// documented equivalent).
-    pub(super) fn handle_ternar_impl(
+    pub(super) fn handle_ternar_avm2(
         &self,
         condition: &ExprRef,
         on_true: &ExprRef,

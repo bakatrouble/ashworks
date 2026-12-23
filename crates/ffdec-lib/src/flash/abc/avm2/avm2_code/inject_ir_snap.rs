@@ -5,10 +5,10 @@
 //! `visitRecursivelyNoBlock` descendants) over IR
 //! statements/expressions.
 
-use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::{
+use crate::flash::abc::avm2::avm2_code::declaration_handler_inputs::{
     HandleSetPropertyDeclarationIrInputs, HandleSetPropertyDeclarationIrOutputs,
 };
-use crate::flash::abc::avm2::avm2_code::inject_handlers_ir_args::{
+use crate::flash::abc::avm2::avm2_code::declaration_handler_inputs::{
     HandleSetSlotDeclarationIrInputs, HandleSetSlotDeclarationIrOutputs,
 };
 use std::collections::HashSet;
@@ -180,7 +180,7 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
 }
 
 /// Arguments for [`process_snap`].
-pub(super) struct ProcessSnapArgs<'a, 'b> {
+pub(super) struct ProcessSnapInputs<'a, 'b> {
     pub snap: &'a Snap,
     pub is_current: bool,
     pub index: usize,
@@ -295,8 +295,8 @@ fn process_snap_set_local(
 /// body). A top-level `Stmt::Expr` wrapping a candidate
 /// expression is the current item (converter statement
 /// forms for set-local/set-property ride `Stmt::Expr`).
-pub(super) fn process_snap(args: ProcessSnapArgs, state: &mut InjectState<'_>) {
-    let ProcessSnapArgs {
+pub(super) fn process_snap(args: ProcessSnapInputs, state: &mut InjectState<'_>) {
+    let ProcessSnapInputs {
         snap,
         is_current,
         index,

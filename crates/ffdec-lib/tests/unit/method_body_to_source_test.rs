@@ -3,7 +3,7 @@
 //! names, invalid-operand marking, and the
 //! `toSource` AS entry point.
 
-use ffdec_lib::flash::abc::types::method_body::ConvertMethodBodyArgs;
+use ffdec_lib::flash::abc::types::method_body::ConvertMethodBodyInputs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -12,7 +12,7 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::method_body::{
-    convert_method_body, get_local_reg_names, to_source_method_body,
+    convert_method_body, decompile_method_to_as3, get_local_reg_names,
 };
 
 fn fixture_abc() -> Rc<Abc> {
@@ -91,7 +91,7 @@ fn invalid_multiname_operands_are_marked() {
     let abc = fixture_abc();
     // getproperty 99 (pool has 2 multinames), returnvoid
     let method_body = body(0, vec![0x66, 99, 0x47]);
-    let (_converted, code, _warnings) = convert_method_body(&ConvertMethodBodyArgs {
+    let (_converted, code, _warnings) = convert_method_body(&ConvertMethodBodyInputs {
         abc: &abc,
         body: &method_body,
         path: "",
@@ -111,7 +111,7 @@ fn to_source_pushbyte_returnvoid() {
     let abc = fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let method_body = body(0, vec![0x24, 5, 0x47]);
-    let text = to_source_method_body(&abc, &index, &method_body, 10, 0, -1, &[]);
+    let text = decompile_method_to_as3(&abc, &index, &method_body, 10, 0, -1, &[]);
     assert!(text.contains('5'), "expected literal in source: {text:?}");
     let _names: HashMap<i32, String> = HashMap::new();
 }

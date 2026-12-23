@@ -3,7 +3,7 @@
 //!
 //! One enum replaces 13 per-Java-class structs/modules. Bodies live in
 //! `loads`/`stores`/`sign_extend` grouped modules (<400 lines each) and
-//! dispatch by match on the opcode variant; `dispatch_more` returns
+//! dispatch by match on the opcode variant; `jumps_construction_dispatch` returns
 //! `&AlchemyBehavior::<Variant>` (promoted to `&'static dyn InsBehavior`).
 //!
 //! Ported Java classes:

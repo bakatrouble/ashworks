@@ -16,10 +16,10 @@ use crate::graph::unit_arena::must_rc;
 /// (Java `instanceof HasTempIndex` checks in the temp items).
 #[must_use]
 pub fn temp_index_of(item_id: ItemId) -> Option<i32> {
-    with_item(item_id, temp_index_of_inner).flatten()
+    with_item(item_id, temp_index_of_graph_item).flatten()
 }
 
-fn temp_index_of_inner(item: &GraphItem) -> Option<i32> {
+fn temp_index_of_graph_item(item: &GraphItem) -> Option<i32> {
     use crate::graph::model::duplicate_item::DuplicateItem;
     use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
     use crate::graph::model::set_temporary_item::SetTemporaryItem;

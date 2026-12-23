@@ -4,9 +4,9 @@
 //! preparation and condition-on-empty handling.
 //! Step-7 flip onto IR statements/expressions.
 
+use super::graph_hooks_base::get_short_circuit_left_side;
 use super::hooks_dispatch::get_short_circuit_right_side;
 use super::hooks_dispatch::prepare_short_circuit_condition;
-use super::print_helpers::get_short_circuit_left_side;
 use super::print_stmt_connected::make_all_commands_cmd;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::handle_loop::invert_cond;
@@ -185,7 +185,7 @@ fn push_short_circuit_binary(
 }
 
 /// Arguments for [`try_short_circuit_form`].
-struct FormShortCircuitArgs<'a, 'b> {
+struct FormShortCircuitInputs<'a, 'b> {
     graph: &'a mut GraphContext,
     cx: &'a mut PrintCx<'b>,
     stack: &'a mut TranslateStack,
@@ -196,8 +196,8 @@ struct FormShortCircuitArgs<'a, 'b> {
 
 /// Short-circuit formation over the popped previous value;
 /// returns the resulting `is_if` flag.
-fn try_short_circuit_form(args: FormShortCircuitArgs) -> bool {
-    let FormShortCircuitArgs {
+fn try_short_circuit_form(args: FormShortCircuitInputs) -> bool {
+    let FormShortCircuitInputs {
         graph,
         cx,
         stack,
@@ -294,7 +294,7 @@ pub(crate) fn form_if_or_short_circuit(
         && (last_index == 0 || short_circuit_right_side.is_some())
     {
         if last_index > 0 {
-            is_if = try_short_circuit_form(FormShortCircuitArgs {
+            is_if = try_short_circuit_form(FormShortCircuitInputs {
                 graph: &mut *graph,
                 cx: &mut *cx,
                 stack,

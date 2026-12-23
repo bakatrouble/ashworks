@@ -25,7 +25,7 @@ pub struct GraphPrecontinueDetector;
 
 pub mod folds;
 
-type PartKey = (i32, i32);
+type GraphPartKey = (i32, i32);
 pub(crate) type NodeKey = (i32, NodeKind);
 
 pub(crate) fn node_key(node: &NodeRef) -> NodeKey {
@@ -64,7 +64,7 @@ impl GraphPrecontinueDetector {
             }
         }
         let all_parts: &[GraphPartRef] = &unique_parts;
-        let mut part_to_node: HashMap<PartKey, NodeRef> = HashMap::new();
+        let mut part_to_node: HashMap<GraphPartKey, NodeRef> = HashMap::new();
         for part in all_parts {
             let node = Node::new();
             node.borrow_mut().graph_part = Some(part.clone());
@@ -120,7 +120,7 @@ impl GraphPrecontinueDetector {
     /// (final phase of Java `detectPrecontinues`).
     fn assign_precontinues(
         loops: &[LoopRef],
-        part_to_node: &HashMap<PartKey, NodeRef>,
+        part_to_node: &HashMap<GraphPartKey, NodeRef>,
         throw_states: &[ThrowState],
     ) {
         let target_parts: Vec<GraphPartRef> = throw_states
@@ -134,7 +134,7 @@ impl GraphPrecontinueDetector {
 
     fn assign_one(
         loop_ref: &LoopRef,
-        part_to_node: &HashMap<PartKey, NodeRef>,
+        part_to_node: &HashMap<GraphPartKey, NodeRef>,
         target_parts: &[GraphPartRef],
     ) {
         let (back_edge_part, loop_break, loop_continue) = {

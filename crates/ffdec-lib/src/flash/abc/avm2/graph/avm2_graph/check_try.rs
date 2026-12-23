@@ -59,7 +59,7 @@ pub(super) struct TryDetection {
 }
 
 /// Arguments for [`check_try_detect`].
-pub(super) struct CheckTryDetectArgs<'a, 'b> {
+pub(super) struct CheckTryDetectInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub current_ret: &'a StmtList,
@@ -75,7 +75,7 @@ impl Avm2Graph {
     /// detection through finally printing; returns
     /// `None` when no try applies — Java `false`).
     #[must_use]
-    pub(super) fn check_try_detect(&self, args: CheckTryDetectArgs) -> Option<TryDetection> {
+    pub(super) fn check_try_detect(&self, args: CheckTryDetectInputs) -> Option<TryDetection> {
         TryDetectWalk::run(self, args)
     }
 }

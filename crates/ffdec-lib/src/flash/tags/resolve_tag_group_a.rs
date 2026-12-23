@@ -12,12 +12,12 @@ use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
 use super::remove_object2_tag::RemoveObject2Tag;
-use super::resolve_helpers::{finish_remaining, payload_stream, resolve_empty, resolve_with};
 use super::resolved_tag::ResolvedTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
 use super::show_frame_tag::ShowFrameTag;
 use super::sync_frame_tag::SyncFrameTag;
 use super::tag_stub::TagStub;
+use super::tag_stub_resolution::{finish_remaining, payload_stream, resolve_empty, resolve_with};
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 
 pub(super) fn resolve_tag_group_a(stub: &TagStub, data: ByteArrayRange) -> Option<ResolvedTag> {

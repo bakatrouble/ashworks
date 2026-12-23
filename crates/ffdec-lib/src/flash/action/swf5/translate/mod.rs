@@ -17,9 +17,9 @@
 
 pub mod calls;
 pub mod register;
+pub mod set_member;
 pub mod simple;
 pub mod vars;
-pub mod vars_inner;
 
 use crate::flash::action::action::Action;
 use crate::flash::action::swf4::translate::pop_required;

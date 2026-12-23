@@ -37,13 +37,13 @@ pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_childr
 pub mod expr;
 pub mod expr2;
 pub mod expr3;
-pub mod expr3_tail;
 pub mod expr_as2;
 pub mod expr_as2_clauses;
 pub mod expr_as2_items;
 pub mod expr_call;
 pub mod expr_core;
 pub mod expr_exotic;
+pub mod expr_new_items;
 pub mod expr_unary;
 pub mod member;
 pub mod size;
@@ -60,7 +60,7 @@ pub use ctx::{
 /// `printGraph`; the boundary passes run in legacy
 /// order over the captured final data).
 #[must_use]
-pub fn convert_actions_body(
+pub fn finish_action_tree(
     mut stmts: Vec<Stmt>,
     shared: &SharedContext,
     state: &RenderState,
@@ -106,7 +106,7 @@ pub fn convert_actions_body(
 
 /// Converts a top-level item list into a body.
 #[must_use]
-pub fn convert_body(
+pub fn convert_top_level_items(
     items: &[ItemId],
     shared: &SharedContext,
     state: &RenderState,
@@ -151,12 +151,12 @@ fn recorded_dup_ir(item_id: ItemId) -> Option<(i32, ExprRef)> {
 /// the family modules; unknown nodes fall back to counted
 /// opaque captures.
 pub fn convert_expr(ctx: &mut ConvertCtx<'_>, item: ItemId) -> ExprRef {
-    let converted = convert_expr_inner(ctx, item);
+    let converted = convert_expr_dispatch(ctx, item);
     expr_exotic::record_src_addr(ctx, item, &converted);
     converted
 }
 
-fn convert_expr_inner(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
+fn convert_expr_dispatch(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     super::counters::add_conversion();

@@ -5,8 +5,8 @@
 //! `ColorTransform`, whose alpha getters keep the
 //! base defaults 0/256).
 
-use crate::flash::types::color_transform::ColorTransformHashArgs;
-use crate::flash::types::color_transform::FormatColorTransformArgs;
+use crate::flash::types::color_transform::ColorTransformHashInputs;
+use crate::flash::types::color_transform::FormatColorTransformInputs;
 use crate::flash::types::filters::filtering::ColorEffectInputs;
 use std::fmt;
 
@@ -160,7 +160,7 @@ impl Cxform {
     /// Java `hashCode` over the eight getters.
     #[must_use]
     pub fn hash_code(&self) -> i32 {
-        color_transform_hash(&ColorTransformHashArgs {
+        color_transform_hash(&ColorTransformHashInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),
@@ -190,7 +190,7 @@ impl Eq for Cxform {}
 
 impl fmt::Display for Cxform {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&format_color_transform(&FormatColorTransformArgs {
+        f.write_str(&format_color_transform(&FormatColorTransformInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),

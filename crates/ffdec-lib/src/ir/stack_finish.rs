@@ -150,7 +150,7 @@ pub fn finish_boundary(
         .as_mut()
         .map_or_else(Vec::new, |data| std::mem::take(&mut data.goto_labels));
     let snap = data.as_mut().and_then(|data| data.stack_snapshot.take());
-    finish_boundary_inner(ctx, stmts, snap, skip, labels);
+    finish_boundary_core(ctx, stmts, snap, skip, labels);
 }
 
 /// [`finish_boundary`] over borrowed captured
@@ -163,7 +163,7 @@ pub fn finish_boundary_ref(
     let snap = data.and_then(|data| data.stack_snapshot.clone());
     let skip = data.is_some_and(|data| data.do_not_process_ifs);
     let labels = data.map_or_else(Vec::new, |data| data.goto_labels.clone());
-    finish_boundary_inner(ctx, stmts, snap, skip, labels);
+    finish_boundary_core(ctx, stmts, snap, skip, labels);
 }
 
 /// Labels used exactly once among the remaining
@@ -181,7 +181,7 @@ fn single_use_labels(labels: &[Option<String>]) -> HashSet<String> {
         .collect()
 }
 
-fn finish_boundary_inner(
+fn finish_boundary_core(
     ctx: &mut ConvertCtx<'_>,
     stmts: &mut Vec<Stmt>,
     snap: Option<StackSnapshot>,

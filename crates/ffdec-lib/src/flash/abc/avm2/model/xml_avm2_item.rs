@@ -116,7 +116,7 @@ fn is_tag_name_start(c: char) -> bool {
 
 /// Whether `c` can continue a tag name (Java
 /// `OPENING_TAG_NAME` subsequent character class).
-fn is_tag_name_part(c: char) -> bool {
+fn is_tag_name_char(c: char) -> bool {
     let cp = c as u32;
     matches!(c, '-' | '.' | '0'..='9' | ':' | 'A'..='Z' | '_' | 'a'..='z')
         || cp == 0x00B7
@@ -276,7 +276,7 @@ fn handle_single_xml(text: &str, in_attribute: &mut bool, in_opening_tag: &mut b
                 {
                     *in_opening_tag = true;
                     let mut end = index + 1;
-                    while end < chars.len() && is_tag_name_part(chars[end]) {
+                    while end < chars.len() && is_tag_name_char(chars[end]) {
                         end += 1;
                     }
                     // First char must satisfy the start

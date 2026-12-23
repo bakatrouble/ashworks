@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 
 /// One part of a dotted chain (Java inner class `PathPart`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct PathPart {
+pub struct DottedChainSegment {
     /// Part name (Java `name`).
     pub name: String,
     /// Whether this part is an attribute (`@name`) (Java `attribute`).
@@ -26,7 +26,7 @@ pub struct PathPart {
     pub namespace_suffix: String,
 }
 
-impl PathPart {
+impl DottedChainSegment {
     /// Constructs a path part (Java `PathPart` constructor).
     pub fn new(
         name: impl Into<String>,
@@ -57,7 +57,7 @@ fn split_suffix(part: &str) -> (&str, &str) {
 /// Dotted chain: names separated by dots (Java `DottedChain`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DottedChain {
-    parts: Vec<PathPart>,
+    parts: Vec<DottedChainSegment>,
 }
 
 impl Default for DottedChain {
@@ -182,7 +182,7 @@ impl DottedChain {
         Self {
             parts: parts
                 .iter()
-                .map(|part| PathPart::new(*part, false, ""))
+                .map(|part| DottedChainSegment::new(*part, false, ""))
                 .collect(),
         }
     }
@@ -194,7 +194,7 @@ impl DottedChain {
         Self {
             parts: parts
                 .iter()
-                .map(|part| PathPart::new(part.clone(), false, ""))
+                .map(|part| DottedChainSegment::new(part.clone(), false, ""))
                 .collect(),
         }
     }
@@ -211,14 +211,16 @@ impl DottedChain {
             parts: attributes
                 .iter()
                 .enumerate()
-                .map(|(i, attribute)| PathPart::new(parts[i], *attribute, namespace_suffixes[i]))
+                .map(|(i, attribute)| {
+                    DottedChainSegment::new(parts[i], *attribute, namespace_suffixes[i])
+                })
                 .collect(),
         }
     }
 
     /// Parts of the chain (Java `parts`).
     #[must_use]
-    pub fn parts(&self) -> &[PathPart] {
+    pub fn parts(&self) -> &[DottedChainSegment] {
         &self.parts
     }
 
@@ -232,7 +234,7 @@ impl DottedChain {
             Some(name) => Self {
                 parts: name
                     .split('.')
-                    .map(|part| PathPart::new(part, false, ""))
+                    .map(|part| DottedChainSegment::new(part, false, ""))
                     .collect(),
             },
         }
@@ -250,7 +252,7 @@ impl DottedChain {
                     .split('.')
                     .map(|part| {
                         let (plain, suffix) = split_suffix(part);
-                        PathPart::new(plain, false, suffix)
+                        DottedChainSegment::new(plain, false, suffix)
                     })
                     .collect(),
             },
@@ -357,7 +359,7 @@ impl DottedChain {
     #[must_use]
     pub fn add(&self, attribute: bool, name: &str, namespace_suffix: &str) -> Self {
         let mut parts = self.parts.clone();
-        parts.push(PathPart::new(name, attribute, namespace_suffix));
+        parts.push(DottedChainSegment::new(name, attribute, namespace_suffix));
         Self { parts }
     }
 
@@ -371,7 +373,7 @@ impl DottedChain {
     /// Adds a prefix part (Java `preAdd`).
     #[must_use]
     pub fn pre_add(&self, attribute: bool, name: &str, namespace_suffix: &str) -> Self {
-        let mut parts = vec![PathPart::new(name, attribute, namespace_suffix)];
+        let mut parts = vec![DottedChainSegment::new(name, attribute, namespace_suffix)];
         parts.extend(self.parts.iter().cloned());
         Self { parts }
     }

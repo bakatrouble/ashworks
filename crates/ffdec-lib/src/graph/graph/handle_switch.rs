@@ -9,7 +9,7 @@
 //! Java; a null break part is not appended to
 //! `switchBreaks` (Rust list holds non-null parts).
 
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use super::handle_switch_parts::{
@@ -106,7 +106,7 @@ fn phase_switch_setup(
     }
     if !has_default && !independent_cases {
         for i in (0..case_body_parts.len()).rev() {
-            if leads_to(LeadsToArgs {
+            if leads_to(LeadsToInputs {
                 local_data: &*cx.inputs.local_data.borrow(),
                 gr: graph,
                 code: code.as_ref(),
@@ -125,7 +125,7 @@ fn phase_switch_setup(
     }
     if !has_default && !independent_cases {
         for i in 0..case_body_parts.len() {
-            if leads_to(LeadsToArgs {
+            if leads_to(LeadsToInputs {
                 local_data: &*cx.inputs.local_data.borrow(),
                 gr: graph,
                 code: code.as_ref(),

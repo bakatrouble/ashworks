@@ -10,15 +10,17 @@ use crate::flash::amf::amf3::Amf3Value;
 use super::amf3_exporter::indent;
 use super::render::render_value;
 
-use super::render_containers_args::{RenderArrayArgs, RenderDictionaryArgs, RenderObjectArgs};
+use super::render_container_inputs::{
+    RenderArrayInputs, RenderDictionaryInputs, RenderObjectInputs,
+};
 use super::render_object_branches::{
     RenderObjectCtx, object_render_parts, render_dynamic_members, render_serialized_members,
 };
 
 pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderObjectArgs<S1, S2>,
+    args: RenderObjectInputs<S1, S2>,
 ) -> String {
-    let RenderObjectArgs {
+    let RenderObjectInputs {
         indent_str,
         new_line,
         processed,
@@ -93,9 +95,9 @@ pub(crate) fn render_object<S1: BuildHasher, S2: BuildHasher>(
 }
 
 pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderArrayArgs<S1, S2>,
+    args: RenderArrayInputs<S1, S2>,
 ) -> String {
-    let RenderArrayArgs {
+    let RenderArrayInputs {
         indent_str,
         new_line,
         processed,
@@ -182,9 +184,9 @@ pub(crate) fn render_array<S1: BuildHasher, S2: BuildHasher>(
 }
 
 pub(crate) fn render_dictionary<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderDictionaryArgs<S1, S2>,
+    args: RenderDictionaryInputs<S1, S2>,
 ) -> String {
-    let RenderDictionaryArgs {
+    let RenderDictionaryInputs {
         indent_str,
         new_line,
         processed,

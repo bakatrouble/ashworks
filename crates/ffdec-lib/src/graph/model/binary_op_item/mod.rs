@@ -15,7 +15,7 @@
 //! implicit-coerce parameter has no effect without
 //! the simplification pass).
 
-mod copy_impl;
+mod arena_copy;
 mod node;
 
 use node::{as3_binary_node, binary_side_as2, binary_side_as3};

@@ -240,7 +240,7 @@ pub fn sampled_transform(sample: &Sample) -> Option<[f64; 4]> {
 }
 
 /// Arguments for [`alpha_motion_object`].
-pub struct AlphaMotionObjectArgs<'a1> {
+pub struct AlphaMotionObjectInputs<'a1> {
     pub samples: &'a1 [Sample],
     pub start: usize,
     pub end: usize,
@@ -254,8 +254,8 @@ pub struct AlphaMotionObjectArgs<'a1> {
 /// Alpha-only motion object (Java
 /// `writeAlphaMotion`).
 #[must_use]
-pub fn alpha_motion_object(args: &AlphaMotionObjectArgs<'_>) -> MotionObject {
-    let AlphaMotionObjectArgs {
+pub fn alpha_motion_object(args: &AlphaMotionObjectInputs<'_>) -> MotionObject {
+    let AlphaMotionObjectInputs {
         samples,
         start,
         end,

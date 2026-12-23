@@ -26,7 +26,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
 
 #[derive(Clone, Copy)]
-struct LocalNamePairArgs<'a> {
+struct LocalNamePairInputs<'a> {
     constants: &'a Avm2ConstantPool,
     fully_qualified_names: &'a [DottedChain],
     is_attribute: bool,
@@ -34,7 +34,7 @@ struct LocalNamePairArgs<'a> {
     namespace_suffix: &'a str,
 }
 #[derive(Clone, Copy)]
-struct TokensIndexedArgs<'a> {
+struct TokensIndexedInputs<'a> {
     constants: &'a Avm2ConstantPool,
     fully_qualified_names: &'a [DottedChain],
     after_dot: bool,
@@ -58,9 +58,9 @@ impl FullMultinameAvm2Item {
         &self,
         shared: &SharedContext,
         state: &RenderState,
-        args: &LocalNamePairArgs<'_>,
+        args: &LocalNamePairInputs<'_>,
     ) -> (String, Option<DottedChain>) {
-        let LocalNamePairArgs {
+        let LocalNamePairInputs {
             constants,
             fully_qualified_names,
             is_attribute,
@@ -217,9 +217,9 @@ impl FullMultinameAvm2Item {
         &self,
         shared: &SharedContext,
         state: &RenderState,
-        args: &TokensIndexedArgs<'_>,
+        args: &TokensIndexedInputs<'_>,
     ) -> ItemTokens {
-        let TokensIndexedArgs {
+        let TokensIndexedInputs {
             constants,
             fully_qualified_names,
             after_dot,
@@ -260,7 +260,7 @@ impl FullMultinameAvm2Item {
         let (local_name, custom_ns) = self.tokens_local_name_pair(
             shared,
             state,
-            &LocalNamePairArgs {
+            &LocalNamePairInputs {
                 constants,
                 fully_qualified_names,
                 is_attribute,
@@ -333,7 +333,7 @@ impl FullMultinameAvm2Item {
             self.tokens_indexed(
                 shared,
                 state,
-                &TokensIndexedArgs {
+                &TokensIndexedInputs {
                     constants,
                     fully_qualified_names,
                     after_dot,

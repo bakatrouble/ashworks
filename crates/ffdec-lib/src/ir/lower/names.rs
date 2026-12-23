@@ -70,7 +70,7 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
             parsed_expr(qualifier)
                 .unwrap_or_else(|| Expr::spanless(ExprKind::Placeholder(qualifier.to_string())))
         });
-        if let Some(computed) = computed_part(name) {
+        if let Some(computed) = computed_name_expr(name) {
             return Some(Qualified {
                 qualifier: Some(Box::new(qualifier_expr)),
                 name: None,
@@ -88,7 +88,7 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
         }
         return None;
     }
-    if let Some(computed) = computed_part(rest) {
+    if let Some(computed) = computed_name_expr(rest) {
         return Some(Qualified {
             qualifier: None,
             name: None,
@@ -109,7 +109,7 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
 
 /// `[inner]` computed-name part as an expression (structured when
 /// the inner text parses as a name, raw text otherwise).
-pub(crate) fn computed_part(text: &str) -> Option<Expr> {
+pub(crate) fn computed_name_expr(text: &str) -> Option<Expr> {
     let inner = text.strip_prefix('[')?.strip_suffix(']')?;
     Some(name_expr(inner).unwrap_or_else(|| {
         parsed_expr(inner)
@@ -167,7 +167,7 @@ pub fn member_selector(display: &str, dot: bool) -> Option<SelectorKind> {
         }
         return None;
     }
-    if let Some(computed) = computed_part(display) {
+    if let Some(computed) = computed_name_expr(display) {
         return Some(SelectorKind::Computed(Box::new(computed)));
     }
     None

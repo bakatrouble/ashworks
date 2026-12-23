@@ -16,21 +16,21 @@ use ash_xfl::MotionObject;
 
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::motion_tween_alpha::fit_alpha;
-use crate::flash::xfl::motion_tween_build::VerifyChannelsArgs;
+use crate::flash::xfl::motion_tween_build::VerifyChannelsInputs;
 use crate::flash::xfl::motion_tween_build::build_motion_object;
 use crate::flash::xfl::motion_tween_build::native_strengths;
 use crate::flash::xfl::motion_tween_build::verify_channels;
 use crate::flash::xfl::motion_tween_build::{BuildMotionObjectInputs, BuildMotionObjectOutputs};
 use crate::flash::xfl::motion_tween_build::{is_constant, is_linear};
-use crate::flash::xfl::motion_tween_detector_args::FitInnerArgs;
 use crate::flash::xfl::motion_tween_detector_component::{
     ComponentFit, ComponentOutcome, FrameSpan, fit_component,
 };
 use crate::flash::xfl::motion_tween_fit::{channel_value, tolerance};
+use crate::flash::xfl::motion_tween_fit_inputs::FitSamplesInputs;
 use crate::flash::xfl::motion_tween_native::{NativeCurve, fit_native_wave};
 use crate::flash::xfl::motion_tween_segments::{FitCache, Segment};
 use crate::flash::xfl::motion_tween_write::{
-    AlphaMotionObjectArgs, alpha_motion_object, sampled_transform,
+    AlphaMotionObjectInputs, alpha_motion_object, sampled_transform,
 };
 use crate::flash::xfl::native_time_map::NativeTimeMap;
 use crate::flash::xfl::tween_detection_budget::{BudgetExhausted, TweenDetectionBudget};
@@ -45,7 +45,7 @@ pub fn fit(
     cache: &mut FitCache,
     budget: &mut TweenDetectionBudget,
 ) -> Result<Option<MotionObject>, BudgetExhausted> {
-    fit_inner(FitInnerArgs {
+    fit_samples(FitSamplesInputs {
         samples,
         start,
         end,
@@ -92,7 +92,7 @@ fn held_endpoint_full(
         last.duration = 1;
         expanded.push(last);
         let mut fresh = FitCache::new();
-        if let Some(full) = fit_inner(FitInnerArgs {
+        if let Some(full) = fit_samples(FitSamplesInputs {
             samples: &expanded,
             start,
             end: end + 1,
@@ -262,7 +262,7 @@ fn precheck(
         return Ok(Precheck::Done(if wave_only {
             None
         } else {
-            Some(alpha_motion_object(&AlphaMotionObjectArgs {
+            Some(alpha_motion_object(&AlphaMotionObjectInputs {
                 samples,
                 start,
                 end,
@@ -291,8 +291,8 @@ fn sampled_position_of(curves: &[[f64; 4]], pieces: &[Option<Vec<Segment>>]) -> 
             || !is_linear(&curves[1]))
 }
 
-fn fit_inner(args: FitInnerArgs) -> Result<Option<MotionObject>, BudgetExhausted> {
-    let FitInnerArgs {
+fn fit_samples(args: FitSamplesInputs) -> Result<Option<MotionObject>, BudgetExhausted> {
+    let FitSamplesInputs {
         samples,
         start,
         end,
@@ -360,7 +360,7 @@ fn fit_inner(args: FitInnerArgs) -> Result<Option<MotionObject>, BudgetExhausted
         return Ok(None);
     }
     let sampled_position = sampled_position_of(&curves, &pieces);
-    if !verify_channels(VerifyChannelsArgs {
+    if !verify_channels(VerifyChannelsInputs {
         samples,
         start,
         end,

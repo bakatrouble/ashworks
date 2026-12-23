@@ -4,10 +4,10 @@
 //! submodule parts for the layout limit; the driver stays
 //! in `handle_loop.rs`; step-7 flip onto `Stmt`).
 
+use super::continue_search::count_continues_commands_stmt;
+use super::continue_search::insert_into_first_continue_list_stmt;
 use super::handle_loop::find_loop_item_index;
-use super::handle_loop_tail::put_back_loop_item;
-use super::search_helpers::count_continues_commands_stmt;
-use super::search_helpers::insert_into_first_continue_list_stmt;
+use super::loop_writeback::put_back_loop_item;
 use crate::graph::graph::handle_loop::{
     invert_cond, is_logical_op_expr, single_break_id, stmt_cond_expr,
 };

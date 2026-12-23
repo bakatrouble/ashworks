@@ -15,7 +15,7 @@ use crate::flash::EcmaValue;
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
 use crate::flash::ecma;
-use crate::graph::graph::handle_loop_tail::is_logical_op_item;
+use crate::graph::graph::loop_writeback::is_logical_op_item;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::helpers::objects_value_equals_rc;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};

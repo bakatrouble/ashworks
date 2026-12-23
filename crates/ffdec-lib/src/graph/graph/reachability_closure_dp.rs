@@ -9,11 +9,11 @@ use std::rc::Rc;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::fast_hasher::fast_hash_set;
-use crate::graph::graph::reachability_cache::{ClosureData, PartBitSet};
+use crate::graph::graph::reachability_cache::{ClosureData, GraphPartBitSet};
 use crate::graph::graph_part::GraphPartRef;
 
 /// Identity pointer of a part (Java identity semantics).
-pub(crate) fn part_ptr(part: &GraphPartRef) -> usize {
+pub(crate) fn graph_part_ptr(part: &GraphPartRef) -> usize {
     Rc::as_ptr(part).cast::<u8>() as usize
 }
 
@@ -29,7 +29,7 @@ pub(crate) fn part_ptr(part: &GraphPartRef) -> usize {
 /// (union word rows + translated external bits) for
 /// budget accounting.
 pub(crate) fn closure_sets(
-    direct: &[PartBitSet],
+    direct: &[GraphPartBitSet],
     adjacency: &[Vec<usize>],
     external: &[Vec<usize>],
     frontier: &[Vec<usize>],
@@ -37,7 +37,7 @@ pub(crate) fn closure_sets(
     slots: &mut (HashMap<usize, usize, FastBuildHasher>, Vec<usize>),
     nodes: &[GraphPartRef],
 ) -> (
-    HashMap<usize, PartBitSet, FastBuildHasher>,
+    HashMap<usize, GraphPartBitSet, FastBuildHasher>,
     std::collections::HashSet<usize, FastBuildHasher>,
     u64,
 ) {
@@ -54,10 +54,10 @@ pub(crate) fn closure_sets(
         existing,
         slots,
     );
-    let mut by_node: HashMap<usize, PartBitSet, FastBuildHasher> = fast_hash_map();
+    let mut by_node: HashMap<usize, GraphPartBitSet, FastBuildHasher> = fast_hash_map();
     let mut incomplete: std::collections::HashSet<usize, FastBuildHasher> = fast_hash_set();
     for (index, node) in nodes.iter().enumerate() {
-        let ptr = part_ptr(node);
+        let ptr = graph_part_ptr(node);
         by_node.insert(ptr, comp_reach[component_of[index]].clone());
         if !comp_complete[component_of[index]] {
             incomplete.insert(ptr);
@@ -157,14 +157,14 @@ fn condensation_adjacency(
 /// translated external terminals).
 fn member_bits(
     member: usize,
-    direct: &[PartBitSet],
+    direct: &[GraphPartBitSet],
     frontier: &[Vec<usize>],
     external: &[Vec<usize>],
     existing: &[ClosureData],
     slots: &mut (HashMap<usize, usize, FastBuildHasher>, Vec<usize>),
     ops: &mut u64,
-) -> (PartBitSet, bool) {
-    let mut bits = PartBitSet::new();
+) -> (GraphPartBitSet, bool) {
+    let mut bits = GraphPartBitSet::new();
     let mut complete = true;
     // Direct sets are sparse (one bit per
     // successor edge): set bits directly
@@ -214,15 +214,15 @@ fn member_bits(
 
 /// Bottom-up component reach DP (postorder unions).
 fn comp_reach_sets(
-    direct: &[PartBitSet],
+    direct: &[GraphPartBitSet],
     comp_adjacency: &[Vec<usize>],
     components: &[Vec<usize>],
     frontier: &[Vec<usize>],
     external: &[Vec<usize>],
     existing: &[ClosureData],
     slots: &mut (HashMap<usize, usize, FastBuildHasher>, Vec<usize>),
-) -> (Vec<PartBitSet>, Vec<bool>, u64) {
-    let mut comp_reach: Vec<PartBitSet> = vec![PartBitSet::new(); components.len()];
+) -> (Vec<GraphPartBitSet>, Vec<bool>, u64) {
+    let mut comp_reach: Vec<GraphPartBitSet> = vec![GraphPartBitSet::new(); components.len()];
     let mut comp_complete: Vec<bool> = vec![true; components.len()];
     let mut ops: u64 = 0;
     let mut state = vec![0u8; components.len()];
@@ -242,7 +242,7 @@ fn comp_reach_sets(
                     stack.push((next, 0));
                 }
             } else {
-                let mut bits = PartBitSet::new();
+                let mut bits = GraphPartBitSet::new();
                 let mut complete = true;
                 for &member in &components[component] {
                     let (member_bits, member_complete) = member_bits(

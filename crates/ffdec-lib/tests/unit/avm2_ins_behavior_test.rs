@@ -181,7 +181,7 @@ fn multiname_stack_extra_matches_kinds_without_clone() {
     // `getMultinameRequiredStackSize` (name/ns runtime
     // operands) for every kind and out-of-range index.
     use ash_abc_core::constant_pool::{ConstantPool, Multiname};
-    use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::executing_helpers::multiname_stack_extra;
+    use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::multiname_stack_extra;
 
     let pool = ConstantPool {
         ints: vec![0],

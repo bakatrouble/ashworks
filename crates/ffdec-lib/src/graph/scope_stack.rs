@@ -43,7 +43,7 @@ impl ScopeStack {
     }
 
     /// Mutable inner translate stack.
-    pub fn inner_mut(&mut self) -> &mut TranslateStack {
+    pub fn translate_stack_mut(&mut self) -> &mut TranslateStack {
         &mut self.inner
     }
 }

@@ -8,8 +8,8 @@ use std::fmt::Write as _;
 use ash_abc_core::structured::{Abc, Trait};
 
 use super::super::walker::{
-    AbcWalker, HandleMetadataInfoInputs, HandleMethodInfoInputs, HandleTraitFunctionArgs,
-    HandleTraitMethodGetterSetterArgs, HandleTraitSlotConstInputs, WalkType,
+    AbcWalker, HandleMetadataInfoInputs, HandleMethodInfoInputs, HandleTraitFunctionInputs,
+    HandleTraitMethodGetterSetterInputs, HandleTraitSlotConstInputs, WalkType,
 };
 use super::expand::{
     handle_usage_method_info, handle_usage_multiname, handle_usage_namespace,
@@ -135,9 +135,9 @@ impl AbcWalker for DetectorWalker<'_> {
     /// (ABCSimpleUsageDetector.java:370-373).
     fn handle_trait_method_getter_setter(
         &mut self,
-        args: HandleTraitMethodGetterSetterArgs<'_, '_>,
+        args: HandleTraitMethodGetterSetterInputs<'_, '_>,
     ) {
-        let HandleTraitMethodGetterSetterArgs {
+        let HandleTraitMethodGetterSetterInputs {
             abc,
             trait_,
             script_index,
@@ -146,7 +146,7 @@ impl AbcWalker for DetectorWalker<'_> {
             trait_index,
             walk_type,
         } = args;
-        handle_trait_method_base(HandleTraitMethodBaseArgs {
+        handle_trait_method_base(HandleTraitMethodBaseInputs {
             usages: self.state,
             abc,
             trait_,
@@ -160,8 +160,8 @@ impl AbcWalker for DetectorWalker<'_> {
 
     /// Java `handleTraitFunction` override
     /// (ABCSimpleUsageDetector.java:397-400).
-    fn handle_trait_function(&mut self, args: HandleTraitFunctionArgs<'_, '_>) {
-        let HandleTraitFunctionArgs {
+    fn handle_trait_function(&mut self, args: HandleTraitFunctionInputs<'_, '_>) {
+        let HandleTraitFunctionInputs {
             abc,
             trait_,
             script_index,
@@ -170,7 +170,7 @@ impl AbcWalker for DetectorWalker<'_> {
             trait_index,
             walk_type,
         } = args;
-        handle_trait_method_base(HandleTraitMethodBaseArgs {
+        handle_trait_method_base(HandleTraitMethodBaseInputs {
             usages: self.state,
             abc,
             trait_,
@@ -332,7 +332,7 @@ impl AbcWalker for DetectorWalker<'_> {
 }
 
 /// Arguments for [`handle_trait_method_base`].
-struct HandleTraitMethodBaseArgs<'a> {
+struct HandleTraitMethodBaseInputs<'a> {
     pub usages: &'a mut super::UsagesMap,
     pub abc: &'a Abc,
     pub trait_: &'a Trait,
@@ -347,8 +347,8 @@ struct HandleTraitMethodBaseArgs<'a> {
 /// `handleTraitMethodBase`,
 /// ABCSimpleUsageDetector.java:375-395; the
 /// method-info usage is commented out upstream).
-fn handle_trait_method_base(args: HandleTraitMethodBaseArgs) {
-    let HandleTraitMethodBaseArgs {
+fn handle_trait_method_base(args: HandleTraitMethodBaseInputs) {
+    let HandleTraitMethodBaseInputs {
         usages,
         abc,
         trait_,

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.amf.amf3.types.ObjectType`
-//! (model half; the `Map` interface half lives in `map_impl`).
+//! (model half; the `Map` interface half lives in `object_map`).
 
-pub mod map_impl;
+pub mod object_map;
 
 use std::cell::RefCell;
 use std::fmt;

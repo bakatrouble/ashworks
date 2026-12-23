@@ -40,7 +40,7 @@ pub mod source;
 pub mod to_source;
 pub mod write;
 
-use crate::flash::abc::avm2::avm2_code::remove_traps::RemoveTrapsArgs;
+use crate::flash::abc::avm2::avm2_code::remove_traps::RemoveTrapsInputs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -68,7 +68,7 @@ pub use heuristic_names::heuristic_local_names;
 pub use reachable::{decompile_abc_reachable_bodies_parallel, reachable_body_indices};
 pub use source::{method_body_source_full, method_body_source_full_with_names};
 pub use to_source::{convert_method_body_items, convert_method_body_items_with_names};
-pub use write::{to_source_method_body, to_source_method_body_with_heuristic};
+pub use write::{decompile_method_to_as3, to_source_method_body_with_heuristic};
 
 /// Method flags (Java `MethodInfo` flag bits).
 const FLAG_NEED_ARGUMENTS: u8 = 0x01;
@@ -217,7 +217,7 @@ pub fn remove_invalid_exception_handlers(
 }
 
 /// Arguments for [`method_body_remove_traps`].
-pub struct MethodBodyRemoveTrapsArgs<'a> {
+pub struct MethodBodyRemoveTrapsInputs<'a> {
     pub code: &'a mut Avm2Code,
     pub body: &'a mut MethodBody,
     pub abc: &'a Rc<Abc>,
@@ -231,8 +231,8 @@ pub struct MethodBodyRemoveTrapsArgs<'a> {
 /// Trap removal on a body (Java
 /// `MethodBody.removeTraps`).
 #[must_use]
-pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs) -> i32 {
-    let MethodBodyRemoveTrapsArgs {
+pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsInputs) -> i32 {
+    let MethodBodyRemoveTrapsInputs {
         code,
         body,
         abc,
@@ -243,7 +243,7 @@ pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs) -> i32 {
         path,
     } = args;
     let method_info = i32::try_from(body.method).unwrap_or(-1);
-    code.remove_traps(RemoveTrapsArgs {
+    code.remove_traps(RemoveTrapsInputs {
         body,
         abc,
         trait_,
@@ -256,7 +256,7 @@ pub fn method_body_remove_traps(args: MethodBodyRemoveTrapsArgs) -> i32 {
 }
 
 /// Arguments for [`convert_method_body`].
-pub struct ConvertMethodBodyArgs<'a> {
+pub struct ConvertMethodBodyInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub body: &'a MethodBody,
     pub path: &'a str,
@@ -292,8 +292,8 @@ pub struct ConvertMethodBodyArgs<'a> {
 /// redone on a fresh clone, undeobfuscated
 /// body returned.
 #[must_use]
-pub fn convert_method_body(args: &ConvertMethodBodyArgs) -> (MethodBody, Avm2Code, Vec<String>) {
-    let ConvertMethodBodyArgs {
+pub fn convert_method_body(args: &ConvertMethodBodyInputs) -> (MethodBody, Avm2Code, Vec<String>) {
+    let ConvertMethodBodyInputs {
         abc,
         body,
         path,

@@ -6,12 +6,12 @@
 //! (`bits`) with wrapping/signed reinterpretation exactly
 //! where Java arithmetic is signed (the long hard loop).
 
-use super::big_path::{HardOutcome, hard_big_loop, n_bits_power_of_5};
+use super::big_path::{HardOutcome, hard_big_loop, n_bits_power_of_five};
 use super::{
     EXP_BIAS, EXP_MASK, EXP_ONE, EXP_SHIFT, EcmaNumberToString, FRACT_HOB, FRACT_MASK,
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
-use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
+use crate::flash::ecma::number_to_string::big_path::HardBigLoopInputs;
 use crate::numconv::{
     sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_u8_i32,
     wrap_u32, wrap_u32_u64, wrap_usize_i32,
@@ -76,7 +76,7 @@ impl EcmaNumberToString {
             n_fract_bits,
             n_significant_bits,
         );
-        let HardLongLoopArgs {
+        let HardLongLoopInputs {
             bits,
             b5,
             b2,
@@ -87,11 +87,11 @@ impl EcmaNumberToString {
             dec_exponent,
         } = setup;
 
-        let b_bits = n_fract_bits + b2 + n_bits_power_of_5(b5);
-        let ten_s_bits = s2 + 1 + n_bits_power_of_5(s5 + 1);
+        let b_bits = n_fract_bits + b2 + n_bits_power_of_five(b5);
+        let ten_s_bits = s2 + 1 + n_bits_power_of_five(s5 + 1);
 
         let outcome = if b_bits < 64 && ten_s_bits < 64 {
-            hard_long_loop(&HardLongLoopArgs {
+            hard_long_loop(&HardLongLoopInputs {
                 bits,
                 b5,
                 b2,
@@ -102,7 +102,7 @@ impl EcmaNumberToString {
                 dec_exponent,
             })
         } else {
-            hard_big_loop(&HardBigLoopArgs {
+            hard_big_loop(&HardBigLoopInputs {
                 bits,
                 b5,
                 b2,
@@ -249,7 +249,7 @@ impl EcmaNumberToString {
         n_tiny_bits: i32,
         n_fract_bits: i32,
         n_significant_bits: i32,
-    ) -> HardLongLoopArgs {
+    ) -> HardLongLoopInputs {
         let d2 = f64::from_bits(EXP_ONE | (bits & !FRACT_HOB));
         #[expect(
             clippy::approx_constant,
@@ -286,7 +286,7 @@ impl EcmaNumberToString {
             s2 -= m2;
             m2 = 0;
         }
-        HardLongLoopArgs {
+        HardLongLoopInputs {
             bits,
             b5,
             b2,
@@ -300,7 +300,7 @@ impl EcmaNumberToString {
 }
 
 /// Arguments for [`hard_long_loop`].
-struct HardLongLoopArgs {
+struct HardLongLoopInputs {
     pub bits: u64,
     pub b5: i32,
     pub b2: i32,
@@ -315,8 +315,8 @@ struct HardLongLoopArgs {
 /// Java `long` arithmetic is signed with wraparound; values
 /// ride in i64 to reproduce the signed comparisons.
 #[must_use]
-fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
-    let HardLongLoopArgs {
+fn hard_long_loop(args: &HardLongLoopInputs) -> HardOutcome {
+    let HardLongLoopInputs {
         bits,
         b5,
         b2,

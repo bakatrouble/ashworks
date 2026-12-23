@@ -15,7 +15,7 @@
 //! object; the port stores its pool index
 //! (`slot_name_index`, `None` for Java null).
 
-mod copy_impl;
+mod arena_copy;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
@@ -72,7 +72,7 @@ pub struct SetSlotAvm2Item {
 }
 
 /// Arguments for [`new`].
-pub struct SetSlotAvm2ItemArgs {
+pub struct SetSlotAvm2ItemInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub scope: ItemId,
@@ -87,8 +87,8 @@ impl SetSlotAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    pub fn new(args: SetSlotAvm2ItemArgs) -> Self {
-        let SetSlotAvm2ItemArgs {
+    pub fn new(args: SetSlotAvm2ItemInputs) -> Self {
+        let SetSlotAvm2ItemInputs {
             instruction,
             line_start_ins,
             scope,

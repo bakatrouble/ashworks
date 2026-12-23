@@ -119,7 +119,7 @@ pub(super) fn push_registers_collect(code: &ActionList, pos: &mut i32) -> Option
 }
 
 /// Return-reg/pop tail scan of `cleanPushRegisters`.
-pub(super) fn push_registers_tail(
+pub(super) fn scan_push_registers_return(
     code: &ActionList,
     start_index: i32,
     count: i32,

@@ -77,7 +77,7 @@ impl ForItem {
 }
 
 /// Arguments for [`new`].
-pub struct ForItemArgs {
+pub struct ForItemInputs {
     pub dialect: Option<Rc<dyn GraphTargetDialect>>,
     pub src: Option<SourceId>,
     pub line_start_ins: Option<SourceId>,
@@ -91,8 +91,8 @@ pub struct ForItemArgs {
 impl ForItem {
     /// Constructs a for item (Java constructor).
     #[must_use]
-    pub fn new(args: ForItemArgs) -> Self {
-        let ForItemArgs {
+    pub fn new(args: ForItemInputs) -> Self {
+        let ForItemInputs {
             dialect,
             src,
             line_start_ins,

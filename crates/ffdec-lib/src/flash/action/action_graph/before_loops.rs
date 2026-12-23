@@ -17,7 +17,7 @@ use super::ActionGraph;
 use crate::graph::graph::make_graph::search_part;
 use crate::graph::unit_arena::must_source_rc;
 
-pub(super) fn before_get_loops_impl(
+pub(super) fn before_get_loops_avm2(
     state: &ActionGraph,
     graph: &mut GraphContext,
     all_parts: &[GraphPartRef],

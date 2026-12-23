@@ -160,7 +160,7 @@ fn quad_t_for_x(points: &[Point2d], horizontal_pos: f64) -> f64 {
 /// Java `DecimalFormat("0.###")` rendering
 /// (half-even rounding to 3 decimals, trailing
 /// zeros trimmed).
-pub(super) fn format_decimal_3(value: f64) -> String {
+pub(super) fn format_decimal_three_places(value: f64) -> String {
     let rounded = (value * 1000.0).round_ties_even() / 1000.0;
     let text = format!("{rounded:.3}");
     let trimmed = text.trim_end_matches('0').trim_end_matches('.');

@@ -298,7 +298,7 @@ impl TranslateStack {
 
     /// Pops the top item (Java `pop`).
     pub fn pop(&mut self) -> Option<ItemId> {
-        self.pop_entry_impl().map(|(id, _ir)| id)
+        self.pop_entry_and_ir().map(|(id, _ir)| id)
     }
 
     /// All items, bottom to top, as a materialized view

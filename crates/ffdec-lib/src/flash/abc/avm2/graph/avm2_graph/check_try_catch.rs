@@ -22,10 +22,10 @@ use crate::ir::print_arena::StmtList;
 use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::check_try::TryDetection;
-use super::check_try_catch_helpers::{CatchFinishInputs, CatchFinishOutputs, CatchOneInputs};
+use super::check_try_catch_phases::{CatchFinishInputs, CatchFinishOutputs, CatchOneInputs};
 
 /// Arguments for [`check_try_catch`].
-pub(super) struct CheckTryCatchArgs<'a, 'b> {
+pub(super) struct CheckTryCatchInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub current_ret: &'a StmtList,
@@ -41,8 +41,8 @@ impl Avm2Graph {
     /// item (Java `checkTry` second half). Returns
     /// `true` when a try was handled (Java `true`).
     #[must_use]
-    pub(super) fn check_try_catch(&self, args: CheckTryCatchArgs) -> bool {
-        let CheckTryCatchArgs {
+    pub(super) fn check_try_catch(&self, args: CheckTryCatchInputs) -> bool {
+        let CheckTryCatchInputs {
             graph,
             cx,
             current_ret,

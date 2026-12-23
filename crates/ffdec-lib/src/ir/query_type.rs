@@ -40,12 +40,12 @@ pub fn return_type_name(expr: &Expr) -> Option<String> {
             _ => None,
         },
         ExprKind::New { callee, .. } => return_type_name(callee),
-        _ => return_type_name_rest(expr),
+        _ => return_type_name_for_binary_unary(expr),
     }
 }
 
 /// Binary/unary tail of [`return_type_name`].
-fn return_type_name_rest(expr: &Expr) -> Option<String> {
+fn return_type_name_for_binary_unary(expr: &Expr) -> Option<String> {
     match &expr.kind {
         ExprKind::Binary {
             op, left, right, ..

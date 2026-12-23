@@ -10,7 +10,7 @@
 //! count is returned (edits are not written
 //! back).
 
-use crate::flash::abc::types::method_body::MethodBodyRemoveTrapsArgs;
+use crate::flash::abc::types::method_body::MethodBodyRemoveTrapsInputs;
 use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
@@ -18,7 +18,7 @@ use ash_abc_core::structured::{Abc, MethodBody, Trait};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::types::method_body::method_body_remove_traps;
 
-fn find_body(abc: &Abc, method_index: u32) -> Option<&MethodBody> {
+fn lookup_body_by_index(abc: &Abc, method_index: u32) -> Option<&MethodBody> {
     abc.bodies.iter().find(|body| body.method == method_index)
 }
 
@@ -31,13 +31,13 @@ fn body_remove_traps(
     is_static: bool,
     path: &str,
 ) -> i32 {
-    let Some(body) = find_body(abc, method_index) else {
+    let Some(body) = lookup_body_by_index(abc, method_index) else {
         return 0;
     };
     let mut cloned = body.clone();
     let mut code = Avm2Code::from_code_bytes(&cloned.code, Some(&cloned));
     code.mark_virtual_addresses();
-    method_body_remove_traps(MethodBodyRemoveTrapsArgs {
+    method_body_remove_traps(MethodBodyRemoveTrapsInputs {
         code: &mut code,
         body: &mut cloned,
         abc,

@@ -23,7 +23,7 @@ use crate::ir::lower::indent_lines;
 /// three-level indent of the Java writer is
 /// preserved).
 #[must_use]
-pub fn to_source_method_body(
+pub fn decompile_method_to_as3(
     abc: &Rc<Abc>,
     abc_index: &AbcIndexing,
     body: &MethodBody,
@@ -32,7 +32,7 @@ pub fn to_source_method_body(
     class_index: i32,
     call_stack: &[Rc<MethodBody>],
 ) -> String {
-    to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
+    to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicInputs {
         abc,
         abc_index,
         body,
@@ -45,7 +45,7 @@ pub fn to_source_method_body(
 }
 
 /// Arguments for [`to_source_method_body_with_heuristic`].
-pub struct ToSourceMethodBodyWithHeuristicArgs<'a> {
+pub struct ToSourceMethodBodyWithHeuristicInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub abc_index: &'a AbcIndexing,
     pub body: &'a MethodBody,
@@ -60,8 +60,10 @@ pub struct ToSourceMethodBodyWithHeuristicArgs<'a> {
 ///  heuristic local naming (port
 /// extension; `false` is byte-identical).
 #[must_use]
-pub fn to_source_method_body_with_heuristic(args: &ToSourceMethodBodyWithHeuristicArgs) -> String {
-    let ToSourceMethodBodyWithHeuristicArgs {
+pub fn to_source_method_body_with_heuristic(
+    args: &ToSourceMethodBodyWithHeuristicInputs,
+) -> String {
+    let ToSourceMethodBodyWithHeuristicInputs {
         abc,
         abc_index,
         body,

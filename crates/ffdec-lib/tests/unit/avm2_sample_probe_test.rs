@@ -5,7 +5,7 @@
 //! failures. Skipped silently when the SWF is absent
 //! (override path via `FFDEC_SDT_SWF`).
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use std::cell::RefCell;

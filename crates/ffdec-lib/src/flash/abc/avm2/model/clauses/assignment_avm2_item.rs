@@ -30,10 +30,10 @@ pub trait AssignmentAvm2Item {
 /// `instanceof AssignmentAVM2Item`).
 #[must_use]
 pub fn is_assignment_item(item_id: ItemId) -> bool {
-    with_item(item_id, is_assignment_item_inner).unwrap_or_default()
+    with_item(item_id, is_assignment_graph_item).unwrap_or_default()
 }
 
-fn is_assignment_item_inner(item: &GraphItem) -> bool {
+fn is_assignment_graph_item(item: &GraphItem) -> bool {
     use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecrementAvm2Item;
     use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 

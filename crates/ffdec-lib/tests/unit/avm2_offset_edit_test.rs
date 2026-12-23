@@ -249,7 +249,7 @@ fn visit_code_body_refs_and_remove_dead_code() {
         ins(0, avm2_instructions::ReturnVoid, Vec::new()),
     ]);
     let body = empty_body();
-    let refs = code.visit_code_body(&body);
+    let refs = code.compute_code_predecessors(&body);
     assert_eq!(refs[&0], vec![0]);
     assert_eq!(refs[&1], vec![0]);
     assert!(refs[&2].is_empty());

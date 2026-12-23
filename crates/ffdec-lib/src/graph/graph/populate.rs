@@ -31,10 +31,10 @@ pub fn populate_parts(part: &GraphPartRef, all_parts: &mut Vec<GraphPartRef>) {
 /// memoized by part equality (Java `HashMap<GraphPart, GraphPart>`).
 #[must_use]
 pub fn deep_copy(part: &GraphPartRef) -> GraphPartRef {
-    deep_copy_inner(part, &mut Vec::new())
+    copy_part_deep(part, &mut Vec::new())
 }
 
-fn deep_copy_inner(
+fn copy_part_deep(
     part: &GraphPartRef,
     copies: &mut Vec<(GraphPartRef, GraphPartRef)>,
 ) -> GraphPartRef {
@@ -56,12 +56,12 @@ fn deep_copy_inner(
     copies.push((part.clone(), copy.clone()));
     let copied_nexts: Vec<GraphPartRef> = nexts
         .iter()
-        .map(|next| deep_copy_inner(next, copies))
+        .map(|next| copy_part_deep(next, copies))
         .collect();
     copy.borrow_mut().next_parts = copied_nexts;
     let copied_refs: Vec<GraphPartRef> = refs
         .iter()
-        .map(|next| deep_copy_inner(next, copies))
+        .map(|next| copy_part_deep(next, copies))
         .collect();
     copy.borrow_mut().refs = copied_refs;
     copy

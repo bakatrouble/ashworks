@@ -13,7 +13,7 @@ use crate::graph::dotted_chain::DottedChain;
 use std::collections::HashSet;
 
 use super::common::{modifiers_string, owned_parameters};
-use super::method::{FLAG_NATIVE, find_body, plain_name};
+use super::method::{FLAG_NATIVE, lookup_body_by_index, plain_name};
 use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
 
 /// Read-only inputs of [`signature_parts`].
@@ -51,7 +51,7 @@ pub(super) fn signature_parts(
     let method = abc
         .methods
         .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX));
-    let body_ref = find_body(abc, trait_.method_info());
+    let body_ref = lookup_body_by_index(abc, trait_.method_info());
     let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
     let base = modifiers_string(
         abc,

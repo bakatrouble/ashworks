@@ -116,7 +116,7 @@ impl Stmt {
     pub fn direct_exprs(&self) -> Vec<ExprRef> {
         let mut out: Vec<ExprRef> = Vec::new();
         self.direct_exprs_core(&mut out);
-        self.direct_exprs_tail(&mut out);
+        self.direct_exprs_switch_and_return(&mut out);
         out
     }
 
@@ -165,7 +165,7 @@ impl Stmt {
     }
 
     /// Second arm group of [`Self::direct_exprs`].
-    fn direct_exprs_tail(&self, out: &mut Vec<ExprRef>) {
+    fn direct_exprs_switch_and_return(&self, out: &mut Vec<ExprRef>) {
         match self {
             Self::Switch {
                 scrutinee, cases, ..

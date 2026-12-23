@@ -81,7 +81,7 @@ pub fn get_url2(
     let scheme = url_scheme(url_string);
     get_url2_scheme_dispatch(
         &mut *stack,
-        Url2SchemeArgs {
+        Url2SchemeInputs {
             src,
             line,
             url_string,
@@ -94,7 +94,7 @@ pub fn get_url2(
 }
 
 /// Arguments for [`get_url2_scheme_dispatch`].
-struct Url2SchemeArgs {
+struct Url2SchemeInputs {
     src: Option<SourceId>,
     line: Option<SourceId>,
     url_string: ItemId,
@@ -105,14 +105,14 @@ struct Url2SchemeArgs {
 }
 
 /// Scheme dispatch of [`get_url2`].
-fn get_url2_scheme_dispatch(stack: &mut TranslateStack, args: Url2SchemeArgs) {
+fn get_url2_scheme_dispatch(stack: &mut TranslateStack, args: Url2SchemeInputs) {
     use crate::flash::action::model::{
         FSCommandActionItem, GetURL2ActionItem, LoadMovieNumActionItem, PrintActionItem,
         PrintAsBitmapActionItem, PrintAsBitmapNumActionItem, PrintNumActionItem,
         UnLoadMovieNumActionItem,
     };
 
-    let Url2SchemeArgs {
+    let Url2SchemeInputs {
         src,
         line,
         url_string,

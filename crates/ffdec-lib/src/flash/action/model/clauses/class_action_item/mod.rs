@@ -27,7 +27,7 @@ use crate::graph::simple_value::SimpleValue;
 
 use super::super::action_item::{ActionItem, ActionItemBase, to_string_no_quotes};
 use super::super::function_action_item::FunctionActionItem;
-use super::class_helpers::detect_uninitialized_vars;
+use super::class_item_detection::detect_uninitialized_vars;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::unit_arena::must_rc;
 

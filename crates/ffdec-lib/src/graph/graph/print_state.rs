@@ -15,7 +15,7 @@ use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 use crate::helpers::reference::Reference;
-use crate::ir::print_arena::{StmtList, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list};
 use crate::ir::{Dialect, ExprKind, ExprRef, Stmt};
 
 /// Shared print-graph context (Java `printGraph`
@@ -118,18 +118,18 @@ pub struct PrintState {
 impl PrintState {
     pub(crate) fn new() -> Self {
         Self {
-            precontinue_commands: stmt_list_new(),
+            precontinue_commands: empty_stmt_list(),
             ..Self::default()
         }
     }
 
-    pub(crate) fn reset_for_next_part(&mut self) {
+    pub(crate) fn reset_print_part_state(&mut self) {
         self.is_loop = false;
         self.li = None;
         self.current_loop = None;
         self.loop_type_found = false;
         self.do_while_candidate = false;
-        self.precontinue_commands = stmt_list_new();
+        self.precontinue_commands = empty_stmt_list();
         self.s_pre_loop = None;
     }
 }

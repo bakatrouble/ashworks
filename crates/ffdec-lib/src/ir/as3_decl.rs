@@ -43,7 +43,7 @@ pub struct As3Metadata {
 /// against `used_deobfuscations`, mirroring
 /// `PrintCtx::from_local_data`).
 #[derive(Debug, Clone, PartialEq)]
-pub struct As3MethodBody {
+pub struct ConvertedAs3Method {
     /// Converted body.
     pub body: super::Body,
     /// Raw local register names by index.
@@ -54,13 +54,13 @@ pub struct As3MethodBody {
     pub fully_qualified_names: Vec<DottedChain>,
 }
 
-impl Default for As3MethodBody {
+impl Default for ConvertedAs3Method {
     fn default() -> Self {
         Self::empty()
     }
 }
 
-impl As3MethodBody {
+impl ConvertedAs3Method {
     /// Empty body (no statements, no naming context).
     #[must_use]
     pub fn empty() -> Self {

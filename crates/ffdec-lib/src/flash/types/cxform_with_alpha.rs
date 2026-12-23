@@ -5,8 +5,8 @@
 //! constructor initializes the multiply terms to
 //! 256 upstream).
 
-use crate::flash::types::color_transform::ColorTransformHashArgs;
-use crate::flash::types::color_transform::FormatColorTransformArgs;
+use crate::flash::types::color_transform::ColorTransformHashInputs;
+use crate::flash::types::color_transform::FormatColorTransformInputs;
 use crate::flash::types::filters::filtering::ColorEffectInputs;
 use std::fmt;
 
@@ -316,7 +316,7 @@ impl CxformWithAlpha {
     /// Java `hashCode` over the eight getters.
     #[must_use]
     pub fn hash_code(&self) -> i32 {
-        color_transform_hash(&ColorTransformHashArgs {
+        color_transform_hash(&ColorTransformHashInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),
@@ -352,7 +352,7 @@ impl Eq for CxformWithAlpha {}
 
 impl fmt::Display for CxformWithAlpha {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&format_color_transform(&FormatColorTransformArgs {
+        f.write_str(&format_color_transform(&FormatColorTransformInputs {
             red_add: self.get_red_add(),
             green_add: self.get_green_add(),
             blue_add: self.get_blue_add(),

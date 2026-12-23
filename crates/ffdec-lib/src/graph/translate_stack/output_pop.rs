@@ -23,7 +23,7 @@ use crate::ir::node::{Node, NodeKind};
 impl TranslateStack {
     /// Java private `popFromOutput(List, int)` (`is_connected`
     /// mirrors Java `output == connectedOutput`).
-    pub(crate) fn pop_from_output_inner(
+    pub(crate) fn pop_from_connected_output(
         &mut self,
         output: &mut Vec<Node>,
         start: usize,
@@ -110,7 +110,7 @@ impl TranslateStack {
         }
         if is_connected && let Some((mut preceding, preceding_start)) = self.preceding_output.take()
         {
-            let value = self.pop_from_output_inner(&mut preceding, preceding_start, false);
+            let value = self.pop_from_connected_output(&mut preceding, preceding_start, false);
             self.preceding_output = Some((preceding, preceding_start));
             return value;
         }
@@ -128,7 +128,7 @@ impl TranslateStack {
             .into_iter()
             .map(Node::from_id)
             .collect();
-        let value = self.pop_from_output_inner(&mut nodes, 0, false);
+        let value = self.pop_from_connected_output(&mut nodes, 0, false);
         *output = nodes.into_iter().map(Node::into_id).collect();
         value
     }

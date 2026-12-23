@@ -40,7 +40,7 @@ use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-use super::simple_old::local_reserved_count;
+use super::simple_walk::local_reserved_count;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::ecma::not_compile_time::NotCompileTime;
@@ -280,9 +280,9 @@ pub fn remove_obfuscation_ifs(
     }
     let mut static_regs: HashMap<i32, EcmaValue> = HashMap::new();
     if let Some(inline) = inline_ins
-        && super::simple_old::is_get_local(inline.definition.code)
+        && super::simple_walk::is_get_local(inline.definition.code)
     {
-        let reg = super::simple_old::register_id(inline);
+        let reg = super::simple_walk::register_id(inline);
         static_regs.insert(reg, EcmaValue::Undefined);
     }
     if code.code.is_empty() {

@@ -6,7 +6,7 @@
 //! `toSource` and missing-result stance as in
 //! `arithmetic`).
 
-use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseArgs;
+use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseInputs;
 use crate::graph::item_enum::GraphItem;
 
 use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
@@ -78,7 +78,7 @@ impl BitXorActionItem {
         right_side: ItemId,
     ) -> Self {
         Self {
-            base: BitwiseBinaryOpActionItemBase::new(BitwiseBinaryOpActionItemBaseArgs {
+            base: BitwiseBinaryOpActionItemBase::new(BitwiseBinaryOpActionItemBaseInputs {
                 instruction,
                 line_start_ins,
                 precedence: PRECEDENCE_BITWISEXOR,

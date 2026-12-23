@@ -388,4 +388,4 @@ fn ir_names_pass_resolves_registers() {
     let _ = HashMap::<i32, String>::new();
 }
 
-mod part2;
+mod stack_dual_carry;

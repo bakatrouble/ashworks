@@ -9,7 +9,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 
-use super::common_part_helpers::{
+use super::common_part_filtering::{
     CommonCounts, CommonFilterInputs, common_dedup_parts, common_filter_candidates,
     common_reach_counts, common_select_first,
 };
@@ -24,10 +24,10 @@ pub fn get_most_common_part(
     throw_states: &[ThrowState],
     _stop_part: &[GraphPartRef],
 ) -> Option<GraphPartRef> {
-    get_most_common_part_inner(graph, local_data, parts, loops, throw_states, &[])
+    get_most_common_part_walk(graph, local_data, parts, loops, throw_states, &[])
 }
 
-pub(crate) fn get_most_common_part_inner(
+pub(crate) fn get_most_common_part_walk(
     graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,
     parts_in: &[GraphPartRef],

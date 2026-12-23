@@ -54,8 +54,8 @@ impl fmt::Display for Point {
         write!(
             f,
             "[{},{}]",
-            super::super::shape::svg_helpers::java_double(self.x),
-            super::super::shape::svg_helpers::java_double(self.y)
+            super::super::shape::svg_formatting::java_double(self.x),
+            super::super::shape::svg_formatting::java_double(self.y)
         )
     }
 }

@@ -3,8 +3,8 @@
 //! `AVM2Graph` (Java `removeFinallySelectorSaves` /
 //! `isFinallySelectorRestore`).
 
-use crate::flash::abc::avm2::graph::avm2_graph::check_try::CheckTryDetectArgs;
-use crate::flash::abc::avm2::graph::avm2_graph::check_try_catch::CheckTryCatchArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::check_try::CheckTryDetectInputs;
+use crate::flash::abc::avm2::graph::avm2_graph::check_try_catch::CheckTryCatchInputs;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::{PrintCx, is_block_stmt};
@@ -15,7 +15,7 @@ use crate::ir::print_arena::StmtList;
 use crate::ir::{ExprKind, Stmt};
 
 use super::Avm2Graph;
-use super::finally_switch_helpers::{find_finally_selector_switch, stack_pos};
+use super::finally_switch_search::{find_finally_selector_switch, stack_pos};
 
 /// Removes saves of the hidden finally selector
 /// around nested try blocks (Java
@@ -106,7 +106,7 @@ fn is_finally_selector_restore(
 }
 
 /// Arguments for [`check_part_output_hook`].
-pub(super) struct CheckPartOutputHookArgs<'a, 'b> {
+pub(super) struct CheckPartOutputHookInputs<'a, 'b> {
     pub graph: &'a mut GraphContext,
     pub cx: &'a mut PrintCx<'b>,
     pub current_ret: &'a StmtList,
@@ -121,8 +121,8 @@ impl Avm2Graph {
     /// Java `checkPartOutput` hook body (detect, then
     /// catch printing).
     #[must_use]
-    pub(super) fn check_part_output_hook(&self, args: CheckPartOutputHookArgs) -> bool {
-        let CheckPartOutputHookArgs {
+    pub(super) fn check_part_output_hook(&self, args: CheckPartOutputHookInputs) -> bool {
+        let CheckPartOutputHookInputs {
             graph,
             cx,
             current_ret,
@@ -132,7 +132,7 @@ impl Avm2Graph {
             stop_part_kind,
             recursion_level,
         } = args;
-        let Some(detection) = self.check_try_detect(CheckTryDetectArgs {
+        let Some(detection) = self.check_try_detect(CheckTryDetectInputs {
             graph,
             cx,
             current_ret,
@@ -144,7 +144,7 @@ impl Avm2Graph {
         }) else {
             return false;
         };
-        self.check_try_catch(CheckTryCatchArgs {
+        self.check_try_catch(CheckTryCatchInputs {
             graph,
             cx,
             current_ret,

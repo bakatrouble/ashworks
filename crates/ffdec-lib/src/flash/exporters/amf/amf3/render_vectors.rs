@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::hash::BuildHasher;
 
 use crate::flash::amf::amf3::Amf3Value;
-use crate::flash::exporters::amf::amf3::render_args::{
+use crate::flash::exporters::amf::amf3::render_vector_inputs::{
     RenderVectorTypedInputs, RenderVectorTypedOutputs,
 };
 

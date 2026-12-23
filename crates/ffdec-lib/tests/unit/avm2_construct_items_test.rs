@@ -3,7 +3,7 @@
 //! `NewFunction`, `NewArray`, `NewObject` (+
 //! `NameValuePair`), return/throw exit items.
 
-use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemArgs;
+use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2ItemInputs;
 use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2ItemInputs;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -89,7 +89,7 @@ fn construct_family_printing() {
         render(&boxed(construct.arena_copy()), &local_data),
         "new myProp(1)"
     );
-    let call_object = CallPropertyAvm2Item::new(CallPropertyAvm2ItemArgs {
+    let call_object = CallPropertyAvm2Item::new(CallPropertyAvm2ItemInputs {
         instruction: None,
         line_start_ins: None,
         is_void: false,

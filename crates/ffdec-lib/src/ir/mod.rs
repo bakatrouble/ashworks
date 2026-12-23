@@ -96,7 +96,7 @@ pub mod traverse;
 
 pub mod as3_decl;
 
-pub use as3_decl::{As3Metadata, As3MethodBody, As3MethodKind, As3Param};
+pub use as3_decl::{As3Metadata, As3MethodKind, As3Param, ConvertedAs3Method};
 pub use expr::{As2ClassMember, As2ClassMemberKind, ExprKind, Lit, ObjectPair, TypeExpr};
 pub use ops::{BinOp, UnOp};
 pub use stmt::Stmt;

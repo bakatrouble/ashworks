@@ -124,11 +124,11 @@ fn convert_stmt(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
             loop_id: v.loop_base().loop_id(),
         }];
     }
-    convert_stmt_rest(ctx, item_id)
+    convert_stmt_control_flow(ctx, item_id)
 }
 
 /// Middle of [`convert_stmt`].
-fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+fn convert_stmt_control_flow(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;
@@ -216,11 +216,11 @@ fn convert_stmt_rest(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
         let value = v.resolved_value.map(|x| convert_expr(ctx, x));
         return vec![Stmt::Pop(value, v.order)];
     }
-    convert_stmt_tail(ctx, item_id)
+    convert_stmt_markers_and_decls(ctx, item_id)
 }
 
 /// Tail of [`convert_stmt`].
-fn convert_stmt_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
+fn convert_stmt_markers_and_decls(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> Vec<Stmt> {
     let item_rc = must_rc(item_id);
     let item = &*item_rc;
     let any = item;

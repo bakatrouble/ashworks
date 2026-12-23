@@ -33,7 +33,7 @@ fn real_refs(refs: &HashMap<i32, Vec<i32>>, ip: i32) -> i32 {
 /// `avm2CodeRemoveTraps`).
 pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &mut MethodBody) {
     code.remove_dead_code(body);
-    let mut refs = code.visit_code_body(body);
+    let mut refs = code.compute_code_predecessors(body);
     let mut i: i32 = 0;
     while i >= 0 && i < i32::try_from(code.code.len()).unwrap_or(i32::MAX) {
         let index = usize::try_from(i).unwrap_or(0);
@@ -90,7 +90,7 @@ pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &mut MethodBody) {
                         code.insert_instruction(new_target_ip + offset, instruction, Some(body));
                     }
                     i = -1;
-                    refs = code.visit_code_body(body);
+                    refs = code.compute_code_predecessors(body);
                 }
             }
         }

@@ -19,7 +19,7 @@ use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
 use crate::graph::dotted_chain::DottedChain;
-use crate::ir::{As3MethodBody, As3MethodKind, Stmt};
+use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::common::{adjusted_fqn, owned_parameters};
 use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
@@ -203,13 +203,13 @@ pub(super) fn cached_initializers(
 }
 
 /// As3MethodBody from a cached initializer conversion.
-pub(super) fn initializer_body(
+pub(super) fn cached_initializer_method(
     abc: &Rc<Abc>,
     body_rc: &Rc<ash_abc_core::structured::MethodBody>,
     cached: &CachedMethodRef,
     fully_qualified_names: &[DottedChain],
-) -> As3MethodBody {
-    As3MethodBody {
+) -> ConvertedAs3Method {
+    ConvertedAs3Method {
         fully_qualified_names: adjusted_fqn(
             abc,
             fully_qualified_names,
@@ -253,9 +253,9 @@ pub(super) fn constructor_stmt(
         )
     });
     let mut body = if let (Some(body_rc), Some(cached)) = (iinit, cached) {
-        initializer_body(abc, body_rc, cached, fully_qualified_names)
+        cached_initializer_method(abc, body_rc, cached, fully_qualified_names)
     } else {
-        As3MethodBody::empty()
+        ConvertedAs3Method::empty()
     };
     // Shadowed traits (see `inherited_shadow_names`) emit no
     // declaration, so a promoted subclass initializer would be

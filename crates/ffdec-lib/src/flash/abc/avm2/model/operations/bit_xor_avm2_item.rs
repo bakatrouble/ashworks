@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.model.operations.BitXorAVM2Item.java`
 //! (`toSource` deferred with `AVM2SourceGenerator`).
 
-use crate::flash::abc::avm2::model::operations::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBaseArgs;
+use crate::flash::abc::avm2::model::operations::bitwise_binary_op_avm2_item::BitwiseBinaryOpAvm2ItemBaseInputs;
 use crate::graph::item_enum::GraphItem;
 
 use ash_ast::as2::ast::BinaryOperator;
@@ -73,7 +73,7 @@ impl BitXorAvm2Item {
         right_side: ItemId,
     ) -> Self {
         Self {
-            base: BitwiseBinaryOpAvm2ItemBase::new(BitwiseBinaryOpAvm2ItemBaseArgs {
+            base: BitwiseBinaryOpAvm2ItemBase::new(BitwiseBinaryOpAvm2ItemBaseInputs {
                 instruction,
                 line_start_ins,
                 precedence: PRECEDENCE_BITWISEXOR,

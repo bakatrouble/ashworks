@@ -25,9 +25,9 @@ use crate::flash::swf_input_stream::SwfInputStream;
 
 use crate::flash::action::special::ActionDeobfuscateJump;
 
-mod read_inner;
+mod read_at_pos;
 
-use read_inner::{ReadInnerInputs, ReadInnerOutcome, ReadInnerOutputs, read_at_pos_inner};
+use read_at_pos::{ReadInnerInputs, ReadInnerOutcome, ReadInnerOutputs, read_at_pos_scan};
 
 type ActionBox = Box<dyn Action>;
 
@@ -213,7 +213,7 @@ pub(crate) fn read_at_pos(inputs: ReadAtPosInputs, outputs: ReadAtPosOutputs) ->
                 }
                 continue;
             }
-            if read_at_pos_inner(&mut inputs, &mut outputs, ip, boolean_stack)
+            if read_at_pos_scan(&mut inputs, &mut outputs, ip, boolean_stack)
                 == ReadInnerOutcome::ReturnEntry
             {
                 return outputs.entry;

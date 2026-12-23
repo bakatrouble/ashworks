@@ -19,7 +19,7 @@
 //! - Missing method/body records degrade to the empty
 //!   header (Java would throw).
 
-mod copy_impl;
+mod arena_copy;
 mod impl_extra;
 mod params;
 use crate::flash::abc::types::method_body::to_source::{
@@ -45,7 +45,7 @@ use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 
 /// Trailing render inputs packed for `nested_items`.
-pub(super) struct NestedItemsArgs<'a> {
+pub(super) struct NestedItemsInputs<'a> {
     seen: &'a mut HashSet<i32>,
     call_stack: &'a [Rc<ash_abc_core::structured::MethodBody>],
     path: &'a str,
@@ -169,9 +169,9 @@ impl NewFunctionAvm2Item {
         indexing: &AbcIndexing,
         shared: &SharedContext,
         state: &RenderState,
-        args: NestedItemsArgs<'_>,
+        args: NestedItemsInputs<'_>,
     ) -> crate::ir::Body {
-        let NestedItemsArgs {
+        let NestedItemsInputs {
             seen,
             call_stack,
             path,

@@ -10,7 +10,7 @@
 //! override: the port trait default already delegates
 //! to the base value, as Java does here.)
 
-mod copy_impl;
+mod arena_copy;
 
 use ash_ast::as2::ast::BinaryOperator;
 use ash_ast::as3::ast::{
@@ -68,7 +68,7 @@ pub struct SetSuperAvm2Item {
 }
 
 /// Arguments for [`new`].
-pub struct SetSuperAvm2ItemArgs {
+pub struct SetSuperAvm2ItemInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub value: Option<ItemId>,
@@ -83,8 +83,8 @@ impl SetSuperAvm2Item {
     /// Constructs the item (Java constructor; the value
     /// is stored in the base `value` field as in Java).
     #[must_use]
-    pub fn new(args: SetSuperAvm2ItemArgs) -> Self {
-        let SetSuperAvm2ItemArgs {
+    pub fn new(args: SetSuperAvm2ItemInputs) -> Self {
+        let SetSuperAvm2ItemInputs {
             instruction,
             line_start_ins,
             value,

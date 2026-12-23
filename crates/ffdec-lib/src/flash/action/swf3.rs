@@ -21,7 +21,7 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::special::ActionStore;
-use crate::flash::action::action_graph::wait_body::translate_wait_body;
+use crate::flash::action::action_graph::wait_actions::translate_wait_actions;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 use crate::numconv::count_f64_i64;
@@ -262,7 +262,7 @@ impl Action for ActionWaitForFrame {
                 Ok(v) => crate::ir::Lit::Int(v, std::rc::Rc::from(v.to_string().as_str()), false),
                 Err(_) => crate::ir::Lit::Number(count_f64_i64(frame_value)),
             }));
-        let body = translate_wait_body(
+        let body = translate_wait_actions(
             local_data,
             &self.skipped,
             self.swf_version,

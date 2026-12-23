@@ -12,5 +12,5 @@ pub mod export_paths;
 pub mod i_edge;
 pub mod path_data;
 pub mod shape_export_data;
-pub mod svg_helpers;
+pub mod svg_formatting;
 pub mod svg_shape_exporter;

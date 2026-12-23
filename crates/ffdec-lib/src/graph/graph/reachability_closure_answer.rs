@@ -3,12 +3,12 @@
 //! `reachability_closure.rs`): memoized `checkPart`
 //! expansion and bit answers over built layers.
 
-use super::reachability_closure::expand_part;
+use super::reachability_closure::expand_part_closure;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::reachability_cache::{ClosureData, ExpandMemo, PartBitSet};
+use crate::graph::graph::reachability_cache::{ClosureData, ExpandMemo, GraphPartBitSet};
 use crate::graph::graph::reachability_closure::Expand;
-use crate::graph::graph::reachability_closure_dp::part_ptr;
+use crate::graph::graph::reachability_closure_dp::graph_part_ptr;
 use crate::graph::graph_part::GraphPartRef;
 
 fn expand_memoized(
@@ -17,13 +17,13 @@ fn expand_memoized(
     closure: &ClosureData,
     part: &GraphPartRef,
 ) -> ExpandMemo {
-    let raw_ptr = part_ptr(part);
+    let raw_ptr = graph_part_ptr(part);
     if let Some(memo) = closure.expand_memo.borrow().get(&raw_ptr) {
         return *memo;
     }
-    let memo = match expand_part(graph, local_data, part) {
+    let memo = match expand_part_closure(graph, local_data, part) {
         Expand::Dead => ExpandMemo::Dead,
-        Expand::Effective(effective) => ExpandMemo::Effective(part_ptr(&effective)),
+        Expand::Effective(effective) => ExpandMemo::Effective(graph_part_ptr(&effective)),
         Expand::Substituted => ExpandMemo::Substituted,
     };
     closure.expand_memo.borrow_mut().insert(raw_ptr, memo);
@@ -67,13 +67,13 @@ pub(crate) fn closure_bits_for(
     closure: &ClosureData,
     from: &GraphPartRef,
     first_can_be_loop_continue: bool,
-) -> Option<PartBitSet> {
+) -> Option<GraphPartBitSet> {
     match expand_memoized(graph, local_data, closure, from) {
-        ExpandMemo::Dead => Some(PartBitSet::new()),
+        ExpandMemo::Dead => Some(GraphPartBitSet::new()),
         ExpandMemo::Substituted => None,
         ExpandMemo::Effective(ptr) => {
             if !first_can_be_loop_continue && closure.blocked.binary_search(&ptr).is_ok() {
-                return Some(PartBitSet::new());
+                return Some(GraphPartBitSet::new());
             }
             if closure.incomplete.contains(&ptr) {
                 return None;
@@ -81,7 +81,7 @@ pub(crate) fn closure_bits_for(
             // Expand the region-local set back to
             // global part indices for callers.
             closure.by_node.get(&ptr).map(|bits| {
-                let mut expanded = PartBitSet::new();
+                let mut expanded = GraphPartBitSet::new();
                 for slot in bits.iter_set_bits() {
                     expanded.set(closure.local_to_global[slot]);
                 }

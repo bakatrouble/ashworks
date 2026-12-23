@@ -3,7 +3,7 @@
 //! functions, classes, interfaces, strict mode, and the
 //! `for-in` / `ifFrameLoaded` / `tellTarget` statements.
 
-use crate::ir::lower_as2::declare::StoreKindArgs;
+use crate::ir::lower_as2::declare::StoreKindInputs;
 use std::collections::HashMap;
 
 use ash_ast::as2::ast::{
@@ -30,7 +30,7 @@ impl Lower<'_> {
                 value,
                 compound,
                 compound_value,
-            } => super::declare::store_kind(&StoreKindArgs {
+            } => super::declare::store_kind(&StoreKindInputs {
                 lower: self,
                 name,
                 define: *define,
@@ -70,7 +70,7 @@ impl Lower<'_> {
                 compound_value,
             } => {
                 if *temporary {
-                    let inner = super::declare::store_kind(&StoreKindArgs {
+                    let inner = super::declare::store_kind(&StoreKindInputs {
                         lower: self,
                         name,
                         define: false,
@@ -104,7 +104,7 @@ impl Lower<'_> {
                     };
                     return declare_stmt(name.to_string(), None, init);
                 }
-                let inner = super::declare::store_kind(&StoreKindArgs {
+                let inner = super::declare::store_kind(&StoreKindInputs {
                     lower: self,
                     name,
                     define: false,
@@ -318,7 +318,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ( in {}) {}",
                     self.src(obj),
-                    self.braced_body(body)
+                    self.braced_block_text(body)
                 )),
             );
         };
@@ -329,7 +329,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ( in {}) {}",
                     self.src(obj),
-                    self.braced_body(body)
+                    self.braced_block_text(body)
                 )),
             );
         }

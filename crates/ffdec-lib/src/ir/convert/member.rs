@@ -124,9 +124,9 @@ pub(super) fn convert_member_like(
         let index = convert_expr(ctx, property_id);
         return Expr::at(ExprKind::Index { base, index }, whole.get_line());
     };
-    convert_member_tail(
+    convert_member_multiname(
         ctx,
-        ConvertMemberTailArgs {
+        ConvertMemberMultinameInputs {
             whole_id,
             whole_line: whole.get_line(),
             object_id,
@@ -141,7 +141,7 @@ pub(super) fn convert_member_like(
 
 /// Arguments for [`convert_member_tail`].
 #[derive(Clone, Copy)]
-struct ConvertMemberTailArgs {
+struct ConvertMemberMultinameInputs {
     whole_id: ItemId,
     whole_line: i32,
     object_id: ItemId,
@@ -152,12 +152,12 @@ struct ConvertMemberTailArgs {
 }
 
 /// Multiname tail of [`convert_member_like`].
-fn convert_member_tail(
+fn convert_member_multiname(
     ctx: &mut ConvertCtx<'_>,
-    args: ConvertMemberTailArgs,
+    args: ConvertMemberMultinameInputs,
     full: &FullMultinameAvm2Item,
 ) -> ExprRef {
-    let ConvertMemberTailArgs {
+    let ConvertMemberMultinameInputs {
         whole_id,
         whole_line,
         object_id,
@@ -220,7 +220,7 @@ fn convert_member_tail(
     }
     convert_member_final(
         ctx,
-        ConvertMemberFinalArgs {
+        ConvertMemberFinalInputs {
             base,
             object_id,
             property_id,
@@ -235,7 +235,7 @@ fn convert_member_tail(
 }
 
 /// Arguments for [`convert_member_final`].
-struct ConvertMemberFinalArgs {
+struct ConvertMemberFinalInputs {
     base: ExprRef,
     object_id: ItemId,
     property_id: ItemId,
@@ -249,10 +249,10 @@ struct ConvertMemberFinalArgs {
 /// Final member construction of [`convert_member_tail`].
 fn convert_member_final(
     ctx: &mut ConvertCtx<'_>,
-    args: ConvertMemberFinalArgs,
+    args: ConvertMemberFinalInputs,
     full: &FullMultinameAvm2Item,
 ) -> ExprRef {
-    let ConvertMemberFinalArgs {
+    let ConvertMemberFinalInputs {
         base,
         object_id,
         property_id,

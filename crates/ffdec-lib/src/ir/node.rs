@@ -171,10 +171,10 @@ impl fmt::Debug for Node {
 
 /// Classifies a legacy item once at the storage boundary.
 fn classify_legacy(item_id: ItemId) -> NodeKind {
-    with_item(item_id, classify_legacy_inner).unwrap_or(NodeKind::Plain)
+    with_item(item_id, classify_legacy_item).unwrap_or(NodeKind::Plain)
 }
 
-fn classify_legacy_inner(item: &GraphItem) -> NodeKind {
+fn classify_legacy_item(item: &GraphItem) -> NodeKind {
     use crate::flash::abc::avm2::model::clauses::for_each_in_avm2_item::ForEachInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::for_in_avm2_item::ForInAvm2Item;
     use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;

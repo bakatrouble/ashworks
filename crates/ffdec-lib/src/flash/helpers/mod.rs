@@ -9,7 +9,7 @@ pub mod hilight;
 pub mod jpeg_fixer;
 pub mod md5_crypt;
 pub mod swf_decompiler_plugin;
-pub mod utf8_helper;
+pub mod utf8_codec;
 
 use std::collections::HashMap;
 

@@ -8,7 +8,7 @@
 //! `escape_action_script_string` (Java
 //! `Helper.escapeActionScriptString`).
 
-mod copy_impl;
+mod arena_copy;
 mod string_command_macro;
 
 pub(crate) use string_command_macro::string_command;

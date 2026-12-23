@@ -5,7 +5,7 @@
 use super::fill_style::FillStyle;
 use super::line_style::LineStyle;
 use super::line_style2::LineStyle2;
-use super::shape_layers::{create_empty, finish_layer, layer_at, lines_v1, lines2_v2};
+use super::shape_layers::{create_empty, finish_layer, layer_at, lines_v1, second_version_lines};
 use super::shape_with_style::ShapeWithStyle;
 use super::shaperecords::shape_record::ShapeRecord;
 use super::shaperecords::style_change_record::StyleChangeRecord;
@@ -55,7 +55,7 @@ impl SplitWalk {
                     self.lines.extend(lines_v1(la));
                 }
             } else if let Some(la) = &change.line_styles {
-                self.lines2.extend(lines2_v2(la));
+                self.lines2.extend(second_version_lines(la));
             }
         }
         if change.state_fill_style0 {

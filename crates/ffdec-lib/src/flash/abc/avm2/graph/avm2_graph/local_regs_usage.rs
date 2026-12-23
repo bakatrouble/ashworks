@@ -17,7 +17,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
-use super::finally_switch_helpers::{
+use super::finally_switch_search::{
     get_local_register_id, is_get_local_ins, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use crate::graph::fast_hasher::FastHashMap;

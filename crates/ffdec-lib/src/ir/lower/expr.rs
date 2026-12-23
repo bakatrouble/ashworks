@@ -101,7 +101,7 @@ impl Lower<'_> {
             } => ast::Expr::spanless(ast::ExprKind::Ident(Symbol::intern(&format!(
                 "_temp_{index}"
             )))),
-            _ => self.expr_rest(expr),
+            _ => self.binary_unary_and_member_expr(expr),
         }
     }
 
@@ -131,7 +131,7 @@ impl Lower<'_> {
     }
 
     /// Second dispatch group of [`Self::expr`].
-    fn expr_rest(&self, expr: &ExprRef) -> ast::Expr {
+    fn binary_unary_and_member_expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::Paren(inner) => {
                 if let ExprKind::Comma(items) = &inner.kind {
@@ -190,12 +190,12 @@ impl Lower<'_> {
                         })
                 }
             }
-            _ => self.expr_rest2(expr),
+            _ => self.assign_literal_conditional_expr(expr),
         }
     }
 
     /// Third dispatch group of [`Self::expr`].
-    fn expr_rest2(&self, expr: &ExprRef) -> ast::Expr {
+    fn assign_literal_conditional_expr(&self, expr: &ExprRef) -> ast::Expr {
         match &expr.kind {
             ExprKind::AssignLocal {
                 reg,
@@ -315,7 +315,7 @@ impl Lower<'_> {
                     is_attr: false,
                 }));
             }
-            if let Some(computed) = names::computed_part(rest) {
+            if let Some(computed) = names::computed_name_expr(rest) {
                 return ast::Expr::spanless(ast::ExprKind::Qualified(Qualified {
                     qualifier: Some(Box::new(self.expr(base))),
                     name: None,

@@ -4,7 +4,7 @@
 //! `searchFirstPartOutSideTryCatch`. Out-of-range
 //! accesses Java would throw on are guarded.
 
-use crate::flash::abc::avm2::graph::avm2_graph::catch_walks::WalkCatchPartsArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::catch_walks::WalkCatchPartsInputs;
 use ash_abc_core::structured::{Exception, MethodBody};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
@@ -16,7 +16,7 @@ use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
-use super::finally_switch_helpers::{is_get_local_ins, is_opcode, set_local_register_id};
+use super::finally_switch_search::{is_get_local_ins, is_opcode, set_local_register_id};
 use crate::graph::graph::make_graph::search_part;
 
 /// Whether an exception is a catch-all (Java
@@ -79,7 +79,7 @@ pub(super) fn scope_pos_after(stats: &CodeStats, ip: usize) -> i32 {
 
 impl Avm2Graph {
     /// Java `getThrowStates`.
-    pub(super) fn get_throw_states_impl(
+    pub(super) fn get_throw_states_avm2(
         &self,
         graph: &mut GraphContext,
         local_data: &mut Avm2LocalData,
@@ -164,7 +164,7 @@ impl Avm2Graph {
 
         let (part, scope_pos, ip) =
             self.throw_states_scan_scope(local_data, throw_state.target_part.as_ref());
-        throw_state.catch_parts = self.throw_states_catch_parts(ThrowCatchArgs {
+        throw_state.catch_parts = self.throw_states_catch_parts(ThrowCatchInputs {
             graph: &mut *graph,
             local_data,
             all_parts,
@@ -234,8 +234,8 @@ impl Avm2Graph {
     }
 
     /// Catch-parts computation of [`Self::get_throw_one`].
-    fn throw_states_catch_parts(&self, args: ThrowCatchArgs) -> Vec<GraphPartRef> {
-        let ThrowCatchArgs {
+    fn throw_states_catch_parts(&self, args: ThrowCatchInputs) -> Vec<GraphPartRef> {
+        let ThrowCatchInputs {
             graph,
             local_data,
             all_parts,
@@ -252,7 +252,7 @@ impl Avm2Graph {
             if let (Some(part_ref), Some(stats)) = (&part, &local_data.code_stats) {
                 let mut all_parts_mut: Vec<GraphPartRef> = all_parts.to_vec();
                 let stats_borrowed = stats.borrow();
-                super::catch_walks::walk_catch_parts(WalkCatchPartsArgs {
+                super::catch_walks::walk_catch_parts(WalkCatchPartsInputs {
                     graph,
                     stats: &stats_borrowed,
                     part: part_ref,
@@ -334,7 +334,7 @@ impl Avm2Graph {
 }
 
 /// Arguments for [`Avm2Graph::throw_states_catch_parts`].
-struct ThrowCatchArgs<'a> {
+struct ThrowCatchInputs<'a> {
     graph: &'a mut GraphContext,
     local_data: &'a mut Avm2LocalData,
     all_parts: &'a [GraphPartRef],

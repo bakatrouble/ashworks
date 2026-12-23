@@ -134,7 +134,7 @@ fn walk_shape_usages(tags: &[ResolvedTag], usages: &mut BTreeMap<i32, i64>) {
             | ResolvedTag::PlaceObject2(_)
             | ResolvedTag::PlaceObject3(_)
             | ResolvedTag::PlaceObject4(_) => {
-                if let Some(args) = place_usage_args(tag) {
+                if let Some(args) = place_usage_flags(tag) {
                     super::context_place::usage_place(
                         &UsagePlaceInputs {
                             depth: args.0,
@@ -161,7 +161,7 @@ fn walk_shape_usages(tags: &[ResolvedTag], usages: &mut BTreeMap<i32, i64>) {
     }
 }
 
-fn place_usage_args(tag: &ResolvedTag) -> Option<(i32, bool, bool, bool, bool, bool, i32)> {
+fn place_usage_flags(tag: &ResolvedTag) -> Option<(i32, bool, bool, bool, bool, bool, i32)> {
     match tag {
         ResolvedTag::PlaceObject(po) => Some((
             po.depth,

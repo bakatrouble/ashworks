@@ -11,7 +11,7 @@
 //! - DumpInfo/logging dropped (same stance as the input side).
 
 pub mod value_writes;
-pub mod value_writes_tail;
+pub mod value_writes_dispatch;
 
 use std::fmt;
 

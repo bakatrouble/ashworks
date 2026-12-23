@@ -4,7 +4,7 @@
 //! collection, stop-part filtering, merging, and
 //! winner selection over shared `CandidateState`.
 
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use super::hooks::can_be_break_candidate;
@@ -127,7 +127,7 @@ pub(super) fn phase_stop_winners(
         let mut left: Vec<usize> = Vec::new();
         for (idx, cand) in st.cands.iter().enumerate() {
             if Rc::ptr_eq(cand, &sp)
-                || leads_to(LeadsToArgs {
+                || leads_to(LeadsToInputs {
                     local_data,
                     gr: graph,
                     code: code.as_ref(),
@@ -172,7 +172,7 @@ pub(super) fn phase_merge_candidates(
                 if Rc::ptr_eq(&left_cand, &right_cand) {
                     continue;
                 }
-                if leads_to(LeadsToArgs {
+                if leads_to(LeadsToInputs {
                     local_data,
                     gr: graph,
                     code: code.as_ref(),

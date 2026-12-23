@@ -27,7 +27,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 
 use super::simple;
-use super::simple_old::{is_get_local, is_set_local, local_reserved_count};
+use super::simple_walk::{is_get_local, is_set_local, local_reserved_count};
 
 use visit::get_first_register_setter;
 

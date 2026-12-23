@@ -22,11 +22,11 @@
 use crate::graph::graph::GraphContext;
 use std::rc::Rc;
 
+use super::print_branch_finish::{
+    PhaseTailInputs, PhaseTailOutputs, advance_print_cursor, finish_loops, reset_linear_window_for,
+};
 use super::print_loop_header::{
     IterationEntryInputs, IterationEntryOutcome, IterationEntryOutputs, iteration_entry,
-};
-use super::print_part_tail::{
-    PhaseTailInputs, PhaseTailOutputs, finish_loops, part_tail, reset_linear_window_for,
 };
 use super::print_translate::{TranslateCheckInputs, TranslateOutcome, translate_and_check};
 use crate::graph::graph::loop_local_data::LoopLocalData;
@@ -39,10 +39,10 @@ use crate::graph::graph_target_item::target_base::set_path_budget_limit;
 use crate::graph::graph_target_item::target_base::{PRINT_DEPTH, check_print_budget};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::print_arena::{StmtList, stmt_list_new};
+use crate::ir::print_arena::{StmtList, empty_stmt_list};
 
-use super::print_graph_args::PrintGraphInnerInputs;
-use super::print_graph_tail::PrintBudgetGuard;
+use super::loop_precontinue::PrintBudgetGuard;
+use super::print_inputs::PrintGraphInnerInputs;
 
 /// One iteration's translate step: `Ok(parse_next)`
 /// to proceed, `Err(restart_part)` to restart the
@@ -78,7 +78,7 @@ fn check_recursion_level(level: i32, all_parts_len: usize) {
     );
 }
 
-pub(crate) fn print_graph_inner<'a>(
+pub(crate) fn print_graph_with_cx<'a>(
     graph: &'a mut GraphContext,
     cx: &'a mut PrintCx<'_>,
     stack_in: &'a mut TranslateStack,
@@ -160,7 +160,7 @@ pub(crate) fn print_graph_inner<'a>(
             }
         };
 
-        if let Some((next_parent, next_part, next_ret)) = part_tail(
+        if let Some((next_parent, next_part, next_ret)) = advance_print_cursor(
             session.graph,
             session.cx,
             &mut session.state,
@@ -242,7 +242,7 @@ fn print_session_setup<'a, 'b>(
         }
         d.set(d.get() + 1);
     });
-    let ret = ret_in.unwrap_or_else(stmt_list_new);
+    let ret = ret_in.unwrap_or_else(empty_stmt_list);
     let code = graph.code.clone();
     PrintSession {
         graph,
@@ -263,6 +263,6 @@ fn print_session_setup<'a, 'b>(
         state: PrintState::new(),
         // Assigned from ret_local at each iteration start
         // (before any read).
-        current_ret: stmt_list_new(),
+        current_ret: empty_stmt_list(),
     }
 }

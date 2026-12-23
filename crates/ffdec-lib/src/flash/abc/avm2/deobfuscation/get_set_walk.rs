@@ -21,16 +21,16 @@ use crate::graph::model::local_data::{CreateInputs, LocalDataParts};
 use crate::graph::not_compile_time_item::NotCompileTimeItem;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::translate_stack::TranslateStack;
-use crate::ir::counters::add_path_step;
+use crate::ir::counters::increment_path_counter;
 use crate::ir::node::Node;
 
 use super::get_set::{
-    EXECUTION_LIMIT, ExecuteInstructionsArgs, is_get_local, is_if_type_code, is_set_local,
+    EXECUTION_LIMIT, ExecuteInstructionsInputs, is_get_local, is_if_type_code, is_set_local,
     local_reserved_count, register_id,
 };
 
 /// Outcome of one re-execution step.
-enum GetSetStep {
+enum GetSetOutcome {
     Next,
     Break,
     Return,
@@ -69,8 +69,8 @@ pub(crate) struct GetSetWalk<'a> {
 
 impl<'a> GetSetWalk<'a> {
     /// Seeds walk state from the execute arguments.
-    pub(crate) fn new(args: ExecuteInstructionsArgs<'a>) -> Self {
-        let ExecuteInstructionsArgs {
+    pub(crate) fn new(args: ExecuteInstructionsInputs<'a>) -> Self {
+        let ExecuteInstructionsInputs {
             code,
             body,
             abc,
@@ -145,7 +145,7 @@ impl<'a> GetSetWalk<'a> {
     /// pattern ends.
     pub(crate) fn run(&mut self) {
         while self.idx >= 0 && self.idx <= i32::try_from(self.end_idx).unwrap_or(i32::MAX) {
-            add_path_step();
+            increment_path_counter();
             if self.processed > EXECUTION_LIMIT {
                 break;
             }
@@ -154,9 +154,9 @@ impl<'a> GetSetWalk<'a> {
                 break;
             };
             match self.step(&ins, index) {
-                GetSetStep::Next => {}
-                GetSetStep::Break => break,
-                GetSetStep::Return => return,
+                GetSetOutcome::Next => {}
+                GetSetOutcome::Break => break,
+                GetSetOutcome::Return => return,
             }
         }
     }
@@ -299,26 +299,26 @@ impl<'a> GetSetWalk<'a> {
     }
 
     /// One re-execution step.
-    fn step(&mut self, ins: &Avm2Instruction, index: usize) -> GetSetStep {
+    fn step(&mut self, ins: &Avm2Instruction, index: usize) -> GetSetOutcome {
         let ins_code = ins.definition.code;
         if self.try_replace_set_local(ins, ins_code, index) {
-            return GetSetStep::Next;
+            return GetSetOutcome::Next;
         }
         if ins_code == op::NewFunction {
             if self.try_remove_new_function(ins_code, index) {
-                return GetSetStep::Next;
+                return GetSetOutcome::Next;
             }
         } else if !self.translate_ins(ins, ins_code) {
-            return GetSetStep::Return;
+            return GetSetOutcome::Return;
         }
         let ok = is_set_local(ins_code) || ins_code == op::Kill || is_get_local(ins_code);
         if !ok {
-            return GetSetStep::Break;
+            return GetSetOutcome::Break;
         }
         match self.advance(ins, ins_code) {
-            AdvanceOutcome::Normal => GetSetStep::Next,
-            AdvanceOutcome::Ifed => GetSetStep::Break,
-            AdvanceOutcome::Return => GetSetStep::Return,
+            AdvanceOutcome::Normal => GetSetOutcome::Next,
+            AdvanceOutcome::Ifed => GetSetOutcome::Break,
+            AdvanceOutcome::Return => GetSetOutcome::Return,
         }
     }
 }

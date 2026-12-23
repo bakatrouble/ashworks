@@ -47,10 +47,10 @@ pub(crate) fn objects_hash_code(item: Option<ItemId>) -> i32 {
     let Some(item_id) = item else {
         return 0;
     };
-    with_item(item_id, |item| objects_hash_code_inner(Some(item))).unwrap_or_default()
+    with_item(item_id, |item| objects_hash_code_of_item(Some(item))).unwrap_or_default()
 }
 
-fn objects_hash_code_inner(item: Option<&GraphItem>) -> i32 {
+fn objects_hash_code_of_item(item: Option<&GraphItem>) -> i32 {
     let Some(item) = item else {
         return 0;
     };

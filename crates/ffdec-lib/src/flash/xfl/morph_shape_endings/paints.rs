@@ -156,7 +156,7 @@ fn normalized_fill(source: &FillStyle) -> FillStyle {
 /// Java `LINESTYLE.toLineStyle2` (fresh
 /// LINESTYLE2 defaults apart from width and
 /// color).
-fn line_style_to_v2(style: &LineStyle) -> LineStyle2 {
+fn line_style_to_second_version(style: &LineStyle) -> LineStyle2 {
     LineStyle2 {
         width: style.width,
         color: style.color,
@@ -185,7 +185,7 @@ fn paints(shape: &ShapeWithStyle, shape_num: i32) -> Vec<Paint> {
     }
     let lines: Vec<LineStyle2> = match &shape.line_styles {
         LineStyleArray::V2(v) => v.clone(),
-        LineStyleArray::V1(v) => v.iter().map(line_style_to_v2).collect(),
+        LineStyleArray::V1(v) => v.iter().map(line_style_to_second_version).collect(),
     };
     for (i, raw) in lines.iter().enumerate() {
         let mut line = raw.clone();

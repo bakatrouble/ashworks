@@ -15,7 +15,7 @@ use ash_abc_core::structured::Abc;
 
 use crate::flash::abc::rename_type::RenameType;
 use crate::flash::helpers::get_next_id;
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::flash::identifiers_deobfuscation::valid::is_reserved_word2;
 
 use super::swf_rename::{

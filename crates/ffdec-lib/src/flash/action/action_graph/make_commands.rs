@@ -35,7 +35,7 @@ fn store_matches_register(value: ItemId, reg_id: i32) -> bool {
     .unwrap_or_default()
 }
 
-pub(super) fn make_all_commands_impl(
+pub(super) fn make_all_commands_avm2(
     state: &ActionGraph,
     graph: &GraphContext,
     commands: &mut Vec<ItemId>,
@@ -148,7 +148,7 @@ fn is_enumerate_stmt(stmt: &Stmt) -> bool {
 /// to `Stmt::Empty` (its register id is not retained),
 /// so promotion replaces the first empty statement —
 /// approximation noted in the design doc.
-pub(super) fn make_all_commands_stmt_impl(
+pub(super) fn make_all_commands_stmt_avm2(
     state: &ActionGraph,
     graph: &GraphContext,
     cx: &mut PrintCx<'_>,

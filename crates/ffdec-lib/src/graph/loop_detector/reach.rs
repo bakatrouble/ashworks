@@ -9,15 +9,15 @@
 //! `(start, end)` membership, except where Java uses identity
 //! (`==`) — those sites use `Rc::ptr_eq` as noted.
 
-use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorArgs;
+use crate::graph::loop_detector::postdominator::FindNearestCommonPostDominatorInputs;
 use std::collections::VecDeque;
 
 use crate::graph::graph_part;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_::LoopRef;
-use crate::graph::loop_detector::PartKeySet;
-use crate::graph::loop_detector::{LoopDetector, contains_edge, part_set_insert};
+use crate::graph::loop_detector::GraphPartKeySet;
+use crate::graph::loop_detector::{LoopDetector, contains_edge, graph_part_set_insert};
 use crate::graph::prev_next_walker::PrevNextWalker;
 
 /// Candidate break part with branch count (Java inner class
@@ -85,7 +85,7 @@ pub fn compare_candidates(
 }
 
 /// Arguments for [`is_shared_pre_continue_join`].
-pub(crate) struct IsSharedPreContinueJoinArgs<'a> {
+pub(crate) struct IsSharedPreContinueJoinInputs<'a> {
     pub target: &'a GraphPartRef,
     pub out_parts: &'a [GraphPartRef],
     pub abrupt_targets: &'a [GraphPartRef],
@@ -244,8 +244,8 @@ impl LoopDetector {
 
     /// Java `isSharedPreContinueJoin`.
     #[must_use]
-    pub(crate) fn is_shared_pre_continue_join(self, args: &IsSharedPreContinueJoinArgs) -> bool {
-        let IsSharedPreContinueJoinArgs {
+    pub(crate) fn is_shared_pre_continue_join(self, args: &IsSharedPreContinueJoinInputs) -> bool {
+        let IsSharedPreContinueJoinInputs {
             target,
             out_parts,
             abrupt_targets,
@@ -256,7 +256,7 @@ impl LoopDetector {
         } = *args;
         let mut boundaries: Vec<GraphPartRef> = abrupt_targets.to_vec();
         for part in exception_targets {
-            part_set_insert(&mut boundaries, part.clone());
+            graph_part_set_insert(&mut boundaries, part.clone());
         }
         boundaries.retain(|part| !part_eq(part, target));
         let mut continuation = target.clone();
@@ -282,7 +282,7 @@ impl LoopDetector {
         local_exits.retain(|part| !contains_part(&boundaries, part));
         local_exits.len() > 1
             && self
-                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorArgs {
+                .find_nearest_common_post_dominator(&FindNearestCommonPostDominatorInputs {
                     start_parts: &local_exits,
                     back_edges,
                     stop_parts: &boundaries,
@@ -372,8 +372,8 @@ impl LoopDetector {
         // Key sets, not linear scans: reachable/loop-body
         // membership here is per part over thousands of
         // parts (Java sets are hash-backed).
-        let loop_body_keys = PartKeySet::from_parts(&loop_body);
-        let reachable_keys = PartKeySet::from_parts(&reachable);
+        let loop_body_keys = GraphPartKeySet::from_parts(&loop_body);
+        let reachable_keys = GraphPartKeySet::from_parts(&reachable);
         for part in &reachable {
             if part.borrow().start >= self.code_size {
                 continue;

@@ -341,7 +341,7 @@ fn handle_declare_reg_minreg_numeric_default_and_undefined() {
 
 #[test]
 fn move_super_out_of_early_return_moves_rest_into_negated_if() {
-    use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_ir_tail::move_super_out_of_early_return_ir;
+    use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_ir_finishing::move_super_out_of_early_return_ir;
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     use std::rc::Rc;
 

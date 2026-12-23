@@ -130,11 +130,11 @@ fn process_one_if(
         }
     }
 
-    process_one_if_tail(cond, then_, els, list, i);
+    apply_if_tail_rules(cond, then_, els, list, i);
 }
 
 /// Tail rules of [`process_one_if`].
-fn process_one_if_tail(
+fn apply_if_tail_rules(
     cond: &mut super::ExprRef,
     then_: &mut Vec<Stmt>,
     els: &mut Vec<Stmt>,

@@ -13,7 +13,7 @@ use super::Lower;
 use super::names;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::ir::names::PrintCtx;
-use crate::ir::{As3Metadata, As3MethodBody, As3MethodKind, As3Param, Stmt};
+use crate::ir::{As3Metadata, As3MethodKind, As3Param, ConvertedAs3Method, Stmt};
 use ash_asc_parser::lexer::string::decode_string_escapes;
 
 /// Modifier words text to structured attrs (source order kept;
@@ -85,13 +85,13 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
 }
 
 /// Arguments for [`method_stmt`].
-pub(super) struct MethodStmtArgs<'a> {
+pub(super) struct MethodStmtInputs<'a> {
     pub modifiers: &'a str,
     pub name: &'a str,
     pub kind: As3MethodKind,
     pub parameters: &'a [As3Param],
     pub return_type: Option<&'a str>,
-    pub body: Option<&'a As3MethodBody>,
+    pub body: Option<&'a ConvertedAs3Method>,
     pub metadata: &'a [As3Metadata],
 }
 
@@ -99,7 +99,7 @@ impl Lower<'_> {
     /// Naming context for one converted method body (the token
     /// printer's per-body resolution: raw register names
     /// re-resolved against the used-deobfuscations base set).
-    fn method_ctx(&self, body: &As3MethodBody) -> PrintCtx {
+    fn method_ctx(&self, body: &ConvertedAs3Method) -> PrintCtx {
         let mut ctx = self.ctx().clone();
         let mut reg_names = std::collections::HashMap::with_capacity(body.reg_names.len());
         for (reg, name) in &body.reg_names {
@@ -117,7 +117,7 @@ impl Lower<'_> {
 
     /// Lowered statements of one converted method body under
     /// its own naming context.
-    pub(super) fn method_stmts(&self, body: &As3MethodBody) -> Vec<ast::Stmt> {
+    pub(super) fn method_stmts(&self, body: &ConvertedAs3Method) -> Vec<ast::Stmt> {
         let ctx = self.method_ctx(body);
         Lower::new(&ctx).stmts(&body.body.stmts)
     }
@@ -289,8 +289,8 @@ impl Lower<'_> {
 
     /// Method/getter/setter/function declaration.
     #[must_use]
-    pub(super) fn method_stmt(&self, args: &MethodStmtArgs) -> ast::Stmt {
-        let MethodStmtArgs {
+    pub(super) fn method_stmt(&self, args: &MethodStmtInputs) -> ast::Stmt {
+        let MethodStmtInputs {
             modifiers,
             name,
             kind,

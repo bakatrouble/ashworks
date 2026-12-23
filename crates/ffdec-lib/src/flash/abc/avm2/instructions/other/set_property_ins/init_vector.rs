@@ -51,7 +51,7 @@ pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value:
                 vec![value],
             )));
         }
-        dup_stack_tail(ctx, obj, true);
+        handle_dup_stack(ctx, obj, true);
         return true;
     }
     if is_init_vector {
@@ -64,13 +64,13 @@ pub(super) fn init_vector_segment(ctx: &mut InsTranslateCtx, obj: ItemId, value:
                 construct.object = alloc_current(Box::new(iv));
             }
         });
-        dup_stack_tail(ctx, obj, false);
+        handle_dup_stack(ctx, obj, false);
         return true;
     }
     false
 }
 
-fn dup_stack_tail(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
+fn handle_dup_stack(ctx: &mut InsTranslateCtx, obj: ItemId, move_stack: bool) {
     let obj_rc = must_rc(obj);
     if obj_rc.as_item::<DuplicateItem>().is_none() {
         return;

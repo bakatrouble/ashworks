@@ -13,7 +13,7 @@ use std::fmt;
 
 use crate::flash::types::matrix::Matrix as SwfMatrix;
 
-use super::super::shape::svg_helpers::java_double;
+use super::super::shape::svg_formatting::java_double;
 use super::export_rectangle::ExportRectangle;
 use super::point::Point;
 use crate::numconv::{narrow_f32, sat_i32};

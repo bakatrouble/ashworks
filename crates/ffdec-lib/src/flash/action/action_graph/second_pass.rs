@@ -25,7 +25,7 @@ use super::second_pass_chain::{
 };
 
 /// Java `prepareSecondPass`.
-pub(super) fn prepare_second_pass_impl(
+pub(super) fn prepare_second_pass(
     state: &ActionGraph,
     graph: &mut GraphContext,
     local_data: &dyn BaseLocalData,

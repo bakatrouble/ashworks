@@ -3,12 +3,12 @@
 //! Java `BitSet` behavior behind the postdominator fixed
 //! point and reachability cache.
 
-use ffdec_lib::graph::graph_part::reachability::LeadsToArgs;
+use ffdec_lib::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::reachability_cache::PartBitSet;
+use ffdec_lib::graph::graph::reachability_cache::GraphPartBitSet;
 use ffdec_lib::graph::graph::reachability_plumbing::get_reachability_part_index;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
@@ -27,7 +27,7 @@ use ffdec_lib::graph::graph::reachability::get_reachable_parts;
 #[test]
 fn all_set_covers_exact_range() {
     for len in [0usize, 1, 63, 64, 65, 130] {
-        let bits = PartBitSet::all_set(len);
+        let bits = GraphPartBitSet::all_set(len);
         for index in 0..len {
             assert!(bits.get(index), "len {len} index {index}");
         }
@@ -37,13 +37,13 @@ fn all_set_covers_exact_range() {
 
 #[test]
 fn and_with_intersects_and_trims() {
-    let mut left = PartBitSet::all_set(130);
-    left.and_with(&PartBitSet::all_set(65));
+    let mut left = GraphPartBitSet::all_set(130);
+    left.and_with(&GraphPartBitSet::all_set(65));
     assert!(left.get(64));
     assert!(!left.get(65));
     assert!(!left.get(129));
     // Logical equality ignores trailing zero words.
-    let mut sparse = PartBitSet::new();
+    let mut sparse = GraphPartBitSet::new();
     sparse.set(64);
     left.and_with(&sparse);
     assert!(left.get(64));
@@ -114,7 +114,7 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
                 // miss, closure hit afterwards; both must
                 // equal the walk bit set.
                 for _ in 0..2 {
-                    let got = leads_to(LeadsToArgs {
+                    let got = leads_to(LeadsToInputs {
                         local_data: &closure_ld,
                         gr: &mut closure_graph,
                         code: closure_code.as_ref(),
@@ -132,7 +132,7 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
     // Blocked-entry semantics spot checks (closure path):
     // a blocked part still counts as a direct successor,
     // but is not expanded unless first-can-be-continue.
-    assert!(leads_to(LeadsToArgs {
+    assert!(leads_to(LeadsToInputs {
         local_data: &closure_ld,
         gr: &mut closure_graph,
         code: closure_code.as_ref(),
@@ -142,7 +142,7 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
         throw_states: &closure_throws,
         first_can_be_loop_continue: false,
     }));
-    assert!(!leads_to(LeadsToArgs {
+    assert!(!leads_to(LeadsToInputs {
         local_data: &closure_ld,
         gr: &mut closure_graph,
         code: closure_code.as_ref(),
@@ -152,7 +152,7 @@ fn closure_answers_match_walks_on_blocked_and_throw_graph() {
         throw_states: &closure_throws,
         first_can_be_loop_continue: false,
     }));
-    assert!(leads_to(LeadsToArgs {
+    assert!(leads_to(LeadsToInputs {
         local_data: &closure_ld,
         gr: &mut closure_graph,
         code: closure_code.as_ref(),
@@ -224,7 +224,7 @@ fn closure_truncated_chain_matches_walks() {
                 &walk_parts[to],
             ));
             for _ in 0..2 {
-                let got = leads_to(LeadsToArgs {
+                let got = leads_to(LeadsToInputs {
                     local_data: &closure_ld,
                     gr: &mut closure_graph,
                     code: closure_code.as_ref(),
@@ -242,7 +242,7 @@ fn closure_truncated_chain_matches_walks() {
 
 #[test]
 fn set_grows_and_reads_back() {
-    let mut bits = PartBitSet::new();
+    let mut bits = GraphPartBitSet::new();
     bits.set(0);
     bits.set(200);
     assert!(bits.get(0));

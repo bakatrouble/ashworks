@@ -18,7 +18,7 @@ use super::{ExprKind, ExprRef, Stmt};
 /// (Java `collectTempReads` over the top list).
 #[must_use]
 pub fn collect_temp_reads_list(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, false, true, None)
+    collect_temp_reads_scan(stmts, false, true, None)
 }
 
 /// Like [`collect_temp_reads_list`] but skips matching
@@ -30,7 +30,7 @@ pub fn collect_temp_reads_list_filtered(
     stmts: &[Stmt],
     skip: &dyn Fn(&ExprRef) -> bool,
 ) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, false, true, Some(skip))
+    collect_temp_reads_scan(stmts, false, true, Some(skip))
 }
 
 /// Like [`collect_temp_reads_list`] but without the
@@ -42,10 +42,10 @@ pub fn collect_temp_reads_list_filtered(
 /// readers into trait-slot-const values.
 #[must_use]
 pub fn collect_temp_reads_list_visible(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, false, false, None)
+    collect_temp_reads_scan(stmts, false, false, None)
 }
 
-fn collect_temp_reads_impl(
+fn collect_temp_reads_scan(
     stmts: &[Stmt],
     incl_local_computed: bool,
     incl_captured_text: bool,
@@ -76,7 +76,7 @@ fn collect_temp_reads_impl(
 /// into getlocal `Local` reads).
 #[must_use]
 pub fn collect_temp_reads_list_incl_local_computed(stmts: &[Stmt]) -> HashSet<i32> {
-    collect_temp_reads_impl(stmts, true, true, None)
+    collect_temp_reads_scan(stmts, true, true, None)
 }
 
 fn collect_temp_reads_stmt(

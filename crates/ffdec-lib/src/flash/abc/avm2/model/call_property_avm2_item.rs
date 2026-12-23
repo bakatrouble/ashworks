@@ -81,7 +81,7 @@ impl CallPropertyAvm2Item {
 }
 
 /// Arguments for [`new`].
-pub struct CallPropertyAvm2ItemArgs {
+pub struct CallPropertyAvm2ItemInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub is_void: bool,
@@ -95,8 +95,8 @@ pub struct CallPropertyAvm2ItemArgs {
 impl CallPropertyAvm2Item {
     /// Constructs the item (Java constructor).
     #[must_use]
-    pub fn new(args: CallPropertyAvm2ItemArgs) -> Self {
-        let CallPropertyAvm2ItemArgs {
+    pub fn new(args: CallPropertyAvm2ItemInputs) -> Self {
+        let CallPropertyAvm2ItemInputs {
             instruction,
             line_start_ins,
             is_void,

@@ -20,7 +20,7 @@ use crate::graph::fast_hasher::fast_hash_set;
 
 impl Avm2Graph {
     /// Java `isPartReturnOnly`.
-    pub(super) fn is_part_return_only_impl(&self, part: &GraphPartRef) -> bool {
+    pub(super) fn is_part_return_only_avm2(&self, part: &GraphPartRef) -> bool {
         let mut current = part.clone();
         // Visited by part key (Java `part_eq` membership):
         // a linear Vec scan is quadratic on long chains.
@@ -60,13 +60,13 @@ impl Avm2Graph {
     }
 
     /// Java `canHandleVisited`.
-    pub(super) fn can_handle_visited_impl(
+    pub(super) fn can_handle_visited_avm2(
         &self,
         graph: &GraphContext,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
     ) -> bool {
-        if self.is_part_return_only_impl(part) {
+        if self.is_part_return_only_avm2(part) {
             // Several switch cases may return at the same
             // instruction. Emit return in each path instead
             // of a goto to that return.
@@ -96,7 +96,7 @@ impl Avm2Graph {
     }
 
     /// Java `canUsePrecontinue`.
-    pub(super) fn can_use_precontinue_impl(
+    pub(super) fn can_use_precontinue_avm2(
         &self,
         _local_data: &dyn BaseLocalData,
         loop_: &LoopRef,
@@ -189,7 +189,7 @@ impl Avm2Graph {
     }
 
     /// Java `canHandleLoop`.
-    pub(super) fn can_handle_loop_impl(
+    pub(super) fn can_handle_loop_avm2(
         &self,
         local_data: &dyn BaseLocalData,
         part: &GraphPartRef,
@@ -249,7 +249,7 @@ impl Avm2Graph {
 impl Avm2Graph {
     /// Java `canBeBreakCandidate` body: parts targeted
     /// by a throw state cannot be break candidates.
-    pub(super) fn can_be_break_candidate_impl(
+    pub(super) fn can_be_break_candidate_avm2(
         &self,
         part: &GraphPartRef,
         throw_states: &[ThrowState],

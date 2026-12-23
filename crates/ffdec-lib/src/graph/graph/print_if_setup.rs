@@ -17,11 +17,11 @@ use crate::ir::print_arena::StmtList;
 
 use super::print_branches::detect_always_break_loops;
 
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 
+use super::graph_hooks_base::is_terminal_exit_part;
 use super::hooks::get_if_expression;
 use super::hooks_dispatch::get_next_parts;
-use super::print_helpers::is_terminal_exit_part;
 use super::reachability::get_common_part;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::ir::ExprRef;
@@ -98,7 +98,7 @@ pub(super) fn phase_if_setup(
                 let mut common = true;
                 for branch in &nps {
                     if !Rc::ptr_eq(branch, candidate)
-                        && !leads_to(LeadsToArgs {
+                        && !leads_to(LeadsToInputs {
                             local_data: &*local_borrowed,
                             gr: graph,
                             code: code.as_ref(),

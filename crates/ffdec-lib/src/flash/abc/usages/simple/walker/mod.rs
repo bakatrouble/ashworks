@@ -59,7 +59,7 @@ pub struct HandleMethodInfoInputs<'a> {
 }
 
 /// Arguments for [`AbcWalker::handle_method_body`].
-pub struct HandleMethodBodyArgs<'a1> {
+pub struct HandleMethodBodyInputs<'a1> {
     pub abc: &'a1 Abc,
     pub index: i32,
     pub script_index: i32,
@@ -76,7 +76,7 @@ pub trait AbcWalker {
     fn handle_method_info(&mut self, _call_stack: &[i32], _inputs: &HandleMethodInfoInputs<'_>) {}
 
     /// Handle method body (Java `handleMethodBody`).
-    fn handle_method_body(&mut self, _args: HandleMethodBodyArgs<'_>) {}
+    fn handle_method_body(&mut self, _args: HandleMethodBodyInputs<'_>) {}
 
     /// Handle class (Java `handleClass`).
     fn handle_class(
@@ -106,12 +106,12 @@ pub trait AbcWalker {
     /// `handleTraitMethodGetterSetter`).
     fn handle_trait_method_getter_setter(
         &mut self,
-        _args: HandleTraitMethodGetterSetterArgs<'_, '_>,
+        _args: HandleTraitMethodGetterSetterInputs<'_, '_>,
     ) {
     }
 
     /// Handle trait function (Java `handleTraitFunction`).
-    fn handle_trait_function(&mut self, _args: HandleTraitFunctionArgs<'_, '_>) {}
+    fn handle_trait_function(&mut self, _args: HandleTraitFunctionInputs<'_, '_>) {}
 
     /// Handle trait class (Java `handleTraitClass`).
     fn handle_trait_class(
@@ -141,7 +141,7 @@ pub struct HandleTraitSlotConstInputs<'a> {
 }
 
 /// Arguments for [`AbcWalker::handle_trait_method_getter_setter`].
-pub struct HandleTraitMethodGetterSetterArgs<'a1, 'a2> {
+pub struct HandleTraitMethodGetterSetterInputs<'a1, 'a2> {
     pub abc: &'a1 Abc,
     pub trait_: &'a2 Trait,
     pub script_index: i32,
@@ -152,7 +152,7 @@ pub struct HandleTraitMethodGetterSetterArgs<'a1, 'a2> {
 }
 
 /// Arguments for [`AbcWalker::handle_trait_function`].
-pub struct HandleTraitFunctionArgs<'a1, 'a2> {
+pub struct HandleTraitFunctionInputs<'a1, 'a2> {
     pub abc: &'a1 Abc,
     pub trait_: &'a2 Trait,
     pub script_index: i32,

@@ -18,7 +18,7 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::type_item::TypeItem;
 
-use super::{NestedItemsArgs, NewFunctionAvm2Item};
+use super::{NestedItemsInputs, NewFunctionAvm2Item};
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
@@ -86,7 +86,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 indexing,
                 shared,
                 state,
-                NestedItemsArgs {
+                NestedItemsInputs {
                     seen: &mut seen,
                     call_stack: &call_stack,
                     path: &path,

@@ -13,7 +13,7 @@
 
 use std::rc::Rc;
 
-use super::print_if_branch_helpers::{
+use super::if_branch_printing::{
     IfBranchesPrintInputs, IfFinishInputs, IfFinishOutputs, handle_if_finish, handle_if_make_all,
     handle_if_print_branches, handle_if_ternar_phase,
 };

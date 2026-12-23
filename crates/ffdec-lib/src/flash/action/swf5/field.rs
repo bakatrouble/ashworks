@@ -18,7 +18,7 @@
 use crate::flash::action::model::function_action_item::FunctionActionItemInputs;
 use std::any::Any;
 
-use crate::graph::graph_source_item_container::TranslateContainerArgs;
+use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
@@ -254,8 +254,8 @@ impl Action for ActionDefineFunction {
         "DefineFunction".to_string()
     }
 
-    fn action_translate_container(&self, args: TranslateContainerArgs) {
-        let TranslateContainerArgs {
+    fn action_translate_container(&self, args: TranslateContainerInputs) {
+        let TranslateContainerInputs {
             contents: content,
             line_start_item,
             stack,
@@ -269,7 +269,7 @@ impl Action for ActionDefineFunction {
         // Step-7 flip: the body is already IR; the item
         // carries empty actions and records the built
         // function expression (dual-carry).
-        let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
+        let func_list = FunctionActionItem::nested_function_items(&functions.borrow());
         let body = content.into_iter().next().unwrap_or_default();
         let fti = FunctionActionItem::new(
             Vec::new(),

@@ -7,12 +7,12 @@
 //! keys bounded by the serialized size
 //! (`Amf3Exporter.java:190-215`).
 
-use crate::flash::exporters::amf::amf3::render_args::{
+use crate::flash::exporters::amf::amf3::render_container_inputs::RenderArrayInputs;
+use crate::flash::exporters::amf::amf3::render_container_inputs::RenderDictionaryInputs;
+use crate::flash::exporters::amf::amf3::render_container_inputs::RenderObjectInputs;
+use crate::flash::exporters::amf::amf3::render_vector_inputs::{
     RenderVectorInputs, RenderVectorOutputs, RenderVectorTypedInputs, RenderVectorTypedOutputs,
 };
-use crate::flash::exporters::amf::amf3::render_containers_args::RenderArrayArgs;
-use crate::flash::exporters::amf::amf3::render_containers_args::RenderDictionaryArgs;
-use crate::flash::exporters::amf::amf3::render_containers_args::RenderObjectArgs;
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
@@ -117,7 +117,7 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
             },
             &mut RenderVectorOutputs { processed },
         ),
-        _ => render_value_rest(RenderValueRestArgs {
+        _ => render_value_containers(RenderValueDispatchInputs {
             indent_str,
             new_line,
             processed,
@@ -131,10 +131,10 @@ pub fn render_value<S1: BuildHasher, S2: BuildHasher>(
 }
 
 /// Remaining dispatch of [`render_value`].
-fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderValueRestArgs<'_, S1, S2>,
+fn render_value_containers<S1: BuildHasher, S2: BuildHasher>(
+    args: RenderValueDispatchInputs<'_, S1, S2>,
 ) -> String {
-    let RenderValueRestArgs {
+    let RenderValueDispatchInputs {
         indent_str,
         new_line,
         processed,
@@ -169,7 +169,7 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
                 &mut RenderVectorTypedOutputs { processed },
             )
         }
-        Amf3Value::Object(object) => super::render_containers::render_object(RenderObjectArgs {
+        Amf3Value::Object(object) => super::render_containers::render_object(RenderObjectInputs {
             indent_str,
             new_line,
             processed,
@@ -179,7 +179,7 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
             reference_count,
             object_alias,
         }),
-        Amf3Value::Array(array) => super::render_containers::render_array(RenderArrayArgs {
+        Amf3Value::Array(array) => super::render_containers::render_array(RenderArrayInputs {
             indent_str,
             new_line,
             processed,
@@ -190,7 +190,7 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
             object_alias,
         }),
         Amf3Value::Dictionary(dictionary) => {
-            super::render_containers::render_dictionary(RenderDictionaryArgs {
+            super::render_containers::render_dictionary(RenderDictionaryInputs {
                 indent_str,
                 new_line,
                 processed,
@@ -201,7 +201,7 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
                 object_alias,
             })
         }
-        _ => render_value_tail(RenderValueRestArgs {
+        _ => render_value_misc_kinds(RenderValueDispatchInputs {
             indent_str,
             new_line,
             processed,
@@ -215,10 +215,10 @@ fn render_value_rest<S1: BuildHasher, S2: BuildHasher>(
 }
 
 /// Tail dispatch of [`render_value`].
-fn render_value_tail<S1: BuildHasher, S2: BuildHasher>(
-    args: RenderValueRestArgs<'_, S1, S2>,
+fn render_value_misc_kinds<S1: BuildHasher, S2: BuildHasher>(
+    args: RenderValueDispatchInputs<'_, S1, S2>,
 ) -> String {
-    let RenderValueRestArgs {
+    let RenderValueDispatchInputs {
         indent_str,
         new_line,
         processed,
@@ -298,7 +298,7 @@ fn render_value_tail<S1: BuildHasher, S2: BuildHasher>(
 }
 
 /// Arguments for [`render_value_rest`].
-struct RenderValueRestArgs<'a, S1: BuildHasher, S2: BuildHasher> {
+struct RenderValueDispatchInputs<'a, S1: BuildHasher, S2: BuildHasher> {
     indent_str: &'a str,
     new_line: &'a str,
     processed: &'a mut Vec<Amf3Value>,

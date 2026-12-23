@@ -27,7 +27,7 @@ use crate::graph::unit_arena::must_rc;
 
 impl TranslateStack {
     /// `pop()` with the recorded IR counterpart (S3 dual-carry).
-    pub(crate) fn pop_entry_impl(&mut self) -> Option<(ItemId, Option<crate::ir::ExprRef>)> {
+    pub(crate) fn pop_entry_and_ir(&mut self) -> Option<(ItemId, Option<crate::ir::ExprRef>)> {
         if !self.output_queue.is_empty() {
             let old_queue: Vec<Node> = std::mem::take(&mut self.output_queue);
             self.finish_block_connected(false);
@@ -43,10 +43,10 @@ impl TranslateStack {
             self.connected_output = Some(connected);
             if !self.items.is_empty() {
                 // Java: `return pop();` (recursive).
-                return self.pop_entry_impl();
+                return self.pop_entry_and_ir();
             }
             if let Some(mut connected) = self.connected_output.take() {
-                let value = self.pop_from_output_inner(&mut connected, 0, true);
+                let value = self.pop_from_connected_output(&mut connected, 0, true);
                 self.connected_output = Some(connected);
                 if let Some(value) = value {
                     return Some((value, None));
@@ -177,7 +177,7 @@ impl TranslateStack {
             return;
         }
         let mut target = OutputSink::Boxes(output);
-        self.finish_block_impl(&mut target, make_branch);
+        self.finish_block_to_sink(&mut target, make_branch);
     }
 
     /// Internal finish against the owned connected output
@@ -188,12 +188,12 @@ impl TranslateStack {
         };
         {
             let mut target = OutputSink::Nodes(&mut connected);
-            self.finish_block_impl(&mut target, make_branch);
+            self.finish_block_to_sink(&mut target, make_branch);
         }
         self.connected_output = Some(connected);
     }
 
-    fn finish_block_impl(&mut self, output: &mut OutputSink<'_>, make_branch: bool) {
+    fn finish_block_to_sink(&mut self, output: &mut OutputSink<'_>, make_branch: bool) {
         if self.do_no_push_items_to_output {
             output.take_queue(&mut self.output_queue);
             return;

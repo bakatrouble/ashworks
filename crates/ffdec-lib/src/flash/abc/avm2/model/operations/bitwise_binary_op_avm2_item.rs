@@ -27,7 +27,7 @@ pub struct BitwiseBinaryOpAvm2ItemBase {
 }
 
 /// Arguments for [`new`].
-pub struct BitwiseBinaryOpAvm2ItemBaseArgs {
+pub struct BitwiseBinaryOpAvm2ItemBaseInputs {
     pub instruction: Option<Rc<Avm2Instruction>>,
     pub line_start_ins: Option<Rc<Avm2Instruction>>,
     pub precedence: i32,
@@ -58,8 +58,8 @@ impl BitwiseBinaryOpAvm2ItemBase {
 
     /// Constructs the shared state (Java constructor).
     #[must_use]
-    pub fn new(args: BitwiseBinaryOpAvm2ItemBaseArgs) -> Self {
-        let BitwiseBinaryOpAvm2ItemBaseArgs {
+    pub fn new(args: BitwiseBinaryOpAvm2ItemBaseInputs) -> Self {
+        let BitwiseBinaryOpAvm2ItemBaseInputs {
             instruction,
             line_start_ins,
             precedence,

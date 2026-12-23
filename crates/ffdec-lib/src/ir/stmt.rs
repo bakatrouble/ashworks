@@ -7,7 +7,7 @@ use ash_abc_core::structured::Trait;
 
 use crate::graph::graph_part::GraphPartRef;
 
-use super::as3_decl::{As3Metadata, As3MethodBody, As3MethodKind, As3Param};
+use super::as3_decl::{As3Metadata, As3MethodKind, As3Param, ConvertedAs3Method};
 use super::{Catch, ExprRef, SwitchCase, TypeExpr};
 use crate::graph::dotted_chain::DottedChain;
 
@@ -321,13 +321,13 @@ pub enum Stmt {
         /// Return type text.
         return_type: Option<Rc<str>>,
         /// Body (`None` prints the signature-only form).
-        body: Option<Box<As3MethodBody>>,
+        body: Option<Box<ConvertedAs3Method>>,
         /// Metadata entries wrapping the declaration.
         metadata: Vec<As3Metadata>,
     },
     /// Inline converted body spliced among declarations
     /// (class/script initializer bodies).
-    As3InlineBody(Box<As3MethodBody>),
+    As3InlineBody(Box<ConvertedAs3Method>),
     /// Trait slot/const declaration (finish-pass form of
     /// legacy `TraitSlotConstAvm2Item`; prints through the
     /// slot/const token builder from the IR value).

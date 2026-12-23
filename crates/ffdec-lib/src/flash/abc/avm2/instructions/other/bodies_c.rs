@@ -20,7 +20,7 @@ pub mod get_property_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::{
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::{
         multiname_stack_extra, multiname_str, scan_slot_const_type,
     };
     use crate::flash::abc::avm2::instructions::ins_behavior::pop_operand;
@@ -72,10 +72,10 @@ pub mod get_property_ins {
         multiname: &FullMultinameAvm2Item,
     ) -> PropertyTypeResolution {
         let obj_rc = must_rc(obj);
-        resolve_property_type_inner(ctx, &obj_rc, multiname)
+        resolve_property_type_of_item(ctx, &obj_rc, multiname)
     }
 
-    fn resolve_property_type_inner(
+    fn resolve_property_type_of_item(
         ctx: &InsTranslateCtx,
         obj: &GraphItem,
         multiname: &FullMultinameAvm2Item,

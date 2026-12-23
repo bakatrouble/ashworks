@@ -3,7 +3,7 @@
 //! collisions, Event parameters, preserved
 //! names, and flag-off byte invariance.
 
-use ffdec_lib::flash::abc::types::method_body::write::ToSourceMethodBodyWithHeuristicArgs;
+use ffdec_lib::flash::abc::types::method_body::write::ToSourceMethodBodyWithHeuristicInputs;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -13,7 +13,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::method_body::heuristic_names::type_base_name;
 use ffdec_lib::flash::abc::types::method_body::{
-    heuristic_local_names, to_source_method_body, to_source_method_body_with_heuristic,
+    decompile_method_to_as3, heuristic_local_names, to_source_method_body_with_heuristic,
 };
 
 // Opcode bytes per the generated definition table.
@@ -294,17 +294,18 @@ fn to_source_flag_off_is_byte_identical() {
             RETURNVOID,
         ],
     );
-    let off = to_source_method_body(&abc, &index, &body, 10, 0, -1, &[]);
-    let off_explicit = to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
-        abc: &abc,
-        abc_index: &index,
-        body: &body,
-        swf_version: 10,
-        script_index: 0,
-        class_index: -1,
-        call_stack: &[],
-        heuristic_local_names: false,
-    });
+    let off = decompile_method_to_as3(&abc, &index, &body, 10, 0, -1, &[]);
+    let off_explicit =
+        to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicInputs {
+            abc: &abc,
+            abc_index: &index,
+            body: &body,
+            swf_version: 10,
+            script_index: 0,
+            class_index: -1,
+            call_stack: &[],
+            heuristic_local_names: false,
+        });
     assert_eq!(off, off_explicit, "flag off must not change output");
     assert!(
         off.contains("_loc2_"),
@@ -312,7 +313,7 @@ fn to_source_flag_off_is_byte_identical() {
     );
     assert!(off.contains("_loc3_"), "off keeps synthetic local: {off:?}");
 
-    let on = to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicArgs {
+    let on = to_source_method_body_with_heuristic(&ToSourceMethodBodyWithHeuristicInputs {
         abc: &abc,
         abc_index: &index,
         body: &body,

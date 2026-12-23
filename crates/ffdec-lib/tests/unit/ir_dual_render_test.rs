@@ -8,7 +8,7 @@
 //! compare. Skipped silently when the sample SWF is
 //! absent. `FFDEC_SDT_ONLY=3,17` restricts bodies.
 
-use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+use ffdec_lib::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use ffdec_lib::graph::model::local_data::CreateInputs;

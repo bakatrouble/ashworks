@@ -14,11 +14,11 @@ pub mod get_set_walk;
 pub mod group_parts;
 pub mod jumps;
 pub mod push_false_if_false;
+pub mod register_search;
+pub mod register_search_walk;
 pub mod registers;
-pub mod registers_old;
-pub mod registers_old_walk;
 pub mod simple;
-pub mod simple_old;
+pub mod simple_walk;
 pub mod zero_jumps_null_pushes;
 
 pub use deobfuscation_level::DeobfuscationLevel;

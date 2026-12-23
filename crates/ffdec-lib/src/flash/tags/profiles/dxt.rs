@@ -35,7 +35,7 @@ fn color1(gamma: u32, alpha: u32) -> u32 {
 }
 
 // Java getDXTColor2_1 (DDSReader.java:480-486): 2*c0/3 + c1/3.
-fn color2_1(c0: u32, c1: u32, alpha: u32) -> u32 {
+fn interp_color_two_to_one(c0: u32, c1: u32, alpha: u32) -> u32 {
     let radius_val = (2 * BIT5[wrap_usize_u32((c0 & 0xFC00) >> 11)]
         + BIT5[wrap_usize_u32((c1 & 0xFC00) >> 11)])
         / 3;
@@ -47,7 +47,7 @@ fn color2_1(c0: u32, c1: u32, alpha: u32) -> u32 {
 }
 
 // Java getDXTColor1_1 (DDSReader.java:488-494): (c0+c1)/2.
-fn color1_1(c0: u32, c1: u32, alpha: u32) -> u32 {
+fn interp_color_equal(c0: u32, c1: u32, alpha: u32) -> u32 {
     let radius_val = u32::midpoint(
         BIT5[wrap_usize_u32((c0 & 0xFC00) >> 11)],
         BIT5[wrap_usize_u32((c1 & 0xFC00) >> 11)],
@@ -70,14 +70,14 @@ fn dxt_color(c0: u32, c1: u32, alpha: u32, time_param: u32) -> u32 {
         1 => color1(c1, alpha),
         2 => {
             if c0 > c1 {
-                color2_1(c0, c1, alpha)
+                interp_color_two_to_one(c0, c1, alpha)
             } else {
-                color1_1(c0, c1, alpha)
+                interp_color_equal(c0, c1, alpha)
             }
         }
         _ => {
             if c0 > c1 {
-                color2_1(c1, c0, alpha)
+                interp_color_two_to_one(c1, c0, alpha)
             } else {
                 0
             }

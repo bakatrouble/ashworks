@@ -10,7 +10,7 @@ use ash_abc_core::structured::{Abc, MethodBody, Trait};
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 
-use super::{MethodBodyRemoveTrapsArgs, method_body_remove_traps};
+use super::{MethodBodyRemoveTrapsInputs, method_body_remove_traps};
 
 /// Read-only inputs of [`method_body_deobfuscate`].
 pub struct MethodBodyDeobfuscateInputs<'a> {
@@ -51,7 +51,7 @@ pub fn method_body_deobfuscate(
             code.remove_dead_code(body);
         }
         DeobfuscationLevel::RemoveTraps => {
-            let _ = method_body_remove_traps(MethodBodyRemoveTrapsArgs {
+            let _ = method_body_remove_traps(MethodBodyRemoveTrapsInputs {
                 code,
                 body,
                 abc,

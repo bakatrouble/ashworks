@@ -36,7 +36,7 @@ pub struct Order2Curve {
 }
 
 /// Arguments for [`add_instance`].
-pub struct AddInstanceArgs<'a1> {
+pub struct AddInstanceInputs<'a1> {
     pub curves: &'a1 mut Vec<Rc<Curve>>,
     pub x0: f64,
     pub y0: f64,
@@ -106,7 +106,7 @@ impl Order2Curve {
         let mut tmp = [0.0_f64; 10];
         let numparams = Self::get_horizontal_params(y0, cy0, y1, &mut tmp);
         if numparams == 0 {
-            Self::add_instance(AddInstanceArgs {
+            Self::add_instance(AddInstanceInputs {
                 curves,
                 x0,
                 y0,
@@ -129,7 +129,7 @@ impl Order2Curve {
         Self::split(&mut tmp, 0, t);
         let i0 = if direction == INCREASING { 0 } else { 4 };
         let i1 = 4 - i0;
-        Self::add_instance(AddInstanceArgs {
+        Self::add_instance(AddInstanceInputs {
             curves,
             x0: tmp[i0],
             y0: tmp[i0 + 1],
@@ -139,7 +139,7 @@ impl Order2Curve {
             y1: tmp[i0 + 5],
             direction,
         });
-        Self::add_instance(AddInstanceArgs {
+        Self::add_instance(AddInstanceInputs {
             curves,
             x0: tmp[i1],
             y0: tmp[i1 + 1],
@@ -153,8 +153,8 @@ impl Order2Curve {
 
     /// Adds one monotonic instance (Java
     /// `addInstance`; horizontal pieces dropped).
-    pub fn add_instance(args: AddInstanceArgs<'_>) {
-        let AddInstanceArgs {
+    pub fn add_instance(args: AddInstanceInputs<'_>) {
+        let AddInstanceInputs {
             curves,
             x0,
             y0,

@@ -15,7 +15,7 @@ pub mod set_property_late_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::SetPropertyLate;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// SetPropertyLateIns instruction behavior (Java `SetPropertyLateIns`).
@@ -72,7 +72,7 @@ pub mod sweep_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Sweep;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// SweepIns instruction behavior (Java `SweepIns`).
@@ -129,7 +129,7 @@ pub mod verify_op_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::VerifyOp;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// VerifyOpIns instruction behavior (Java `VerifyOpIns`).
@@ -186,7 +186,7 @@ pub mod verify_pass_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::VerifyPass;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// VerifyPassIns instruction behavior (Java `VerifyPassIns`).
@@ -243,7 +243,7 @@ pub mod wb_ins {
 
     use crate::flash::abc::avm2::instructions::avm2_instructions::Wb;
     use crate::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
-    use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::verify_no_flash_player;
+    use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::verify_no_flash_player;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
 
     /// WbIns instruction behavior (Java `WbIns`).

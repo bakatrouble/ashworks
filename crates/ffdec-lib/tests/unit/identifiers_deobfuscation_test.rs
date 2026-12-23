@@ -16,7 +16,7 @@ use ffdec_lib::flash::identifiers_deobfuscation::print::{
     append_obfuscated_identifier, clear_cache, foo_string, print_identifier,
     write_current_script_replacements,
 };
-use ffdec_lib::flash::identifiers_deobfuscation::rename::DeobfuscateNameArgs;
+use ffdec_lib::flash::identifiers_deobfuscation::rename::DeobfuscateNameInputs;
 use ffdec_lib::flash::identifiers_deobfuscation::valid::{
     assign_deobfuscated_identifier, is_reserved_word, is_reserved_word2, is_valid_name,
     is_valid_name_with_dot, is_valid_name_with_slash, suggest_embed_dollar_hyphen_replacement,
@@ -243,7 +243,7 @@ fn deobfuscate_name_type_number() {
     let mut deobfuscator = IdentifiersDeobfuscation::new();
     let mut names_map: HashMap<_, _> = HashMap::new();
     let first = deobfuscator
-        .deobfuscate_name(DeobfuscateNameArgs {
+        .deobfuscate_name(DeobfuscateNameInputs {
             as3: true,
             text: "9lives",
             first_uppercase: false,
@@ -256,7 +256,7 @@ fn deobfuscate_name_type_number() {
     assert_eq!(first, "instance_1");
     // Same invalid name resolves through the map.
     let again = deobfuscator
-        .deobfuscate_name(DeobfuscateNameArgs {
+        .deobfuscate_name(DeobfuscateNameInputs {
             as3: true,
             text: "9lives",
             first_uppercase: false,
@@ -270,7 +270,7 @@ fn deobfuscate_name_type_number() {
     // A different invalid name under the same usage
     // type increments the counter.
     let second = deobfuscator
-        .deobfuscate_name(DeobfuscateNameArgs {
+        .deobfuscate_name(DeobfuscateNameInputs {
             as3: true,
             text: "8ball",
             first_uppercase: false,
@@ -283,7 +283,7 @@ fn deobfuscate_name_type_number() {
     assert_eq!(second, "instance_2");
     // Valid names are left alone (Java null).
     assert_eq!(
-        deobfuscator.deobfuscate_name(DeobfuscateNameArgs {
+        deobfuscator.deobfuscate_name(DeobfuscateNameInputs {
             as3: true,
             text: "fine",
             first_uppercase: false,
@@ -298,7 +298,7 @@ fn deobfuscate_name_type_number() {
         .all_variable_names_str
         .insert("instance_3".to_string());
     let third = deobfuscator
-        .deobfuscate_name(DeobfuscateNameArgs {
+        .deobfuscate_name(DeobfuscateNameInputs {
             as3: true,
             text: "7up",
             first_uppercase: false,

@@ -262,12 +262,12 @@ impl InsBehavior for OtherBehavior {
         }
     }
     fn stack_pop_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
-        super::behavior_more::stack_pop_count(*self, ins, abc)
+        super::other_behavior_counts::stack_pop_count(*self, ins, abc)
     }
     fn stack_push_count(&self, ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
-        super::behavior_more::stack_push_count(*self, ins, abc)
+        super::other_behavior_counts::stack_push_count(*self, ins, abc)
     }
     fn translate(&self, ctx: &mut InsTranslateCtx) {
-        super::behavior_more::translate(*self, ctx);
+        super::other_behavior_counts::translate(*self, ctx);
     }
 }

@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::reachability_cache::{
-    PartBitSet, ReachabilityCache, ReachabilityContext, ReachabilitySourceKey, identity_addr,
+    GraphPartBitSet, ReachabilityCache, ReachabilityContext, ReachabilitySourceKey, identity_addr,
 };
 use crate::graph::graph::{
     GraphContext, MAX_REACHABILITY_CACHE_ROWS, MAX_REACHABILITY_CACHE_WORDS,
@@ -71,7 +71,7 @@ pub fn get_cached_reachability(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
-) -> Option<PartBitSet> {
+) -> Option<GraphPartBitSet> {
     prepare_reachability_cache(graph, identity_addr(local_data), loops, throw_states);
     let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
     current_cache_mut(graph).and_then(|cache| cache.get(&key).cloned())
@@ -138,7 +138,7 @@ pub fn cache_reachability(
     loops: &[LoopRef],
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
-    reachable_parts: PartBitSet,
+    reachable_parts: GraphPartBitSet,
 ) {
     prepare_reachability_cache(graph, identity_addr(local_data), loops, throw_states);
     cache_reachability_prepared(graph, from, first_can_be_loop_continue, reachable_parts);
@@ -148,7 +148,7 @@ pub(crate) fn cache_reachability_prepared(
     graph: &mut GraphContext,
     from: &GraphPartRef,
     first_can_be_loop_continue: bool,
-    reachable_parts: PartBitSet,
+    reachable_parts: GraphPartBitSet,
 ) {
     let key = ReachabilitySourceKey::new(from.clone(), first_can_be_loop_continue);
     let new_words = reachable_parts.word_count();

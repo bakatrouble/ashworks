@@ -32,7 +32,7 @@ use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::ir::Dialect;
-use ffdec_lib::ir::convert::convert_actions_body;
+use ffdec_lib::ir::convert::finish_action_tree;
 use ffdec_lib::ir::lower_as2::body_source;
 use ffdec_lib::ir::names::PrintCtx;
 
@@ -205,7 +205,7 @@ fn lower_as2_corpus_renders_without_panic() {
                     .state
                     .used_deobfuscations
                     .clone_from(&params.used_deobfuscations);
-                let body = convert_actions_body(
+                let body = finish_action_tree(
                     tree,
                     &local_data.shared,
                     &local_data.state,
@@ -348,7 +348,7 @@ fn lower_as2_fixture_bodies_match_captured_text() {
             }
         };
         let local_data = LocalDataParts::new();
-        let body = convert_actions_body(
+        let body = finish_action_tree(
             tree,
             &local_data.shared,
             &local_data.state,

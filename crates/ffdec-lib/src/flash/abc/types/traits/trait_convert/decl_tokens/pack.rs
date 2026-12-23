@@ -29,7 +29,7 @@ use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;
 use super::class::trait_decl_stmt;
-use super::class_setup::initializer_body;
+use super::class_setup::cached_initializer_method;
 use super::pack_phases::{
     PackStmtsCtx, drain_decl_traits, drain_packaged_traits, finish_remaining_traits,
     pack_directives,
@@ -279,7 +279,7 @@ fn sinit_stmt(
             local_reg_names,
         }
     });
-    Some(Stmt::As3InlineBody(Box::new(initializer_body(
+    Some(Stmt::As3InlineBody(Box::new(cached_initializer_method(
         abc,
         &body_rc,
         &cached,

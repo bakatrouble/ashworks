@@ -8,7 +8,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::contains_part;
-use crate::graph::graph_part::reachability::{LeadsToArgs, leads_to};
+use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::loop_::{Loop, LoopRef};
 use crate::graph::throw_state::ThrowState;
@@ -108,7 +108,7 @@ pub(super) fn get_loops_try_candidate(
     }
     let last_continue = last_loop.borrow().loop_continue.clone();
     let leads = last_continue.as_ref().is_some_and(|target| {
-        leads_to(LeadsToArgs {
+        leads_to(LeadsToInputs {
             local_data,
             gr: graph,
             code: code.as_ref(),
@@ -172,7 +172,7 @@ pub(super) fn get_loops_try_block(
             early_return = true;
         } else {
             part.borrow_mut().level = level;
-            is_loop = leads_to(LeadsToArgs {
+            is_loop = leads_to(LeadsToInputs {
                 local_data,
                 gr: graph,
                 code: code.as_ref(),

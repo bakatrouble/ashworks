@@ -2,7 +2,7 @@
 //! Statement lowering dispatch.
 
 use crate::graph::token_render::as3_parsed_stmt;
-use crate::ir::lower::decl::MethodStmtArgs;
+use crate::ir::lower::decl::MethodStmtInputs;
 use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;
 
@@ -127,7 +127,7 @@ impl Lower<'_> {
                     )),
                 }),
             )),
-            _ => self.stmt_rest(stmt),
+            _ => self.control_flow_stmt(stmt),
         }
     }
 
@@ -179,7 +179,7 @@ impl Lower<'_> {
     }
 
     /// Second dispatch group of [`Self::stmt`].
-    fn stmt_rest(&self, stmt: &Stmt) -> ast::Stmt {
+    fn control_flow_stmt(&self, stmt: &Stmt) -> ast::Stmt {
         match stmt {
             Stmt::If {
                 cond, then_, els, ..
@@ -262,12 +262,12 @@ impl Lower<'_> {
                     })
                 }
             }
-            _ => self.stmt_rest2(stmt),
+            _ => self.declaration_and_goto_stmt(stmt),
         }
     }
 
     /// Third dispatch group of [`Self::stmt`].
-    fn stmt_rest2(&self, stmt: &Stmt) -> ast::Stmt {
+    fn declaration_and_goto_stmt(&self, stmt: &Stmt) -> ast::Stmt {
         match stmt {
             Stmt::Continue { label, .. } => ast::Stmt::new(ast::StmtKind::Continue {
                 label: label.map(loop_symbol),
@@ -325,7 +325,7 @@ impl Lower<'_> {
                 return_type,
                 body,
                 metadata,
-            } => self.method_stmt(&MethodStmtArgs {
+            } => self.method_stmt(&MethodStmtInputs {
                 modifiers,
                 name,
                 kind: *kind,

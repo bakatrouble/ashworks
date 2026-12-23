@@ -7,7 +7,7 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part, part_eq};
 
-use super::finally_switch_helpers::{
+use super::finally_switch_search::{
     get_local_register_id, is_get_local_ins, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use super::throw_states::scope_pos_after;
@@ -63,7 +63,7 @@ pub(super) fn walk_catch_parts_reg(
 }
 
 /// Arguments for [`walk_catch_parts`].
-pub(super) struct WalkCatchPartsArgs<'a> {
+pub(super) struct WalkCatchPartsInputs<'a> {
     pub graph: &'a mut GraphContext,
     pub stats: &'a CodeStats,
     pub part: &'a GraphPartRef,
@@ -75,8 +75,8 @@ pub(super) struct WalkCatchPartsArgs<'a> {
 }
 
 /// Java `walkCatchParts` (splits parts at scope drops).
-pub(super) fn walk_catch_parts(args: WalkCatchPartsArgs) {
-    let WalkCatchPartsArgs {
+pub(super) fn walk_catch_parts(args: WalkCatchPartsInputs) {
+    let WalkCatchPartsInputs {
         graph,
         stats,
         part,
@@ -160,7 +160,7 @@ pub(super) fn walk_catch_parts(args: WalkCatchPartsArgs) {
     catch_parts.push(part.clone());
     for next in part.borrow().next_parts.clone() {
         let next_start = next.borrow().start;
-        walk_catch_parts(WalkCatchPartsArgs {
+        walk_catch_parts(WalkCatchPartsInputs {
             graph,
             stats,
             part: &next,

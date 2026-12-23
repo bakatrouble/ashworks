@@ -20,11 +20,11 @@ use super::types::{ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, Trait
 /// inner storage (mutations copy-on-write through
 /// `Rc::make_mut`, build-time only in practice).
 pub struct AbcIndexing {
-    inner: Rc<AbcIndexingInner>,
+    inner: Rc<AbcIndexingState>,
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct AbcIndexingInner {
+pub struct AbcIndexingState {
     pub(crate) parent: Option<Box<AbcIndexing>>,
     pub(crate) abcs: Vec<Rc<Abc>>,
     pub(crate) selected_pos: Option<usize>,
@@ -51,7 +51,7 @@ impl Clone for AbcIndexing {
 impl Default for AbcIndexing {
     fn default() -> Self {
         Self {
-            inner: Rc::new(AbcIndexingInner::default()),
+            inner: Rc::new(AbcIndexingState::default()),
         }
     }
 }
@@ -63,7 +63,7 @@ impl std::fmt::Debug for AbcIndexing {
 }
 
 impl std::ops::Deref for AbcIndexing {
-    type Target = AbcIndexingInner;
+    type Target = AbcIndexingState;
 
     fn deref(&self) -> &Self::Target {
         &self.inner
@@ -95,9 +95,9 @@ impl AbcIndexing {
     #[must_use]
     pub fn with_parent(parent: Option<Box<AbcIndexing>>) -> Self {
         Self {
-            inner: Rc::new(AbcIndexingInner {
+            inner: Rc::new(AbcIndexingState {
                 parent,
-                ..AbcIndexingInner::default()
+                ..AbcIndexingState::default()
             }),
         }
     }

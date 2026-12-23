@@ -19,7 +19,7 @@ use super::types::{
 };
 
 /// Arguments for [`index_traits`].
-struct IndexTraitsArgs<'a> {
+struct IndexTraitsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub pool: &'a Avm2ConstantPool,
     pub abc_pos: usize,
@@ -41,7 +41,7 @@ impl AbcIndexing {
 
         for (script_pos, script) in abc.scripts.iter().enumerate() {
             let script_index = i32::try_from(script_pos).unwrap_or(i32::MAX);
-            self.index_traits(&IndexTraitsArgs {
+            self.index_traits(&IndexTraitsInputs {
                 abc: &abc,
                 pool: &pool,
                 abc_pos,
@@ -83,7 +83,7 @@ impl AbcIndexing {
                     },
                 );
                 added_classes.push(class_pos);
-                self.index_traits(&IndexTraitsArgs {
+                self.index_traits(&IndexTraitsInputs {
                     abc: &abc,
                     pool: &pool,
                     abc_pos,
@@ -92,7 +92,7 @@ impl AbcIndexing {
                     kind: TraitMapKind::Instance,
                     script_index,
                 });
-                self.index_traits(&IndexTraitsArgs {
+                self.index_traits(&IndexTraitsInputs {
                     abc: &abc,
                     pool: &pool,
                     abc_pos,
@@ -134,8 +134,8 @@ impl AbcIndexing {
         self.selected_pos = Some(abc_pos);
     }
 
-    fn index_traits(&mut self, args: &IndexTraitsArgs) {
-        let IndexTraitsArgs {
+    fn index_traits(&mut self, args: &IndexTraitsInputs) {
+        let IndexTraitsInputs {
             abc,
             pool,
             abc_pos,

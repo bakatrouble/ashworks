@@ -33,12 +33,12 @@ pub(super) fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
 }
 
-use super::get_loops_args::{
-    GetLoopsWalkInputs, GetLoopsWalkOutputs, WalkBranchesInputs, WalkBranchesOutputs,
-};
 use super::get_loops_try::{
     GetLoopsTryInputs, GetLoopsTryOutcome, GetLoopsTryOutputs, get_loops_last_p1,
     get_loops_try_block,
+};
+use super::loop_walk_inputs::{
+    GetLoopsWalkInputs, GetLoopsWalkOutputs, WalkBranchesInputs, WalkBranchesOutputs,
 };
 
 pub(crate) fn get_loops_walk(

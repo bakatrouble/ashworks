@@ -3,7 +3,7 @@
 //! `handleSwitch` (split of `Graph.java`).
 
 use crate::graph::graph::print_stack_ref::PrintGraphInputs;
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use super::hooks_dispatch::check_part;
@@ -40,7 +40,7 @@ pub(crate) fn sort_switch_case_bodies(
             'inner: for j in (i + 1)..case_bodies.len() {
                 let b = case_bodies[i].clone();
                 let b2 = case_bodies[j].clone();
-                if switch_case_leads_to(SwitchCaseLeadsToArgs {
+                if switch_case_leads_to(SwitchCaseLeadsToInputs {
                     graph,
                     local_data: &*cx.inputs.local_data.borrow(),
                     from: &b2,
@@ -50,7 +50,7 @@ pub(crate) fn sort_switch_case_bodies(
                     loops: cx.output.loops.as_slice(),
                     throw_states: &*cx.inputs.throw_states,
                 }) {
-                    if switch_case_leads_to(SwitchCaseLeadsToArgs {
+                    if switch_case_leads_to(SwitchCaseLeadsToInputs {
                         graph,
                         local_data: &*cx.inputs.local_data.borrow(),
                         from: &b,
@@ -67,7 +67,7 @@ pub(crate) fn sort_switch_case_bodies(
                     advance = false;
                     break 'inner;
                 } else if j > i + 1
-                    && switch_case_leads_to(SwitchCaseLeadsToArgs {
+                    && switch_case_leads_to(SwitchCaseLeadsToInputs {
                         graph,
                         local_data: &*cx.inputs.local_data.borrow(),
                         from: &b,
@@ -148,7 +148,7 @@ pub(crate) fn print_switch_case_commands(
         let mut will_have_break = false;
         if i + 1 < case_bodies.len()
             && (independent_cases
-                || !switch_case_leads_to(SwitchCaseLeadsToArgs {
+                || !switch_case_leads_to(SwitchCaseLeadsToInputs {
                     graph,
                     local_data: &*cx.inputs.local_data.borrow(),
                     from: &case_bodies[i].clone(),
@@ -291,7 +291,7 @@ pub(crate) fn have_independent_switch_cases(
 }
 
 /// Arguments for [`switch_case_leads_to`].
-pub(crate) struct SwitchCaseLeadsToArgs<'a> {
+pub(crate) struct SwitchCaseLeadsToInputs<'a> {
     pub graph: &'a mut GraphContext,
     pub local_data: &'a dyn BaseLocalData,
     pub from: &'a GraphPartRef,
@@ -302,8 +302,8 @@ pub(crate) struct SwitchCaseLeadsToArgs<'a> {
     pub throw_states: &'a [ThrowState],
 }
 
-pub(crate) fn switch_case_leads_to(args: SwitchCaseLeadsToArgs) -> bool {
-    let SwitchCaseLeadsToArgs {
+pub(crate) fn switch_case_leads_to(args: SwitchCaseLeadsToInputs) -> bool {
+    let SwitchCaseLeadsToInputs {
         graph,
         local_data,
         from,
@@ -320,7 +320,7 @@ pub(crate) fn switch_case_leads_to(args: SwitchCaseLeadsToArgs) -> bool {
     let Some(code) = graph.code.clone() else {
         return false;
     };
-    leads_to(LeadsToArgs {
+    leads_to(LeadsToInputs {
         local_data,
         gr: graph,
         code: code.as_ref(),

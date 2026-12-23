@@ -47,7 +47,7 @@ pub(super) struct FrameBodyJob {
 }
 
 /// Arguments for [`render_frame_body`].
-pub(super) struct RenderFrameBodyArgs<'a> {
+pub(super) struct RenderFrameScriptsInputs<'a> {
     pub abc: &'a Rc<Abc>,
     pub indexing: &'a AbcIndexing,
     pub body: &'a MethodBody,
@@ -64,8 +64,8 @@ pub(super) struct RenderFrameBodyArgs<'a> {
 /// drop `__setTab_`/`__setAcc_` calls, render
 /// triple-indented. Shared by the sequential
 /// loop and the parallel workers.
-pub(super) fn render_frame_body(args: &RenderFrameBodyArgs) -> String {
-    let RenderFrameBodyArgs {
+pub(super) fn render_frame_scripts(args: &RenderFrameScriptsInputs) -> String {
+    let RenderFrameScriptsInputs {
         abc,
         indexing,
         body,
@@ -211,7 +211,7 @@ pub(super) fn render_frame_bodies_parallel(
         jobs.par_iter()
             .map(|job| {
                 let worker = worker_cache(batch_id, &shared, pack_pos);
-                render_frame_body_opt(&RenderFrameBodyOptArgs {
+                render_frame_body_opt(&RenderFrameScriptsOptInputs {
                     pack_abc: &worker.pack_abc,
                     indexing: &worker.indexing,
                     job: *job,
@@ -227,7 +227,7 @@ pub(super) fn render_frame_bodies_parallel(
 }
 
 /// Arguments for [`render_frame_body_opt`].
-struct RenderFrameBodyOptArgs<'a1, 'a2> {
+struct RenderFrameScriptsOptInputs<'a1, 'a2> {
     pub pack_abc: &'a1 Rc<Abc>,
     pub indexing: &'a2 AbcIndexing,
     pub job: FrameBodyJob,
@@ -238,8 +238,8 @@ struct RenderFrameBodyOptArgs<'a1, 'a2> {
     pub deobfuscation_level: Option<DeobfuscationLevel>,
 }
 
-fn render_frame_body_opt(args: &RenderFrameBodyOptArgs<'_, '_>) -> Option<String> {
-    let RenderFrameBodyOptArgs {
+fn render_frame_body_opt(args: &RenderFrameScriptsOptInputs<'_, '_>) -> Option<String> {
+    let RenderFrameScriptsOptInputs {
         pack_abc,
         indexing,
         job,
@@ -253,7 +253,7 @@ fn render_frame_body_opt(args: &RenderFrameBodyOptArgs<'_, '_>) -> Option<String
         .bodies
         .iter()
         .find(|body| body.method == job.method_index)?;
-    Some(render_frame_body(&RenderFrameBodyArgs {
+    Some(render_frame_scripts(&RenderFrameScriptsInputs {
         abc: pack_abc,
         indexing,
         body,

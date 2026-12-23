@@ -61,10 +61,10 @@ pub trait SetTypeActionItem {
 /// concrete types as elsewhere).
 #[must_use]
 pub fn set_type_get_value(item_id: ItemId) -> Option<ItemId> {
-    with_item(item_id, set_type_get_value_inner).flatten()
+    with_item(item_id, get_value_from_item).flatten()
 }
 
-fn set_type_get_value_inner(item: &GraphItem) -> Option<ItemId> {
+fn get_value_from_item(item: &GraphItem) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -93,10 +93,10 @@ fn set_type_get_value_inner(item: &GraphItem) -> Option<ItemId> {
 /// items (Java interface call).
 #[must_use]
 pub fn set_type_get_object(item_id: ItemId) -> Option<ItemId> {
-    with_item(item_id, set_type_get_object_inner).flatten()
+    with_item(item_id, get_object_from_item).flatten()
 }
 
-fn set_type_get_object_inner(item: &GraphItem) -> Option<ItemId> {
+fn get_object_from_item(item: &GraphItem) -> Option<ItemId> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -125,10 +125,10 @@ fn set_type_get_object_inner(item: &GraphItem) -> Option<ItemId> {
 /// `getCompoundOperator`).
 #[must_use]
 pub fn set_type_compound_operator(item_id: ItemId) -> Option<BinaryOperator> {
-    with_item(item_id, set_type_compound_operator_inner).flatten()
+    with_item(item_id, compound_operator_of_item).flatten()
 }
 
-fn set_type_compound_operator_inner(item: &GraphItem) -> Option<BinaryOperator> {
+fn compound_operator_of_item(item: &GraphItem) -> Option<BinaryOperator> {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;
@@ -159,10 +159,10 @@ fn set_type_compound_operator_inner(item: &GraphItem) -> Option<BinaryOperator> 
 /// panic upstream, preserved there).
 #[must_use]
 pub fn set_type_set_value(item_id: ItemId, value: ItemId) -> bool {
-    with_item_mut(item_id, |item| set_type_set_value_inner(item, value)).unwrap_or_default()
+    with_item_mut(item_id, |item| set_value_on_item(item, value)).unwrap_or_default()
 }
 
-fn set_type_set_value_inner(item: &mut GraphItem, value: ItemId) -> bool {
+fn set_value_on_item(item: &mut GraphItem, value: ItemId) -> bool {
     use super::define_local_action_item::DefineLocalActionItem;
     use super::post_increment_action_item::PostDecrementActionItem;
     use super::post_increment_action_item::PostIncrementActionItem;

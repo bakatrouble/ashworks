@@ -43,5 +43,5 @@ pub use bodies_h::throw_ins;
 pub use bodies_h::timestamp_ins;
 
 mod behavior;
-mod behavior_more;
+mod other_behavior_counts;
 pub use behavior::OtherBehavior;

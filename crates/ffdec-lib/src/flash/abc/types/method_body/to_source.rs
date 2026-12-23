@@ -13,7 +13,7 @@
 //! - A fresh `ScopeStack` per conversion (Java threads caller's).
 //! - Java returns `null` on interruption; port panics (sample probe).
 
-use crate::flash::abc::avm2::avm2_code::to_graph_target_items_args::{
+use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use std::cell::RefCell;
@@ -145,7 +145,7 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
     // keeps the PushFalseIfFalse-only path.
     let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
     let (converted_body, mut code, warnings) =
-        super::convert_method_body(&super::ConvertMethodBodyArgs {
+        super::convert_method_body(&super::ConvertMethodBodyInputs {
             abc,
             body,
             path,

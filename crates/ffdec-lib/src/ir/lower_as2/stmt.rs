@@ -139,12 +139,12 @@ impl Lower<'_> {
                     .as_ref()
                     .map_or_else(|| ast::Expr::placeholder(String::new()), |v| self.expr(v)),
             )),
-            _ => self.stmt_rest(stmt),
+            _ => self.control_flow_stmt(stmt),
         }
     }
 
     /// Second dispatch group of [`Self::stmt`].
-    fn stmt_rest(&self, stmt: &Stmt) -> ast::Statement {
+    fn control_flow_stmt(&self, stmt: &Stmt) -> ast::Statement {
         match stmt {
             Stmt::If {
                 cond, then_, els, ..
@@ -223,12 +223,12 @@ impl Lower<'_> {
                 Span::default(),
                 ast::StatementKind::Throw(vec![self.expr(value)]),
             ),
-            _ => self.stmt_rest2(stmt),
+            _ => self.declaration_and_goto_stmt(stmt),
         }
     }
 
     /// Third dispatch group of [`Self::stmt`].
-    fn stmt_rest2(&self, stmt: &Stmt) -> ast::Statement {
+    fn declaration_and_goto_stmt(&self, stmt: &Stmt) -> ast::Statement {
         match stmt {
             Stmt::Break {
                 label,

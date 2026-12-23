@@ -8,7 +8,7 @@
 //! try-exit guard, and the AS1/2 XFL script
 //! mode threading.
 
-use ffdec_lib::flash::abc::types::method_body::ConvertMethodBodyArgs;
+use ffdec_lib::flash::abc::types::method_body::ConvertMethodBodyInputs;
 use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
@@ -17,8 +17,8 @@ use ash_abc_core::structured::{Abc, Exception, Method, MethodBody};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use ffdec_lib::flash::abc::avm2::deobfuscation::jumps;
-use ffdec_lib::flash::abc::avm2::deobfuscation::registers_old;
-use ffdec_lib::flash::abc::avm2::deobfuscation::simple_old::make_push;
+use ffdec_lib::flash::abc::avm2::deobfuscation::register_search;
+use ffdec_lib::flash::abc::avm2::deobfuscation::simple_walk::make_push;
 use ffdec_lib::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
@@ -92,7 +92,7 @@ fn convert_level_none_keeps_dead_push_dead_code_removes() {
     let abc = fixture_abc();
     // jump +2 (-> returnvoid at 6); pushbyte 7; returnvoid
     let method_body = body(vec![0x10, 0x02, 0x00, 0x00, 0x24, 0x07, 0x47]);
-    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyInputs {
         abc: &abc,
         body: &method_body,
         path: "",
@@ -112,7 +112,7 @@ fn convert_level_none_keeps_dead_push_dead_code_removes() {
             .map(|i| i.definition.name)
             .collect::<Vec<_>>()
     );
-    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyInputs {
         abc: &abc,
         body: &method_body,
         path: "",
@@ -140,7 +140,7 @@ fn convert_level_traps_threads_zero_jump_none_keeps() {
     let abc = fixture_abc();
     // jump +0; returnvoid
     let method_body = body(vec![0x10, 0x00, 0x00, 0x00, 0x47]);
-    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyInputs {
         abc: &abc,
         body: &method_body,
         path: "",
@@ -151,7 +151,7 @@ fn convert_level_traps_threads_zero_jump_none_keeps() {
         trait_: None,
     });
     assert_eq!(code.code.len(), 2, "flag-off keeps the zero jump");
-    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyArgs {
+    let (_c, code, _w) = convert_method_body(&ConvertMethodBodyInputs {
         abc: &abc,
         body: &method_body,
         path: "",
@@ -203,12 +203,12 @@ fn make_push_uses_dummy_inclusive_pool_index() {
 }
 
 #[test]
-fn registers_old_does_not_substitute_across_reassignment() {
+fn register_search_does_not_substitute_across_reassignment() {
     let abc = fixture_abc();
     // pushbyte 0; setlocal1; pushbyte 7; setlocal1; getlocal1; pop; returnvoid
     let mut method_body = body(vec![0x24, 0x00, 0xD5, 0x24, 0x07, 0xD5, 0xD1, 0x29, 0x47]);
     let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
-    registers_old::avm2_code_remove_traps(&mut code, &mut method_body, &abc, 0, -1, false);
+    register_search::avm2_code_remove_traps(&mut code, &mut method_body, &abc, 0, -1, false);
     assert!(
         code.code
             .iter()

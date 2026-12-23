@@ -10,7 +10,7 @@ use crate::flash::abc::avm2::instructions::instruction_set_at;
 /// Replaces `pushfalse; iffalse` traps with
 /// `nop; jump` (Java `avm2CodeRemoveTraps`).
 pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &MethodBody) {
-    let refs = code.visit_code_body(body);
+    let refs = code.compute_code_predecessors(body);
     let nop_definition = instruction_set_at(op::Nop).cloned();
     let jump_definition = instruction_set_at(op::Jump).cloned();
     let (Some(nop_definition), Some(jump_definition)) = (nop_definition, jump_definition) else {

@@ -11,12 +11,12 @@ use ash_abc_core::structured::Abc;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{AbcIndexing, ClassIndexRec, PropertyDef, TypeRef};
-use crate::flash::exporters::script::dependency_parser::abc_helpers::find_script_private_namespace;
-use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::flash::exporters::script::dependency_parser::abc_namespaces::find_script_private_namespace;
+use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Arguments for [`find_property_type_or_call_type`].
-pub struct FindPropertyTypeOrCallTypeArgs<'a1, 'a2> {
+pub struct FindPropertyTypeOrCallTypeInputs<'a1, 'a2> {
     pub cls_chain: &'a1 DottedChain,
     pub prop_name: &'a2 str,
     pub ns_index: i32,
@@ -88,9 +88,9 @@ impl AbcIndexing {
     #[must_use]
     pub fn find_property_type_or_call_type(
         &self,
-        args: &FindPropertyTypeOrCallTypeArgs<'_, '_>,
+        args: &FindPropertyTypeOrCallTypeInputs<'_, '_>,
     ) -> (TypeRef, TypeRef, Option<bool>) {
-        let FindPropertyTypeOrCallTypeArgs {
+        let FindPropertyTypeOrCallTypeInputs {
             cls_chain,
             prop_name,
             ns_index,

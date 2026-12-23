@@ -72,7 +72,7 @@ impl LoopDetector {
         true
     }
 
-    pub(crate) fn part_leads_to_get_prev(
+    pub(crate) fn graph_part_leads_to_get_prev(
         part1: &GraphPartRef,
         part2: &GraphPartRef,
         back_edges: &[GraphPartEdge],

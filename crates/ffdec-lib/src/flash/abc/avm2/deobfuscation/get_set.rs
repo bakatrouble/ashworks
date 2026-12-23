@@ -77,7 +77,7 @@ pub(crate) fn local_reserved_count(abc: &Abc, body: &MethodBody) -> i32 {
 }
 
 /// Arguments for [`execute_instructions`].
-pub(crate) struct ExecuteInstructionsArgs<'a> {
+pub(crate) struct ExecuteInstructionsInputs<'a> {
     pub code: &'a mut Avm2Code,
     pub body: &'a mut MethodBody,
     pub abc: &'a Rc<Abc>,
@@ -88,7 +88,7 @@ pub(crate) struct ExecuteInstructionsArgs<'a> {
     pub code_rc: &'a Rc<Avm2Code>,
 }
 
-fn execute_instructions(args: ExecuteInstructionsArgs) {
+fn execute_instructions(args: ExecuteInstructionsInputs) {
     let mut walk = GetSetWalk::new(args);
     walk.run();
 }
@@ -121,7 +121,7 @@ fn remove_obfuscation_get_sets(
     let code_rc = Rc::new(code.dup());
     let mut i = 0_usize;
     while i < code.code.len() {
-        execute_instructions(ExecuteInstructionsArgs {
+        execute_instructions(ExecuteInstructionsInputs {
             code,
             body,
             abc,

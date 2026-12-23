@@ -80,7 +80,7 @@ pub struct Avm2Deobfuscation {
 }
 
 /// Arguments for [`deobfuscate_name`].
-pub struct DeobfuscateNameArgs<'a> {
+pub struct DeobfuscateNameInputs<'a> {
     pub string_usage_types: &'a mut HashMap<i32, String>,
     pub string_usages: &'a HashSet<i32>,
     pub namespace_usages: &'a HashSet<i32>,
@@ -118,7 +118,7 @@ impl Avm2Deobfuscation {
     /// Whether the string is a valid namespace
     /// part (Java `isValidNSPart`, :101).
     #[must_use]
-    pub fn is_valid_ns_part(&self, text: &str) -> bool {
+    pub fn is_valid_namespace_segment(&self, text: &str) -> bool {
         if is_reserved_word2(text) {
             return false;
         }
@@ -165,7 +165,7 @@ impl Avm2Deobfuscation {
         if self.built_in_ns(Some(&text)).is_some() {
             return true;
         }
-        self.is_valid_ns_part(&text)
+        self.is_valid_namespace_segment(&text)
     }
 
     /// Whether the string at the index is a valid
@@ -263,7 +263,7 @@ impl Avm2Deobfuscation {
         }
         let mut ret: Vec<String> = Vec::with_capacity(chain.len());
         for part in chain.parts() {
-            if self.is_valid_ns_part(&part.name) {
+            if self.is_valid_namespace_segment(&part.name) {
                 ret.push(part.name.clone());
             } else {
                 let replacement = self.foo_string(
@@ -291,8 +291,8 @@ impl Avm2Deobfuscation {
     /// Deobfuscates a name (Java `deobfuscateName`,
     /// :302); returns the effective string index.
     #[must_use]
-    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameArgs) -> i32 {
-        let DeobfuscateNameArgs {
+    pub fn deobfuscate_name(&mut self, args: DeobfuscateNameInputs) -> i32 {
+        let DeobfuscateNameInputs {
             string_usage_types,
             string_usages,
             namespace_usages,

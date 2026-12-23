@@ -47,10 +47,10 @@ pub trait SetTypeAvm2Item {
 /// `instanceof SetTypeAVM2Item`).
 #[must_use]
 pub fn is_set_type_item(item_id: ItemId) -> bool {
-    with_item(item_id, is_set_type_item_inner).unwrap_or_default()
+    with_item(item_id, is_set_type_graph_item).unwrap_or_default()
 }
 
-fn is_set_type_item_inner(item: &GraphItem) -> bool {
+fn is_set_type_graph_item(item: &GraphItem) -> bool {
     item.as_item::<super::init_property_avm2_item::InitPropertyAvm2Item>()
         .is_some()
         || item

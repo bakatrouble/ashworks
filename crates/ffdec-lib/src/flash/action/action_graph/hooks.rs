@@ -10,7 +10,7 @@
 //! `check` hook lives in `check_hook`.
 
 use crate::flash::action::action_graph::check_hook::CheckImplInputs;
-use crate::graph::graph::print_helpers::{BaseCheckInputs, BaseCheckPartWithOutputInputs};
+use crate::graph::graph::graph_hooks_base::{BaseCheckInputs, BaseCheckPartWithOutputInputs};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -33,8 +33,8 @@ use super::super::swf4::{ActionEquals, ActionIf, ActionJump, ActionNot};
 use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
+use crate::graph::graph::graph_hooks_base::base_check_part_with_output;
 use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_helpers::base_check_part_with_output;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::print_arena::sl_extend_plain;
@@ -49,7 +49,7 @@ impl GraphHooksCheck for ActionGraph {
         stack: &mut TranslateStack,
         inputs: &BaseCheckInputs<'_>,
     ) -> Option<Vec<crate::ir::Stmt>> {
-        super::check_hook::check_impl(
+        super::check_hook::run_action_check(
             graph,
             cx,
             stack,
@@ -111,7 +111,7 @@ impl GraphHooks for ActionGraph {
         all_parts: &[GraphPartRef],
         _throw_states: &mut [ThrowState],
     ) {
-        super::before_loops::before_get_loops_impl(self, graph, all_parts);
+        super::before_loops::before_get_loops_avm2(self, graph, all_parts);
     }
 
     fn can_be_break_candidate(
@@ -154,7 +154,7 @@ impl GraphHooks for ActionGraph {
         graph: &GraphContext,
         commands: &[crate::ir::Stmt],
     ) -> Option<crate::ir::ExprRef> {
-        super::short_circuit::get_short_circuit_right_side_impl(self, graph, commands)
+        super::short_circuit::get_short_circuit_right_side_avm2(self, graph, commands)
     }
 
     fn prepare_short_circuit_condition(
@@ -164,9 +164,7 @@ impl GraphHooks for ActionGraph {
         output: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
     ) -> crate::ir::ExprRef {
-        super::short_circuit::prepare_short_circuit_condition_impl(
-            self, graph, condition, output, stack,
-        )
+        super::short_circuit::prepare_short_circuit_condition(self, graph, condition, output, stack)
     }
 
     fn make_all_commands(
@@ -175,7 +173,7 @@ impl GraphHooks for ActionGraph {
         commands: &mut Vec<ItemId>,
         stack: &mut TranslateStack,
     ) {
-        super::make_commands::make_all_commands_impl(self, graph, commands, stack);
+        super::make_commands::make_all_commands_avm2(self, graph, commands, stack);
     }
 
     fn make_all_commands_stmt(
@@ -185,7 +183,7 @@ impl GraphHooks for ActionGraph {
         commands: &mut Vec<crate::ir::Stmt>,
         stack: &mut TranslateStack,
     ) {
-        super::make_commands::make_all_commands_stmt_impl(self, graph, cx, commands, stack);
+        super::make_commands::make_all_commands_stmt_avm2(self, graph, cx, commands, stack);
     }
 
     fn final_process_stack(
@@ -234,7 +232,7 @@ impl GraphHooks for ActionGraph {
         throw_states: &[ThrowState],
         list: &[crate::ir::Stmt],
     ) -> Option<SecondPassData> {
-        Some(super::second_pass::prepare_second_pass_impl(
+        Some(super::second_pass::prepare_second_pass(
             self,
             graph,
             local_data,

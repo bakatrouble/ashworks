@@ -31,7 +31,7 @@ pub(super) mod second_pass_chain;
 pub mod short_circuit;
 pub mod tell_target;
 pub mod translate;
-pub mod wait_body;
+pub mod wait_actions;
 
 use crate::flash::action::action_graph_source::ActionGraphSourceInputs;
 use std::cell::RefCell;

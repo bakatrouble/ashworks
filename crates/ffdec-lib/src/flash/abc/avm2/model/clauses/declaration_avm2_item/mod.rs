@@ -10,7 +10,7 @@
 //! and value/fallback prints go through the span
 //! funnel.)
 
-mod copy_impl;
+mod arena_copy;
 mod tokens_dispatch;
 
 use crate::graph::dotted_chain::DottedChain;
@@ -190,7 +190,7 @@ impl GraphTargetItem for DeclarationAvm2Item {
             };
             return var_stmt_tokens(&get_slot.name_tokens(shared, state).render_as3(), ty, None);
         }
-        self.tokens_rest(shared, state)
+        self.tokens_for_set_local(shared, state)
     }
 
     fn has_return_value(&self) -> bool {

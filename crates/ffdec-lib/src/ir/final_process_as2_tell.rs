@@ -107,9 +107,9 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
     let mut t = 0usize;
     while t < list.len() {
         match scan.step(list, t) {
-            TellStep::Advance => t += 1,
-            TellStep::Removed => {}
-            TellStep::Break => break,
+            TellScanOutcome::Advance => t += 1,
+            TellScanOutcome::Removed => {}
+            TellScanOutcome::Break => break,
         }
     }
     if let (Some(_), None) = (scan.target_start, scan.target_end) {
@@ -142,7 +142,7 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
 }
 
 /// Outcome of one tell-target scan step.
-enum TellStep {
+enum TellScanOutcome {
     Advance,
     Removed,
     Break,
@@ -158,7 +158,7 @@ struct TellScan {
 
 impl TellScan {
     /// One scan step over `list[t]`.
-    fn step(&mut self, list: &mut Vec<Stmt>, t: usize) -> TellStep {
+    fn step(&mut self, list: &mut Vec<Stmt>, t: usize) -> TellScanOutcome {
         let mut break_scan = false;
         // Push unwraps/removals and set-temporary
         // self.target-property removals (Java first block).
@@ -204,12 +204,12 @@ impl TellScan {
         }
         if remove_current {
             list.remove(t);
-            return TellStep::Removed;
+            return TellScanOutcome::Removed;
         }
         if break_scan {
-            return TellStep::Break;
+            return TellScanOutcome::Break;
         }
-        TellStep::Advance
+        TellScanOutcome::Advance
     }
 
     /// One second-scan step over `list[t]`; `true` when a bare

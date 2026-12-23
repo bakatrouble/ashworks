@@ -280,7 +280,7 @@ pub(crate) fn is_ident_start(c: char) -> bool {
     c == '_' || c == '$' || c.is_alphabetic()
 }
 
-pub(crate) fn is_ident_part(c: char) -> bool {
+pub(crate) fn is_identifier_part_char(c: char) -> bool {
     is_ident_start(c) || c.is_ascii_digit()
 }
 

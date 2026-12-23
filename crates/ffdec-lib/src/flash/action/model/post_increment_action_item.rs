@@ -268,10 +268,10 @@ post_op_item!(
 /// `instanceof SetTypeActionItem`).
 #[must_use]
 pub fn is_set_type_action_item(item_id: ItemId) -> bool {
-    with_item(item_id, is_set_type_action_item_inner).unwrap_or_default()
+    with_item(item_id, is_set_type_action_graph_item).unwrap_or_default()
 }
 
-fn is_set_type_action_item_inner(item: &GraphItem) -> bool {
+fn is_set_type_action_graph_item(item: &GraphItem) -> bool {
     item.as_item::<PostIncrementActionItem>().is_some()
         || item.as_item::<PostDecrementActionItem>().is_some()
         || item.as_item::<SetVariableActionItem>().is_some()

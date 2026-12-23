@@ -177,7 +177,7 @@ pub(super) fn stmt_to_expr_clone(stmt: &Stmt) -> ExprRef {
 }
 
 /// Arguments for [`scan_dead_setlocals`].
-pub(super) struct ScanDeadSetlocalsArgs<'a, 'b> {
+pub(super) struct ScanDeadSetlocalsInputs<'a, 'b> {
     pub list: &'a mut Vec<Stmt>,
     pub loop_index: &'a mut usize,
     pub reg_index: i32,
@@ -191,8 +191,8 @@ pub(super) struct ScanDeadSetlocalsArgs<'a, 'b> {
 /// Backwards dead-setlocal scan (Java `scanReg`): removes
 /// preceding setlocals for `reg_index` whose usages (minus
 /// the has-next ip and the next item's own use) are empty.
-pub(super) fn scan_dead_setlocals(args: ScanDeadSetlocalsArgs) {
-    let ScanDeadSetlocalsArgs {
+pub(super) fn scan_dead_setlocals(args: ScanDeadSetlocalsInputs) {
+    let ScanDeadSetlocalsInputs {
         list,
         loop_index,
         reg_index,

@@ -6,7 +6,7 @@
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::graph::graph::GraphContext;
 use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::translate_stack::TranslateStack;
@@ -14,7 +14,7 @@ use crate::ir::ops::BinOp;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
-use super::check_hook_helpers::{StrictSides, opt_part_eq, strict_sides};
+use super::check_sides::{StrictSides, opt_graph_part_eq, strict_sides};
 use crate::graph::graph::translate_part::translate_part_get_stack_with_output_ir;
 use crate::graph::graph_part::reachability::leads_to;
 
@@ -88,7 +88,7 @@ impl Avm2Graph {
             let next_parts = part.borrow().next_parts.clone();
             if next_parts.len() == branch_count {
                 let possible_next = next_parts[branch_num].clone();
-                let reached = self.reached_from_case_body(CaseReachedArgs {
+                let reached = self.reached_from_case_statements(CaseReachedInputs {
                     graph: &mut *graph,
                     cx: &mut *cx,
                     code,
@@ -136,7 +136,7 @@ impl Avm2Graph {
                 part_next[1].clone()
             };
             index_bodies_linear = index_bodies_linear
-                && opt_part_eq(
+                && opt_graph_part_eq(
                     self.get_index_lookup_switch_target(&case_body).as_ref(),
                     index_switch_part,
                 );
@@ -162,8 +162,8 @@ impl Avm2Graph {
     }
 
     /// Whether the next part is already reached from a case body.
-    fn reached_from_case_body(&self, args: CaseReachedArgs) -> bool {
-        let CaseReachedArgs {
+    fn reached_from_case_statements(&self, args: CaseReachedInputs) -> bool {
+        let CaseReachedInputs {
             graph,
             cx,
             code,
@@ -180,7 +180,7 @@ impl Avm2Graph {
             );
         if linear_case {
             let borrowed = cx.inputs.local_data.borrow();
-            return leads_to(LeadsToArgs {
+            return leads_to(LeadsToInputs {
                 local_data: &*borrowed,
                 gr: graph,
                 code: code.as_ref(),
@@ -196,7 +196,7 @@ impl Avm2Graph {
                 return true;
             }
             let borrowed = cx.inputs.local_data.borrow();
-            if leads_to(LeadsToArgs {
+            if leads_to(LeadsToInputs {
                 local_data: &*borrowed,
                 gr: graph,
                 code: code.as_ref(),
@@ -237,7 +237,7 @@ impl Avm2Graph {
 }
 
 /// Arguments for `reached_from_case_body`.
-struct CaseReachedArgs<'a, 'b> {
+struct CaseReachedInputs<'a, 'b> {
     graph: &'a mut GraphContext,
     cx: &'a mut PrintCx<'b>,
     code: &'a std::rc::Rc<dyn GraphSource>,

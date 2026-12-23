@@ -9,20 +9,20 @@
 //! (documented deviations, as elsewhere).
 
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
-use crate::flash::abc::avm2::instructions::ins_behavior::executing_helpers::unwrap_temporary_find_property;
+use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::unwrap_temporary_find_property;
 use crate::flash::abc::avm2::instructions::ins_behavior::resolve_multiname_translate;
-use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultArgs;
+use crate::flash::abc::avm2::instructions::set_type_ins::HandleResultInputs;
 use crate::flash::abc::avm2::instructions::set_type_ins::handle_result;
 use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
 use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
-use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemArgs;
+use crate::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2ItemInputs;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
-use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemArgs;
+use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2ItemInputs;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::item_enum::GraphItem;
@@ -159,7 +159,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
 
     let resolution = resolve_property_type(ctx, obj, &multiname);
     let result_id = if init {
-        let mut item = GraphItem::from(InitPropertyAvm2Item::new(InitPropertyAvm2ItemArgs {
+        let mut item = GraphItem::from(InitPropertyAvm2Item::new(InitPropertyAvm2ItemInputs {
             instruction: Some(ctx.ins_rc()),
             line_start_ins: ctx.line_start_instruction.clone(),
             object: obj,
@@ -172,7 +172,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         handle_compound(ctx, obj, &mut multiname, value, &mut item);
         alloc_current(item)
     } else {
-        let mut item = GraphItem::from(SetPropertyAvm2Item::new(SetPropertyAvm2ItemArgs {
+        let mut item = GraphItem::from(SetPropertyAvm2Item::new(SetPropertyAvm2ItemInputs {
             instruction: Some(ctx.ins_rc()),
             line_start_ins: ctx.line_start_instruction.clone(),
             object: obj,
@@ -186,7 +186,7 @@ pub(super) fn handle_set_property(ctx: &mut InsTranslateCtx, init: bool) {
         alloc_current(item)
     };
 
-    handle_result(HandleResultArgs {
+    handle_result(HandleResultInputs {
         value,
         stack: ctx.stack,
         output: ctx.output,

@@ -8,7 +8,7 @@ use crate::graph::graph::print_if_branch::{HandleIfBranchInputs, HandleIfBranchO
 use crate::graph::graph::print_switch_branch::{
     HandleSwitchBranchInputs, HandleSwitchBranchOutputs,
 };
-use crate::graph::graph_part::reachability::LeadsToArgs;
+use crate::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
@@ -17,7 +17,7 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 
 use super::print_branches_detect::{
-    BreakCreateInputs, BreakCreateOutputs, DetectBreakCommonArgs, detect_break_create_loop,
+    BreakCreateInputs, BreakCreateOutputs, DetectBreakCommonInputs, detect_break_create_loop,
     detect_break_key_sets, detect_break_reachable, detect_break_ref_ok,
     detect_break_resolve_common,
 };
@@ -29,7 +29,7 @@ use super::print_stmt_connected::make_all_commands_cmd;
 use super::print_switch_branch::handle_switch_branch;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_set;
-use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph_part::reachability::leads_to;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
@@ -46,13 +46,13 @@ pub fn base_make_all_branch_commands_cmd(
 }
 
 /// Read-only inputs of [`handle_part_branches`].
-pub struct PartBranchInputs<'a> {
+pub struct GraphPartBranchInputs<'a> {
     pub part: &'a GraphPartRef,
     pub recursion_level: i32,
 }
 
 /// Mutable outputs of [`handle_part_branches`].
-pub struct PartBranchOutputs<'a> {
+pub struct GraphPartBranchOutputs<'a> {
     pub stop_part: &'a mut [GraphPartRef],
     pub stop_part_kind: &'a mut [StopPartKind],
     pub current_ret: &'a mut StmtList,
@@ -65,8 +65,8 @@ pub fn handle_part_branches(
     cx: &mut PrintCx<'_>,
     state: &mut PrintState,
     stack: &mut TranslateStack,
-    inputs: &PartBranchInputs<'_>,
-    outputs: &mut PartBranchOutputs<'_>,
+    inputs: &GraphPartBranchInputs<'_>,
+    outputs: &mut GraphPartBranchOutputs<'_>,
 ) {
     let part = inputs.part;
     let recursion_level = inputs.recursion_level;
@@ -161,7 +161,7 @@ pub fn detect_always_break_loops(
 
     let mut stack: Vec<GraphPartRef> = vec![next_part.clone()];
     let mut visited: std::collections::HashSet<(i32, i32), FastBuildHasher> = fast_hash_set();
-    let mut part_reachable: Option<PartBitSet> = None;
+    let mut part_reachable: Option<GraphPartBitSet> = None;
     'loops: while let Some(p) = stack.pop() {
         visited.insert(part_key(&p));
         if Rc::ptr_eq(&p, part) {
@@ -183,7 +183,7 @@ pub fn detect_always_break_loops(
                 if visited.contains(&part_key(n)) {
                     continue;
                 }
-                if !leads_to(LeadsToArgs {
+                if !leads_to(LeadsToInputs {
                     local_data: &*cx.inputs.local_data.borrow(),
                     gr: graph,
                     code: code.as_ref(),
@@ -195,7 +195,7 @@ pub fn detect_always_break_loops(
                 }) {
                     let n2 = detect_break_resolve_common(
                         &mut *graph,
-                        DetectBreakCommonArgs {
+                        DetectBreakCommonInputs {
                             cx: &*cx,
                             code: code.as_ref(),
                             r,

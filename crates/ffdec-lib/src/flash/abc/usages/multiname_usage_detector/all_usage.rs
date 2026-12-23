@@ -12,7 +12,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULT
 use super::super::multinames::{
     MultinameUsage, TRAITS_TYPE_CLASS, TRAITS_TYPE_INSTANCE, TRAITS_TYPE_SCRIPT,
 };
-use super::{Ctx, find_body, push_usage};
+use super::{Ctx, lookup_body_by_index, push_usage};
 
 /// All multiname usages by multiname index (Java
 /// `findAllUsage`).
@@ -130,7 +130,7 @@ fn check_all_in_method(abc: &Abc, method_info: u32, ret: &mut [Vec<MultinameUsag
         },
     );
 
-    let Some(body) = find_body(abc, method_info) else {
+    let Some(body) = lookup_body_by_index(abc, method_info) else {
         return;
     };
     find_all_in_traits(

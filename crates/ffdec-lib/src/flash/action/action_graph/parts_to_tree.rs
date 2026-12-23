@@ -131,7 +131,7 @@ fn is_set_target_action(action_rc: SourceId) -> bool {
 }
 
 /// Shared state of the part-to-tree walk.
-struct PartTreeWalk<'a> {
+struct ActionTreeWalkState<'a> {
     state: &'a ActionGraph,
     graph: &'a GraphContext,
     output: &'a mut ItemList,
@@ -142,7 +142,7 @@ struct PartTreeWalk<'a> {
     path: &'a str,
 }
 
-impl PartTreeWalk<'_> {
+impl ActionTreeWalkState<'_> {
     /// Source id of the action at `ip`.
     fn action_at(&self, ip: i32) -> Option<SourceId> {
         let borrowed = self.source_actions.borrow();
@@ -305,7 +305,7 @@ pub fn actions_part_to_tree(
     let path = inputs.path;
     let output = &mut *outputs.output;
     let inner_cell = make_inner_cell(state, local_data, stack);
-    let mut walk = PartTreeWalk {
+    let mut walk = ActionTreeWalkState {
         state,
         graph,
         output,

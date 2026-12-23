@@ -48,7 +48,7 @@ pub fn write_place_object2_no_script(
 
 fn write_place2_header(tag: &PlaceObject2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     sos.write_ub(1, i32::from(tag.place_flag_has_clip_actions).into())?;
-    write_place2_flags_tail(tag, sos)
+    write_place2_flags(tag, sos)
 }
 
 fn write_place2_header_no_script(
@@ -56,13 +56,10 @@ fn write_place2_header_no_script(
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     sos.write_ub(1, 0)?;
-    write_place2_flags_tail(tag, sos)
+    write_place2_flags(tag, sos)
 }
 
-fn write_place2_flags_tail(
-    tag: &PlaceObject2Tag,
-    sos: &mut SwfOutputStream,
-) -> SwfOutputResult<()> {
+fn write_place2_flags(tag: &PlaceObject2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     sos.write_ub(1, i32::from(tag.place_flag_has_clip_depth).into())?;
     sos.write_ub(1, i32::from(tag.place_flag_has_name).into())?;
     sos.write_ub(1, i32::from(tag.place_flag_has_ratio).into())?;

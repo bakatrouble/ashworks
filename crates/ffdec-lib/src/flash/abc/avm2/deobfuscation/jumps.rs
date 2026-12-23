@@ -47,7 +47,7 @@ pub fn avm2_code_remove_traps(code: &mut Avm2Code, body: &mut MethodBody) {
 
     loop {
         let mut found = false;
-        let refs = code.visit_code_body(body);
+        let refs = code.compute_code_predecessors(body);
         for i in 0..code.code.len() {
             if code.code[i].definition.code != op::Jump {
                 continue;

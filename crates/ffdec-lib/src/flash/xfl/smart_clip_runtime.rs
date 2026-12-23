@@ -39,10 +39,14 @@ impl<'a> SmartClipRuntime<'a> {
     /// `signature`).
     #[must_use]
     pub fn signature(&self, sprite: &DefineSpriteTag) -> String {
-        self.signature_inner(sprite, &mut HashSet::new())
+        self.signature_with_visiting(sprite, &mut HashSet::new())
     }
 
-    fn signature_inner(&self, sprite: &DefineSpriteTag, visiting: &mut HashSet<i32>) -> String {
+    fn signature_with_visiting(
+        &self,
+        sprite: &DefineSpriteTag,
+        visiting: &mut HashSet<i32>,
+    ) -> String {
         if let Some(cached) = self.cache.borrow().get(&sprite.sprite_id) {
             return cached.clone();
         }
@@ -160,7 +164,7 @@ impl<'a> SmartClipRuntime<'a> {
         if character_id >= 0
             && let Some(ResolvedTag::DefineSprite(child)) = self.swf.get_character(character_id)
         {
-            let child_signature = self.signature_inner(child, visiting);
+            let child_signature = self.signature_with_visiting(child, visiting);
             if !child_signature.is_empty() {
                 let _ = write!(scripts, "{frame}:{depth}:child:{child_signature};");
             }

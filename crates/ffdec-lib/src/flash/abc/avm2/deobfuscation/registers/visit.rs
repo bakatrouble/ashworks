@@ -25,9 +25,9 @@ use crate::flash::abc::avm2::instructions::if_type_ins::is_if_type;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
-use super::super::registers_old::branch_targets;
+use super::super::register_search::branch_targets;
 use super::super::simple::init_local_regs;
-use super::super::simple_old::{is_get_local, is_set_local, local_reserved_count, register_id};
+use super::super::simple_walk::{is_get_local, is_set_local, local_reserved_count, register_id};
 
 /// First register setter (Java
 /// `getFirstRegisterSetter`): `(register, instruction)`.

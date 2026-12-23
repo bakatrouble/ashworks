@@ -47,7 +47,7 @@ pub(super) fn lines_v1(styles: &LineStyleArray) -> Vec<LineStyle> {
     }
 }
 
-pub(super) fn lines2_v2(styles: &LineStyleArray) -> Vec<LineStyle2> {
+pub(super) fn second_version_lines(styles: &LineStyleArray) -> Vec<LineStyle2> {
     match styles {
         LineStyleArray::V1(_) => Vec::new(),
         LineStyleArray::V2(v) => v.clone(),
@@ -123,7 +123,7 @@ impl ShapeLayers {
         if shape_num <= 3 {
             lines.extend(lines_v1(&source.line_styles));
         } else {
-            lines2.extend(lines2_v2(&source.line_styles));
+            lines2.extend(second_version_lines(&source.line_styles));
         }
         let mut walk = SplitWalk {
             shape_num,

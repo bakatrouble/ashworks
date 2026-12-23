@@ -21,7 +21,7 @@ use crate::flash::abc::types::traits::trait_convert::{
 use crate::ir::query;
 use crate::ir::{ExprKind, ExprRef, Stmt, UnOp};
 
-use super::to_graph_ir_tail::group_script_packages;
+use super::to_graph_ir_finishing::group_script_packages;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_PACKAGE_INTERNAL;
 

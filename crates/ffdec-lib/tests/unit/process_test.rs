@@ -25,7 +25,7 @@ use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
 use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::switch_item::SwitchItem;
-use ffdec_lib::graph::model::switch_item::SwitchItemArgs;
+use ffdec_lib::graph::model::switch_item::SwitchItemInputs;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::unit_arena::must_rc;
 
@@ -147,7 +147,7 @@ fn check_continue_at_the_end_removes_trailing_match() {
 fn process_switches_turns_case_continue_into_break() {
     let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
-    let switch = SwitchItem::new(SwitchItemArgs {
+    let switch = SwitchItem::new(SwitchItemInputs {
         dialect: None,
         instruction: None,
         line_start_ins: None,
@@ -170,7 +170,7 @@ fn process_switches_turns_case_continue_into_break() {
 fn fix_switch_end_drops_trailing_break() {
     let mut graph = new_graph_context(None, None, Vec::new(), 0);
     let switch_loop = Loop::new(3, None, None);
-    let mut switch = SwitchItem::new(SwitchItemArgs {
+    let mut switch = SwitchItem::new(SwitchItemInputs {
         dialect: None,
         instruction: None,
         line_start_ins: None,

@@ -3,7 +3,7 @@
 //! `convertSymbolInstance` / frame depth
 //! collapse, `XFLConverter.java:4203-4438` subset).
 
-use crate::flash::xfl::converter::shape::ConvertShapePlanesArgs;
+use crate::flash::xfl::converter::shape::ConvertShapePlanesInputs;
 use ash_xfl::{ElementKind, RawAttrs, TimelineElement};
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -123,7 +123,7 @@ pub(super) fn shape_elements(
     let Some((records, fills, strokes)) = shape_parts(&tag) else {
         return Vec::new();
     };
-    let planes = convert_shape_planes(ConvertShapePlanesArgs {
+    let planes = convert_shape_planes(ConvertShapePlanesInputs {
         converter,
         mat,
         shape_num: shape_num(&tag),

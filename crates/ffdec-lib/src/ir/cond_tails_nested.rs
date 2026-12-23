@@ -6,7 +6,7 @@
 //! surrounding universal loop.
 
 use super::cond_tails_check::{
-    can_structure_nested_tail, collect_jump_addrs, replace_tail_jumps, unconditional_transfer,
+    can_structure_nested_suffix, collect_jump_addrs, replace_tail_jumps, unconditional_transfer,
 };
 use super::{Dialect, Expr, ExprKind, Lit, Stmt};
 
@@ -23,7 +23,7 @@ fn make_break(loop_id: i64) -> Stmt {
 }
 
 /// Nested form (Java `structureNestedConditionalTail`).
-pub(super) fn structure_nested_conditional_tail(
+pub(super) fn structure_nested_conditional_suffix(
     commands: &mut [Stmt],
     index: usize,
     root: &[Stmt],
@@ -92,7 +92,7 @@ fn structure_nested_tail_side(
             prefix.extend(other.iter().cloned());
             (label.clone(), prefix)
         };
-        if can_structure_nested_tail(root, &label_name, &prefix, dialect).is_none() {
+        if can_structure_nested_suffix(root, &label_name, &prefix, dialect).is_none() {
             continue;
         }
         // Live jump addresses for replaceTailJumps
