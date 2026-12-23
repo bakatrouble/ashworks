@@ -7,7 +7,10 @@
 pub use ffdec_swf::exporters::amf;
 pub mod binary_data_exporter;
 pub mod commonshape;
-pub mod exported_file;
+/// Shared exporter plumbing (defined in
+/// `ffdec-swf::exporters::exported_file`); re-exported
+/// here for the existing path.
+pub use ffdec_swf::exporters::exported_file;
 pub mod font4_exporter;
 pub mod font_exporter;
 pub mod image_exporter;

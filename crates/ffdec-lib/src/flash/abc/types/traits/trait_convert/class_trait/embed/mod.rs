@@ -35,14 +35,13 @@ use std::collections::{HashMap, HashSet};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::exporters::exported_file::{character_export_file_name, make_file_name};
-use crate::flash::exporters::image_exporter::ImageTagRef;
-use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
-use crate::flash::exporters::sound_exporter::sound_format;
 use crate::flash::swf::Swf;
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::numconv::{round_to_i32, sat_i32};
+use ffdec_swf::exporters::exported_file::{character_export_file_name, make_file_name};
+use ffdec_swf::types::image_format::sniff_jpeg;
+use ffdec_swf::types::sound_format;
 
 /// Synthesized `[SWF(width=...,height=...,...)]`
 /// document-class line (Java
@@ -148,7 +147,7 @@ fn allow_embed(
     let mut allow = false;
     match character {
         ResolvedTag::DefineBinaryData(_) | ResolvedTag::DefineFont4(_) => allow = true,
-        tag if image_tag_ref(tag).is_some() => {
+        tag if image_embed_extension(tag).is_some() => {
             allow = !indexing.is_instance_of(abc_pos, class_index, "flash.display.BitmapData");
         }
         _ => {}
@@ -159,19 +158,32 @@ fn allow_embed(
     allow
 }
 
-/// Image-tag reference (Java `ImageTag`
-/// implementors), mirroring
-/// `as3_script_exporter::embedded::image_tag_ref`.
-fn image_tag_ref(tag: &ResolvedTag) -> Option<ImageTagRef<'_>> {
-    match tag {
-        ResolvedTag::DefineBits(t) => Some(ImageTagRef::DefineBits(t)),
-        ResolvedTag::DefineBitsJpeg2(t) => Some(ImageTagRef::DefineBitsJpeg2(t)),
-        ResolvedTag::DefineBitsJpeg3(t) => Some(ImageTagRef::DefineBitsJpeg3(t)),
-        ResolvedTag::DefineBitsJpeg4(t) => Some(ImageTagRef::DefineBitsJpeg4(t)),
-        ResolvedTag::DefineBitsLossless(t) => Some(ImageTagRef::DefineBitsLossless(t)),
-        ResolvedTag::DefineBitsLossless2(t) => Some(ImageTagRef::DefineBitsLossless2(t)),
-        _ => None,
-    }
+/// Embedded-image file extension (Java routed
+/// `getImageFormat` under PNG_GIF_JPEG: separate-alpha
+/// JPEG3/4 name `.png`, lossless `.png`, JPEG1 `.jpg`,
+/// JPEG2/3/4 sniffed from payload magic).
+fn image_embed_extension(tag: &ResolvedTag) -> Option<&'static str> {
+    let ext = match tag {
+        ResolvedTag::DefineBitsLossless(_) | ResolvedTag::DefineBitsLossless2(_) => ".png",
+        ResolvedTag::DefineBits(_) => ".jpg",
+        ResolvedTag::DefineBitsJpeg2(t) => sniff_jpeg(&t.image_data.get_range_data()).extension(),
+        ResolvedTag::DefineBitsJpeg3(t) => {
+            if t.bitmap_alpha_data.get_range_data().is_empty() {
+                sniff_jpeg(&t.image_data.get_range_data()).extension()
+            } else {
+                ".png"
+            }
+        }
+        ResolvedTag::DefineBitsJpeg4(t) => {
+            if t.bitmap_alpha_data.get_range_data().is_empty() {
+                sniff_jpeg(&t.image_data.get_range_data()).extension()
+            } else {
+                ".png"
+            }
+        }
+        _ => return None,
+    };
+    Some(ext)
 }
 
 /// Bound class names of a character (Java
@@ -185,7 +197,13 @@ fn class_names_count(character: &ResolvedTag) -> usize {
         ResolvedTag::DefineFont2(t) => t.class_names.len(),
         ResolvedTag::DefineFont3(t) => t.class_names.len(),
         ResolvedTag::DefineFont4(t) => t.class_names.len(),
-        tag => image_tag_ref(tag).map_or(0, |image| image.class_names().len()),
+        ResolvedTag::DefineBits(t) => t.class_names.len(),
+        ResolvedTag::DefineBitsJpeg2(t) => t.class_names.len(),
+        ResolvedTag::DefineBitsJpeg3(t) => t.class_names.len(),
+        ResolvedTag::DefineBitsJpeg4(t) => t.class_names.len(),
+        ResolvedTag::DefineBitsLossless(t) => t.class_names.len(),
+        ResolvedTag::DefineBitsLossless2(t) => t.class_names.len(),
+        _ => 0,
     }
 }
 
@@ -203,14 +221,23 @@ fn stem_parts(character: &ResolvedTag) -> (i32, Option<&str>, &[String]) {
         ResolvedTag::DefineFont2(t) => (t.font_id, t.export_name.as_deref(), &t.class_names),
         ResolvedTag::DefineFont3(t) => (t.font_id, t.export_name.as_deref(), &t.class_names),
         ResolvedTag::DefineFont4(t) => (t.font_id, t.export_name.as_deref(), &t.class_names),
-        tag => match image_tag_ref(tag) {
-            Some(image) => (
-                image.character_id(),
-                image.export_name(),
-                image.class_names(),
-            ),
-            None => (0, None, &[]),
-        },
+        ResolvedTag::DefineBits(t) => (t.character_id, t.export_name.as_deref(), &t.class_names),
+        ResolvedTag::DefineBitsJpeg2(t) => {
+            (t.character_id, t.export_name.as_deref(), &t.class_names)
+        }
+        ResolvedTag::DefineBitsJpeg3(t) => {
+            (t.character_id, t.export_name.as_deref(), &t.class_names)
+        }
+        ResolvedTag::DefineBitsJpeg4(t) => {
+            (t.character_id, t.export_name.as_deref(), &t.class_names)
+        }
+        ResolvedTag::DefineBitsLossless(t) => {
+            (t.character_id, t.export_name.as_deref(), &t.class_names)
+        }
+        ResolvedTag::DefineBitsLossless2(t) => {
+            (t.character_id, t.export_name.as_deref(), &t.class_names)
+        }
+        _ => (0, None, &[]),
     }
 }
 
@@ -283,11 +310,10 @@ fn embed_lines_for_character(
             }))
         }
         ResolvedTag::DefineFont4(tag) => Some(font4_embed_lines(assets_dir, &stem, tag)),
-        tag => image_tag_ref(tag).map(|image| {
+        tag => image_embed_extension(tag).map(|ext| {
             // Java InstanceInfo.java:192 uses
             // `getImageFormat()` (the routed
             // export format), not the original.
-            let ext = image.export_format(ImageExportMode::PngGifJpeg).extension();
             let file_name = make_file_name(&format!("{stem}{ext}"));
             vec![format!("[Embed(source=\"{assets_dir}{file_name}\")]")]
         }),

@@ -3,3 +3,4 @@
 //! with `ffdec-swf`, the leaf container crate.
 
 pub mod amf;
+pub mod exported_file;
