@@ -145,6 +145,7 @@ mod ir_lower_decl_test;
 mod ir_lower_flow_test;
 mod ir_lower_test;
 mod ir_tokens_sample_test;
+mod ir_trait_const_test;
 mod ir_unit_test;
 mod item_tokens_test;
 mod jpeg_fixer_test;

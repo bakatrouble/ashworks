@@ -23,8 +23,8 @@ use crate::flash::abc::types::traits::trait_convert::value_kind::{
     is_namespace_value_kind, value_kind_as_string,
 };
 use crate::graph::dotted_chain::DottedChain;
+use crate::ir::Stmt;
 use crate::ir::names::PrintCtx;
-use crate::ir::{ExprKind, Stmt};
 
 /// Arguments for [`slot_const_stmt`].
 struct SlotConstStmtArgs<'a> {
@@ -124,11 +124,9 @@ impl Lower<'_> {
         } else {
             String::new()
         };
-        // Function-valued initializers keep the legacy raw
-        // rendering (empty in the token printer).
-        if matches!(value.map(|v| &v.kind), Some(ExprKind::FunctionRef { .. })) {
-            return ast::Stmt::new(ast::StmtKind::Empty);
-        }
+        // Function-valued initializers lower through the
+        // generic value path in `slot_init` below (the legacy
+        // raw path dropped their bodies entirely).
         let is_namespace_decl =
             is_namespace_value_kind(trait_.value_kind) && trait_.type_or_target == 0;
         let plain_name = pool.multiname_get_name(name_index, &HashSet::new(), &[], false, true);
