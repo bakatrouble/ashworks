@@ -6,7 +6,7 @@
 use crate::flash::value_too_large_exception::ValueTooLargeException;
 
 use super::{SwfOutputResult, SwfOutputStream};
-use crate::numconv::{sat_i32, sat_i64, wrap_i32, wrap_i32_u32};
+use crate::numconv::{sat_i32, sat_i64, wrap_i32, wrap_i32_u32, wrap_u32_i64};
 
 impl SwfOutputStream {
     /// Writes UB[nBits] (Java `writeUB`, line 563).
@@ -214,17 +214,8 @@ impl SwfOutputStream {
         // the low 32 bits little-endian (preserved as
         // written upstream).
         let mut bytes = [0u8; 8];
-        #[expect(
-            clippy::cast_sign_loss,
-            reason = "writeLong casts each 32-bit half to a byte; halves are exact"
-        )]
-        let hi = (value >> 32) as u32;
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "writeLong casts each 32-bit half to a byte; halves are exact"
-        )]
-        let lo = value as u32;
+        let hi = wrap_u32_i64(value >> 32);
+        let lo = wrap_u32_i64(value);
         bytes[0..4].copy_from_slice(&hi.to_le_bytes());
         bytes[4..8].copy_from_slice(&lo.to_le_bytes());
         self.write_bytes(&bytes);

@@ -19,7 +19,7 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;
-use crate::numconv::{count_f64_i64, sat_i64, wrap_i32_u32, wrap_usize_i32};
+use crate::numconv::{count_f64_i64, sat_i64, wrap_i32_u32, wrap_u32_i64, wrap_usize_i32};
 
 /// Java `EcmaScript.toNumber` (EcmaScript.java:40-85)
 /// over the port domain. The string arm is the Java
@@ -112,17 +112,13 @@ pub fn object_get(value: &EcmaValue, property: &str) -> EcmaValue {
 /// map to 0; otherwise truncate toward zero and mask to
 /// 32 bits (Java `(long)` cast saturates first).
 #[must_use]
-#[expect(
-    clippy::cast_sign_loss,
-    reason = "(long) saturation then 32-bit mask, by design"
-)]
 pub fn to_uint32(value: &EcmaValue) -> u32 {
     let n = to_number(value);
     if n.is_nan() || n == 0.0 || n.is_infinite() {
         return 0;
     }
     let pos_int = sat_i64(n.signum() * n.abs().floor());
-    (pos_int & 0xffff_ffff) as u32
+    wrap_u32_i64(pos_int & 0xffff_ffff)
 }
 
 /// Java `EcmaScript.toInt32` (:552-554).

@@ -135,6 +135,17 @@ pub const fn wrap_u64_i64(value: i64) -> u64 {
     value as u64
 }
 
+/// Wrapping narrowing of a `u64` bit pattern to
+/// `u32` (low 32 bits).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low 32 bits of the seed/hash value"
+)]
+pub const fn wrap_u32_u64(value: u64) -> u32 {
+    value as u32
+}
+
 /// Wrapping reinterpretation of an `i32` bit pattern
 /// as `u32`.
 #[must_use]

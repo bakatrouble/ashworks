@@ -12,7 +12,7 @@ use super::classic_tween_detector::{DetectedKind, DetectedTween, detect_tweens};
 use crate::flash::xfl::converter::timeline::KEY_MODE_CLASSIC_TWEEN;
 use crate::flash::xfl::converter::timeline::KEY_MODE_MOTION_TWEEN;
 use crate::flash::xfl::converter::timeline::KEY_MODE_NORMAL;
-use crate::numconv::wrap_usize_u32;
+use crate::numconv::{sat_u32, wrap_usize_u32};
 
 /// Apply tween detection to collapsed depth
 /// frames (Java XML rewrite, lines 198-250):
@@ -132,12 +132,7 @@ fn motion_tween_frames(
 ) -> Vec<XflFrame> {
     // Duration from AnimationCore duration (ms -> frames,
     // Java lines 201-206: (lastTime+1000)/1000).
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "whole-frame duration from millisecond span"
-    )]
-    let duration = (object.duration / 1000.0) as u32;
+    let duration = sat_u32(object.duration / 1000.0);
     let mut frame = frames[i].clone();
     frame.duration = duration;
     frame.tween_type = Some("motion object".to_string());

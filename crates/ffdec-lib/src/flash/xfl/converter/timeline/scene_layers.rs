@@ -15,7 +15,7 @@ use crate::flash::timeline::sound_stream_range::SoundStreamFrameRange;
 use crate::flash::xfl::converter::character::character_id;
 use crate::flash::xfl::converter::context::Converter;
 use crate::flash::xfl::converter::media::sound_usage_attrs;
-use crate::numconv::{wrap_i32_usize, wrap_usize_i32};
+use crate::numconv::{wrap_i32_usize, wrap_u32_usize, wrap_usize_i32};
 
 pub(super) fn convert_sound_layers(
     converter: &mut Converter<'_>,
@@ -74,10 +74,6 @@ enum SoundLayerSource<'a> {
 }
 
 /// One sound layer of [`convert_sound_layers`].
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "convertSoundLayer with int frame indices"
-)]
 fn convert_one_sound_layer(
     converter: &mut Converter<'_>,
     scene_start: usize,
@@ -100,7 +96,7 @@ fn convert_one_sound_layer(
             }
             let mut frames = Vec::new();
             if start != 0 {
-                frames.push(empty_frame(0, start as u32));
+                frames.push(empty_frame(0, wrap_u32_usize(start)));
             }
             let raw = RawAttrs::from([
                 ("keyMode".to_string(), KEY_MODE_NORMAL.to_string()),
@@ -109,7 +105,7 @@ fn convert_one_sound_layer(
             ]);
             frames.push(XflFrame {
                 index: scene_start + start,
-                duration: (frame_count - start) as u32,
+                duration: wrap_u32_usize(frame_count - start),
                 tween_type: None,
                 label: None,
                 script: None,
@@ -155,13 +151,13 @@ fn convert_one_sound_layer(
             let start = offset - scene_start;
             let mut frames = Vec::new();
             if start != 0 {
-                frames.push(empty_frame(0, start as u32));
+                frames.push(empty_frame(0, wrap_u32_usize(start)));
             }
             let mut raw = RawAttrs::from([("keyMode".to_string(), KEY_MODE_NORMAL.to_string())]);
             raw.extend(attrs);
             frames.push(XflFrame {
                 index: offset,
-                duration: (frame_count - start) as u32,
+                duration: wrap_u32_usize(frame_count - start),
                 tween_type: None,
                 label: None,
                 script: None,

@@ -28,6 +28,7 @@
 use crate::flash::tags::define_sound_tag::DefineSoundTag;
 
 use super::modes::sound_export_mode::SoundExportMode;
+use crate::numconv::{wrap_u32, wrap_u32_usize};
 
 /// Sound format ids (Java `SoundFormat.FORMAT_*`,
 /// `SoundFormat.java:53-67`).
@@ -132,28 +133,28 @@ fn write_le(out: &mut Vec<u8>, value: u32, bytes: usize) {
 fn create_wav_from_pcm(rate_hz: i32, sample16bit: bool, stereo: bool, data: &[u8]) -> Vec<u8> {
     let num_channels: u32 = if stereo { 2 } else { 1 };
     let bits_per_sample: u32 = if sample16bit { 16 } else { 8 };
-    let byte_rate = (rate_hz.max(0) as u32) * num_channels * bits_per_sample / 8;
+    let byte_rate = (wrap_u32(rate_hz.max(0))) * num_channels * bits_per_sample / 8;
     let block_align = num_channels * bits_per_sample / 8;
 
     let mut fmt_chunk = Vec::new();
     write_le(&mut fmt_chunk, 1, 2); // PCM
     write_le(&mut fmt_chunk, num_channels, 2);
-    write_le(&mut fmt_chunk, rate_hz.max(0) as u32, 4);
+    write_le(&mut fmt_chunk, wrap_u32(rate_hz.max(0)), 4);
     write_le(&mut fmt_chunk, byte_rate, 4);
     write_le(&mut fmt_chunk, block_align, 2);
     write_le(&mut fmt_chunk, bits_per_sample, 2);
 
     let mut chunks = Vec::new();
     chunks.extend_from_slice(b"fmt ");
-    write_le(&mut chunks, fmt_chunk.len() as u32, 4);
+    write_le(&mut chunks, wrap_u32_usize(fmt_chunk.len()), 4);
     chunks.extend_from_slice(&fmt_chunk);
     chunks.extend_from_slice(b"data");
-    write_le(&mut chunks, data.len() as u32, 4);
+    write_le(&mut chunks, wrap_u32_usize(data.len()), 4);
     chunks.extend_from_slice(data);
 
     let mut out = Vec::new();
     out.extend_from_slice(b"RIFF");
-    write_le(&mut out, 4 + chunks.len() as u32, 4);
+    write_le(&mut out, 4 + wrap_u32_usize(chunks.len()), 4);
     out.extend_from_slice(b"WAVE");
     out.extend_from_slice(&chunks);
     out
@@ -188,7 +189,7 @@ fn wrap_flv(tag: &DefineSoundTag, data: &[u8]) -> Vec<u8> {
     out.extend_from_slice(&[0, 0, 0, 0]);
     out.extend_from_slice(&[0, 0, 0]);
     out.extend_from_slice(&audio);
-    let tag_size = (11 + audio.len()) as u32;
+    let tag_size = wrap_u32_usize(11 + audio.len());
     out.extend_from_slice(&tag_size.to_be_bytes());
     out
 }

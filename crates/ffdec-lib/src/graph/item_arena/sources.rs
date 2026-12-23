@@ -12,7 +12,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 use crate::graph::unit_arena::must_source_rc;
-use crate::numconv::wrap_usize_u32;
+use crate::numconv::{wrap_u32_usize, wrap_usize_u32};
 
 /// Handle into a [`SourceArena`].
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -128,8 +128,7 @@ impl SourceArena {
             u32::try_from(self.items.len()).is_ok(),
             "arena item count exceeds u32::MAX"
         );
-        #[allow(clippy::cast_possible_truncation, reason = "asserted above")]
-        let id = SourceId(self.items.len() as u32);
+        let id = SourceId(wrap_u32_usize(self.items.len()));
         self.items.push(item);
         id
     }

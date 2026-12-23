@@ -32,7 +32,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::utf8_helper::utf8_decode;
 use crate::flash::swf_open_exception::SwfOpenException;
 use crate::flash::types::rgb::Rgb;
-use crate::numconv::count_f64_i64;
+use crate::numconv::{count_f64_i64, wrap_u32_i64};
 
 /// SWF input stream (Java `SWFInputStream` core).
 #[derive(Debug, Clone)]
@@ -256,12 +256,7 @@ impl<'a> SwfInputStream<'a> {
     /// Reads one FLOAT (Java `readFLOAT`).
     pub fn read_float(&mut self) -> Result<f32, EndOfStreamException> {
         let val = self.read_ui32_internal()?;
-        #[expect(
-            clippy::cast_sign_loss,
-            clippy::cast_possible_truncation,
-            reason = "(int) cast of the UI32 long before intBitsToFloat (low 32 bits)"
-        )]
-        let bits = val as u32;
+        let bits = wrap_u32_i64(val);
         Ok(f32::from_bits(bits))
     }
 

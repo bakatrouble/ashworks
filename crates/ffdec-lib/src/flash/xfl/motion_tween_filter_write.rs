@@ -8,7 +8,7 @@ use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::filter_tween_detector::FilterChannel;
 use crate::flash::xfl::filter_tween_detector::strength_percent;
-use crate::numconv::count_f64_i64;
+use crate::numconv::{count_f64_i64, sat_u32};
 
 fn base_attrs() -> RawAttrs {
     RawAttrs::from([
@@ -32,12 +32,7 @@ fn keyframe(time: f64, anchor: f64, previous: (f64, f64), next: (f64, f64)) -> M
 fn packed_color(values: &[f64], component: usize) -> u32 {
     let mut packed: u32 = 0;
     for c in 0..4 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "(long) channel packing of validated bytes"
-        )]
-        let channel = values[component + c] as u32;
+        let channel = sat_u32(values[component + c]);
         packed = (packed << 8) | channel;
     }
     packed

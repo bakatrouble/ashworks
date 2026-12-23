@@ -20,6 +20,7 @@
 use std::io::Read;
 
 use crate::flash::helpers::jpeg_fixer::fix_jpeg;
+use crate::numconv::wrap_u32;
 use image::{DynamicImage, GenericImageView, RgbaImage};
 
 /// Failure modes of pixel extraction.
@@ -139,8 +140,7 @@ pub fn decode_lossless(
     if width <= 0 || height <= 0 {
         return Err(ImagePixelError::BadDimensions(width, height));
     }
-    #[expect(clippy::cast_sign_loss, reason = "guarded positive above")]
-    let (w, h) = (width as u32, height as u32);
+    let (w, h) = (wrap_u32(width), wrap_u32(height));
     let raw = inflate(zlib_data)?;
     let mut cur = Cursor { data: &raw, pos: 0 };
     let mut img = RgbaImage::new(w, h);

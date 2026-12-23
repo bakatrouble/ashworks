@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::target_base::cloned_items;
-use crate::numconv::wrap_usize_u32;
+use crate::numconv::{wrap_u32_usize, wrap_usize_u32};
 
 pub use crate::graph::unit_arena::{
     UnitArenaGuard, current_arena, ensure_unit, ids_from_nodes, must_current_arena, open_unit,
@@ -112,8 +112,7 @@ impl ItemArena {
             u32::try_from(self.items.len()).is_ok(),
             "arena item count exceeds u32::MAX"
         );
-        #[allow(clippy::cast_possible_truncation, reason = "asserted above")]
-        let id = ItemId(self.items.len() as u32);
+        let id = ItemId(wrap_u32_usize(self.items.len()));
         self.items.push(Some(Rc::new(item)));
         self.nodes_created += 1;
         add_live(1);

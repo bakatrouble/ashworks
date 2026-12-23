@@ -13,7 +13,8 @@ use super::{
 };
 use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
 use crate::numconv::{
-    sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_usize_i32,
+    sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_u32,
+    wrap_u32_u64, wrap_usize_i32,
 };
 
 impl EcmaNumberToString {
@@ -24,10 +25,10 @@ impl EcmaNumberToString {
     pub fn new(value: f64) -> Self {
         // Double as bits.
         let mut bits = value.to_bits();
-        let upper = (bits >> 32) as u32;
+        let upper = wrap_u32_u64(bits >> 32);
         let is_negative = (wrap_i32_u32(upper)) < 0;
         let mut exponent =
-            i32::try_from((upper >> (EXP_SHIFT - 32)) & EXP_MASK as u32).unwrap_or(i32::MAX);
+            i32::try_from((upper >> (EXP_SHIFT - 32)) & wrap_u32(EXP_MASK)).unwrap_or(i32::MAX);
         bits &= FRACT_MASK;
 
         // Detect NaN / Infinity.

@@ -44,7 +44,7 @@ use crate::graph::model::binary_op_item::{BinaryOpItemBase, BinaryOpItemBaseArgs
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
-use crate::numconv::{count_f64_u64, sat_i64};
+use crate::numconv::{count_f64_u64, sat_i64, wrap_u32_i64};
 
 pub(crate) fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
@@ -77,7 +77,9 @@ pub(crate) fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
 pub(crate) fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_masked = (sat_i64(to_number_as2(left))) & 0xffff_ffff;
     let right_shift = (sat_i64(to_number_as2(right))) & 0x1f;
-    EcmaValue::Number(count_f64_u64((left_masked as u64) >> (right_shift as u32)))
+    EcmaValue::Number(count_f64_u64(
+        (left_masked as u64) >> (wrap_u32_i64(right_shift)),
+    ))
 }
 
 macro_rules! binary_op_item {

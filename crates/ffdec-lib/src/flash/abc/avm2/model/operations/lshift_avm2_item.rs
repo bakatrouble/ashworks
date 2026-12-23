@@ -31,7 +31,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
-use crate::numconv::sat_i32;
+use crate::numconv::{sat_i32, sat_u32};
 
 /// LShiftAvm2Item (Java `LShiftAVM2Item`).
 #[derive(Debug)]
@@ -139,18 +139,13 @@ impl GraphTargetItem for LShiftAvm2Item {
         self.binary_base().is_variable_computed()
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "LShiftItem get_result converts operands with EcmaScript ToInt32/ToUint32 (truncate toward zero, saturate) before shifting"
-    )]
     fn get_result(&self) -> Option<EcmaValue> {
         let left = with_item(self.binary_base().left_side, |item| item.get_result())
             .unwrap_or_default()?;
         let right = with_item(self.binary_base().right_side, |item| item.get_result())
             .unwrap_or_default()?;
         Some(EcmaValue::Number(f64::from(
-            (sat_i32(left.to_number())).wrapping_shl(right.to_number() as u32),
+            (sat_i32(left.to_number())).wrapping_shl(sat_u32(right.to_number())),
         )))
     }
 
