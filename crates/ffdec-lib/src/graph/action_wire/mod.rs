@@ -11,3 +11,4 @@ pub mod swf3;
 pub mod swf4;
 pub mod swf5;
 pub mod swf6;
+pub mod swf7;

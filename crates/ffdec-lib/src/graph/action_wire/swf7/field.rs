@@ -16,18 +16,18 @@
 //! `ActionUnknown`; the reader checks the length
 //! before dispatching here).
 
-use crate::flash::action::model::function_action_item::FunctionActionItemInputs;
+use crate::graph::action_model::function_action_item::FunctionActionItemInputs;
 use std::any::Any;
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
-use crate::flash::swf_input_stream::SwfInputStream;
+use crate::end_of_stream_exception::EndOfStreamException;
+use crate::swf_input_stream::SwfInputStream;
 
 use std::collections::HashMap;
 
 use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
-use super::super::action::{Action, ActionBase, UTF8_CHARSET};
-use super::super::model::function_action_item::FunctionActionItem;
+use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action_model::function_action_item::FunctionActionItem;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::unit_arena::must_source_rc;
 use crate::numconv::wrap_i32;

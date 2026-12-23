@@ -14,16 +14,16 @@
 
 use std::any::Any;
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
-use crate::flash::swf_input_stream::SwfInputStream;
+use crate::end_of_stream_exception::EndOfStreamException;
+use crate::swf_input_stream::SwfInputStream;
 
-use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
 
 use crate::graph::graph_source_item_container::TranslateContainerInputs;
 
-use super::super::model::clauses::try_action_item::TryActionItem;
 use super::field::ub_i32;
 use super::try_catch_parse::{parse_catch_typed, take_container_segment};
+use crate::graph::action_model::clauses::try_action_item::TryActionItem;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::model::ir_only_item::IrOnlyItem;
 
@@ -242,8 +242,8 @@ impl Action for ActionTry {
                 let name_text = expr_text(name_expr);
                 let var = if name_text.is_empty() {
                     TryActionItem::DEFAULT_EXCEPTION_NAME.to_string()
-                } else if !super::super::model::action_item::is_valid_name(&name_text, &[]) {
-                    super::super::model::action_item::print_identifier(&name_text)
+                } else if !crate::graph::action_model::action_item::is_valid_name(&name_text, &[]) {
+                    crate::graph::action_model::action_item::print_identifier(&name_text)
                 } else {
                     name_text
                 };

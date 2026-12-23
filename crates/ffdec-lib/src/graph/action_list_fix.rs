@@ -6,14 +6,15 @@
 
 use std::collections::HashMap;
 
-use crate::flash::action::action::Action;
-use crate::flash::action::action_list::ActionList;
-use crate::flash::action::special::{ActionDeobfuscateJump, ActionStore};
-use crate::flash::action::swf3::ActionWaitForFrame;
-use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
-use crate::flash::action::swf4::wait::ActionWaitForFrame2;
-
-use super::list::{container_sizes, header_len, is_jump_action, set_container_size};
+use crate::graph::action::Action;
+use crate::graph::action_list::ActionList;
+use crate::graph::action_special::{ActionDeobfuscateJump, ActionStore};
+use crate::graph::action_wire::swf3::ActionWaitForFrame;
+use crate::graph::action_wire::swf4::jump_if::{ActionIf, ActionJump};
+use crate::graph::action_wire::swf4::wait::ActionWaitForFrame2;
+use crate::graph::container_helpers::{
+    container_sizes, header_len, is_jump_action, set_container_size,
+};
 
 type ActionBox = Box<dyn Action>;
 

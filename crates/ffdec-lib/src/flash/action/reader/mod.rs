@@ -275,9 +275,14 @@ pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn
 
 pub mod boolean_context;
 pub mod entry;
-pub mod fix;
+/// Action-list fixup passes (defined in
+/// `graph::action_list_fix` with the action list data);
+/// re-exported here for the existing `reader::fix` path.
+pub use crate::graph::action_list_fix as fix;
 pub mod list;
-pub mod mutate;
+/// Action-list mutation passes (defined in
+/// `graph::action_list_mutate`); re-exported here.
+pub use crate::graph::action_list_mutate as mutate;
 pub mod pools;
 
 pub use entry::{

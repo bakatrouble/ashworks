@@ -66,7 +66,7 @@ pub use crate::graph::action_wire::swf3;
 pub use crate::graph::action_wire::swf4;
 pub use crate::graph::action_wire::swf5;
 pub use crate::graph::action_wire::swf6;
-pub mod swf7;
+pub use crate::graph::action_wire::swf7;
 pub mod unknown_action_exception;
 pub mod unknown_jump_exception;
 

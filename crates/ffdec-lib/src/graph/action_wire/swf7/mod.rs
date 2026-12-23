@@ -13,20 +13,20 @@
 
 use std::any::Any;
 
-use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::base_local_data::BaseLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::translate_stack::TranslateStack;
 
-use super::action::{Action, ActionBase, UTF8_CHARSET};
+use crate::graph::action::{Action, ActionBase, UTF8_CHARSET};
 
 pub mod define_function2_flags;
 pub mod field;
 pub mod try_action;
 pub mod try_catch_parse;
 
-use crate::flash::action::swf5::translate::Kind;
-use crate::flash::action::swf5::translate::calls::implements_op;
-use crate::flash::action::swf5::translate::translate_simple;
+use crate::graph::action_wire::swf5::translate::Kind;
+use crate::graph::action_wire::swf5::translate::calls::implements_op;
+use crate::graph::action_wire::swf5::translate::translate_simple;
 pub use field::ActionDefineFunction2;
 pub use try_action::ActionTry;
 
