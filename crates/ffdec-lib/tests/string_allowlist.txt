@@ -7,7 +7,7 @@ as-format|flash/abc/avm2/model/full_multiname_avm2_item/append.rs|1
 as-format|flash/abc/avm2/model/get_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/get_slot_avm2_item.rs|1
 as-format|flash/abc/avm2/model/init_property_avm2_item.rs|1
-as-format|flash/abc/avm2/model/new_function_avm2_item/mod.rs|2
+as-format|flash/abc/avm2/model/new_function_avm2_item/impl_extra.rs|2
 as-format|flash/abc/avm2/model/set_local_avm2_item/tokens.rs|1
 as-format|flash/abc/avm2/model/set_property_avm2_item.rs|1
 as-format|flash/abc/avm2/model/set_slot_avm2_item/mod.rs|2
