@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Converter: unary operations (split of
-//! `convert/expr2.rs`).
+//! `convert/expr_ops.rs`).
 
 use ash_ast::as3::ast::UnOp as AshUnOp;
 

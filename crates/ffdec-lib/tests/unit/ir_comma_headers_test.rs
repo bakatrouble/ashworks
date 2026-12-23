@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Comma-sequence loop-header restructuring
-//! (`final_process_avm2_comma`): synthesized bodies of the
+//! (`final_process::avm2::comma`): synthesized bodies of the
 //! shapes legacy loop recognition emitted — an empty
 //! do-body with the assignment folded into a comma
 //! condition, and a for-step comma sequence — restructured
@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use ffdec_lib::ir::final_process_avm2_comma::lift_comma_headers;
+use ffdec_lib::ir::final_process::avm2::comma::lift_comma_headers;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 fn local(reg: i32) -> ExprRef {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Converter: exotic property items (split of
-//! `convert/expr3.rs`).
+//! `convert/expr_assign.rs`).
 
 use std::rc::Rc;
 

@@ -7,9 +7,9 @@
 //! (`graph/graph/propagate_loops.rs`).
 
 use super::Stmt;
-use super::cond_tails_check::is_block_stmt;
-use super::final_process_breaks::{change_continue_to_break, fix_switch_end};
 use super::propagate_breaks::as_loop_id;
+use crate::ir::final_process::breaks::{change_continue_to_break, fix_switch_end};
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 /// Loop-item part of `propagateBreaks` for
 /// `list[index]` (Java Graph.java loop section).

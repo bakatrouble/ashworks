@@ -3,7 +3,7 @@
 //! IR boundary (AS2 seam): the reserved
 //! name set behind `allocateFrameLoadedFlag`.
 //! The branch resolution itself lives in
-//! `ir::final_process_as2_frame`.
+//! `ir::final_process::as2::frame`.
 
 use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Negated-comparison simplification
-//! (`final_process_avm2_invert`): `!(a >= b)` flips to
+//! (`final_process::avm2::invert`): `!(a >= b)` flips to
 //! `a < b` only when both operands are provably integral
 //! (no NaN can arise); Number/untyped operands keep the
 //! negated form. Equality flips are exact for all operands.
 
-use ffdec_lib::ir::final_process_avm2_invert::simplify_negated_comparisons;
+use ffdec_lib::ir::final_process::avm2::invert::simplify_negated_comparisons;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt, TypeExpr};
 use std::rc::Rc;
 

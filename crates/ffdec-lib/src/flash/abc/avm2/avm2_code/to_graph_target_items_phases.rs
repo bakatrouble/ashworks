@@ -22,12 +22,12 @@ use super::to_graph_ir_finish::finish_trait_list_ir;
 use super::to_graph_ir_finishing::apply_trailing_trims_ir;
 use super::to_graph_ir_promote_loop::promote_trait_initializers_ir;
 use super::to_graph_target_items_inputs::{ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs};
-use crate::ir::cond_tails::structure_shared_conditional_tails;
 use crate::ir::convert::BODY_CONVERSION_BUDGET;
 use crate::ir::convert::size::COMPUTED_LIMIT;
+use crate::ir::final_process::avm2::comma::lift_and_simplify_all;
+use crate::ir::final_process::avm2::final_process_all_avm2;
 use crate::ir::final_process::base_final_process_all;
-use crate::ir::final_process_avm2::final_process_all_avm2;
-use crate::ir::final_process_avm2_comma::lift_and_simplify_all;
+use crate::ir::final_process::cond_tails::structure_shared_conditional_tails;
 use crate::ir::stack_finish::finish_boundary;
 use crate::ir::temp_reads::collect_temp_reads_list_visible;
 
@@ -120,7 +120,7 @@ pub(super) fn run_final_process_phase(
     {
         match final_data {
             Some(data) => {
-                let mut ctx = crate::ir::final_process_avm2::Avm2FinalCtx {
+                let mut ctx = crate::ir::final_process::avm2::Avm2FinalCtx {
                     data,
                     code: code_cell.clone(),
                     abc: abc.clone(),

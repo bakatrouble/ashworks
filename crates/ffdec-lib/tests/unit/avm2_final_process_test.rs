@@ -3,7 +3,7 @@
 //! on the IR (enumeration re-check, switch merge,
 //! level-0 trims, HasNext-if conversion, setlocal fold
 //! into return), driven through
-//! `ir::final_process_avm2::final_process_all_avm2`.
+//! `ir::final_process::avm2::final_process_all_avm2`.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
-use ffdec_lib::ir::final_process_avm2::{Avm2FinalCtx, final_process_all_avm2};
+use ffdec_lib::ir::final_process::avm2::{Avm2FinalCtx, final_process_all_avm2};
 use ffdec_lib::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, SwitchCase};
 
 use crate::avm2_property_fixture::make_abc;

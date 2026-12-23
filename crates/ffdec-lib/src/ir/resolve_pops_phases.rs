@@ -5,12 +5,12 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use super::cond_tails_check::is_block_stmt;
-use super::final_process_as2::is_function_stmt;
 use super::resolve_pops::{
     collect_pop_ptrs_stmt, is_exit_if, is_set_temporary, resolve_pops_after_exit_ifs,
 };
 use super::{ExprKind, ExprRef, Stmt};
+use crate::ir::final_process::as2::is_function_stmt;
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 /// Recurses into block/function statements; `true` when handled.
 pub(super) fn recurse_into_stmt(list: &mut [Stmt], i: usize) -> bool {

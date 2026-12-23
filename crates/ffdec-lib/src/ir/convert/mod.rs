@@ -25,25 +25,25 @@ use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::must_rc;
-use crate::ir::cond_tails::structure_shared_conditional_tails;
 use crate::ir::final_passes::handle_set_temporary_declarations;
 use crate::ir::final_passes::remove_unreachable_commands;
 use crate::ir::final_passes::remove_unread_set_temporaries;
-use crate::ir::final_process_as2::run_boundary;
+use crate::ir::final_process::as2::run_boundary;
+use crate::ir::final_process::cond_tails::structure_shared_conditional_tails;
 use crate::ir::resolve_pops::promote_unpopped_pushes;
 use crate::ir::stack_finish::finish_boundary_ref;
 use crate::numconv::wrap_usize_u32;
 pub use capture::{check_eval, convert_ty, convert_ty_opt, expr_label, has_children, opaque};
 pub mod expr;
-pub mod expr2;
-pub mod expr3;
 pub mod expr_as2;
 pub mod expr_as2_clauses;
 pub mod expr_as2_items;
+pub mod expr_assign;
 pub mod expr_call;
 pub mod expr_core;
 pub mod expr_exotic;
 pub mod expr_new_items;
+pub mod expr_ops;
 pub mod expr_unary;
 pub mod member;
 pub mod size;
@@ -202,12 +202,12 @@ fn convert_expr_dispatch(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ExprRef {
         check_eval(ctx, item_id, label, &converted);
         return converted;
     }
-    if let Some((label, converted)) = expr2::convert_family(ctx, item_id) {
+    if let Some((label, converted)) = expr_ops::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item_id, label, &converted);
         return converted;
     }
-    if let Some((label, converted)) = expr3::convert_family(ctx, item_id) {
+    if let Some((label, converted)) = expr_assign::convert_family(ctx, item_id) {
         ctx.report.converted_exprs += 1;
         check_eval(ctx, item_id, label, &converted);
         return converted;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `convert_family` tail branches split from
-//! `expr3` for the layout limit.
+//! `expr_assign` for the layout limit.
 
 use crate::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
 use crate::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;

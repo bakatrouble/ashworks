@@ -26,8 +26,8 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script};
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::types::method_body::decompile_bodies_sequential;
-use ffdec_lib::ir::goto_ifs2::contains_command_list;
-use ffdec_lib::ir::goto_ifs2::process_if_gotos2;
+use ffdec_lib::ir::final_process::process_if_gotos_phase2::contains_command_list;
+use ffdec_lib::ir::final_process::process_if_gotos_phase2::process_if_gotos2;
 
 /// Encodes a u30 operand (little-endian 7-bit groups).
 fn u30(mut value: u32) -> Vec<u8> {
@@ -108,7 +108,7 @@ fn decompile_single(code: Vec<u8>, max_stack: u32) -> String {
 /// The blk at path [0,0] ends in an exit item, so a goto
 /// targeting "a" moves blk[0..] after the goto (Java
 /// `processIfGotos2`).
-///  step 6d: IR form (`ir::goto_ifs2`).
+///  step 6d: IR form (`ir::final_process::process_if_gotos_phase2`).
 fn goto_root() -> Vec<ffdec_lib::ir::Stmt> {
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     vec![

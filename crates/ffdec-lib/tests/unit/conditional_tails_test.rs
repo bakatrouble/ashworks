@@ -4,11 +4,11 @@
 //! and the one-loop `structureSharedConditionalTails` form,
 //! over hand-built item lists.
 
-use ffdec_lib::ir::cond_tails::structure_shared_conditional_tails;
 use ffdec_lib::ir::final_passes::handle_set_temporary_declarations;
 use ffdec_lib::ir::final_passes::remove_unreachable_commands;
 use ffdec_lib::ir::final_passes::remove_unread_set_temporaries;
 use ffdec_lib::ir::final_process::base_final_process;
+use ffdec_lib::ir::final_process::cond_tails::structure_shared_conditional_tails;
 use ffdec_lib::ir::resolve_pops::resolve_pops_after_exit_ifs;
 use ffdec_lib::ir::{Dialect, Expr, ExprKind, Lit, Stmt};
 
@@ -109,7 +109,7 @@ fn remove_unread_set_temporaries_keeps_read() {
 #[test]
 fn structure_shared_tail_one_loop_form() {
     //  D3: the pass runs on the IR tree
-    // (`ir::cond_tails::structure_shared_conditional_tails`).
+    // (`ir::final_process::cond_tails::structure_shared_conditional_tails`).
     // branch.then_ = [label "a", true]
     // branch.els = [gate if: then_=[goto "a"], els=[]]
     let gate = Stmt::If {

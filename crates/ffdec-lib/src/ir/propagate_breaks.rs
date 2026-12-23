@@ -9,9 +9,9 @@
 //! faithful restructure of the Java walk.
 
 use super::Stmt;
-use super::cond_tails_check::is_block_stmt;
-use super::final_process_breaks::fix_switch_end;
 use super::resolve_pops::is_exit_stmt;
+use crate::ir::final_process::breaks::fix_switch_end;
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 /// Loop id for the Java `instanceof LoopItem` family
 /// (`While`/`DoWhile`/`For`/`UniversalLoop`/`Switch`;

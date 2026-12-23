@@ -17,11 +17,11 @@
 
 use std::collections::HashSet;
 
-use super::cond_tails_check::is_block_stmt;
-use super::final_process_avm2_equal::expr_value_equals;
 use super::resolve_pops::contains_pop;
 use super::temp_reads::{collect_temp_reads_list, collect_temp_reads_list_filtered};
 use super::{ExprKind, ExprRef, Stmt, UnOp};
+use crate::ir::final_process::avm2::equal::expr_value_equals;
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 /// Through-duplicate unwrap (Java
 /// `getThroughDuplicate`): dup-family temp exprs

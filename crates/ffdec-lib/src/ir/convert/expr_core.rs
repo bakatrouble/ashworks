@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Converter: logical/ternary/comma/temp families (split
-//! of `convert/expr2.rs`).
+//! of `convert/expr_ops.rs`).
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::and_or_items::AndItem;

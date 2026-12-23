@@ -24,7 +24,7 @@ use ffdec_lib::graph::hooks::hooks_dispatch::restore_walked_local_data;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::new_graph_context_with_hooks;
-use ffdec_lib::ir::final_process_avm2_cleanup::final_process_exception_sets;
+use ffdec_lib::ir::final_process::avm2::cleanup::final_process_exception_sets;
 use ffdec_lib::ir::temp_reads::collect_temp_reads_list;
 
 fn local(reg: i32) -> GraphItem {
@@ -137,7 +137,7 @@ fn printed_children_compound_assignment() {
 #[test]
 fn final_process_after_removes_exception_set_slot() {
     //  D3: the segment runs on IR
-    // (`ir::final_process_avm2_cleanup::final_process_exception_sets`).
+    // (`ir::final_process::avm2::cleanup::final_process_exception_sets`).
     use ffdec_lib::ir::{Expr, ExprKind as Ik, Stmt as IrStmt};
     let exception = Expr::new(Ik::Exception {
         variable_name: 0,
@@ -176,7 +176,7 @@ fn final_process_after_removes_exception_set_slot() {
     ];
     let mut data = FinalProcessLocalData::new(Vec::new());
     let addrs = std::collections::HashMap::new();
-    let mut ctx = ffdec_lib::ir::final_process_avm2::Avm2FinalCtx {
+    let mut ctx = ffdec_lib::ir::final_process::avm2::Avm2FinalCtx {
         data: &mut data,
         code: Rc::new(RefCell::new(Avm2Code::new())),
         abc: Rc::new(make_abc()),

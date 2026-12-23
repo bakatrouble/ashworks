@@ -13,9 +13,9 @@
 //! each site, as in the legacy port).
 
 use super::Stmt;
-use super::cond_tails_check::is_block_stmt;
 use super::propagate_breaks::as_loop_id;
 use super::resolve_pops::is_exit_stmt;
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 fn continue_loop_id(stmt: &Stmt) -> Option<i64> {
     match stmt {

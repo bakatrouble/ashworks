@@ -25,8 +25,8 @@ use ffdec_lib::graph::new_graph_context;
 use ffdec_lib::graph::structure::script_end::process_script_end;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::final_process::base_final_process_all;
+use ffdec_lib::ir::final_process::process_if_gotos::process_if_gotos;
 use ffdec_lib::ir::goto_expand::expand_gotos;
-use ffdec_lib::ir::goto_ifs::process_if_gotos;
 use ffdec_lib::ir::merge_conditionals::merge_duplicated_conditionals;
 use ffdec_lib::ir::propagate_breaks::propagate_breaks;
 
@@ -116,7 +116,7 @@ fn process_script_end_strips_trailing() {
 #[test]
 fn process_if_gotos_merges_branch_gotos() {
     //  step 6c: the pass runs on the IR tree
-    // (`ir::goto_ifs::process_if_gotos`).
+    // (`ir::final_process::process_if_gotos::process_if_gotos`).
     use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
     let goto = |label: &str| Stmt::Goto {
         label: Some(label.into()),

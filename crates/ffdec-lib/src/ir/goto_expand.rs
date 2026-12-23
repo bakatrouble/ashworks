@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use super::Stmt;
-use super::cond_tails_check::is_block_stmt;
+use crate::ir::final_process::cond_tails::check::is_block_stmt;
 
 /// Expands gotos (Java `expandGotos`).
 pub fn expand_gotos(list: &mut Vec<Stmt>) {
