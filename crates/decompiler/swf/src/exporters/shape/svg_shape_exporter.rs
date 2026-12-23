@@ -16,17 +16,17 @@
 
 use ash_print::xml::{XmlPrintOptions, element, empty_element, print_node_with_options};
 
-use crate::flash::types::grad_record::GradRecord;
-use crate::flash::types::matrix::Matrix;
-use crate::flash::types::rgba::Rgba;
+use crate::types::grad_record::GradRecord;
+use crate::types::matrix::Matrix;
+use crate::types::rgba::Rgba;
 
 use super::path_data::PathDataBuilder;
 use super::svg_formatting::{
     UNIT_DIVISOR, WIND_NONZERO, base64_encode, java_double, java_f32, populate_gradient,
     svg_transformation_string,
 };
-use crate::flash::types::line_style2::LineStyle2;
-use crate::flash::types::rgb::Rgb;
+use crate::types::line_style2::LineStyle2;
+use crate::types::rgb::Rgb;
 
 /// Bitmap pattern source (Java `getPattern` image fetch).
 pub struct PatternImage {

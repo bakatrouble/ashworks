@@ -3,7 +3,7 @@
 //! Port of `ButtonExportSettings.java`
 //! (`flash/exporters/settings/ButtonExportSettings.java`).
 
-use crate::flash::exporters::modes::button_export_mode::ButtonExportMode;
+use crate::exporters::modes::button_export_mode::ButtonExportMode;
 
 /// Export settings (Java `ButtonExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

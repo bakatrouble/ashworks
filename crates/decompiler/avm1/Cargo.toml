@@ -16,7 +16,6 @@ path = "src/lib.rs"
 [dependencies]
 ffdec-swf = { workspace = true }
 ffdec-graph = { workspace = true }
-ffdec-avm2 = { workspace = true }
 ash-abc-core = { workspace = true }
 ash-as2 = { workspace = true }
 ash-ast = { workspace = true }

@@ -4,8 +4,8 @@
 
 use std::fmt::Write as _;
 
-use crate::flash::types::text_record::TextRecord;
 use crate::identifiers::string_escape::escape_action_script_string;
+use crate::types::text_record::TextRecord;
 
 use super::text_formatted::{FormattedFont, SpacingTables, get_advance};
 

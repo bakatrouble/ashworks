@@ -1520,7 +1520,6 @@ dependencies = [
  "ash-ast",
  "ash-ids",
  "ash-print",
- "ffdec-avm2",
  "ffdec-graph",
  "ffdec-swf",
  "thiserror",
@@ -1612,6 +1611,9 @@ name = "ffdec-swf"
 version = "0.1.0"
 dependencies = [
  "ash-abc-core",
+ "ash-ast",
+ "ash-doc-ir",
+ "ash-print",
  "flate2",
  "font-types",
  "image",

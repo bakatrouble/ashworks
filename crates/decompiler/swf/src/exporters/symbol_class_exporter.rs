@@ -8,9 +8,9 @@
 //! line separator; this port uses `\n` (the crate targets
 //! behavior, and the separator config is not ported).
 
-use crate::flash::tags::export_assets_tag::ExportAssetsTag;
-use crate::flash::tags::symbol_class_tag::SymbolClassTag;
 use crate::identifiers::string_escape::escape_pcode_string;
+use crate::tags::export_assets_tag::ExportAssetsTag;
+use crate::tags::symbol_class_tag::SymbolClassTag;
 
 use super::exported_file::ExportedFile;
 

@@ -3,7 +3,7 @@
 //! Port of `Font4ExportSettings.java`
 //! (`flash/exporters/settings/Font4ExportSettings.java`).
 
-use crate::flash::exporters::modes::font4_export_mode::Font4ExportMode;
+use crate::exporters::modes::font4_export_mode::Font4ExportMode;
 
 /// Export settings (Java `Font4ExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

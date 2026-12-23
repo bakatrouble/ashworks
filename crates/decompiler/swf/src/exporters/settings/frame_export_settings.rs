@@ -3,7 +3,7 @@
 //! Port of `FrameExportSettings.java`
 //! (`flash/exporters/settings/FrameExportSettings.java`).
 
-use crate::flash::exporters::modes::frame_export_mode::FrameExportMode;
+use crate::exporters::modes::frame_export_mode::FrameExportMode;
 
 /// Export settings (Java `FrameExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

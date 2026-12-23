@@ -6,10 +6,10 @@
 //! field copy of `FILLSTYLE`, so the Rust port reuses
 //! `flash::types::FillStyle` directly).
 
-use crate::flash::types::fill_style::FillStyle;
-use crate::flash::types::line_style::LineStyle as V1LineStyle;
-use crate::flash::types::line_style2::LineStyle2 as V2LineStyle;
-use crate::flash::types::rgba::Rgba;
+use crate::types::fill_style::FillStyle;
+use crate::types::line_style::LineStyle as V1LineStyle;
+use crate::types::line_style2::LineStyle2 as V2LineStyle;
+use crate::types::rgba::Rgba;
 
 /// Normalized line style (Java
 /// `commonshape/LineStyle.java:24-74`): v1 fields zeroed,

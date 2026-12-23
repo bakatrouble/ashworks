@@ -3,7 +3,7 @@
 //! Port of `SymbolClassExportSettings.java`
 //! (`flash/exporters/settings/SymbolClassExportSettings.java`).
 
-use crate::flash::exporters::modes::symbol_class_export_mode::SymbolClassExportMode;
+use crate::exporters::modes::symbol_class_export_mode::SymbolClassExportMode;
 
 /// Export settings (Java `SymbolClassExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

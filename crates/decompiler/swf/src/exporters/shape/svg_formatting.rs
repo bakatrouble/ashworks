@@ -6,13 +6,13 @@
 //! gradient element population
 //! (`SVGShapeExporter.populateGradientElement`).
 
-use crate::flash::types::fill_style::FillGradient;
-use crate::flash::types::fill_style::FillStyle;
-use crate::flash::types::grad_record::GradRecord;
-use crate::flash::types::gradient::Gradient;
-use crate::flash::types::matrix::Matrix;
-use crate::flash::types::rgb::Rgb;
 use crate::numconv::wrap_usize_u32;
+use crate::types::fill_style::FillGradient;
+use crate::types::fill_style::FillStyle;
+use crate::types::grad_record::GradRecord;
+use crate::types::gradient::Gradient;
+use crate::types::matrix::Matrix;
+use crate::types::rgb::Rgb;
 
 /// Even-odd winding (Java `ShapeTag.WIND_EVEN_ODD`).
 pub const WIND_EVEN_ODD: i32 = 0;

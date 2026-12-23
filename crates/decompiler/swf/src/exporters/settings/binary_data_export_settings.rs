@@ -3,7 +3,7 @@
 //! Port of `BinaryDataExportSettings.java`
 //! (`flash/exporters/settings/BinaryDataExportSettings.java`).
 
-use crate::flash::exporters::modes::binary_data_export_mode::BinaryDataExportMode;
+use crate::exporters::modes::binary_data_export_mode::BinaryDataExportMode;
 
 /// Export settings (Java `BinaryDataExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

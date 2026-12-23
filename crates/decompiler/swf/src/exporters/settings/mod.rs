@@ -12,7 +12,6 @@ pub mod morph_shape_export_settings;
 pub mod movie_export_settings;
 /// Script export settings (defined in `ffdec-avm2`);
 /// re-exported here for the existing path.
-pub use ffdec_avm2::exporters::settings::script_export_settings;
 pub mod shape_export_settings;
 pub mod sound_export_settings;
 pub mod sprite_export_settings;

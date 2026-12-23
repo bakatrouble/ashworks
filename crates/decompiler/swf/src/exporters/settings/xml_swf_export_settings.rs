@@ -3,9 +3,9 @@
 //! Port of `XmlSwfExportSettings.java`
 //! (`flash/exporters/settings/XmlSwfExportSettings.java`).
 
-use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
-use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
-use crate::flash::exporters::modes::sound_export_mode::SoundExportMode;
+use crate::exporters::modes::image_export_mode::ImageExportMode;
+use crate::exporters::modes::script_export_mode::ScriptExportMode;
+use crate::exporters::modes::sound_export_mode::SoundExportMode;
 
 /// Export settings (Java `XmlSwfExportSettings`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

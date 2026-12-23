@@ -3,7 +3,7 @@
 //! Port of `MorphShapeExportSettings.java`
 //! (`flash/exporters/settings/MorphShapeExportSettings.java`).
 
-use crate::flash::exporters::modes::morph_shape_export_mode::MorphShapeExportMode;
+use crate::exporters::modes::morph_shape_export_mode::MorphShapeExportMode;
 
 /// Export settings (Java `MorphShapeExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

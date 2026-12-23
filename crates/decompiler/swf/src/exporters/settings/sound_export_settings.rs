@@ -3,7 +3,7 @@
 //! Port of `SoundExportSettings.java`
 //! (`flash/exporters/settings/SoundExportSettings.java`).
 
-use crate::flash::exporters::modes::sound_export_mode::SoundExportMode;
+use crate::exporters::modes::sound_export_mode::SoundExportMode;
 
 /// Export settings (Java `SoundExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

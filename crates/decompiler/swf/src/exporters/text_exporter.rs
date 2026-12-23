@@ -22,14 +22,14 @@
 //! uses the raw code point. `Helper.newLine` (platform
 //! separator) ports as `\n`.
 
-use crate::flash::tags::define_text_tag::DefineTextTag;
-use crate::flash::tags::define_text2_tag::DefineText2Tag;
-use crate::flash::types::text_record::TextRecord;
+use crate::tags::define_text_tag::DefineTextTag;
+use crate::tags::define_text2_tag::DefineText2Tag;
+use crate::types::text_record::TextRecord;
 
 use super::exported_file::{ExportedFile, make_file_name};
 use super::modes::text_export_mode::TextExportMode;
-use crate::flash::types::matrix::Matrix;
-use crate::flash::types::rect::Rect;
+use crate::types::matrix::Matrix;
+use crate::types::rect::Rect;
 
 /// Formatted single-file name (Java
 /// `TEXT_EXPORT_FILENAME_FORMATTED`).

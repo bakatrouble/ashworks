@@ -3,7 +3,7 @@
 //! Port of `SpriteExportSettings.java`
 //! (`flash/exporters/settings/SpriteExportSettings.java`).
 
-use crate::flash::exporters::modes::sprite_export_mode::SpriteExportMode;
+use crate::exporters::modes::sprite_export_mode::SpriteExportMode;
 
 /// Export settings (Java `SpriteExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

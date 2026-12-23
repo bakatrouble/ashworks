@@ -9,7 +9,7 @@
 /// `flash::math::{point,export_rectangle,matrix}`, the math
 /// leaf below the exporters); re-exported here for the
 /// existing `commonshape::` paths.
-pub use crate::flash::math::export_rectangle;
-pub use crate::flash::math::matrix;
-pub use crate::flash::math::point;
+pub use crate::math::export_rectangle;
+pub use crate::math::matrix;
+pub use crate::math::point;
 pub mod svg_exporter;

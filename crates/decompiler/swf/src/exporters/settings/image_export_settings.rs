@@ -3,7 +3,7 @@
 //! Port of `ImageExportSettings.java`
 //! (`flash/exporters/settings/ImageExportSettings.java`).
 
-use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
+use crate::exporters::modes::image_export_mode::ImageExportMode;
 
 /// Export settings (Java `ImageExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

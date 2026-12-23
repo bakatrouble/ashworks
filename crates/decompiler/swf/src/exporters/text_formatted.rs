@@ -8,12 +8,12 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use crate::flash::types::text_record::TextRecord;
+use crate::types::text_record::TextRecord;
 
 use super::text_exporter::StaticText;
 use super::text_formatted_render::{render_glyphs, render_spacing_tables};
-use crate::flash::types::matrix::java_float_to_string;
 use crate::numconv::round_to_i32;
+use crate::types::matrix::java_float_to_string;
 
 /// Font surface for formatted rendering (Java
 /// `FontTag` subset: code table, advances,

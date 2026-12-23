@@ -3,7 +3,7 @@
 //! Port of `MovieExportSettings.java`
 //! (`flash/exporters/settings/MovieExportSettings.java`).
 
-use crate::flash::exporters::modes::movie_export_mode::MovieExportMode;
+use crate::exporters::modes::movie_export_mode::MovieExportMode;
 
 /// Export settings (Java `MovieExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

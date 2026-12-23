@@ -3,7 +3,7 @@
 //! Port of `TextExportSettings.java`
 //! (`flash/exporters/settings/TextExportSettings.java`).
 
-use crate::flash::exporters::modes::text_export_mode::TextExportMode;
+use crate::exporters::modes::text_export_mode::TextExportMode;
 
 /// Export settings (Java `TextExportSettings`).
 #[derive(Debug, Clone, PartialEq)]

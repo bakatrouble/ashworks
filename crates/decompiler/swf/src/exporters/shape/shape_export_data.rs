@@ -8,18 +8,18 @@
 //! exporter consumes. The Java cache (`SWF` shape-export
 //! cache) is not modeled — callers recompute or cache.
 
-use crate::flash::types::fill_style::FillStyle;
-use crate::flash::types::shape::Shape;
-use crate::flash::types::shape_with_style::ShapeWithStyle;
-use crate::flash::types::shaperecords::shape_record::ShapeRecord;
-use crate::flash::types::shaperecords::{CurvedEdgeRecord, StraightEdgeRecord, StyleChangeRecord};
+use crate::types::fill_style::FillStyle;
+use crate::types::shape::Shape;
+use crate::types::shape_with_style::ShapeWithStyle;
+use crate::types::shaperecords::shape_record::ShapeRecord;
+use crate::types::shaperecords::{CurvedEdgeRecord, StraightEdgeRecord, StyleChangeRecord};
 
 use std::collections::HashMap;
 
 use super::edge_map::{EdgeMap, clean_edge_map, create_path_from_edge_map, process_sub_path};
 use super::export_line_style::ExportLineStyle;
 use super::i_edge::IEdge;
-use crate::flash::types::line_style_array::LineStyleArray;
+use crate::types::line_style_array::LineStyleArray;
 
 /// Grouped export paths (Java `ShapeExportData`).
 #[derive(Debug, Clone, Default)]
