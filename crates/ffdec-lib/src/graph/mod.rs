@@ -9,7 +9,6 @@ pub mod abstract_graph_target_visitor;
 pub mod action_graph_source;
 pub mod action_model;
 pub mod action_parse_exception;
-pub mod app_resources;
 pub mod asm_parsed_symbol;
 pub mod avm2_constant_pool;
 pub mod avm2_instructions;

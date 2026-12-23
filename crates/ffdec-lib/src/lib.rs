@@ -17,11 +17,13 @@
 //! This crate is LGPL-3.0-or-later and is for inspection/decompilation
 //! tooling only; it is never linked into compiler crates.
 
+pub mod app_resources;
 pub mod dotted_chain;
 pub mod flash;
 pub mod graph;
 pub mod helpers;
 pub mod numconv;
+pub mod swf;
 
 /// IR lowering/printing passes (`graph::ir`): graph and IR are
 /// mutually dependent, so they form one module tree; re-exported

@@ -28,7 +28,7 @@ use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 
-use crate::flash::app_resources;
+use crate::app_resources;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_output_stream::{SwfOutputException, SwfOutputResult, SwfOutputStream};

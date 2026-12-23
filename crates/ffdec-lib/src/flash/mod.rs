@@ -7,10 +7,10 @@
 pub mod abc;
 pub mod action;
 pub mod amf;
-/// App-resources bundle subset (defined in
-/// `graph::app_resources` with the graph items that read
-/// it); re-exported here for the existing path.
-pub use crate::graph::app_resources;
+/// App-resources bundle subset (defined at crate root
+/// `app_resources`, the shared leaf); re-exported here for
+/// the existing path.
+pub use crate::app_resources;
 /// Base local data trait (defined in `graph::base_local_data`
 /// beside the graph engine seams); re-exported here for the
 /// existing `flash::base_local_data` path.
@@ -39,7 +39,10 @@ pub mod search;
 /// for the existing `flash::source_generator_local_data`
 /// path.
 pub use crate::graph::source_generator_local_data;
-pub mod swf;
+/// SWF container model (defined at crate root `swf`, the
+/// leaf container layer); re-exported here for the existing
+/// `flash::swf` path.
+pub use crate::swf;
 pub mod swf_compression;
 pub mod swf_header;
 pub mod swf_input_stream;

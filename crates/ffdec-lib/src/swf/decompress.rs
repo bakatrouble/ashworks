@@ -16,7 +16,7 @@
 
 use std::io::Read;
 
-use crate::flash::app_resources;
+use crate::app_resources;
 use crate::flash::harman::harman_swf_encrypt::decrypt_payload;
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_header::{SwfHeader, decode_header};
