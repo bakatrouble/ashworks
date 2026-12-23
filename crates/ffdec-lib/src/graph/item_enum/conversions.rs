@@ -4,10 +4,10 @@
 //! `From<Box<T>>` forms from the enum definition).
 
 use crate::flash::abc::avm2::model as avm2_model;
-use crate::flash::action::model as action_model;
-use crate::flash::action::parser::script as script_model;
 use crate::graph;
+use crate::graph::action_model;
 use crate::graph::model as graph_model;
+use crate::graph::script_model;
 
 use super::GraphItem;
 

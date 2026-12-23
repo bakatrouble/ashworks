@@ -6,29 +6,29 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
-use crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope;
-use crate::flash::action::model::call_function_action_item::CallFunctionActionItem;
-use crate::flash::action::model::call_method_action_item::CallMethodActionItem;
-use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
-use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
-use crate::flash::action::model::operations::{
+use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
+use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
+use crate::graph::action_model::call_function_action_item::CallFunctionActionItem;
+use crate::graph::action_model::call_method_action_item::CallMethodActionItem;
+use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
+use crate::graph::action_model::get_member_action_item::GetMemberActionItem;
+use crate::graph::action_model::get_variable_action_item::GetVariableActionItem;
+use crate::graph::action_model::operations::{
     AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
     DivideActionItem, EqActionItem, GeActionItem, GtActionItem, InActionItem, InstanceOfActionItem,
     LeActionItem, LtActionItem, ModuloActionItem, MultiplyActionItem, NeqActionItem, OrActionItem,
     StrictEqActionItem, StrictNeqActionItem, StringAddActionItem, SubtractActionItem,
 };
-use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
-use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
-use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::set_member_action_item::SetMemberActionItem;
+use crate::graph::action_model::set_variable_action_item::SetVariableActionItem;
+use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
 use crate::graph::item_enum::GraphItem;
 
 use crate::graph::model::binary_op_item::BinaryOpItemBase;
 
 use super::{ConvertCtx, convert_expr};
-use crate::flash::action::model::operations::subtract_action_item::left_is_zero;
+use crate::graph::action_model::operations::subtract_action_item::left_is_zero;
 use crate::graph::ir::expr::{ExprKind, Lit};
 use crate::graph::ir::ops::{BinOp, UnOp};
 use crate::graph::ir::{Expr, ExprRef};

@@ -5,9 +5,9 @@
 //! effective item, everything else uses the shared
 //! helper on the enum itself.
 
-use crate::flash::action::model::function_action_item::FunctionActionItem;
-use crate::flash::action::model::operations::pre_increment_action_item::PreDecrementActionItem;
-use crate::flash::action::model::operations::pre_increment_action_item::PreIncrementActionItem;
+use crate::graph::action_model::function_action_item::FunctionActionItem;
+use crate::graph::action_model::operations::pre_increment_action_item::PreDecrementActionItem;
+use crate::graph::action_model::operations::pre_increment_action_item::PreIncrementActionItem;
 use crate::graph::compilation_exception::CompilationException;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::defaults;

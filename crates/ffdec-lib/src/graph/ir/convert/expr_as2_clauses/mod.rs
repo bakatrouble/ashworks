@@ -6,19 +6,19 @@ use std::collections::HashSet;
 use crate::graph::graph_target_item::GraphTargetItem;
 use std::rc::Rc;
 
-use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
-use crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope;
-use crate::flash::action::model::clauses::class_action_item::ClassActionItem;
-use crate::flash::action::model::clauses::interface_action_item::InterfaceActionItem;
-use crate::flash::action::model::clauses::without_global;
-use crate::flash::action::model::define_local_action_item::DefineLocalActionItem;
-use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::model::function_action_item::FunctionActionItem;
-use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
-use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
-use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
-use crate::flash::action::model::strict_pop_items::StrictModeActionItem;
 use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
+use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
+use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
+use crate::graph::action_model::clauses::class_action_item::ClassActionItem;
+use crate::graph::action_model::clauses::interface_action_item::InterfaceActionItem;
+use crate::graph::action_model::clauses::without_global;
+use crate::graph::action_model::define_local_action_item::DefineLocalActionItem;
+use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
+use crate::graph::action_model::function_action_item::FunctionActionItem;
+use crate::graph::action_model::get_member_action_item::GetMemberActionItem;
+use crate::graph::action_model::get_variable_action_item::GetVariableActionItem;
+use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::action_model::strict_pop_items::StrictModeActionItem;
 use crate::graph::model::local_data::LocalDataParts;
 
 use super::expr_as2::name_expr;
@@ -29,7 +29,7 @@ use crate::graph::ir::{Expr, ExprRef};
 
 mod class;
 
-use crate::flash::action::model::cast_op_action_item::CastOpActionItem;
+use crate::graph::action_model::cast_op_action_item::CastOpActionItem;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item;

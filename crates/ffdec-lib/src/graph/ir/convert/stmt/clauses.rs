@@ -6,12 +6,12 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::{
     exception_type_name, exception_var_name,
 };
 use crate::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
-use crate::flash::action::model::clauses::for_in_action_item::ForInActionItem;
-use crate::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
-use crate::flash::action::model::clauses::tell_target_action_item::TellTargetActionItem;
-use crate::flash::action::model::clauses::with_action_item::WithActionItem;
-use crate::flash::action::model::get_variable_action_item::GetVariableActionItem;
-use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::action_model::clauses::for_in_action_item::ForInActionItem;
+use crate::graph::action_model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
+use crate::graph::action_model::clauses::tell_target_action_item::TellTargetActionItem;
+use crate::graph::action_model::clauses::with_action_item::WithActionItem;
+use crate::graph::action_model::get_variable_action_item::GetVariableActionItem;
+use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
 use crate::graph::ir::{Catch, ExprRef, Stmt, SwitchCase};
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::model::switch_item::SwitchItem;

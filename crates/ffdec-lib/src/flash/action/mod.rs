@@ -46,7 +46,10 @@ pub mod fastactionlist;
 pub mod flashlite;
 pub mod invalid_action_exception;
 pub mod local_data_area;
-pub mod model;
+/// Action item model (defined in `graph::action_model`, the
+/// graph-layer item data); re-exported here for the existing
+/// `action::model` path.
+pub use crate::graph::action_model as model;
 pub mod parser;
 pub mod profile;
 pub mod reader;

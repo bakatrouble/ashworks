@@ -6,68 +6,64 @@ use std::rc::Rc;
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::flash::action::action::PROPERTY_NAMES;
-use crate::flash::action::model::action_item::{is_empty_string, is_valid_name, print_identifier};
-use crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope;
-use crate::flash::action::model::delete_action_item::DeleteActionItem;
-use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::model::enumerate_action_item::EnumerateActionItem;
-use crate::flash::action::model::enumerated_value_action_item::EnumeratedValueActionItem;
-use crate::flash::action::model::fscommand_items::{FSCommand2ActionItem, FSCommandActionItem};
-use crate::flash::action::model::get_property_action_item::GetPropertyActionItem;
-use crate::flash::action::model::goto_frame2_action_item::GotoFrame2ActionItem;
-use crate::flash::action::model::increment_action_item::{
-    DecrementActionItem, IncrementActionItem,
-};
-use crate::flash::action::model::init_array_action_item::InitArrayActionItem;
-use crate::flash::action::model::init_object_action_item::InitObjectActionItem;
-use crate::flash::action::model::literal_commands::{
+use crate::flash::action::swf4::push::PushValue;
+use crate::graph::action_model::action_item::{is_empty_string, is_valid_name, print_identifier};
+use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
+use crate::graph::action_model::delete_action_item::DeleteActionItem;
+use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
+use crate::graph::action_model::enumerate_action_item::EnumerateActionItem;
+use crate::graph::action_model::enumerated_value_action_item::EnumeratedValueActionItem;
+use crate::graph::action_model::fscommand_items::{FSCommand2ActionItem, FSCommandActionItem};
+use crate::graph::action_model::get_property_action_item::GetPropertyActionItem;
+use crate::graph::action_model::goto_frame2_action_item::GotoFrame2ActionItem;
+use crate::graph::action_model::increment_action_item::{DecrementActionItem, IncrementActionItem};
+use crate::graph::action_model::init_array_action_item::InitArrayActionItem;
+use crate::graph::action_model::init_object_action_item::InitObjectActionItem;
+use crate::graph::action_model::literal_commands::{
     EnumerationAssignmentValueActionItem, NextFrameActionItem, PlayActionItem, PrevFrameActionItem,
     StopActionItem, StopAllSoundsActionItem, StopDragActionItem, ToggleHighQualityActionItem,
 };
-use crate::flash::action::model::load_items::{
+use crate::graph::action_model::load_items::{
     GetURL2ActionItem, LoadMovieActionItem, LoadMovieNumActionItem, LoadVariablesActionItem,
     LoadVariablesNumActionItem,
 };
-use crate::flash::action::model::new_method_action_item::NewMethodActionItem;
-use crate::flash::action::model::new_object_action_item::NewObjectActionItem;
-use crate::flash::action::model::operand_items::{
+use crate::graph::action_model::new_method_action_item::NewMethodActionItem;
+use crate::graph::action_model::new_object_action_item::NewObjectActionItem;
+use crate::graph::action_model::operand_items::{
     CallActionItem, EvalActionItem, RemoveSpriteActionItem, TraceActionItem,
 };
-use crate::flash::action::model::operations::pre_increment_action_item::{
+use crate::graph::action_model::operations::pre_increment_action_item::{
     PreDecrementActionItem as As2PreDecrementActionItem,
     PreIncrementActionItem as As2PreIncrementActionItem,
 };
-use crate::flash::action::model::post_increment_action_item::{
+use crate::graph::action_model::post_increment_action_item::{
     PostDecrementActionItem, PostIncrementActionItem,
 };
-use crate::flash::action::model::print_items::{
+use crate::graph::action_model::print_items::{
     CloneSpriteActionItem, PrintActionItem, PrintAsBitmapActionItem, PrintAsBitmapNumActionItem,
     PrintNumActionItem,
 };
-use crate::flash::action::model::profile::castlecrashers::ToBooleanActionItem;
-use crate::flash::action::model::random_number_action_item::RandomNumberActionItem;
-use crate::flash::action::model::set_property_action_item::SetPropertyActionItem;
-use crate::flash::action::model::start_drag_action_item::StartDragActionItem;
-use crate::flash::action::model::string_extract_action_item::{
+use crate::graph::action_model::profile::castlecrashers::ToBooleanActionItem;
+use crate::graph::action_model::random_number_action_item::RandomNumberActionItem;
+use crate::graph::action_model::set_property_action_item::SetPropertyActionItem;
+use crate::graph::action_model::start_drag_action_item::StartDragActionItem;
+use crate::graph::action_model::string_extract_action_item::{
     MBStringExtractActionItem, StringExtractActionItem,
 };
-use crate::flash::action::model::string_items::{
+use crate::graph::action_model::string_items::{
     GetURLActionItem, GotoFrameActionItem, GotoLabelActionItem, SetTargetActionItem,
 };
-use crate::flash::action::model::temporary_register::TemporaryRegister;
-use crate::flash::action::model::timer_items::{GetTimeActionItem, GetVersionActionItem};
-use crate::flash::action::model::type_of_action_item::{
-    MBStringLengthActionItem, TypeOfActionItem,
-};
-use crate::flash::action::model::unary_action_items::{
+use crate::graph::action_model::temporary_register::TemporaryRegister;
+use crate::graph::action_model::timer_items::{GetTimeActionItem, GetVersionActionItem};
+use crate::graph::action_model::type_of_action_item::{MBStringLengthActionItem, TypeOfActionItem};
+use crate::graph::action_model::unary_action_items::{
     AsciiToCharActionItem, CharToAsciiActionItem, MBAsciiToCharActionItem, MBCharToAsciiActionItem,
     StringLengthActionItem, TargetPathActionItem, ToIntegerActionItem, ToNumberActionItem,
     ToStringActionItem,
 };
-use crate::flash::action::model::unload_items::{
+use crate::graph::action_model::unload_items::{
     SetTarget2ActionItem, UnLoadMovieActionItem, UnLoadMovieNumActionItem,
 };
-use crate::flash::action::swf4::push::PushValue;
 use crate::graph::ecma::to_number_as2;
 
 use crate::graph::model::ternar_op_item::TernarOpItem;

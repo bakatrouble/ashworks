@@ -6,5 +6,7 @@
 
 /// P-code lexer/parser (Java `parser/pcode`).
 pub mod pcode;
-/// Parser script items (Java `parser/script`).
-pub mod script;
+/// Parser script items (Java `parser/script`; defined in
+/// `graph::script_model` beside the action item model);
+/// re-exported here for the existing `parser::script` path.
+pub use crate::graph::script_model as script;

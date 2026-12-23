@@ -18,7 +18,7 @@ use crate::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2
 use crate::flash::abc::avm2::model::operations::rshift_avm2_item::RShiftAvm2Item;
 use crate::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
 use crate::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
-use crate::flash::action::model::operations::{
+use crate::graph::action_model::operations::{
     AddActionItem, AndActionItem, BitAndActionItem, BitOrActionItem, BitXorActionItem,
     DivideActionItem, LShiftActionItem, ModuloActionItem, MultiplyActionItem, OrActionItem,
     RShiftActionItem, SubtractActionItem, URShiftActionItem,

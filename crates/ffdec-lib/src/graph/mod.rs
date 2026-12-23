@@ -4,6 +4,7 @@
 
 pub mod abstract_graph_target_recursive_visitor;
 pub mod abstract_graph_target_visitor;
+pub mod action_model;
 pub mod base_local_data;
 pub mod basic_prev_next_walker;
 pub mod block;
@@ -53,6 +54,7 @@ pub mod prev_next_walker;
 pub mod print;
 pub mod reachability;
 pub mod scope_stack;
+pub mod script_model;
 pub mod second_pass_data;
 pub mod second_pass_exception;
 pub mod simple_value;

@@ -214,8 +214,8 @@ fn record_src_addr_item(
     use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
     use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
     use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-    use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-    use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
+    use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
+    use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
     let is_as2_key_item = item.as_item::<StoreRegisterActionItem>().is_some()
         || item.as_item::<DirectValueActionItem>().is_some();
     if item.as_item::<LocalRegAvm2Item>().is_none()

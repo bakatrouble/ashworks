@@ -14,20 +14,20 @@ use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2::model::with_avm2_item::WithAvm2Item;
 use crate::flash::abc::avm2::model::with_end_avm2_item::WithEndAvm2Item;
-use crate::flash::action::model::action_item::{is_valid_name, print_identifier};
-use crate::flash::action::model::clauses::try_action_item::TryActionItem;
-use crate::flash::action::model::define_local_action_item::DefineLocalActionItem;
-use crate::flash::action::model::direct_value_action_item::DirectValueActionItem;
-use crate::flash::action::model::exit_items::{ReturnActionItem, ThrowActionItem};
-use crate::flash::action::model::post_increment_action_item::{
+use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
+use crate::graph::action_model::clauses::try_action_item::TryActionItem;
+use crate::graph::action_model::define_local_action_item::DefineLocalActionItem;
+use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
+use crate::graph::action_model::exit_items::{ReturnActionItem, ThrowActionItem};
+use crate::graph::action_model::post_increment_action_item::{
     PostDecrementActionItem, PostIncrementActionItem,
 };
-use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
-use crate::flash::action::model::set_property_action_item::SetPropertyActionItem;
-use crate::flash::action::model::set_type_action_item::SetTypeActionItem;
-use crate::flash::action::model::set_variable_action_item::SetVariableActionItem;
-use crate::flash::action::model::store_register_action_item::StoreRegisterActionItem;
-use crate::flash::action::model::temporary_register_mark::TemporaryRegisterMark;
+use crate::graph::action_model::set_member_action_item::SetMemberActionItem;
+use crate::graph::action_model::set_property_action_item::SetPropertyActionItem;
+use crate::graph::action_model::set_type_action_item::SetTypeActionItem;
+use crate::graph::action_model::set_variable_action_item::SetVariableActionItem;
+use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
+use crate::graph::action_model::temporary_register_mark::TemporaryRegisterMark;
 
 use crate::graph::model::block_item::BlockItem;
 use crate::graph::model::break_item::BreakItem;
