@@ -59,6 +59,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 
 use super::ScriptPack;
 use crate::flash::abc::types::method_body::install_panic_message_hook;
@@ -200,6 +201,7 @@ fn render_one(snap: &PackSnapshot, pack_index: usize, swf_version: i32) -> Batch
             is_simple: snap.is_simple,
         };
         let mut convert_data = ConvertData::new();
+        install_convert_hooks(&mut convert_data);
         let used: HashSet<String> = HashSet::new();
         let empty = pack.convert_pack(&indexing, &mut convert_data, swf_version, &used);
         let mut generated = GeneratedNamespaces::new();

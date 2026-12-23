@@ -23,6 +23,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::TRAIT_INSTANCE_INITIALIZER;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, find_body_rc, is_package_kind, script_packs, simple_kind,
 };
@@ -233,6 +234,7 @@ pub fn frame_scripts_from_pack(
     };
     let pool = Avm2ConstantPool::new(abc.clone());
     let mut ctor_convert_data = ConvertData::new();
+    install_convert_hooks(&mut ctor_convert_data);
     ctor_convert_data.heuristic_local_names = heuristic_local_names;
     ctor_convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
     let ctor_items = convert_method_body_items(

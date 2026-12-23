@@ -30,6 +30,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::convert_method_body_items;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 
 use super::script_as3::is_set_tab_call;
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
@@ -78,6 +79,7 @@ pub(super) fn render_frame_scripts(args: &RenderFrameScriptsInputs) -> String {
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let used_deobfuscations: HashSet<String> = HashSet::new();
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     convert_data.heuristic_local_names = heuristic_local_names;
     convert_data.deobfuscation_mode = deobfuscation_level.map_or(0, |level| level.level());
     let mut items = convert_method_body_items(

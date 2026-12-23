@@ -61,6 +61,7 @@ use ash_abc_core::structured::{Abc, MethodBody, Trait};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::to_source::convert_method_body_items;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -227,6 +228,7 @@ pub fn convert_method(
 ) -> Option<crate::ir::Body> {
     let body = find_body_rc(&pack.abc, method_index)?;
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     convert_data.deobfuscation_mode = deobfuscation_mode;
     let items = convert_method_body_items(
         &[],

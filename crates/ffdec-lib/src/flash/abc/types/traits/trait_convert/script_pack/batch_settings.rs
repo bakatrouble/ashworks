@@ -19,6 +19,7 @@ use rayon::prelude::*;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 
 use super::ScriptPack;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
@@ -154,6 +155,7 @@ pub(super) fn render_one_with(
             is_simple: snap.is_simple,
         };
         let mut convert_data = ConvertData::new();
+        install_convert_hooks(&mut convert_data);
         convert_data.parallel_seed = render_seed;
         convert_data.abc_pos = snap.abc_index;
         convert_data.ignore_frame_scripts = settings.ignore_frame_scripts();
