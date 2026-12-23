@@ -13,8 +13,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
-use crate::flash::ecma::ecma_script::java_parse_double;
+use crate::graph::ecma::ecma_script::java_parse_double;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 /// ECMA object value (Java `ObjectType`).

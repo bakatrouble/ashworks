@@ -17,8 +17,8 @@
 use ash_ast::as3::ast::UnOp;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
 use crate::flash::action::model::operations::inverted::Inverted;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::defaults::try_with_tokens;
 use crate::graph::graph_target_item::{PRECEDENCE_UNARY, TargetBase};

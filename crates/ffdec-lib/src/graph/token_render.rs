@@ -16,7 +16,7 @@ use ash_ast::as3::ast::{
     TypeRef,
 };
 
-use crate::flash::ecma::number_to_string;
+use crate::graph::ecma::number_to_string;
 use crate::graph::item_tokens::ItemTokens;
 
 /// AS3/AS2 quoted string literal (the former genco

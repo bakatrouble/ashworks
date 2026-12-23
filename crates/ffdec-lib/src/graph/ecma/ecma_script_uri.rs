@@ -8,7 +8,7 @@
 //! its multibyte branch is unreachable because the
 //! leading-bit test shifts a two-hex-digit value by 15.
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::numconv::{wrap_u8_i32, wrap_u16_i32};
 
 /// Java `toHex` (EcmaScript.java:738-740): hex digit for

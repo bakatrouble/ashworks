@@ -2,7 +2,7 @@
 //! Compile-time predicates (split of `eval.rs`).
 
 use super::eval::{BUNDLED_FUNCTION_NAMES, EvalCtx};
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 
 use super::eval::eval_const;
 use super::ops::UnOp;
@@ -110,8 +110,8 @@ pub fn result_as_string(expr: &ExprRef, ctx: &mut EvalCtx) -> String {
 /// :64-150); `parseInt` radix reads `args[0]` again when a
 /// second argument is present (:70-72), preserved verbatim.
 pub(super) fn bundled_call(name: &str, args: &[EcmaValue]) -> Option<EcmaValue> {
-    use crate::flash::ecma::ecma_script as es;
-    use crate::flash::ecma::ecma_script_uri as uri;
+    use crate::graph::ecma::ecma_script as es;
+    use crate::graph::ecma::ecma_script_uri as uri;
     let first = args.first()?;
     let result = match name {
         "parseInt" => {

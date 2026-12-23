@@ -28,8 +28,8 @@ impl NotCompileTime {
     /// The singleton as an `EcmaValue` (execute-domain
     /// push form).
     #[must_use]
-    pub fn value() -> crate::flash::EcmaValue {
-        crate::flash::EcmaValue::NotCompileTime(Self::instance())
+    pub fn value() -> crate::graph::eval_value::EcmaValue {
+        crate::graph::eval_value::EcmaValue::NotCompileTime(Self::instance())
     }
 
     /// The singleton instance (Java `INSTANCE`).

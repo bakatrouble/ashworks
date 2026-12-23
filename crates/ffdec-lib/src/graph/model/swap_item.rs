@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;

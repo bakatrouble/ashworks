@@ -4,7 +4,7 @@
 use ash_ast::as3::ast::{Expr, ExprKind};
 use ash_ids::Symbol;
 
-use crate::flash::ecma::number_to_string;
+use crate::graph::ecma::number_to_string;
 use crate::graph::item_tokens::float_literal;
 use crate::ir::Lit;
 

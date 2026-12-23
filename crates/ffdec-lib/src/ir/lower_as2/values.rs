@@ -4,7 +4,7 @@
 use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind, FloatLit, IntLit};
 use ash_ast::as2::span::Span;
 
-use crate::flash::ecma::number_to_string;
+use crate::graph::ecma::number_to_string;
 use crate::graph::item_tokens::float_literal;
 use crate::ir::Lit;
 use ash_ast::as2::span::Spanned;

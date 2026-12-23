@@ -15,7 +15,7 @@
 
 pub use super::ecma_script_parse::java_parse_double;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;

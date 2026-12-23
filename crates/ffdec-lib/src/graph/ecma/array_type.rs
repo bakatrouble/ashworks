@@ -7,8 +7,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
-use crate::flash::ecma::object_type::ObjectType;
+use crate::graph::ecma::object_type::ObjectType;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::model::callable::Callable;
 use crate::numconv::count_f64;
 

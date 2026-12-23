@@ -68,7 +68,7 @@ use crate::flash::action::model::unload_items::{
     SetTarget2ActionItem, UnLoadMovieActionItem, UnLoadMovieNumActionItem,
 };
 use crate::flash::action::swf4::push::PushValue;
-use crate::flash::ecma::to_number_as2;
+use crate::graph::ecma::to_number_as2;
 
 use crate::graph::model::ternar_op_item::TernarOpItem;
 use crate::graph::model::unary_op_item::UnaryOpItemBase;

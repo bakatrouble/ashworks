@@ -12,13 +12,13 @@ use std::any::Any;
 
 use enum_dispatch::enum_dispatch;
 
-use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model as avm2_model;
 use crate::flash::action::model as action_model;
 use crate::flash::action::parser::script as script_model;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph;
 use crate::graph::compilation_exception::CompilationException;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::GraphTargetItem;

@@ -7,7 +7,7 @@ use std::rc::Rc;
 use ash_ast::as2::ast::Expr as As2Expr;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::ItemArena;

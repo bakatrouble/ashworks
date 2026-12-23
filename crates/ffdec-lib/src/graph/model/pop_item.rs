@@ -10,7 +10,7 @@ use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;

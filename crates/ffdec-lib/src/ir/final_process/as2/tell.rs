@@ -15,7 +15,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 
 use crate::ir::eval::eval_const;
 use crate::ir::final_process::stmt_line;

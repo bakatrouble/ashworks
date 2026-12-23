@@ -8,9 +8,9 @@
 
 use std::any::TypeId;
 
-use crate::flash::EcmaValue;
 use crate::flash::source_generator_local_data::SourceGeneratorLocalData;
 use crate::graph::compilation_exception::CompilationException;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::GraphTargetItem;

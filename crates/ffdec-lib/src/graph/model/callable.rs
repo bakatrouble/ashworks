@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.model.Callable`.
 //!
-//! Java `Object` in/out maps to [`crate::flash::EcmaValue`]
+//! Java `Object` in/out maps to [`crate::graph::eval_value::EcmaValue`]
 //! (`None` for Java `null` results).
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 
 /// Callable interface (Java `Callable`).
 pub trait Callable {

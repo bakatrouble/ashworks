@@ -7,7 +7,7 @@ use super::{
     SetMemberActionItem, convert_expr, direct_display, is_valid_name, name_expr, print_identifier,
 };
 use crate::flash::action::model::set_type_action_item::SetTypeActionItem as _;
-use crate::flash::ecma::number_to_string;
+use crate::graph::ecma::number_to_string;
 use crate::graph::unit_arena::must_rc;
 use crate::numconv::count_f64_i64;
 

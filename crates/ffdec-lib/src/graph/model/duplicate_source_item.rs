@@ -209,7 +209,7 @@ impl GraphTargetItem for DuplicateSourceItem {
         })
     }
 
-    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+    fn get_result(&self) -> Option<crate::graph::eval_value::EcmaValue> {
         self.value().and_then(|__value_id| {
             with_item(__value_id, super::super::item_enum::GraphItem::get_result)
                 .unwrap_or_default()

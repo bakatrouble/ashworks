@@ -5,9 +5,18 @@
 
 pub mod assigned_value;
 pub mod convert_data;
-pub mod decimal128;
-pub mod decimal128_dpd_table;
-pub mod float4;
+/// Decimal128 value (defined in `graph::decimal128` beside
+/// `EcmaValue`, which wraps it); re-exported here for the
+/// existing `types::decimal128` path.
+pub use crate::graph::decimal128;
+/// DPD decode table for [`decimal128`] (defined in
+/// `graph::decimal128_dpd_table`); re-exported here for the
+/// existing `types::decimal128_dpd_table` path.
+pub use crate::graph::decimal128_dpd_table;
+/// Float4 value (defined in `graph::float4` beside
+/// `EcmaValue`, which wraps it); re-exported here for the
+/// existing `types::float4` path.
+pub use crate::graph::float4;
 pub mod method_body;
 pub mod method_cache;
 pub mod traits;

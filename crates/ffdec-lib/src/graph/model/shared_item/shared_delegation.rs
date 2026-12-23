@@ -5,7 +5,7 @@
 //! the remaining inherent operations (carrier queries
 //! and enum-level fallbacks) stay inherent.
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::model::local_data::{RenderState, SharedContext};

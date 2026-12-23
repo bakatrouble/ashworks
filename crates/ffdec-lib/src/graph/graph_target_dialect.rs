@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};

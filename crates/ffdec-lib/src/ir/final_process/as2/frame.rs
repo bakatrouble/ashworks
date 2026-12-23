@@ -13,8 +13,8 @@
 
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
-use crate::flash::ecma::{to_boolean, to_number_as2};
+use crate::graph::ecma::{to_boolean, to_number_as2};
+use crate::graph::eval_value::EcmaValue;
 
 use crate::ir::final_process::as2::As2FinalCtx;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};

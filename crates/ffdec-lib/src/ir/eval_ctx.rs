@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 
 use super::{Expr, ExprRef};
 

@@ -15,7 +15,7 @@ use crate::graph::unit_arena::must_rc;
 
 #[must_use]
 pub fn simplify_something(item: ItemId, implicit_coerce: &str) -> ItemId {
-    use crate::flash::EcmaValue;
+    use crate::graph::eval_value::EcmaValue;
 
     let rc = must_rc(item);
     if rc.is_simple_value() && implicit_coerce.is_empty() {

@@ -2,14 +2,14 @@
 //! Binary evaluation arms (split of `ir::eval` for the
 //! layout limit).
 
-use crate::flash::EcmaValue;
-use crate::flash::ecma::{ecma_compare, ecma_equals};
+use crate::graph::ecma::{ecma_compare, ecma_equals};
+use crate::graph::eval_value::EcmaValue;
 
 use super::ExprRef;
 use super::eval::eval_const;
 use super::eval_ctx::EvalCtx;
 use super::ops::BinOp;
-use crate::flash::ecma::ecma_script::{to_number, to_primitive};
+use crate::graph::ecma::ecma_script::{to_number, to_primitive};
 use crate::numconv::{count_f64_i64, sat_i32, sat_i64, sat_u32, wrap_i64_u64, wrap_u64_i64};
 
 /// Comparison arm group of [`eval_binary`].

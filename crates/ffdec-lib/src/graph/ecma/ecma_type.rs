@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.ecma.EcmaType`
 //! (Java enum of ECMA type tags with class names).
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::numconv::count_f64;
 
 /// ECMA type tag (Java `EcmaType` enum).

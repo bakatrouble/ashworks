@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
+use crate::graph::eval_value::EcmaValue;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
 

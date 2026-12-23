@@ -9,7 +9,7 @@ use ash_ids::Symbol;
 
 use super::Lower;
 use super::names;
-use crate::flash::ecma::number_to_string;
+use crate::graph::ecma::number_to_string;
 use crate::ir::temp_walk::temp_decl_header;
 use crate::ir::{ExprKind, ExprRef, Lit, ObjectPair, Stmt, TypeExpr};
 
