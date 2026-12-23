@@ -28,6 +28,10 @@ impl Printer<'_> {
         crate::xml::print_doc(root, is_list, &|hole| self.expr_doc(hole))
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind; exhaustive printer"
+    )]
     fn expr_inner(&self, expr: &Expr) -> Doc {
         match &expr.kind {
             ExprKind::Null => Doc::text("null"),
@@ -53,7 +57,9 @@ impl Printer<'_> {
             }),
             ExprKind::Undefined => Doc::text("undefined"),
             ExprKind::NaN | ExprKind::DecimalNaN => Doc::text("NaN"),
-            ExprKind::Decimal(raw) | ExprKind::RawText(raw) => Doc::text(raw.clone()),
+            ExprKind::Decimal(raw) | ExprKind::RawText(raw) | ExprKind::Placeholder(raw) => {
+                Doc::text(raw.clone())
+            }
             ExprKind::PseudoCall { name, args } => Doc::concat([
                 Doc::text(name.clone()),
                 self.paren_list("(", ")", args.iter().map(|e| self.expr_doc(e)).collect()),

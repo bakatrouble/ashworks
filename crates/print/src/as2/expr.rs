@@ -117,7 +117,7 @@ impl Printer<'_> {
                 }
             }
             ExprKind::Declare(decl) => self.var_doc(std::slice::from_ref(decl.as_ref())),
-            ExprKind::RawText(raw) => Doc::text(raw.clone()),
+            ExprKind::RawText(raw) | ExprKind::Placeholder(raw) => Doc::text(raw.clone()),
         }
     }
 

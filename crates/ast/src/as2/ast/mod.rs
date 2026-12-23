@@ -111,6 +111,13 @@ pub enum ExprKind {
     /// (ffdec `Opaque` escape). Hand-built only; resolution rejects
     /// it loudly (no HIR form exists).
     RawText(String),
+    /// Decompiler placeholder for a construct with no AS
+    /// source form (unresolved marker, not-decompiled
+    /// marker): the payload is the marker text, emitted
+    /// verbatim by a printer. Only synthesized / lowered
+    /// trees carry it; resolution rejects it like
+    /// `RawText`.
+    Placeholder(String),
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -257,6 +264,17 @@ pub enum StatementKind {
     /// (ffdec `Text` escape, captured comments/declarations).
     /// Hand-built only; resolution rejects it loudly.
     RawText(String),
+    /// Decompiler placeholder statement for a construct
+    /// with no AS source form: the payload is the marker
+    /// text, emitted verbatim by a printer (statement
+    /// termination canonicalized like `RawText`). Only
+    /// synthesized / lowered trees carry it.
+    Placeholder(String),
+    /// Standalone `//` comment line (decompiler
+    /// `Stmt::Comment`): the full comment text including
+    /// the `//` prefix, mirroring the AS3 kind. Only
+    /// synthesized / lowered trees carry it.
+    Comment(String),
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

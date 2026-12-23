@@ -71,6 +71,7 @@ pub(in super::super) fn use_before_decl_names(
             | A::StmtKind::BinaryDef(_)
             | A::StmtKind::Return { expr: None, .. }
             | A::StmtKind::RawText(_)
+            | A::StmtKind::Placeholder(_)
             | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => usize::MAX,
         }
@@ -217,6 +218,7 @@ pub(in super::super) fn use_before_decl_names(
                 | A::StmtKind::BinaryDef(_)
                 | A::StmtKind::Return { expr: None, .. }
                 | A::StmtKind::RawText(_)
+                | A::StmtKind::Placeholder(_)
                 | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {}
             }
@@ -327,6 +329,7 @@ pub(in super::super) fn use_before_decl_names(
                 | A::ExprKind::DecimalNaN
                 | A::ExprKind::Decimal(_)
                 | A::ExprKind::RawText(_)
+                | A::ExprKind::Placeholder(_)
                 | A::ExprKind::Error(_)
                 | A::ExprKind::This
                 | A::ExprKind::Super

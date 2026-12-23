@@ -94,6 +94,7 @@ pub(crate) fn strip_trace_statements(program: &mut ash_asc_parser::ast::Program)
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
             | StmtKind::RawText(_)
+            | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}
         }

@@ -6,6 +6,7 @@ mod expr_tests;
 mod roundtrip_tests;
 mod stmt_tests;
 mod support;
+mod support_print;
 mod synthetic_tests;
 mod trivia_tests;
 mod width_tests;

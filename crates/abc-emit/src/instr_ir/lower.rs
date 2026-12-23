@@ -26,9 +26,10 @@ pub fn lower_leaf(expr: &A::Expr) -> Result<Vec<Instr>> {
             return lower_number(raw, expr.span);
         }
         A::ExprKind::Str(s) => Instr::PushString(s.clone()),
-        A::ExprKind::Error(_) | A::ExprKind::RawText(_) | A::ExprKind::Undefined => {
-            Instr::PushUndefined
-        }
+        A::ExprKind::Error(_)
+        | A::ExprKind::RawText(_)
+        | A::ExprKind::Placeholder(_)
+        | A::ExprKind::Undefined => Instr::PushUndefined,
         A::ExprKind::NaN | A::ExprKind::DecimalNaN => Instr::PushNan,
         // `this`/`super` both load register 0 in the direct path
         // (`ExprKind::This | Super => fr.getlocal(0)`).
@@ -66,6 +67,7 @@ fn kind_tag(kind: &A::ExprKind) -> &'static str {
         A::ExprKind::Decimal(_) => "decimal",
         A::ExprKind::PseudoCall { .. } => "pseudo-call",
         A::ExprKind::RawText(_) => "raw-text",
+        A::ExprKind::Placeholder(_) => "placeholder",
         A::ExprKind::Array(_) => "array",
         A::ExprKind::Object(_) => "object",
         A::ExprKind::Function(_) => "function",

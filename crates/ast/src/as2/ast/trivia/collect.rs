@@ -162,14 +162,16 @@ fn collect_statement(statement: &Statement, out: &mut Vec<Pair>) {
         | StatementKind::Include(_)
         | StatementKind::Error
         | StatementKind::StrictMode
-        | StatementKind::RawText(_) => {}
+        | StatementKind::RawText(_)
+        | StatementKind::Placeholder(_)
+        | StatementKind::Comment(_) => {}
     }
 }
 
 fn collect_expr(expr: &Expr, out: &mut Vec<Pair>) {
     out.push((expr.id, expr.span));
     match &expr.value {
-        ExprKind::Constant(_) | ExprKind::RawText(_) => {}
+        ExprKind::Constant(_) | ExprKind::RawText(_) | ExprKind::Placeholder(_) => {}
         ExprKind::Call { name, args } | ExprKind::New { name, args } => {
             collect_expr(name, out);
             collect_exprs(args, out);

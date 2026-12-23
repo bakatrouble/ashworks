@@ -67,15 +67,13 @@ pub(super) fn resolve_statement(
         ast::StatementKind::Break(_) => hir::StatementKind::Break,
         ast::StatementKind::Continue(_) => hir::StatementKind::Continue,
         ast::StatementKind::Labeled { body, .. } => resolve_statement(context, body),
-        ast::StatementKind::StrictMode => printer_only_stmt(
+        ast::StatementKind::StrictMode
+        | ast::StatementKind::RawText(_)
+        | ast::StatementKind::Placeholder(_)
+        | ast::StatementKind::Comment(_) => printer_only_stmt(
             context,
             input.span,
-            "Strict mode directives cannot be compiled (printer-only form).",
-        ),
-        ast::StatementKind::RawText(_) => printer_only_stmt(
-            context,
-            input.span,
-            "Raw text statements cannot be compiled (printer-only form).",
+            "Printer-only statements cannot be compiled (printer-only form).",
         ),
         ast::StatementKind::Try(try_catch) => resolve_try(context, try_catch),
         ast::StatementKind::WaitForFrame {

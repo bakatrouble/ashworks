@@ -194,6 +194,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 | A::StmtKind::BinaryDef(_)
                 | A::StmtKind::Return { expr: None, .. }
                 | A::StmtKind::RawText(_)
+                | A::StmtKind::Placeholder(_)
                 | A::StmtKind::Comment(_)
                 | A::StmtKind::Error(_) => {}
             }

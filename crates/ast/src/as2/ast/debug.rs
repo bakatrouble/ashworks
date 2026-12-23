@@ -125,6 +125,8 @@ impl fmt::Debug for StatementKind {
                 .finish(),
             Self::StrictMode => write!(f, "StrictMode"),
             Self::RawText(v) => f.debug_tuple("RawText").field(v).finish(),
+            Self::Placeholder(v) => f.debug_tuple("Placeholder").field(v).finish(),
+            Self::Comment(v) => f.debug_tuple("Comment").field(v).finish(),
         }
     }
 }

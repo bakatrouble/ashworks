@@ -169,6 +169,13 @@ pub enum ExprKind {
     /// Semantic and emitter passes treat it as an opaque value
     /// (`undefined`); only synthesized / lowered trees carry it.
     RawText(String),
+    /// Decompiler placeholder for a construct with no AS
+    /// source form (unresolved marker, not-decompiled
+    /// marker): the payload is the marker text, emitted
+    /// verbatim by a printer. Only synthesized / lowered
+    /// trees carry it; compiled passes reject it like
+    /// `RawText`.
+    Placeholder(String),
     /// `[a, b]`. Mirrors `LiteralArrayNode`.
     Array(Vec<Expr>),
     /// `{k: v}`. Mirrors `LiteralObjectNode` + `LiteralFieldNode`.

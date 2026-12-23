@@ -268,6 +268,7 @@ impl<'ast> Visit<'ast> for FlagScan {
             | A::StmtKind::NamespaceDef { .. }
             | A::StmtKind::Return { expr: None, .. }
             | A::StmtKind::RawText(_)
+            | A::StmtKind::Placeholder(_)
             | A::StmtKind::Comment(_)
             | A::StmtKind::Error(_) => {}
         }
@@ -364,6 +365,7 @@ impl<'ast> Visit<'ast> for FlagScan {
             | A::ExprKind::DecimalNaN
             | A::ExprKind::Decimal(_)
             | A::ExprKind::RawText(_)
+            | A::ExprKind::Placeholder(_)
             | A::ExprKind::Error(_)
             | A::ExprKind::This
             | A::ExprKind::Super

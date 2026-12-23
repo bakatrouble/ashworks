@@ -201,6 +201,12 @@ pub enum StmtKind {
     /// trees carry it — the parser never emits it, and compiled
     /// passes ignore it.
     RawText(String),
+    /// Decompiler placeholder statement for a construct
+    /// with no AS source form: the payload is the marker
+    /// text, emitted verbatim (statement termination is
+    /// canonicalized by the printer). Only synthesized /
+    /// lowered trees carry it.
+    Placeholder(String),
     /// Standalone `//` comment line (decompiler `Stmt::Comment`):
     /// the full comment text including the `//` prefix. Parsed
     /// source comments live in the trivia side table instead; this

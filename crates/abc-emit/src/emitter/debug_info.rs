@@ -308,6 +308,7 @@ pub(super) fn stmt_line(stmt: &A::Stmt) -> Option<u32> {
         | A::StmtKind::UsePragma(_)
         | A::StmtKind::BinaryDef(_)
         | A::StmtKind::RawText(_)
+        | A::StmtKind::Placeholder(_)
         | A::StmtKind::Comment(_)
         | A::StmtKind::Error(_) => None,
         A::StmtKind::Expr(e) | A::StmtKind::Throw(e) | A::StmtKind::DefaultXmlNamespace(e) => {

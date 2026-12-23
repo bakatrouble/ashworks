@@ -167,6 +167,7 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
         | StmtKind::UsePragma(_)
         | StmtKind::BinaryDef(_)
         | StmtKind::RawText(_)
+        | StmtKind::Placeholder(_)
         | StmtKind::Comment(_)
         | StmtKind::Error(_) => {}
     }
@@ -363,6 +364,7 @@ fn strip_expr(expr: &mut A::Expr, in_with: bool) {
         | A::ExprKind::DecimalNaN
         | A::ExprKind::Decimal(_)
         | A::ExprKind::RawText(_)
+        | A::ExprKind::Placeholder(_)
         | A::ExprKind::Ident(_)
         | A::ExprKind::This
         | A::ExprKind::Super => {}

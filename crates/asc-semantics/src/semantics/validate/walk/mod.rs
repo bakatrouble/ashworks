@@ -65,6 +65,7 @@ impl<'ast> Visit<'ast> for Walker<'_, '_> {
             | StmtKind::Import(_)
             | StmtKind::UseNamespace { .. }
             | StmtKind::RawText(_)
+            | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}
             StmtKind::Break { label, span } => {

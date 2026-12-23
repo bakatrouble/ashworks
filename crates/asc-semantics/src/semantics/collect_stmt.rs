@@ -164,6 +164,7 @@ impl CollectVisitor<'_> {
             | StmtKind::UsePragma(_)
             | StmtKind::BinaryDef(_)
             | StmtKind::RawText(_)
+            | StmtKind::Placeholder(_)
             | StmtKind::Comment(_)
             | StmtKind::Error(_) => {}
             StmtKind::Expr(e) | StmtKind::Throw(e) | StmtKind::DefaultXmlNamespace(e) => {

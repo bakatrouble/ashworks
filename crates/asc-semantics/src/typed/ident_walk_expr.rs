@@ -64,6 +64,7 @@ impl Walker {
             | A::ExprKind::DecimalNaN
             | A::ExprKind::Decimal(_)
             | A::ExprKind::RawText(_)
+            | A::ExprKind::Placeholder(_)
             | A::ExprKind::This
             | A::ExprKind::Super => {}
             A::ExprKind::PseudoCall { args, .. } => {

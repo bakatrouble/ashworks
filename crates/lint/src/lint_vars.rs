@@ -344,6 +344,7 @@ fn vars_expr(
         | ExprKind::DecimalNaN
         | ExprKind::Decimal(_)
         | ExprKind::RawText(_)
+        | ExprKind::Placeholder(_)
         | ExprKind::This
         | ExprKind::Super
         | ExprKind::Error(_) => {}

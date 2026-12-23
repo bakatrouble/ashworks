@@ -89,6 +89,13 @@ pub(super) fn resolve_expr(context: &mut ModuleContext, input: &ast::Expr) -> hi
             );
             hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
         }
+        ast::ExprKind::Placeholder(_) => {
+            context.error(
+                "Placeholder expressions cannot be compiled (printer-only form).",
+                span,
+            );
+            hir::ExprKind::Constant(hir::ConstantKind::Integer(0))
+        }
         ast::ExprKind::Ternary { condition, yes, no } => hir::ExprKind::Ternary {
             condition: resolve_expr_box(context, condition),
             yes: resolve_expr_box(context, yes),
