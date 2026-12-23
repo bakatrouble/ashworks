@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use super::finally_setup::{FinallySetup, phase_finally_setup};
+use super::finally_setup::{FinallyPhaseResult, phase_finally_setup};
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
@@ -70,7 +70,7 @@ impl Avm2Graph {
             stop_part_kind,
             ctx,
         } = args;
-        let FinallySetup {
+        let FinallyPhaseResult {
             finally_index,
             finally_exception,
             mut finally_commands,

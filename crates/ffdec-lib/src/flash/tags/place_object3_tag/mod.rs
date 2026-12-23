@@ -108,7 +108,7 @@ pub struct PlaceObject3Tag {
 }
 
 /// Arguments for [`new_with_parts`].
-pub struct NewWithPartsArgs {
+pub struct NewWithPartsInputs {
     pub place_flag_move: bool,
     pub depth: i32,
     pub class_name: Option<String>,
@@ -178,8 +178,8 @@ impl PlaceObject3Tag {
     /// derived from nullability/sign of the parts;
     /// the SWF back-ref is not modeled).
     #[must_use]
-    pub fn new_with_parts(args: NewWithPartsArgs) -> Self {
-        let NewWithPartsArgs {
+    pub fn new_with_parts(args: NewWithPartsInputs) -> Self {
+        let NewWithPartsInputs {
             place_flag_move,
             depth,
             class_name,

@@ -44,19 +44,22 @@ pub(super) struct HandleSetMemberInnerOutputs<'a> {
 }
 
 /// Shared state of the set-member helpers.
-struct SetMemberWalk<'a> {
+/// Read-only inputs of [`try_member_increment`].
+struct SetMemberWalkInputs {
     setter: bool,
     value: ItemId,
     member_name: ItemId,
     object: ItemId,
     src: Option<SourceId>,
     line: Option<SourceId>,
-    local_data: &'a mut dyn BaseLocalData,
-    stack: &'a mut TranslateStack,
-    output: &'a mut Vec<ItemId>,
     value_rc: ItemRc,
     object_rc: ItemRc,
-    member_name_rc: ItemRc,
+}
+
+/// Mutable outputs of [`try_member_increment`].
+struct SetMemberWalkOutputs<'a> {
+    local_data: &'a mut dyn BaseLocalData,
+    output: &'a mut Vec<ItemId>,
 }
 
 pub(super) fn handle_set_member_inner(
@@ -73,45 +76,56 @@ pub(super) fn handle_set_member_inner(
     let local_data = &mut *outputs.local_data;
     let output = &mut *outputs.output;
 
-    let mut walk = SetMemberWalk {
+    let walk_inputs = SetMemberWalkInputs {
         setter,
         value,
         member_name,
         object,
         src: src.copied(),
         line: line.copied(),
-        local_data,
-        stack,
-        output,
         value_rc: must_rc(value),
         object_rc: must_rc(object),
-        member_name_rc: must_rc(member_name),
     };
-    if try_member_increment(&mut walk) {
+    let member_name_rc = must_rc(member_name);
+    let mut walk_outputs = SetMemberWalkOutputs { local_data, output };
+    if try_member_increment(stack, &member_name_rc, &walk_inputs, &mut walk_outputs) {
         return;
     }
     let mut set_mem = SetMemberActionItem::new(
-        walk.src,
-        walk.line,
-        walk.object,
-        walk.member_name,
-        walk.value,
+        walk_inputs.src,
+        walk_inputs.line,
+        walk_inputs.object,
+        walk_inputs.member_name,
+        walk_inputs.value,
     );
-    set_mem.is_setter = walk.setter;
-    apply_compound_member(&mut walk, &mut set_mem);
+    set_mem.is_setter = walk_inputs.setter;
+    apply_compound_member(
+        stack,
+        &member_name_rc,
+        &walk_inputs,
+        &mut walk_outputs,
+        &mut set_mem,
+    );
     // StoreRegister define handling.
-    let Some(set_mem) = finish_store_register(&mut walk, set_mem) else {
+    let Some(set_mem) = finish_store_register(stack, &walk_inputs, &mut walk_outputs, set_mem)
+    else {
         return;
     };
-    walk.stack.add_to_output(alloc_current(Box::new(set_mem)));
+    stack.add_to_output(alloc_current(Box::new(set_mem)));
 }
 
 /// Member-object increment branches; `true` handled.
-fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
-    // Member-walk.object increment branches.
+fn try_member_increment(
+    stack: &mut TranslateStack,
+    member_name_rc: &ItemRc,
+    inputs: &SetMemberWalkInputs,
+    outputs: &mut SetMemberWalkOutputs<'_>,
+) -> bool {
+    // Member-inputs.object increment branches.
     for increment in [true, false] {
         let member = if increment {
-            walk.value_rc
+            inputs
+                .value_rc
                 .as_item::<IncrementActionItem>()
                 .and_then(|item| {
                     let rc = must_rc(item.object);
@@ -120,7 +134,8 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
                 })
                 .map(|gm| (gm.object, gm.member_name, gm.arena_copy()))
         } else {
-            walk.value_rc
+            inputs
+                .value_rc
                 .as_item::<DecrementActionItem>()
                 .and_then(|item| {
                     let rc = must_rc(item.object);
@@ -135,20 +150,20 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
                     item.get_through_duplicate(member_object)
                 }),
                 |item| {
-                    item.value_equals(&must_rc(must_with_item(walk.object, |item| {
-                        item.get_through_duplicate(walk.object)
+                    item.value_equals(&must_rc(must_with_item(inputs.object, |item| {
+                        item.get_through_duplicate(inputs.object)
                     })))
                 },
             )
             .unwrap_or_default()
             && with_item(get_member.member_name, |item| {
-                item.item_equals(&walk.member_name_rc)
+                item.item_equals(member_name_rc)
             })
             .unwrap_or_default()
         {
             let mut rebuilt = GetMemberActionItem::new(
-                walk.src,
-                walk.line,
+                inputs.src,
+                inputs.line,
                 must_with_item(member_object, |item| {
                     item.get_through_duplicate(member_object)
                 }),
@@ -156,30 +171,35 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
             );
             rebuilt.print_obfuscated_member_name = get_member.print_obfuscated_member_name;
             rebuilt.is_getter = get_member.is_getter;
-            cleanup_temp(rebuilt.object, walk.object, walk.output, walk.stack);
+            cleanup_temp(rebuilt.object, inputs.object, outputs.output, stack);
             let rebuilt_id = alloc_current(Box::new(rebuilt));
             let through = must_with_item(rebuilt_id, |item| item.get_through_duplicate(rebuilt_id));
             if increment {
-                if walk.setter {
-                    walk.stack
-                        .add_to_output(alloc_current(Box::new(PreIncrementActionItem::new(
-                            walk.src, walk.line, through,
-                        ))));
+                if inputs.setter {
+                    stack.add_to_output(alloc_current(Box::new(PreIncrementActionItem::new(
+                        inputs.src,
+                        inputs.line,
+                        through,
+                    ))));
                 } else {
-                    walk.stack.add_to_output(alloc_current(Box::new(
-                        PostIncrementActionItem::new(walk.src, walk.line, through),
-                    )));
+                    stack.add_to_output(alloc_current(Box::new(PostIncrementActionItem::new(
+                        inputs.src,
+                        inputs.line,
+                        through,
+                    ))));
                 }
-            } else if walk.setter {
-                walk.stack
-                    .add_to_output(alloc_current(Box::new(PreDecrementActionItem::new(
-                        walk.src, walk.line, through,
-                    ))));
+            } else if inputs.setter {
+                stack.add_to_output(alloc_current(Box::new(PreDecrementActionItem::new(
+                    inputs.src,
+                    inputs.line,
+                    through,
+                ))));
             } else {
-                walk.stack
-                    .add_to_output(alloc_current(Box::new(PostDecrementActionItem::new(
-                        walk.src, walk.line, through,
-                    ))));
+                stack.add_to_output(alloc_current(Box::new(PostDecrementActionItem::new(
+                    inputs.src,
+                    inputs.line,
+                    through,
+                ))));
             }
             return true;
         }
@@ -188,15 +208,23 @@ fn try_member_increment(walk: &mut SetMemberWalk<'_>) -> bool {
 }
 
 /// Compound detection on the set-member item.
-fn apply_compound_member(walk: &mut SetMemberWalk<'_>, set_mem: &mut SetMemberActionItem) {
+fn apply_compound_member(
+    stack: &mut TranslateStack,
+    member_name_rc: &ItemRc,
+    inputs: &SetMemberWalkInputs,
+    outputs: &mut SetMemberWalkOutputs<'_>,
+    set_mem: &mut SetMemberActionItem,
+) {
     // Compound detection.
-    let mut inside = must_with_item(walk.value, |item| item.get_not_coerced_no_dup(walk.value));
+    let mut inside = must_with_item(inputs.value, |item| {
+        item.get_not_coerced_no_dup(inputs.value)
+    });
     if let Some(register) = must_rc(inside).as_item::<StoreRegisterActionItem>() {
         inside = register.base().value_required();
     }
     if is_compoundable_binary_op(inside)
-        && !walk.object_rc.has_side_effect()
-        && !walk.member_name_rc.has_side_effect()
+        && !inputs.object_rc.has_side_effect()
+        && !member_name_rc.has_side_effect()
         && let Some((left, right, operator)) = binary_op_sides(inside)
         && let Some(get_member) = with_item(left, |item| {
             item.as_item::<GetMemberActionItem>()
@@ -204,29 +232,34 @@ fn apply_compound_member(walk: &mut SetMemberWalk<'_>, set_mem: &mut SetMemberAc
         })
         .flatten()
         && objects_value_equals(
-            must_with_item(walk.object, |item| item.get_through_duplicate(walk.object)),
+            must_with_item(inputs.object, |item| {
+                item.get_through_duplicate(inputs.object)
+            }),
             with_item(get_member.object, |item| {
                 item.get_through_duplicate(get_member.object)
             })
             .unwrap_or(get_member.object),
         )
-        && objects_value_equals(walk.member_name, get_member.member_name)
+        && objects_value_equals(inputs.member_name, get_member.member_name)
     {
-        cleanup_temp(walk.object, get_member.object, walk.output, walk.stack);
+        cleanup_temp(inputs.object, get_member.object, outputs.output, stack);
         set_mem.set_compound_value(Some(right));
         set_mem.set_compound_operator(Some(operator));
-        set_mem.object =
-            must_with_item(walk.object, |item| item.get_through_duplicate(walk.object));
+        set_mem.object = must_with_item(inputs.object, |item| {
+            item.get_through_duplicate(inputs.object)
+        });
     }
 }
 
 /// StoreRegister define handling; `None` when handled.
 fn finish_store_register(
-    walk: &mut SetMemberWalk<'_>,
+    stack: &mut TranslateStack,
+    inputs: &SetMemberWalkInputs,
+    outputs: &mut SetMemberWalkOutputs<'_>,
     mut set_mem: SetMemberActionItem,
 ) -> Option<SetMemberActionItem> {
     // StoreRegister define handling.
-    if let Some(register) = walk.value_rc.as_item::<StoreRegisterActionItem>()
+    if let Some(register) = inputs.value_rc.as_item::<StoreRegisterActionItem>()
         && register.define
     {
         let register_number = register.register.number;
@@ -240,8 +273,8 @@ fn finish_store_register(
             && member.value_equals(&must_rc(object_item))
         {
             replacement = Some(alloc_current(Box::new(PreIncrementActionItem::new(
-                walk.src,
-                walk.line,
+                inputs.src,
+                inputs.line,
                 increment.object,
             ))));
         } else if let Some(decrement) = inner_value.as_item::<DecrementActionItem>()
@@ -249,12 +282,12 @@ fn finish_store_register(
             && member.value_equals(&must_rc(object_item))
         {
             replacement = Some(alloc_current(Box::new(PreDecrementActionItem::new(
-                walk.src,
-                walk.line,
+                inputs.src,
+                inputs.line,
                 decrement.object,
             ))));
         } else {
-            let owned_register = alloc_current(clone_id(walk.value));
+            let owned_register = alloc_current(clone_id(inputs.value));
             with_item_mut(owned_register, |item| {
                 if let Some(item) = item.downcast_mut::<StoreRegisterActionItem>() {
                     item.temporary = true;
@@ -265,14 +298,13 @@ fn finish_store_register(
         let ret_item = replacement.unwrap_or_else(|| alloc_current(Box::new(set_mem)));
         let temporary = TemporaryRegister::new(register_number, ret_item);
         variables_put(
-            walk.local_data,
+            outputs.local_data,
             format!("__register{register_number}"),
             alloc_current(Box::new(temporary.arena_copy())),
         );
-        walk.stack
-            .add_to_output(alloc_current(Box::new(TemporaryRegisterMark::new(
-                temporary,
-            ))));
+        stack.add_to_output(alloc_current(Box::new(TemporaryRegisterMark::new(
+            temporary,
+        ))));
         return None;
     }
     Some(set_mem)

@@ -3,16 +3,10 @@ bigstruct|flash/abc/avm2/avm2_code/to_graph_target_items_args.rs|1|pending lifet
 bigstruct|flash/abc/avm2/deobfuscation/get_set_walk.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/get_set_walk.rs
 bigstruct|flash/abc/avm2/deobfuscation/registers_old_walk.rs|1|pending lifetime merge in flash/abc/avm2/deobfuscation/registers_old_walk.rs
 bigstruct|flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs
-bigstruct|flash/abc/avm2/graph/avm2_graph/finally_setup.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/finally_setup.rs
-bigstruct|flash/abc/avm2/graph/avm2_graph/mod.rs|1|pending lifetime merge in flash/abc/avm2/graph/avm2_graph/mod.rs
 bigstruct|flash/action/reader/list/mod.rs|1|pending lifetime merge in flash/action/reader/list/mod.rs
-bigstruct|flash/action/swf5/translate/vars_inner.rs|1|pending lifetime merge in flash/action/swf5/translate/vars_inner.rs
-bigstruct|flash/exporters/script/dependency_parser/mod.rs|1|pending lifetime merge in flash/exporters/script/dependency_parser/mod.rs
-bigstruct|flash/exporters/script/dependency_parser/scan.rs|1|pending lifetime merge in flash/exporters/script/dependency_parser/scan.rs
 bigstruct|flash/exporters/shape/shape_export_data.rs|1|pending lifetime merge in flash/exporters/shape/shape_export_data.rs
 bigstruct|flash/math/area/curve_compare.rs|1|pending lifetime merge in flash/math/area/curve_compare.rs
 bigstruct|flash/math/area/curve_find_intersect.rs|1|pending lifetime merge in flash/math/area/curve_find_intersect.rs
-bigstruct|flash/tags/place_object3_tag/mod.rs|1|pending lifetime merge in flash/tags/place_object3_tag/mod.rs
 bigstruct|flash/timeline/sound.rs|1|pending lifetime merge in flash/timeline/sound.rs
 bigstruct|flash/types/shape_layers_split.rs|1|pending lifetime merge in flash/types/shape_layers_split.rs
 bigstruct|flash/xfl/converter/shape_walk.rs|1|pending lifetime merge in flash/xfl/converter/shape_walk.rs

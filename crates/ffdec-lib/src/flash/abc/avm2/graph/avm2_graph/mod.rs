@@ -205,7 +205,7 @@ pub type TranslateViaGraphResult =
     Result<(Vec<crate::ir::Stmt>, Option<FinalProcessLocalData>), SecondPassException>;
 
 /// Arguments for [`translate_via_graph`].
-pub struct TranslateViaGraphArgs<'a1> {
+pub struct TranslateViaGraphInputs<'a1> {
     pub used_deobfuscations: HashSet<String>,
     pub swf_version: i32,
     pub second_pass_data: Option<SecondPassData>,
@@ -230,8 +230,8 @@ pub struct TranslateViaGraphArgs<'a1> {
 }
 
 /// Translates via graph (Java `translateViaGraph`).
-pub fn translate_via_graph(args: TranslateViaGraphArgs<'_>) -> TranslateViaGraphResult {
-    let TranslateViaGraphArgs {
+pub fn translate_via_graph(args: TranslateViaGraphInputs<'_>) -> TranslateViaGraphResult {
+    let TranslateViaGraphInputs {
         used_deobfuscations,
         swf_version,
         second_pass_data,

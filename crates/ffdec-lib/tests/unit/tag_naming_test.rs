@@ -12,7 +12,7 @@ use ffdec_lib::flash::tags::base::remove_tag::escape_exportname;
 use ffdec_lib::flash::tags::import_assets_tag::ImportAssetsTag;
 use ffdec_lib::flash::tags::import_assets2_tag::ImportAssets2Tag;
 use ffdec_lib::flash::tags::place_object_tag::PlaceObjectTag;
-use ffdec_lib::flash::tags::place_object3_tag::NewWithPartsArgs;
+use ffdec_lib::flash::tags::place_object3_tag::NewWithPartsInputs;
 use ffdec_lib::flash::tags::place_object3_tag::PlaceObject3Tag;
 use ffdec_lib::flash::tags::place_object4_tag::PlaceObject4Tag;
 use ffdec_lib::flash::tags::remove_object_tag::RemoveObjectTag;
@@ -220,7 +220,7 @@ fn place_object_typed_accessors() {
 /// PlaceObject3Tag.java:265-303) + RGBA hex parse.
 #[test]
 fn place_object3_parts_ctor_and_rgba_hex() {
-    let tag = PlaceObject3Tag::new_with_parts(NewWithPartsArgs {
+    let tag = PlaceObject3Tag::new_with_parts(NewWithPartsInputs {
         place_flag_move: true,
         depth: 4,
         class_name: Some("Cls".to_string()),

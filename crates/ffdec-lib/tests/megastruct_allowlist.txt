@@ -41,7 +41,7 @@ mech-name|flash/abc/avm2/graph/avm2_graph/finally_switch_helpers.rs|2|pending di
 mech-name|flash/abc/avm2/graph/avm2_graph/ignored_switches.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/ignored_switches.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/ignored_switches_helpers.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/ignored_switches_helpers.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/loop_checks.rs|5|pending dissolution in flash/abc/avm2/graph/avm2_graph/loop_checks.rs
-mech-name|flash/abc/avm2/graph/avm2_graph/mod.rs|10|pending dissolution in flash/abc/avm2/graph/avm2_graph/mod.rs
+mech-name|flash/abc/avm2/graph/avm2_graph/mod.rs|9|pending dissolution in flash/abc/avm2/graph/avm2_graph/mod.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/part_checks.rs|5|pending dissolution in flash/abc/avm2/graph/avm2_graph/part_checks.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/selector_saves.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/selector_saves.rs
 mech-name|flash/abc/avm2/graph/avm2_graph/short_circuit.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/short_circuit.rs
@@ -194,7 +194,7 @@ mech-name|flash/exporters/amf/amf3/render_containers_args.rs|4|pending dissoluti
 mech-name|flash/exporters/script/as3_script_exporter/mxml/xml_pretty.rs|1|pending dissolution in flash/exporters/script/as3_script_exporter/mxml/xml_pretty.rs
 mech-name|flash/exporters/script/dependency_parser/abc_helpers.rs|1|pending dissolution in flash/exporters/script/dependency_parser/abc_helpers.rs
 mech-name|flash/exporters/script/dependency_parser/method_info.rs|1|pending dissolution in flash/exporters/script/dependency_parser/method_info.rs
-mech-name|flash/exporters/script/dependency_parser/mod.rs|3|pending dissolution in flash/exporters/script/dependency_parser/mod.rs
+mech-name|flash/exporters/script/dependency_parser/mod.rs|2|pending dissolution in flash/exporters/script/dependency_parser/mod.rs
 mech-name|flash/exporters/shape/mod.rs|1|pending dissolution in flash/exporters/shape/mod.rs
 mech-name|flash/exporters/shape/svg_helpers.rs|1|pending dissolution in flash/exporters/shape/svg_helpers.rs
 mech-name|flash/helpers/jpeg_fixer.rs|1|pending dissolution in flash/helpers/jpeg_fixer.rs
@@ -215,7 +215,6 @@ mech-name|flash/swf_output_stream/records.rs|1|pending dissolution in flash/swf_
 mech-name|flash/tags/base/morph_shape_tag.rs|3|pending dissolution in flash/tags/base/morph_shape_tag.rs
 mech-name|flash/tags/mod.rs|2|pending dissolution in flash/tags/mod.rs
 mech-name|flash/tags/place_object3_tag/flags.rs|2|pending dissolution in flash/tags/place_object3_tag/flags.rs
-mech-name|flash/tags/place_object3_tag/mod.rs|1|pending dissolution in flash/tags/place_object3_tag/mod.rs
 mech-name|flash/tags/place_object4_tag/mod.rs|1|pending dissolution in flash/tags/place_object4_tag/mod.rs
 mech-name|flash/tags/profiles/dxt.rs|2|pending dissolution in flash/tags/profiles/dxt.rs
 mech-name|flash/tags/profiles/pixl_image.rs|1|pending dissolution in flash/tags/profiles/pixl_image.rs
@@ -442,7 +441,7 @@ mega:Lower|ir/lower_as2/mod.rs|1|pending dissolution in ir/lower_as2/mod.rs
 mega:Matrix|flash/exporters/commonshape/matrix.rs|1|pending dissolution in flash/exporters/commonshape/matrix.rs
 mega:MorphLineStyle2|flash/types/morph_line_style2.rs|1|pending dissolution in flash/types/morph_line_style2.rs
 mega:NestedConvertKey|flash/abc/avm2/model/new_function_avm2_item/mod.rs|1|pending dissolution in flash/abc/avm2/model/new_function_avm2_item/mod.rs
-mega:NewWithPartsArgs|flash/tags/place_object3_tag/mod.rs|1|pending dissolution in flash/tags/place_object3_tag/mod.rs
+mega:NewWithPartsInputs|flash/tags/place_object3_tag/mod.rs|1|pending dissolution in flash/tags/place_object3_tag/mod.rs
 mega:ObjectType|flash/amf/amf3/types/object_type/mod.rs|1|pending dissolution in flash/amf/amf3/types/object_type/mod.rs
 mega:Order2Curve|flash/math/area/order2.rs|1|pending dissolution in flash/math/area/order2.rs
 mega:Order3Curve|flash/math/area/order3.rs|1|pending dissolution in flash/math/area/order3.rs
@@ -455,7 +454,6 @@ mega:PlaceObject4Tag|flash/tags/place_object4_tag/mod.rs|1|pending dissolution i
 mega:PrintSession|graph/graph/print_graph.rs|1|pending dissolution in graph/graph/print_graph.rs
 mega:ReachabilityState|graph/graph/reachability_state.rs|1|pending dissolution in graph/graph/reachability_state.rs
 mega:RegionCollect|graph/graph/reachability_closure.rs|1|pending dissolution in graph/graph/reachability_closure.rs
-mega:ScanWalk|flash/exporters/script/dependency_parser/scan.rs|1|pending dissolution in flash/exporters/script/dependency_parser/scan.rs
 mega:ShapePlaneWalk|flash/xfl/converter/shape_walk.rs|1|pending dissolution in flash/xfl/converter/shape_walk.rs
 mega:SharedItem|graph/model/shared_item/mod.rs|1|pending dissolution in graph/model/shared_item/mod.rs
 mega:SourceGeneratorLocalData|flash/source_generator_local_data.rs|1|pending dissolution in flash/source_generator_local_data.rs
@@ -470,7 +468,7 @@ mega:TargetBase|graph/graph_target_item/target_base.rs|1|pending dissolution in 
 mega:ToGraphTargetItemsArgs|flash/abc/avm2/avm2_code/to_graph_target_items_args.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_target_items_args.rs
 mega:ToSourceParams|flash/abc/avm2/avm2_code/to_source_output.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_source_output.rs
 mega:TranslateStack|graph/translate_stack/mod.rs|1|pending dissolution in graph/translate_stack/mod.rs
-mega:TranslateViaGraphArgs|flash/abc/avm2/graph/avm2_graph/mod.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/mod.rs
+mega:TranslateViaGraphInputs|flash/abc/avm2/graph/avm2_graph/mod.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/mod.rs
 mega:TranslateViaGraphParams|flash/action/action_graph/translate.rs|1|pending dissolution in flash/action/action_graph/translate.rs
 mega:TryDetectWalk|flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try_detect_walk.rs
 mega:TryDetection|flash/abc/avm2/graph/avm2_graph/check_try.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/check_try.rs

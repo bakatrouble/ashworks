@@ -4,7 +4,7 @@
 //! Cutover: the legacy graph list converts to IR right
 //! after `translateViaGraph` (see `to_graph_ir_*`).
 
-use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
+use crate::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -135,7 +135,7 @@ impl Avm2Code {
         local_reg_types_cell: &Rc<RefCell<FastHashMap<i32, ItemId>>>,
     ) -> (Vec<Stmt>, Option<FinalProcessLocalData>) {
         let translate = |second_pass| {
-            translate_via_graph(TranslateViaGraphArgs {
+            translate_via_graph(TranslateViaGraphInputs {
                 used_deobfuscations: args.used_deobfuscations.clone(),
                 swf_version: args.swf_version,
                 second_pass_data: second_pass,

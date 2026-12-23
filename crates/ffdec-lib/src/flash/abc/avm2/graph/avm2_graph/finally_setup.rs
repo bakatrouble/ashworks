@@ -9,7 +9,7 @@ use crate::ir::Stmt;
 
 use super::check_try_finally::FinallyCtx;
 
-pub(super) struct FinallySetup {
+pub(super) struct FinallyPhaseResult {
     pub(super) finally_index: i32,
     pub(super) finally_exception: Option<ash_abc_core::structured::Exception>,
     pub(super) finally_commands: Vec<Stmt>,
@@ -24,7 +24,7 @@ pub(super) struct FinallySetup {
     pub(super) finally_part: Option<GraphPartRef>,
 }
 
-pub(super) fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallySetup {
+pub(super) fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> FinallyPhaseResult {
     let finally_index = ctx.finally_index;
     let finally_exception = ctx.finally_exception.clone();
     let finally_commands = std::mem::take(&mut ctx.finally_commands);
@@ -72,7 +72,7 @@ pub(super) fn phase_finally_setup(cx: &PrintCx<'_>, ctx: &mut FinallyCtx) -> Fin
             .as_ref()
             .and_then(|target| target.borrow().next_parts.first().cloned())
     };
-    FinallySetup {
+    FinallyPhaseResult {
         finally_index,
         finally_exception,
         finally_commands,

@@ -2,7 +2,7 @@
 //! `Avm2Graph` exception entries,
 //! simple hooks, `translate_via_graph` straight line.
 
-use ffdec_lib::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphArgs;
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph::TranslateViaGraphInputs;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -342,7 +342,7 @@ fn translate_via_graph_straight_line() {
     code.mark_offsets();
 
     let run = |second_pass| {
-        translate_via_graph(TranslateViaGraphArgs {
+        translate_via_graph(TranslateViaGraphInputs {
             used_deobfuscations: HashSet::new(),
             swf_version: 10,
             second_pass_data: second_pass,

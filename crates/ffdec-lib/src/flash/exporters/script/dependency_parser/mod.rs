@@ -81,18 +81,19 @@ pub fn parse_dependencies_from_multiname(
     let dependencies = &mut *outputs.dependencies;
     let uses = &mut *outputs.uses;
 
-    parse_from_multiname_inner(ParseFromMultinameInnerArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        multiname_index,
-        ignore_package,
-        dependency_type,
-        uses,
-        member_access: false,
-    });
+    parse_from_multiname_inner(
+        &ParseFromMultinameInnerInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            multiname_index,
+            ignore_package,
+            dependency_type,
+            member_access: false,
+        },
+        &mut ParseFromMultinameInnerOutputs { dependencies, uses },
+    );
 }
 
 /// Read-only inputs of [`parse_dependencies_from_multiname_member`].
@@ -131,47 +132,53 @@ pub fn parse_dependencies_from_multiname_member(
     let dependencies = &mut *outputs.dependencies;
     let uses = &mut *outputs.uses;
 
-    parse_from_multiname_inner(ParseFromMultinameInnerArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        multiname_index,
-        ignore_package,
-        dependency_type,
-        uses,
-        member_access,
-    });
+    parse_from_multiname_inner(
+        &ParseFromMultinameInnerInputs {
+            abc_index,
+            abc,
+            script_index,
+            class_index,
+            multiname_index,
+            ignore_package,
+            dependency_type,
+            member_access,
+        },
+        &mut ParseFromMultinameInnerOutputs { dependencies, uses },
+    );
 }
 
-/// Arguments for [`parse_from_multiname_inner`].
-struct ParseFromMultinameInnerArgs<'a> {
+/// Read-only inputs of [`parse_from_multiname_inner`].
+struct ParseFromMultinameInnerInputs<'a> {
     pub abc_index: &'a AbcIndexing,
     pub abc: &'a Rc<Abc>,
     pub script_index: i32,
     pub class_index: i32,
-    pub dependencies: &'a mut Vec<Dependency>,
     pub multiname_index: i32,
     pub ignore_package: Option<&'a DottedChain>,
     pub dependency_type: DependencyType,
-    pub uses: &'a mut NamespaceUses,
     pub member_access: bool,
 }
 
-fn parse_from_multiname_inner(args: ParseFromMultinameInnerArgs) {
-    let ParseFromMultinameInnerArgs {
-        abc_index,
-        abc,
-        script_index,
-        class_index,
-        dependencies,
-        multiname_index,
-        ignore_package,
-        dependency_type,
-        uses,
-        member_access,
-    } = args;
+/// Mutable outputs of [`parse_from_multiname_inner`].
+struct ParseFromMultinameInnerOutputs<'a> {
+    pub dependencies: &'a mut Vec<Dependency>,
+    pub uses: &'a mut NamespaceUses,
+}
+
+fn parse_from_multiname_inner(
+    inputs: &ParseFromMultinameInnerInputs<'_>,
+    outputs: &mut ParseFromMultinameInnerOutputs<'_>,
+) {
+    let abc_index = inputs.abc_index;
+    let abc = inputs.abc;
+    let script_index = inputs.script_index;
+    let class_index = inputs.class_index;
+    let dependencies = &mut *outputs.dependencies;
+    let multiname_index = inputs.multiname_index;
+    let ignore_package = inputs.ignore_package;
+    let dependency_type = inputs.dependency_type;
+    let uses = &mut *outputs.uses;
+    let member_access = inputs.member_access;
     let pool = Avm2ConstantPool::new(abc.clone());
     let Some(multiname) = pool.get_multiname(multiname_index) else {
         return;
@@ -179,33 +186,35 @@ fn parse_from_multiname_inner(args: ParseFromMultinameInnerArgs) {
     if let PoolMultiname::TypeName { name, params } = multiname {
         let (qname_index, params) = (*name, params.clone());
         if qname_index != 0 {
-            parse_from_multiname_inner(ParseFromMultinameInnerArgs {
-                abc_index,
-                abc,
-                script_index,
-                class_index,
-                dependencies,
-                multiname_index: i32::try_from(qname_index).unwrap_or(0),
-                ignore_package,
-                dependency_type,
-                uses,
-                member_access,
-            });
-        }
-        for param in params {
-            if param != 0 {
-                parse_from_multiname_inner(ParseFromMultinameInnerArgs {
+            parse_from_multiname_inner(
+                &ParseFromMultinameInnerInputs {
                     abc_index,
                     abc,
                     script_index,
                     class_index,
-                    dependencies,
-                    multiname_index: i32::try_from(param).unwrap_or(0),
+                    multiname_index: i32::try_from(qname_index).unwrap_or(0),
                     ignore_package,
                     dependency_type,
-                    uses,
                     member_access,
-                });
+                },
+                &mut ParseFromMultinameInnerOutputs { dependencies, uses },
+            );
+        }
+        for param in params {
+            if param != 0 {
+                parse_from_multiname_inner(
+                    &ParseFromMultinameInnerInputs {
+                        abc_index,
+                        abc,
+                        script_index,
+                        class_index,
+                        multiname_index: i32::try_from(param).unwrap_or(0),
+                        ignore_package,
+                        dependency_type,
+                        member_access,
+                    },
+                    &mut ParseFromMultinameInnerOutputs { dependencies, uses },
+                );
             }
         }
         return;
