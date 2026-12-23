@@ -4,10 +4,6 @@
 //! synthesis deferred, identity identifier printing, highlight
 //! calls dropped (emitted text unchanged).
 
-use ash_abc_core::structured::{Abc, Trait};
-
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-
 pub mod class_trait;
 /// Declaration-token rendering (defined in
 /// `graph::decl_tokens` with the graph-layer item data);

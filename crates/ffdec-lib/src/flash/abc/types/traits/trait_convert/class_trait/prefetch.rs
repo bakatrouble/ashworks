@@ -2,13 +2,7 @@
 //! Parallel class method-body prefetch split from `class_body`
 //! (layout limit).
 
-use std::rc::Rc;
-
-use ash_abc_core::structured::Abc;
-
-use crate::dotted_chain::DottedChain;
 use crate::flash::abc::types::traits::trait_convert::script_pack::method_prefetch::prefetch_method_bodies;
-use crate::graph::convert_data::ConvertData;
 use crate::graph::trait_convert_hooks::{PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs};
 
 /// Collects the class's method trait bodies and pre-renders them
