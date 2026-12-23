@@ -12,13 +12,13 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey};
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_CLASS_INITIALIZER, TRAIT_INSTANCE_INITIALIZER,
 };
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::avm2_constant_pool::{Avm2ConstantPool, namespace_kind_to_prefix};
 use crate::graph::convert_data::ConvertData;
+use crate::graph::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey};
 use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::common::{adjusted_fqn, owned_parameters};
