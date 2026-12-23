@@ -193,8 +193,8 @@ macro_rules! string_extract_item {
                         .unwrap_or_default()
                         .render_as2(),
                 ];
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::call_expr(
+                    $printed, &args,
                 ))
             }
 

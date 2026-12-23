@@ -216,11 +216,14 @@ impl GraphTargetItem for SetVariableActionItem {
                     ));
                 }
                 let value_toks = value.as_ref().map_or_default(ItemTokens::render_as2);
-                return ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
-                    "{} {}= {value_toks}",
-                    ItemTokens::as2_expr(target).render_as2(),
-                    operator.text()
-                )));
+                return ItemTokens::as2_expr(As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Placeholder(format!(
+                        "{} {}= {value_toks}",
+                        ItemTokens::as2_expr(target.clone()).render_as2(),
+                        operator.text()
+                    )),
+                ));
             }
             let value_expr = self.value().tokens(local_data).expr_as2();
             return ItemTokens::as2_expr(As2Spanned::new(

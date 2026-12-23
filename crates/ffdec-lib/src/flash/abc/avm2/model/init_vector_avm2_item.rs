@@ -9,6 +9,8 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, TypeRef};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -190,21 +192,26 @@ impl GraphTargetItem for InitVectorAvm2Item {
                 .render_as3()
         })
         .unwrap_or_default();
-        let args_toks: Vec<String> = self
+        let args: Vec<As3Expr> = self
             .arguments
             .iter()
             .map(|argument| {
                 with_item(*argument, |item| {
                     item.tokens_try_with(*argument, local_data, "", false)
-                        .render_as3()
                 })
-                .unwrap_or_default()
+                .map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
             })
             .collect();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "<{subtype_toks}>[{}]",
-            args_toks.join(",")
-        )))
+        let ty = TypeRef::from_printed_spanless(&subtype_toks);
+        let ty = if ty.printed() == subtype_toks {
+            ty
+        } else {
+            TypeRef::raw_spanless(subtype_toks)
+        };
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Vector { ty, items: args }))
     }
 
     fn has_return_value(&self) -> bool {

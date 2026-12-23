@@ -14,6 +14,8 @@ use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase, objects_value_equals};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
@@ -191,18 +193,18 @@ impl GraphTargetItem for CoerceAvm2Item {
                 );
             }
         }
-        let value_toks = value.tokens(local_data).render_as3();
-        let body: String = if display_coerce {
-            format!(
-                "{}({value_toks})",
-                with_item(self.type_obj, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            )
+        if display_coerce {
+            let callee = with_item(self.type_obj, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+                callee: Box::new(callee),
+                args: vec![value.tokens(local_data).expr_as3()],
+            }))
         } else {
-            value_toks
-        };
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&(body)))
+            value.tokens(local_data)
+        }
     }
 
     fn get_not_coerced(&self, self_id: ItemId) -> ItemId {

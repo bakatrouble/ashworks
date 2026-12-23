@@ -14,6 +14,8 @@ use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
+use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::exit_item::ExitItem;
 use crate::graph::model::local_data::LocalData;
@@ -104,10 +106,14 @@ impl GraphTargetItem for ReturnValueAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
-        });
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("return {value_toks}")))
+        let expr = self
+            .get_value()
+            .and_then(|__value_id| with_item(__value_id, |value| value.tokens(local_data)))
+            .map(ItemTokens::expr_as3);
+        ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Return {
+            expr,
+            span: ash_ast::as3::Span::ZERO,
+        }))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -123,7 +129,8 @@ impl GraphTargetItem for ReturnValueAvm2Item {
     }
 
     fn needs_semicolon(&self) -> bool {
-        true
+        // Stmt fragments render their own `;`.
+        false
     }
 
     fn item_equals(&self, other: &ItemRc) -> bool {

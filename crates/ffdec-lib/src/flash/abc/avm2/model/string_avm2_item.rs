@@ -11,6 +11,8 @@ use std::rc::Rc;
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -22,7 +24,6 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_tokens::quoted_string;
 
 /// Escapes a string for ActionScript output (Java
 /// `Helper.escapeActionScriptString`).
@@ -138,7 +139,7 @@ impl GraphTargetItem for StringAvm2Item {
         // Genco write_quoted escaping (\u00XX controls,
         // no \' escape) replaces the hand escaper here;
         // the denoted string values are identical.
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&quoted_string(&self.value).clone()))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Str(self.value.clone())))
     }
 
     fn is_compile_time(&self) -> bool {

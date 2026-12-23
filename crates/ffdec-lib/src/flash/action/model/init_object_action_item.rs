@@ -11,6 +11,9 @@ use std::any::Any;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind, ObjectKey};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::model::ternar_op_item::TernarOpItem;
@@ -143,7 +146,7 @@ impl GraphTargetItem for InitObjectActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         // Java iterates values in reverse (stack order).
-        let pairs_toks: Vec<String> = (0..self.values.len())
+        let fields: Vec<(ObjectKey, As2Expr)> = (0..self.values.len())
             .rev()
             .map(|index| {
                 let name = &self.names[index];
@@ -151,38 +154,44 @@ impl GraphTargetItem for InitObjectActionItem {
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(SimpleValue::is_simple_value);
-                let name_toks: String = if simple_direct {
+                let key = if simple_direct {
                     let printed =
                         print_identifier(&to_string_no_quotes(&**must_rc(*name), local_data));
-                    ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
+                    ObjectKey::Name(printed)
                 } else {
-                    let name_toks = with_item(*name, |item| item.tokens(local_data))
-                        .unwrap_or_default()
-                        .render_as2();
-                    format!("({name_toks})")
+                    let name_expr = with_item(*name, |item| item.tokens(local_data)).map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    );
+                    ObjectKey::Computed(Box::new(name_expr))
                 };
-                let value = &self.values[index];
-                let value_toks: String = if must_rc(*value)
+                let value_item = &self.values[index];
+                let mut value = with_item(*value_item, |item| item.tokens(local_data)).map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                );
+                if must_rc(*value_item)
                     .as_any()
                     .downcast_ref::<TernarOpItem>()
                     .is_some()
                 {
-                    let value_toks = with_item(*value, |item| item.tokens(local_data))
-                        .unwrap_or_default()
-                        .render_as2();
-                    format!("({value_toks})")
-                } else {
-                    with_item(*value, |item| item.tokens(local_data))
-                        .unwrap_or_default()
-                        .render_as2()
-                };
-                format!("{name_toks}:{value_toks}")
+                    value = As2Spanned::new(
+                        As2Span::default(),
+                        As2ExprKind::Parenthesis(Box::new(value)),
+                    );
+                }
+                (key, value)
             })
             .collect();
-        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
-            "{{{}}}",
-            pairs_toks.join(",")
-        )))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::InitObject(fields),
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

@@ -14,6 +14,10 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind, TypeRef,
+};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -130,7 +134,14 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let params_toks: Vec<String> = self
+        let base = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        if self.params.is_empty() {
+            return ItemTokens::as3_expr(base);
+        }
+        let params: Vec<TypeRef> = self
             .params
             .iter()
             .map(|param| {
@@ -139,25 +150,22 @@ impl GraphTargetItem for ApplyTypeAvm2Item {
                     .downcast_ref::<NullAvm2Item>()
                     .is_some()
                 {
-                    "*".to_string()
+                    return TypeRef::any_spanless();
+                }
+                let text = with_item(*param, |item| item.tokens(local_data).render_as3())
+                    .unwrap_or_default();
+                let ty = TypeRef::from_printed_spanless(&text);
+                if ty.printed() == text {
+                    ty
                 } else {
-                    with_item(*param, |item| item.tokens(local_data).render_as3())
-                        .unwrap_or_default()
+                    TypeRef::raw_spanless(text)
                 }
             })
             .collect();
-        let suffix: String = (if self.params.is_empty() {
-            None
-        } else {
-            Some(format!(".<{}>", params_toks.join(",")))
-        })
-        .unwrap_or_default();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{}{suffix}",
-            with_item(self.object, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(SelectorKind::ApplyType(params)),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

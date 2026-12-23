@@ -16,6 +16,8 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -150,28 +152,34 @@ impl GraphTargetItem for GetDescendantsAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let object_toks =
-            with_item(self.object, |item| item.tokens(local_data).render_as3()).unwrap_or_default();
-        let object_toks: String = if with_item(self.object, |item| item.get_precedence())
-            .unwrap_or_default()
+        let mut base = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        if with_item(self.object, |item| item.get_precedence()).unwrap_or_default()
             > PRECEDENCE_PRIMARY
         {
-            format!("({object_toks})")
-        } else {
-            object_toks
-        };
-        let suffix: String = (match &self.multiname {
-            Some(multiname) => Some(
-                with_item(*multiname, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3(),
+            base = As3Expr::spanless(As3ExprKind::Paren(vec![base]));
+        }
+        let suffix = match &self.multiname {
+            Some(multiname) => with_item(*multiname, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
             ),
-            None => self.name_str.as_ref().map(|name_str| {
-                ItemTokens::as3_expr(ItemTokens::as3_parsed(name_str)).render_as3()
-            }),
-        })
-        .unwrap_or_default();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{object_toks}..{suffix}")))
+            None => self.name_str.as_ref().map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                |name_str| ItemTokens::as3_parsed(name_str),
+            ),
+        };
+        let selector = match suffix.kind {
+            As3ExprKind::Ident(name) => SelectorKind::Name(name),
+            As3ExprKind::Qualified(q) => SelectorKind::Qualified(q),
+            other => SelectorKind::Computed(Box::new(As3Expr::spanless(other))),
+        };
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(SelectorKind::Descendants(Box::new(selector))),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

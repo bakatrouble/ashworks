@@ -149,7 +149,7 @@ impl GraphTargetItem for CallFunctionActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let callee: String = if must_rc(self.function_name)
+        let callee_expr: As2Expr = if must_rc(self.function_name)
             .as_any()
             .downcast_ref::<DirectValueActionItem>()
             .is_some()
@@ -158,28 +158,29 @@ impl GraphTargetItem for CallFunctionActionItem {
                 &to_string_no_quotes(&**must_rc(self.function_name), local_data),
                 &[],
             ) {
-                append_no_quotes_tokens(&**must_rc(self.function_name), local_data).render_as2()
+                append_no_quotes_tokens(&**must_rc(self.function_name), local_data).expr_as2()
             } else {
-                with_item(self.function_name, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
+                with_item(self.function_name, |item| item.tokens(local_data)).map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                )
             }
         } else {
-            let name_toks = with_item(self.function_name, |item| {
+            let mut expr = with_item(self.function_name, |item| {
                 item.tokens_try_with(self.function_name, local_data, "", false)
-                    .render_as2()
             })
-            .unwrap_or_default();
+            .map_or_else(
+                || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as2,
+            );
             if with_item(self.function_name, |item| item.get_precedence()).unwrap_or_default()
                 > self.get_precedence()
             {
-                format!("({name_toks})")
-            } else {
-                name_toks
+                expr =
+                    As2Spanned::new(As2Span::default(), As2ExprKind::Parenthesis(Box::new(expr)));
             }
+            expr
         };
-        let callee_expr = ItemTokens::as2_parsed(&callee);
         let args: Vec<As2Expr> = self
             .arguments
             .iter()

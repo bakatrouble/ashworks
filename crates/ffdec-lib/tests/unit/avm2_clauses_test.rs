@@ -162,7 +162,7 @@ fn filter_and_for_in_items() {
         Some(ids(vec![int_item(3)])),
     );
     let text = render(&for_in, &local_data);
-    assert!(text.starts_with("for(1 in 2)"), "got: {text}");
+    assert!(text.starts_with("for (1 in 2)"), "got: {text}");
     assert!(is_block_item(alloc_current(Box::new(for_in.arena_copy()))));
     assert!(!for_in.needs_semicolon());
 
@@ -174,7 +174,7 @@ fn filter_and_for_in_items() {
         Some(ids(vec![int_item(3)])),
     );
     let text = render(&for_each, &local_data);
-    assert!(text.starts_with("for each(1 in 2)"), "got: {text}");
+    assert!(text.starts_with("for each (1 in 2)"), "got: {text}");
     assert!(is_block_item(alloc_current(Box::new(
         for_each.arena_copy()
     ))));

@@ -158,7 +158,7 @@ fn as2_string_extract_random_and_enumerated() {
         extract.get_result(),
         Some(EcmaValue::Str("ell".to_string()))
     );
-    assert_eq!(render(&extract), "substring(\"hello\",2,3)");
+    assert_eq!(render(&extract), "substring(\"hello\", 2, 3)");
 
     assert_eq!(
         RandomNumberActionItem::java_get_result(&EcmaValue::Number(0.0)),

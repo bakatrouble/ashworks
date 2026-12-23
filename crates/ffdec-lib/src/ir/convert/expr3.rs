@@ -253,7 +253,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |x| convert_expr(ctx, x));
-        let ty = convert_ty(v.type_item).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let ty = convert_ty(v.type_item).unwrap_or_else(crate::ir::TypeExpr::unbounded);
         return Some((
             "ConvertAvm2Item",
             Expr::at(ExprKind::Convert { value, ty }, line),
@@ -263,7 +263,7 @@ fn convert_family_tail(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvResult 
         let value = v
             .get_value()
             .map_or_else(|| Expr::new(ExprKind::Empty), |id| convert_expr(ctx, id));
-        let ty = convert_ty(v.type_obj).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+        let ty = convert_ty(v.type_obj).unwrap_or_else(crate::ir::TypeExpr::unbounded);
         let display_downcast = v.get_value().is_some_and(|vid| {
             let ret = must_rc(vid).return_type(vid);
             is_downcast(

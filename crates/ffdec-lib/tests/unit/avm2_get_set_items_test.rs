@@ -45,7 +45,7 @@ fn next_name_value_printing_and_intact() {
         alloc_current(make_index()),
         alloc_current(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
     );
-    assert_eq!(render(&next_name, &local_data), "§§nextname(0,_loc1_)");
+    assert_eq!(render(&next_name, &local_data), "§§nextname(0, _loc1_)");
     assert!(must_stay_intact2(alloc_current(Box::new(
         NextNameAvm2Item::new(
             None,

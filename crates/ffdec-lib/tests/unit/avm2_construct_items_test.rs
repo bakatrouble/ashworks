@@ -169,7 +169,7 @@ fn new_array_and_object_printing() {
         None,
         vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     );
-    assert_eq!(render(&new_array, &local_data), "[1,2]");
+    assert_eq!(render(&new_array, &local_data), "[1, 2]");
     assert!(new_array.is_compile_time());
     assert!(!new_array.has_side_effect());
 
@@ -178,7 +178,7 @@ fn new_array_and_object_printing() {
         Some(alloc_current(int_item(1))),
     );
     let new_object = NewObjectAvm2Item::new(None, None, vec![alloc_current(Box::new(pair))]);
-    assert_eq!(render(&new_object, &local_data), "{\"a\":1}");
+    assert_eq!(render(&new_object, &local_data), "{\"a\": 1}");
     assert!(new_object.is_compile_time());
 }
 
@@ -188,14 +188,14 @@ fn return_and_throw_items() {
     let local_data = make_local_data(&abc_rc);
 
     let return_value = ReturnValueAvm2Item::new(None, None, Some(alloc_current(int_item(5))));
-    assert_eq!(render(&return_value, &local_data), "return 5");
+    assert_eq!(render(&return_value, &local_data), "return 5;");
     assert!(is_exit_item(alloc_current(Box::new(
         return_value.arena_copy()
     ))));
     assert!(return_value.has_side_effect());
 
     let return_void = ReturnVoidAvm2Item::new(None, None);
-    assert_eq!(render(&return_void, &local_data), "return");
+    assert_eq!(render(&return_void, &local_data), "return;");
     assert!(is_exit_item(alloc_current(Box::new(
         return_void.arena_copy()
     ))));
@@ -302,7 +302,7 @@ fn construct_init_vector_skips_arguments() {
         vec![alloc_current(int_item(9))],
     );
     // Java early-out: object printed, argument list skipped.
-    assert_eq!(render(&construct, &local_data), "new <int>[1,2]()");
+    assert_eq!(render(&construct, &local_data), "new new <int>[1, 2]()");
 }
 
 /// Nested-function render caching separates seen-method

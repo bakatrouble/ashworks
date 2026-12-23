@@ -15,6 +15,8 @@ use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_MULTIPLICATIVE, PRECEDENCE_PRIMARY, TargetBase,
 };
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::integer_value_type_item::IntegerValueTypeItem;
 use crate::graph::model::local_data::LocalData;
@@ -192,7 +194,9 @@ impl GraphTargetItem for IntegerValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&self.formatted))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Number(
+            self.formatted.clone(),
+        )))
     }
 
     fn is_compile_time(&self) -> bool {

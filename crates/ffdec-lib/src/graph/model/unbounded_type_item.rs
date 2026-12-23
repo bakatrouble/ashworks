@@ -131,6 +131,6 @@ impl GraphTargetItem for UnboundedTypeItem {
 impl std::fmt::Display for UnboundedTypeItem {
     /// Java `toString()` = `"*"`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("*")
+        f.write_str(WILDCARD)
     }
 }

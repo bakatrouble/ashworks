@@ -11,7 +11,9 @@
 
 use std::any::Any;
 
-use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+use ash_ast::as2::ast::{
+    BinaryOperator, Declaration as As2Declaration, Expr as As2Expr, ExprKind as As2ExprKind,
+};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
@@ -185,12 +187,21 @@ impl GraphTargetItem for StoreRegisterActionItem {
             return self.value().tokens(local_data);
         }
         let printed = print_identifier(&self.register.translate());
-        let head: String = if self.define {
-            format!("var {printed}")
+        let target: As2Expr = if self.define {
+            As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Declare(Box::new(As2Spanned::new(
+                    As2Span::default(),
+                    As2Declaration {
+                        name: As2Spanned::new(As2Span::default(), printed),
+                        value: None,
+                        type_name: None,
+                    },
+                ))),
+            )
         } else {
-            ItemTokens::as2_expr(ItemTokens::as2_parsed(&printed)).render_as2()
+            ItemTokens::as2_parsed(&printed)
         };
-        let target = ItemTokens::as2_parsed(&head);
         if let Some(operator) = self.compound_operator {
             let value = self
                 .compound_value
@@ -203,11 +214,14 @@ impl GraphTargetItem for StoreRegisterActionItem {
                 ));
             }
             let value_toks = value.as_ref().map_or_default(ItemTokens::render_as2);
-            return ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
-                "{} {}= {value_toks}",
-                ItemTokens::as2_expr(target).render_as2(),
-                operator.text()
-            )));
+            return ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Placeholder(format!(
+                    "{} {}= {value_toks}",
+                    ItemTokens::as2_expr(target.clone()).render_as2(),
+                    operator.text()
+                )),
+            ));
         }
         let value_is_undefined_direct = self
             .value()

@@ -6,7 +6,7 @@
 
 use std::any::Any;
 
-use ash_ast::as3::ast::UnOp;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, UnOp};
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -117,7 +117,7 @@ impl GraphTargetItem for BitNotAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = if let Some(value) = self.unary.get_value().and_then(item_rc) {
+        let operand = if let Some(value) = self.unary.get_value().and_then(item_rc) {
             let hex = value
                 .as_any()
                 .downcast_ref::<IntegerValueAvm2Item>()
@@ -132,17 +132,20 @@ impl GraphTargetItem for BitNotAvm2Item {
                         None
                     }
                 });
-            if let Some(hex) = hex {
-                let text = format!("0x{hex}");
-                ItemTokens::as3_expr(ItemTokens::as3_parsed(&text)).render_as3()
-            } else {
-                value.tokens(local_data).render_as3()
+            match hex {
+                Some(hex) => {
+                    let text = format!("0x{hex}");
+                    As3Expr::spanless(As3ExprKind::Number(text))
+                }
+                None => value.tokens(local_data).expr_as3(),
             }
         } else {
-            "null".to_string()
+            As3Expr::spanless(As3ExprKind::Null)
         };
-        let operator = self.unary.operator.text();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{operator}{value_toks}")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Unary {
+            op: self.unary.operator,
+            operand: Box::new(operand),
+        }))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

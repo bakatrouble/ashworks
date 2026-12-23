@@ -30,13 +30,12 @@ use ash_ast::as3::ast::{
     Expr as As3Expr, ExprKind as As3ExprKind, Qualified, Selector, SelectorKind,
 };
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use super::attribute_qname::attribute_qname_tokens;
 use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
@@ -147,7 +146,7 @@ pub fn format_property_tokens(
     }
     let effective_rc = must_rc(effective_name);
 
-    let mut head: Option<String> = None;
+    let mut head: Option<As3Expr> = None;
     if !empty {
         let object_tokens = object_rc.tokens(local_data);
         let renders_empty = object_tokens.renders_empty();
@@ -157,12 +156,13 @@ pub fn format_property_tokens(
                 .downcast_ref::<IntegerValueAvm2Item>()
                 .is_some()
         {
-            let object_tokens = object_tokens.render_as3();
-            head = Some(format!("({object_tokens})"));
+            head = Some(As3Expr::spanless(As3ExprKind::Paren(vec![
+                object_tokens.expr_as3(),
+            ])));
         } else if renders_empty {
             empty = true;
         } else {
-            head = Some(object_tokens.render_as3());
+            head = Some(object_tokens.expr_as3());
         }
     }
 
@@ -183,7 +183,7 @@ pub fn format_property_tokens(
 /// FullMultiname branch of [`format_property_tokens`].
 fn full_multiname_property_tokens(
     object: ItemId,
-    head: Option<String>,
+    head: Option<As3Expr>,
     local_data: &LocalData,
     is_static: bool,
     null_condition: bool,
@@ -194,7 +194,7 @@ fn full_multiname_property_tokens(
         .as_any()
         .downcast_ref::<FullMultinameAvm2Item>()
     else {
-        let base = head_expr(head.as_deref());
+        let base = head_expr(head);
         let computed = effective_rc.tokens(local_data).expr_as3();
         return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
             base: Box::new(base),
@@ -248,7 +248,6 @@ fn full_multiname_property_tokens(
         return attribute_qname_tokens(
             full,
             head,
-            operator,
             null_condition,
             constants,
             local_data,
@@ -265,21 +264,23 @@ fn full_multiname_property_tokens(
             String::new()
         };
     let return_type_rc = must_rc(return_type);
-    let full_toks = full
-        .tokens_full(
-            local_data,
-            true,
-            return_type_rc.as_any().downcast_ref::<TypeItem>(),
-            is_static,
-        )
-        .render_as3();
+    let full_tokens = full.tokens_full(
+        local_data,
+        true,
+        return_type_rc.as_any().downcast_ref::<TypeItem>(),
+        is_static,
+    );
+    let full_toks = full_tokens.render_as3();
     if operator_toks.is_empty() || null_condition {
-        let head: String = head.unwrap_or_default();
-        return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{head}{operator_toks}{full_toks}"
-        )));
+        return operator_member(
+            head,
+            operator_toks.is_empty(),
+            null_condition,
+            full_tokens,
+            &full_toks,
+        );
     }
-    let base = head_expr(head.as_deref());
+    let base = head_expr(head);
     let selector_kind = member_selector(&full_toks, true).unwrap_or_else(|| {
         SelectorKind::Qualified(Qualified {
             qualifier: None,
@@ -294,78 +295,49 @@ fn full_multiname_property_tokens(
     }))
 }
 
-/// Head text as an expression (empty placeholder when
-/// absent).
-fn head_expr(head: Option<&str>) -> As3Expr {
-    match head {
-        Some(text) => ItemTokens::as3_parsed(text),
-        None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+/// Operator-form member: bracket-computed when the
+/// operator is empty, null-conditional wrapping of the
+/// plain selector otherwise.
+fn operator_member(
+    head: Option<As3Expr>,
+    operator_empty: bool,
+    null_condition: bool,
+    full_tokens: ItemTokens,
+    full_toks: &str,
+) -> ItemTokens {
+    if operator_empty {
+        let inner = match full_tokens.expr_as3().kind {
+            As3ExprKind::Array(items) if items.len() == 1 => items
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(String::new()))),
+            other => As3Expr::spanless(other),
+        };
+        return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(head_expr(head)),
+            selector: Selector::spanless(SelectorKind::Computed(Box::new(inner))),
+        }));
     }
+    let kind = member_selector(full_toks, true).unwrap_or_else(|| {
+        SelectorKind::Qualified(Qualified {
+            qualifier: None,
+            name: None,
+            computed: Some(Box::new(ItemTokens::as3_parsed(full_toks))),
+            is_attr: false,
+        })
+    });
+    let kind = if null_condition {
+        SelectorKind::NullCond(Box::new(kind))
+    } else {
+        kind
+    };
+    ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+        base: Box::new(head_expr(head)),
+        selector: Selector::spanless(kind),
+    }))
 }
 
-/// Attribute QName branch of
-/// [`full_multiname_property_tokens`].
-fn attribute_qname_tokens(
-    full: &FullMultinameAvm2Item,
-    head: Option<String>,
-    operator: &str,
-    null_condition: bool,
-    constants: Option<&Avm2ConstantPool>,
-    local_data: &LocalData,
-    namespace: ItemId,
-) -> ItemTokens {
-    let multiname_index = full.multiname_index;
-    // E4X namespace qualifiers cannot contain
-    // property expressions such as
-    // this.xmlNamespace. A QName keeps the runtime
-    // namespace and also works for attribute
-    // assignment and deletion.
-    let name_toks: String = if let Some(name_item) = &full.name {
-        with_item(*name_item, |item| item.tokens(local_data))
-            .unwrap_or_default()
-            .render_as3()
-    } else {
-        let name_index = constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
-        let text = match name_index.cmp(&0) {
-            std::cmp::Ordering::Greater => {
-                constants.map_or_else(String::new, |pool| pool.get_string(name_index))
-            }
-            std::cmp::Ordering::Equal => "*".to_string(),
-            std::cmp::Ordering::Less => String::new(),
-        };
-        StringAvm2Item::new(None, None, text)
-            .tokens(local_data)
-            .render_as3()
-    };
-    if null_condition {
-        let head: String = head.unwrap_or_default();
-        return ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{head}{operator}@[new QName({},{name_toks})]",
-            with_item(namespace, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )));
-    }
-    let base = head_expr(head.as_deref());
-    let ns_expr = with_item(namespace, |item| item.tokens(local_data)).map_or_else(
-        || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
-        ItemTokens::expr_as3,
-    );
-    let name_expr = ItemTokens::as3_parsed(&name_toks);
-    let qname_new = As3Expr::spanless(As3ExprKind::New {
-        callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(
-            ash_ids::Symbol::intern("QName"),
-        ))),
-        args: vec![ns_expr, name_expr],
-    });
-    let selector = Selector::spanless(SelectorKind::Qualified(Qualified {
-        qualifier: None,
-        name: None,
-        computed: Some(Box::new(qname_new)),
-        is_attr: true,
-    }));
-    ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
-        base: Box::new(base),
-        selector,
-    }))
+/// Head expression (empty placeholder when absent).
+fn head_expr(head: Option<As3Expr>) -> As3Expr {
+    head.unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(String::new())))
 }

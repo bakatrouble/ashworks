@@ -8,6 +8,9 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_POSTFIX, TargetBase};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, UnOp};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -105,7 +108,10 @@ impl GraphTargetItem for DecLocalAvm2Item {
             self.reg_index,
             &local_data.used_deobfuscations,
         );
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name}--")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Unary {
+            op: UnOp::PostDec,
+            operand: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name)))),
+        }))
     }
 
     fn has_side_effect(&self) -> bool {

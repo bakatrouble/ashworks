@@ -4,8 +4,9 @@
 //! `getDefinitionByName` form shared by
 //! `ConstructAVM2Item` / `ConstructPropAVM2Item`.
 
+use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
@@ -45,7 +46,7 @@ pub(crate) fn get_definition_by_name_tokens(
     } else {
         "getDefinitionByName"
     };
-    let prefix_toks: String = constants
+    let prefix_name: Option<String> = constants
         .multiname_single_namespace(fm.multiname_index)
         .and_then(|(_, name_index)| {
             let nname = if name_index == 0 {
@@ -55,20 +56,30 @@ pub(crate) fn get_definition_by_name_tokens(
                     .namespace_name_by_name_index(name_index)
                     .to_raw_string()
             };
-            if nname.is_empty() {
-                None
-            } else {
-                let escaped = escape_action_script_string(&nname);
-                let text = format!("\"{escaped}\".\"+");
-                Some(text)
-            }
-        })
-        .unwrap_or_default();
-    let name_toks: String = fm.name.map_or_else(String::new, |__value_id| {
-        with_item(__value_id, |name| name.tokens(local_data).render_as3())
-            .unwrap_or_else(String::new)
+            if nname.is_empty() { None } else { Some(nname) }
+        });
+    let name_expr = fm.name.map_or_else(
+        || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+        |__value_id| {
+            with_item(__value_id, |name| name.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            )
+        },
+    );
+    let arg = match prefix_name {
+        Some(ns) => As3Expr::spanless(As3ExprKind::Binary {
+            op: BinOp::Add,
+            left: Box::new(As3Expr::spanless(As3ExprKind::Str(ns))),
+            right: Box::new(name_expr),
+        }),
+        None => name_expr,
+    };
+    let call = As3Expr::spanless(As3ExprKind::Call {
+        callee: Box::new(ItemTokens::as3_parsed(callee)),
+        args: vec![arg],
     });
-    Some(ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-        "({callee}({prefix_toks}{name_toks}))"
+    Some(ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Paren(
+        vec![call],
     ))))
 }

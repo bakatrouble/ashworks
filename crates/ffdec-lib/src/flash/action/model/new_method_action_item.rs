@@ -15,7 +15,10 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as2_new_expr};
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
+use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -163,19 +166,24 @@ impl GraphTargetItem for NewMethodActionItem {
             matches!(item.value, PushValue::Undefined)
                 || matches!(&item.value, PushValue::Str(text) if text.is_empty())
         });
-        let head: String =
+        let callee: As2Expr =
             if As2ClassMemberScope::can_shorten(self.script_object, self.method_name, local_data) {
-                append_no_quotes_tokens(&**must_rc(self.method_name), local_data).render_as2()
+                append_no_quotes_tokens(&**must_rc(self.method_name), local_data).expr_as2()
             } else {
-                let object_toks = with_item(self.script_object, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default();
-                let tail: String = if blank_method {
-                    String::new()
+                let object = with_item(self.script_object, |item| item.tokens(local_data))
+                    .map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    );
+                let name: Option<As2Expr> = if blank_method {
+                    None
                 } else {
                     match direct {
-                        Some(item) if matches!(item.value, PushValue::Undefined) => String::new(),
                         Some(item)
                             if matches!(&item.value, PushValue::Str(_))
                                 && super::action_item::is_valid_name(
@@ -183,32 +191,50 @@ impl GraphTargetItem for NewMethodActionItem {
                                     &[],
                                 ) =>
                         {
-                            let name_toks =
+                            Some(As2Expr::string(
                                 append_no_quotes_tokens(&**must_rc(self.method_name), local_data)
-                                    .render_as2();
-                            format!(".{name_toks}")
+                                    .render_as2(),
+                            ))
                         }
-                        _ => {
-                            format!(
-                                "[{}]",
-                                with_item(self.method_name, |item| item
-                                    .tokens(local_data)
-                                    .render_as2())
-                                .unwrap_or_default()
-                            )
-                        }
+                        _ => Some(
+                            with_item(self.method_name, |item| item.tokens(local_data))
+                                .map_or_else(
+                                    || {
+                                        As2Spanned::new(
+                                            As2Span::default(),
+                                            As2ExprKind::Placeholder(String::new()),
+                                        )
+                                    },
+                                    ItemTokens::expr_as2,
+                                ),
+                        ),
                     }
                 };
-                format!("{object_toks}{tail}")
+                match name {
+                    None => object,
+                    Some(name) => As2Spanned::new(
+                        As2Span::default(),
+                        As2ExprKind::Field(Box::new(object), Box::new(name)),
+                    ),
+                }
             };
-        let args_toks: Vec<String> = self
+        let args: Vec<As2Expr> = self
             .arguments
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data)).map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                )
             })
             .collect();
-        ItemTokens::as2_expr(as2_new_expr(&head, &args_toks.join(",")))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::New {
+                name: Box::new(callee),
+                args,
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

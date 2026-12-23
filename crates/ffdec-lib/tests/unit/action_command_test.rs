@@ -142,7 +142,7 @@ fn as2_load_print_fscommand_items() {
         alloc_current(clone_id(str_value("t"))),
         1,
     );
-    assert_eq!(render(&get_url2), "getURL(\"u\",\"t\",\"GET\")");
+    assert_eq!(render(&get_url2), "getURL(\"u\", \"t\",\"GET\")");
 
     let load = LoadMovieActionItem::new(
         None,
@@ -151,7 +151,7 @@ fn as2_load_print_fscommand_items() {
         alloc_current(clone_id(str_value("t"))),
         2,
     );
-    assert_eq!(render(&load), "loadMovie(\"u\",\"t\",\"POST\")");
+    assert_eq!(render(&load), "loadMovie(\"u\", \"t\",\"POST\")");
 
     let unload = UnLoadMovieNumActionItem::new(None, None, alloc_current(clone_id(int_value(1))));
     assert_eq!(render(&unload), "unloadMovieNum(1)");
@@ -162,7 +162,7 @@ fn as2_load_print_fscommand_items() {
         alloc_current(clone_id(str_value("mc"))),
         alloc_current(clone_id(str_value("bb"))),
     );
-    assert_eq!(render(&print), "print(\"mc\",\"bb\")");
+    assert_eq!(render(&print), "print(\"mc\", \"bb\")");
 
     let clone =
         CloneSpriteActionItem::new(None, None, str_value("src"), str_value("new"), int_value(3));

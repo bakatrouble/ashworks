@@ -12,6 +12,8 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -106,20 +108,25 @@ impl GraphTargetItem for FilterAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let collection_toks = with_item(self.collection, |item| {
+        let base = with_item(self.collection, |item| {
             item.tokens_try_with(self.collection, local_data, "", false)
-                .render_as3()
         })
-        .unwrap_or_default();
+        .map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
         // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
-        let expression_toks = with_item(self.expression, |item| {
+        let predicate = with_item(self.expression, |item| {
             item.tokens_try_with(self.expression, local_data, "Boolean", true)
-                .render_as3()
         })
-        .unwrap_or_default();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{collection_toks}.({expression_toks})"
-        )))
+        .map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(SelectorKind::Filter(vec![predicate])),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

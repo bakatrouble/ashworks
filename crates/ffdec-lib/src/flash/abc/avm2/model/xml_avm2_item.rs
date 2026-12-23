@@ -13,6 +13,8 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -225,7 +227,9 @@ impl GraphTargetItem for XmlAvm2Item {
                 ));
             }
         }
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&parts_toks.join("")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(
+            parts_toks.join(""),
+        )))
     }
 
     fn has_return_value(&self) -> bool {

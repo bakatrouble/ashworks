@@ -165,7 +165,7 @@ fn as2_init_array_and_object_items() {
             alloc_current(clone_id(int_value(2))),
         ],
     );
-    assert_eq!(render(&object), "{b:2,a:1}");
+    assert_eq!(render(&object), "{b: 2, a: 1}");
 
     let non_simple = InitObjectActionItem::new(
         None,
@@ -173,7 +173,7 @@ fn as2_init_array_and_object_items() {
         vec![alloc_current(clone_id(variable("obj")))],
         vec![alloc_current(clone_id(int_value(1)))],
     );
-    assert_eq!(render(&non_simple), "{(obj):1}");
+    assert_eq!(render(&non_simple), "{(obj): 1}");
 }
 
 #[test]

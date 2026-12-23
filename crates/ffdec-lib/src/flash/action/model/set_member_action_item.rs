@@ -11,7 +11,7 @@
 
 use std::any::Any;
 
-use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::swf4::push::PushValue;
@@ -187,22 +187,30 @@ impl GraphTargetItem for SetMemberActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let head: String =
+        let target: As2Expr =
             if As2ClassMemberScope::can_shorten(self.object, self.object_name, local_data) {
-                strip_quotes_tokens(&**must_rc(self.object_name), local_data).render_as2()
+                strip_quotes_tokens(&**must_rc(self.object_name), local_data).expr_as2()
             } else {
                 let long_object = must_rc(self.object)
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
                     .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-                let object_toks =
-                    with_item(self.object, |item| item.tokens(local_data).render_as2())
-                        .unwrap_or_default();
-                let object_toks: String = if long_object {
-                    format!("({object_toks})")
-                } else {
-                    object_toks
-                };
+                let mut object = with_item(self.object, |item| item.tokens(local_data))
+                    .map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    );
+                if long_object {
+                    object = As2Spanned::new(
+                        As2Span::default(),
+                        As2ExprKind::Parenthesis(Box::new(object)),
+                    );
+                }
                 let bracket = match must_rc(self.object_name)
                     .as_any()
                     .downcast_ref::<DirectValueActionItem>()
@@ -213,19 +221,26 @@ impl GraphTargetItem for SetMemberActionItem {
                             || !is_valid_name(&item.to_string_no_quotes(local_data), &[])
                     }
                 };
-                if bracket {
-                    let name_toks = with_item(self.object_name, |item| {
-                        item.tokens(local_data).render_as2()
-                    })
-                    .unwrap_or_default();
-                    format!("{object_toks}[{name_toks}]")
+                let name = if bracket {
+                    with_item(self.object_name, |item| item.tokens(local_data)).map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    )
                 } else {
-                    let name_toks =
-                        strip_quotes_tokens(&**must_rc(self.object_name), local_data).render_as2();
-                    format!("{object_toks}.{name_toks}")
-                }
+                    As2Expr::string(
+                        strip_quotes_tokens(&**must_rc(self.object_name), local_data).render_as2(),
+                    )
+                };
+                As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Field(Box::new(object), Box::new(name)),
+                )
             };
-        let target = ItemTokens::as2_parsed(&head);
         if let Some(operator) = self.compound_operator {
             let value = self
                 .compound_value
@@ -238,11 +253,14 @@ impl GraphTargetItem for SetMemberActionItem {
                 ));
             }
             let value_toks = value.as_ref().map_or_default(ItemTokens::render_as2);
-            return ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
-                "{} {}= {value_toks}",
-                ItemTokens::as2_expr(target).render_as2(),
-                operator.text()
-            )));
+            return ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Placeholder(format!(
+                    "{} {}= {value_toks}",
+                    ItemTokens::as2_expr(target.clone()).render_as2(),
+                    operator.text()
+                )),
+            ));
         }
         let value_expr = self.value().tokens(local_data).expr_as2();
         ItemTokens::as2_expr(As2Spanned::new(

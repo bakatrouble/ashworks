@@ -8,7 +8,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
@@ -145,8 +146,6 @@ impl GraphTargetItem for CallSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let multiname_toks = with_item(self.multiname, |item| item.tokens(local_data).render_as3())
-            .unwrap_or_default();
         let receiver_is_find_prop = with_item(self.receiver, |item| {
             must_rc(item.get_through_duplicate(self.receiver))
                 .as_any()
@@ -154,17 +153,31 @@ impl GraphTargetItem for CallSuperAvm2Item {
                 .is_some()
         })
         .unwrap_or_default();
-        let head: String = if render_item_empty(self.receiver) != "this" && !receiver_is_find_prop {
-            format!(
-                "{}.super.{multiname_toks}",
-                with_item(self.receiver, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            )
+        let base = if render_item_empty(self.receiver) != "this" && !receiver_is_find_prop {
+            let receiver = with_item(self.receiver, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            As3Expr::spanless(As3ExprKind::Member {
+                base: Box::new(receiver),
+                selector: Selector::spanless(SelectorKind::Name(Symbol::intern("super"))),
+            })
         } else {
-            format!("super.{multiname_toks}")
+            As3Expr::spanless(As3ExprKind::Super)
         };
-        let callee = ItemTokens::as3_parsed(&head);
+        let property = with_item(self.multiname, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        let selector = match property.kind {
+            As3ExprKind::Ident(name) => SelectorKind::Name(name),
+            As3ExprKind::Qualified(q) => SelectorKind::Qualified(q),
+            other => SelectorKind::Computed(Box::new(As3Expr::spanless(other))),
+        };
+        let callee = As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(selector),
+        });
         let args: Vec<As3Expr> = self
             .arguments
             .iter()

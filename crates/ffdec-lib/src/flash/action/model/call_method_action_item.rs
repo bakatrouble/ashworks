@@ -110,6 +110,104 @@ impl CallMethodActionItem {
     }
 }
 
+impl CallMethodActionItem {
+    fn callee_expr(&self, local_data: &LocalData) -> As2Expr {
+        if let Some(direct) = must_rc(self.method_name)
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+        {
+            let blank_method = matches!(direct.value, PushValue::Undefined)
+                || matches!(&direct.value, PushValue::Str(text) if text.is_empty());
+            if blank_method {
+                with_item(self.script_object, |item| item.tokens(local_data)).map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                )
+            } else if As2ClassMemberScope::can_shorten(
+                self.script_object,
+                self.method_name,
+                local_data,
+            ) {
+                append_no_quotes_tokens(&**must_rc(self.method_name), local_data).expr_as2()
+            } else {
+                let long_object = must_rc(self.script_object)
+                    .as_any()
+                    .downcast_ref::<DirectValueActionItem>()
+                    .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
+                let mut object = with_item(self.script_object, |item| item.tokens(local_data))
+                    .map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    );
+                if with_item(self.script_object, |item| item.get_precedence()).unwrap_or_default()
+                    > self.get_precedence()
+                    || long_object
+                {
+                    object = As2Spanned::new(
+                        As2Span::default(),
+                        As2ExprKind::Parenthesis(Box::new(object)),
+                    );
+                }
+                let register_method = matches!(direct.value, PushValue::Register(_));
+                let name = if !register_method
+                    && is_valid_name(
+                        &to_string_no_quotes(&**must_rc(self.method_name), local_data),
+                        &[],
+                    ) {
+                    As2Expr::string(
+                        append_no_quotes_tokens(&**must_rc(self.method_name), local_data)
+                            .render_as2(),
+                    )
+                } else {
+                    with_item(self.method_name, |item| item.tokens(local_data)).map_or_else(
+                        || {
+                            As2Spanned::new(
+                                As2Span::default(),
+                                As2ExprKind::Placeholder(String::new()),
+                            )
+                        },
+                        ItemTokens::expr_as2,
+                    )
+                };
+                As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Field(Box::new(object), Box::new(name)),
+                )
+            }
+        } else {
+            let mut object = with_item(self.script_object, |item| item.tokens(local_data))
+                .map_or_else(
+                    || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as2,
+                );
+            if with_item(self.script_object, |item| item.get_precedence()).unwrap_or_default()
+                > self.get_precedence()
+            {
+                object = As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Parenthesis(Box::new(object)),
+                );
+            }
+            let name = with_item(self.method_name, |item| {
+                item.tokens_try_with(self.method_name, local_data, "", false)
+            })
+            .map_or_else(
+                || As2Spanned::new(As2Span::default(), As2ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as2,
+            );
+            As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Field(Box::new(object), Box::new(name)),
+            )
+        }
+    }
+}
+
 impl GraphTargetItem for CallMethodActionItem {
     fn as_any(&self) -> &dyn Any {
         self
@@ -161,82 +259,7 @@ impl GraphTargetItem for CallMethodActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let head: String = if let Some(direct) = must_rc(self.method_name)
-            .as_any()
-            .downcast_ref::<DirectValueActionItem>()
-        {
-            let blank_method = matches!(direct.value, PushValue::Undefined)
-                || matches!(&direct.value, PushValue::Str(text) if text.is_empty());
-            if blank_method {
-                with_item(self.script_object, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default()
-            } else if As2ClassMemberScope::can_shorten(
-                self.script_object,
-                self.method_name,
-                local_data,
-            ) {
-                append_no_quotes_tokens(&**must_rc(self.method_name), local_data).render_as2()
-            } else {
-                let long_object = must_rc(self.script_object)
-                    .as_any()
-                    .downcast_ref::<DirectValueActionItem>()
-                    .is_some_and(|item| matches!(item.value, PushValue::Int(_)));
-                let object_toks = with_item(self.script_object, |item| {
-                    item.tokens(local_data).render_as2()
-                })
-                .unwrap_or_default();
-                let object_toks: String =
-                    if with_item(self.script_object, |item| item.get_precedence())
-                        .unwrap_or_default()
-                        > self.get_precedence()
-                        || long_object
-                    {
-                        format!("({object_toks})")
-                    } else {
-                        object_toks
-                    };
-                let register_method = matches!(direct.value, PushValue::Register(_));
-                let member_toks: String = if !register_method
-                    && is_valid_name(
-                        &to_string_no_quotes(&**must_rc(self.method_name), local_data),
-                        &[],
-                    ) {
-                    let name_toks =
-                        append_no_quotes_tokens(&**must_rc(self.method_name), local_data)
-                            .render_as2();
-                    format!(".{name_toks}")
-                } else {
-                    let name_toks = with_item(self.method_name, |item| {
-                        item.tokens(local_data).render_as2()
-                    })
-                    .unwrap_or_default();
-                    format!("[{name_toks}]")
-                };
-                format!("{object_toks}{member_toks}")
-            }
-        } else {
-            let object_toks = with_item(self.script_object, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            let object_toks: String = if with_item(self.script_object, |item| item.get_precedence())
-                .unwrap_or_default()
-                > self.get_precedence()
-            {
-                format!("({object_toks})")
-            } else {
-                object_toks
-            };
-            let name_toks = with_item(self.method_name, |item| {
-                item.tokens_try_with(self.method_name, local_data, "", false)
-                    .render_as2()
-            })
-            .unwrap_or_default();
-            format!("{object_toks}[{name_toks}]")
-        };
-        let callee_expr = ItemTokens::as2_parsed(&head);
+        let callee_expr = self.callee_expr(local_data);
         let args: Vec<As2Expr> = self
             .arguments
             .iter()

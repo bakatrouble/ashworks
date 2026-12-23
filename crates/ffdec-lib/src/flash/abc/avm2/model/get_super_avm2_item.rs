@@ -13,6 +13,9 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -137,9 +140,6 @@ impl GraphTargetItem for GetSuperAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let property_toks = with_item(self.property_name, |item| item.tokens(local_data))
-            .unwrap_or_default()
-            .render_as3();
         let object_is_find_prop = with_item(self.object, |item| {
             must_rc(item.get_through_duplicate(self.object))
                 .as_any()
@@ -147,17 +147,31 @@ impl GraphTargetItem for GetSuperAvm2Item {
                 .is_some()
         })
         .unwrap_or_default();
-        let head: String = if render_item_empty(self.object) != "this" && !object_is_find_prop {
-            format!(
-                "{}.super.{property_toks}",
-                with_item(self.object, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            )
+        let base = if render_item_empty(self.object) != "this" && !object_is_find_prop {
+            let object = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            As3Expr::spanless(As3ExprKind::Member {
+                base: Box::new(object),
+                selector: Selector::spanless(SelectorKind::Name(Symbol::intern("super"))),
+            })
         } else {
-            format!("super.{property_toks}")
+            As3Expr::spanless(As3ExprKind::Super)
         };
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&head))
+        let property = with_item(self.property_name, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        let selector = match property.kind {
+            As3ExprKind::Ident(name) => SelectorKind::Name(name),
+            As3ExprKind::Qualified(q) => SelectorKind::Qualified(q),
+            other => SelectorKind::Computed(Box::new(As3Expr::spanless(other))),
+        };
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+            base: Box::new(base),
+            selector: Selector::spanless(selector),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

@@ -133,11 +133,9 @@ macro_rules! post_op_item {
                 })
                 .unwrap_or_default()
                 .render_as2();
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::post_op_tokens(
-                        &object_toks,
-                        $operator,
-                    )),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::post_op_expr(
+                    &object_toks,
+                    $operator,
                 ))
             }
 

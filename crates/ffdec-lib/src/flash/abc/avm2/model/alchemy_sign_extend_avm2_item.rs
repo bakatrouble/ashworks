@@ -8,6 +8,9 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -111,11 +114,17 @@ impl GraphTargetItem for AlchemySignExtendAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
-        });
+        let args: Vec<As3Expr> = self
+            .get_value()
+            .and_then(|__value_id| with_item(__value_id, |value| value.tokens(local_data)))
+            .map(ItemTokens::expr_as3)
+            .into_iter()
+            .collect();
         let name = format!("si{}", self.size);
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name}({value_toks})")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name)))),
+            args,
+        }))
     }
 
     fn has_return_value(&self) -> bool {

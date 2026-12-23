@@ -9,6 +9,8 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -116,27 +118,28 @@ impl GraphTargetItem for HasNextAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let obj_toks: String = if let Some(obj) = &self.obj {
-            with_item(*obj, |item| {
-                item.tokens_try_with(*obj, local_data, "", false)
+        let obj = self
+            .obj
+            .and_then(|obj| with_item(obj, |item| item.tokens_try_with(obj, local_data, "", false)))
+            .map_or_else(
+                || As3Expr::spanless(As3ExprKind::Null),
+                ItemTokens::expr_as3,
+            );
+        let index = self
+            .index
+            .and_then(|index| {
+                with_item(index, |item| {
+                    item.tokens_try_with(index, local_data, "", false)
+                })
             })
-            .unwrap_or_default()
-            .render_as3()
-        } else {
-            "null".to_string()
-        };
-        let index_toks: String = if let Some(index) = &self.index {
-            with_item(*index, |item| {
-                item.tokens_try_with(*index, local_data, "", false)
-            })
-            .unwrap_or_default()
-            .render_as3()
-        } else {
-            "null".to_string()
-        };
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "§§hasnext({obj_toks},{index_toks})"
-        )))
+            .map_or_else(
+                || As3Expr::spanless(As3ExprKind::Null),
+                ItemTokens::expr_as3,
+            );
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+            name: "§§hasnext".to_string(),
+            args: vec![obj, index],
+        }))
     }
 
     fn has_return_value(&self) -> bool {

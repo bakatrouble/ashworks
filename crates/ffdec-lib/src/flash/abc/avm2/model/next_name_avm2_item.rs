@@ -13,6 +13,8 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -128,20 +130,20 @@ impl GraphTargetItem for NextNameAvm2Item {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if let Some(local_reg) = &self.local_reg {
-            let local_reg_toks = with_item(*local_reg, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3();
-            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&(local_reg_toks)));
+            return with_item(*local_reg, |item| item.tokens(local_data)).unwrap_or_default();
         }
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "§§nextname({},{})",
-            with_item(self.index, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3(),
-            with_item(self.obj, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        let index = with_item(self.index, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        let obj = with_item(self.obj, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+            name: "§§nextname".to_string(),
+            args: vec![index, obj],
+        }))
     }
 
     fn has_return_value(&self) -> bool {

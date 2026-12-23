@@ -30,6 +30,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+mod attribute_qname;
 pub mod format_property;
 mod format_property_parts;
 pub mod get_definition;

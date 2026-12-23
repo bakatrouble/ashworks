@@ -218,5 +218,5 @@ fn swf4_translate_get_property_and_get_url2() {
     stack.push(alloc_current(clone_id(str_value("t"))));
     let action = ActionGetURL2::new(0, false, true, "UTF-8");
     run(&action, &mut stack, &mut output);
-    assert_eq!(render_at(&output, 0), "loadMovie(\"http://x\",\"t\")");
+    assert_eq!(render_at(&output, 0), "loadMovie(\"http://x\", \"t\")");
 }

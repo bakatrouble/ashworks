@@ -12,6 +12,8 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as2::ast::Expr as As2Expr;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -106,7 +108,7 @@ impl GraphTargetItem for ExtendsActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
+        ItemTokens::as2_expr(As2Expr::placeholder(format!(
             "{} extends {}",
             with_item(self.subclass, |item| item.tokens(local_data).render_as2())
                 .unwrap_or_default(),
@@ -252,7 +254,7 @@ impl GraphTargetItem for ImplementsOpActionItem {
                     .unwrap_or_default()
             })
             .collect();
-        ItemTokens::as2_expr(ItemTokens::as2_parsed(&format!(
+        ItemTokens::as2_expr(As2Expr::placeholder(format!(
             "{} implements {}",
             with_item(self.subclass, |item| item.tokens(local_data).render_as2())
                 .unwrap_or_default(),

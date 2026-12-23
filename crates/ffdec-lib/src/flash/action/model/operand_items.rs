@@ -143,8 +143,8 @@ macro_rules! call_like {
                 // helper (quote! interpolation is unavailable
                 // inside macro_rules on stable).
                 let args = [self.value().tokens(local_data).render_as2()];
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::call_tokens($printed, &args)),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::call_expr(
+                    $printed, &args,
                 ))
             }
 

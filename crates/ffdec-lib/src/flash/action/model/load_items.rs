@@ -167,12 +167,10 @@ macro_rules! load_like {
                     .unwrap_or_default()
                     .render_as2(),
                 ];
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::call_suffix_tokens(
-                        $printed,
-                        &args,
-                        method_suffix(self.method),
-                    )),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::call_suffix_expr(
+                    $printed,
+                    &args,
+                    method_suffix(self.method),
                 ))
             }
 

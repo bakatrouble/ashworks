@@ -16,6 +16,8 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -121,17 +123,17 @@ impl GraphTargetItem for NewArrayAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let values_toks: Vec<String> = self
+        let values: Vec<As3Expr> = self
             .values
             .iter()
             .map(|value| {
-                with_item(*value, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
+                with_item(*value, |item| item.tokens(local_data)).map_or_else(
+                    || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                    ItemTokens::expr_as3,
+                )
             })
             .collect();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "[{}]",
-            values_toks.join(",")
-        )))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Array(values)))
     }
 
     fn is_compile_time(&self) -> bool {

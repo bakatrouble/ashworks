@@ -97,8 +97,9 @@ macro_rules! literal_command {
                 // spaceBeforeCallParenthesis(0); the shared
                 // macro also covers EnumerationAssignmentValue
                 // (no upstream site; inert at shipped defaults).
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::call_tokens($printed, &[])),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::call_expr(
+                    $printed,
+                    &[],
                 ))
             }
 

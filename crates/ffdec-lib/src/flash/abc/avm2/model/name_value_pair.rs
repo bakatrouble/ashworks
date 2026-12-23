@@ -6,6 +6,8 @@
 
 use std::any::Any;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
+
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
@@ -96,6 +98,70 @@ impl NameValuePair {
         self.avm2.base.value
     }
 
+    /// Object-literal key and value (Java `appendTo`
+    /// name/value sides): string names stay string keys,
+    /// number names stay numeric keys, other names become
+    /// parenthesized computed keys (Java NameValuePair
+    /// appendTo parenthesization).
+    pub(crate) fn key_value(&self, local_data: &LocalData) -> (ObjectKey, As3Expr) {
+        let not_coerced =
+            with_item(self.name, |item| item.get_not_coerced(self.name)).unwrap_or(self.name);
+        let value = self.pair_value(local_data);
+        if let Some(s) = must_rc(not_coerced)
+            .as_any()
+            .downcast_ref::<StringAvm2Item>()
+        {
+            return (ObjectKey::Str(s.value.clone()), value);
+        }
+        if is_number_value(not_coerced) {
+            let text = with_item(self.name, |item| item.tokens(local_data).render_as3())
+                .unwrap_or_default();
+            return (ObjectKey::Num(text), value);
+        }
+        // Java NameValuePair.appendTo (:63-66): a
+        // ConvertAVM2Item name typed STRING unwraps to
+        // its inner value before printing.
+        let unwrapped = must_rc(self.name)
+            .as_any()
+            .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
+            .filter(|convert| {
+                must_rc(convert.type_item)
+                    .as_any()
+                    .downcast_ref::<TypeItem>()
+                    .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
+            })
+            .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
+            .and_then(item_rc);
+        let name_expr = match unwrapped {
+            Some(inner) => inner.tokens(local_data).expr_as3(),
+            None => with_item(self.name, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            ),
+        };
+        (
+            ObjectKey::Computed {
+                expr: Box::new(name_expr),
+                parenthesized: true,
+            },
+            value,
+        )
+    }
+
+    /// Pair value expression (ternary values keep their
+    /// legacy parentheses).
+    fn pair_value(&self, local_data: &LocalData) -> As3Expr {
+        match self.get_value().and_then(item_rc) {
+            Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
+                As3Expr::spanless(As3ExprKind::Paren(vec![
+                    value.tokens(local_data).expr_as3(),
+                ]))
+            }
+            Some(value) => value.tokens(local_data).expr_as3(),
+            None => As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+        }
+    }
+
     /// Java `hashCode()` (`73`-based over the name;
     /// child hash via `objects_hash_code`, see
     /// `avm2_item`).
@@ -134,46 +200,27 @@ impl GraphTargetItem for NameValuePair {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let not_coerced =
-            with_item(self.name, |item| item.get_not_coerced(self.name)).unwrap_or(self.name);
-        let needs_parents = must_rc(not_coerced)
-            .as_any()
-            .downcast_ref::<StringAvm2Item>()
-            .is_none()
-            && !is_number_value(not_coerced);
-        // Java NameValuePair.appendTo (:63-66): a
-        // ConvertAVM2Item name typed STRING unwraps to
-        // its inner value before printing.
-        let unwrapped = must_rc(self.name)
-            .as_any()
-            .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
-            .filter(|convert| {
-                must_rc(convert.type_item)
-                    .as_any()
-                    .downcast_ref::<TypeItem>()
-                    .is_some_and(|type_item| type_item.type_eq(&TypeItem::string()))
-            })
-            .and_then(super::convert_avm2_item::ConvertAvm2Item::get_value)
-            .and_then(item_rc);
-        let name_toks: String = match unwrapped {
-            Some(inner) => inner.tokens(local_data).render_as3(),
-            None => with_item(self.name, |item| item.tokens(local_data).render_as3())
-                .unwrap_or_default(),
-        };
-        let name_toks: String = if needs_parents {
-            format!("({name_toks})")
-        } else {
-            name_toks
-        };
-        let value_toks: String = match self.get_value().and_then(item_rc) {
-            Some(value) if value.as_any().downcast_ref::<TernarOpItem>().is_some() => {
-                let value_toks = value.tokens(local_data).render_as3();
-                format!("({value_toks})")
+        let (key, value) = self.key_value(local_data);
+        let key_expr = match key {
+            ObjectKey::Str(text) => As3Expr::spanless(As3ExprKind::Str(text)),
+            ObjectKey::Num(text) => As3Expr::spanless(As3ExprKind::Number(text)),
+            ObjectKey::Ident(name) => As3Expr::spanless(As3ExprKind::Ident(name)),
+            ObjectKey::Computed {
+                expr,
+                parenthesized,
+            } => {
+                if parenthesized {
+                    As3Expr::spanless(As3ExprKind::Paren(vec![*expr]))
+                } else {
+                    *expr
+                }
             }
-            Some(value) => value.tokens(local_data).render_as3(),
-            None => String::new(),
         };
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{name_toks}:{value_toks}")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(format!(
+            "{}:{}",
+            ItemTokens::as3_expr(key_expr).render_as3(),
+            ItemTokens::as3_expr(value).render_as3()
+        ))))
     }
 
     fn has_side_effect(&self) -> bool {

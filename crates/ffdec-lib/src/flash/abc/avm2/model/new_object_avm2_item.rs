@@ -15,6 +15,8 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, ObjectKey};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -127,29 +129,20 @@ impl GraphTargetItem for NewObjectAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let single_line = self.pairs.len() < 2;
         // No new line before, as it may break return
         // clause (upstream #593).
-        let pairs_toks: Vec<String> = self
+        let fields: Vec<(ObjectKey, As3Expr)> = self
             .pairs
             .iter()
-            .map(|pair| {
-                with_item(*pair, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
+            .filter_map(|pair| {
+                let pair_rc = must_rc(*pair);
+                pair_rc
+                    .as_any()
+                    .downcast_ref::<NameValuePair>()
+                    .map(|pair| pair.key_value(local_data))
             })
             .collect();
-        if single_line {
-            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-                "{{{}}}",
-                pairs_toks.join(",")
-            )))
-        } else {
-            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-                "{{\n    {}\n}}",
-                pairs_toks.join(", ")
-            )))
-        }
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Object(fields)))
     }
 
     fn is_compile_time(&self) -> bool {

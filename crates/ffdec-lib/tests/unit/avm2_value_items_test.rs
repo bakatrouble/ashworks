@@ -65,7 +65,7 @@ fn float_decimal_value_items() {
     assert_eq!(render(&float_nan, &local_data), "NaN");
 
     let float4 = Float4ValueAvm2Item::new(None, None, [1.0, 2.0, 3.0, 4.0]);
-    assert_eq!(render(&float4, &local_data), "float4(1f,2f,3f,4f)");
+    assert_eq!(render(&float4, &local_data), "float4(1f, 2f, 3f, 4f)");
     assert_eq!(
         render(
             &**must_rc(float4.return_type(alloc_current(Box::new(float4.arena_copy())))),
@@ -135,7 +135,7 @@ fn alchemy_items() {
         "i".to_string(),
         16,
     );
-    assert_eq!(render(&store, &local_data), "si16(1,2)");
+    assert_eq!(render(&store, &local_data), "si16(1, 2)");
     assert!(!store.has_return_value());
 }
 
@@ -150,7 +150,7 @@ fn init_vector_item() {
         alloc_current(Box::new(TypeItem::int())),
         vec![alloc_current(int_item(1)), alloc_current(int_item(2))],
     );
-    assert_eq!(render(&init_vector, &local_data), "<int>[1,2]");
+    assert_eq!(render(&init_vector, &local_data), "new <int>[1, 2]");
     let return_type_text = render(
         &**must_rc(init_vector.return_type(alloc_current(Box::new(init_vector.arena_copy())))),
         &local_data,

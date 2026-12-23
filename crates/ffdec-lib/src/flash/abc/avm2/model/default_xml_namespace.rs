@@ -9,6 +9,10 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Stmt as As3Stmt, StmtKind as As3StmtKind,
+};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -102,12 +106,16 @@ impl GraphTargetItem for DefaultXmlNamespace {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "default xml namespace = {}",
-            with_item(self.ns, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        let expr = with_item(self.ns, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::DefaultXmlNamespace(expr)))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        // Stmt fragments render their own `;`.
+        false
     }
 
     fn has_return_value(&self) -> bool {

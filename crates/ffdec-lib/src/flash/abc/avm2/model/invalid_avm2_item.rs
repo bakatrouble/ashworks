@@ -8,6 +8,8 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -90,12 +92,14 @@ impl GraphTargetItem for InvalidAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "§§invalid({})",
-            super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone())
-                .tokens(local_data)
-                .render_as3()
-        )))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::PseudoCall {
+            name: "§§invalid".to_string(),
+            args: vec![
+                super::string_avm2_item::StringAvm2Item::new(None, None, self.reason.clone())
+                    .tokens(local_data)
+                    .expr_as3(),
+            ],
+        }))
     }
 
     fn has_side_effect(&self) -> bool {

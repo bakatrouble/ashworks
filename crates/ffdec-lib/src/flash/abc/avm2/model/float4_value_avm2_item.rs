@@ -10,7 +10,10 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
-use crate::graph::item_tokens::ItemTokens;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
+use crate::graph::item_tokens::{ItemTokens, float_literal};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -18,7 +21,6 @@ use crate::graph::type_item::TypeItem;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::number_value_avm2_item::NumberValueAvm2Item;
 use crate::flash::abc::types::float4::Float4;
-use crate::flash::ecma::number_to_string;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
@@ -109,23 +111,17 @@ impl GraphTargetItem for Float4ValueAvm2Item {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let parts: Vec<String> = self
+        let args: Vec<As3Expr> = self
             .value
             .iter()
-            .map(|part| {
-                let suffix: String = (if part.is_finite() {
-                    Some("f".to_string())
-                } else {
-                    None
-                })
-                .unwrap_or_default();
-                format!("{}{suffix}", number_to_string(f64::from(*part)))
-            })
+            .map(|part| As3Expr::spanless(As3ExprKind::Number(float_literal(f64::from(*part)))))
             .collect();
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "float4({})",
-            parts.join(",")
-        )))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
+                "float4",
+            )))),
+            args,
+        }))
     }
 
     fn get_result(&self) -> Option<crate::flash::EcmaValue> {

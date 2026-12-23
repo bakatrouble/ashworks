@@ -15,6 +15,11 @@ use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
+use ash_ast::as3::ast::{
+    BinOp, ExprKind as As3ExprKind, ForInBinding, Stmt as As3Stmt, StmtKind as As3StmtKind,
+};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::break_item::BreakItem;
@@ -223,19 +228,37 @@ impl GraphTargetItem for ForEachInAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let label_toks: String = if self.label_used.get() {
-            format!("{}:", self.loop_base.loop_id())
-        } else {
-            String::new()
-        };
         let commands: &[ItemId] = self.commands.as_deref().unwrap_or(&[]);
-        let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
-        let expr_text = self.expression.tokens(local_data).render_as3();
-        let for_toks = format!("for each({expr_text}) {body_toks}");
-        if label_toks.is_empty() {
-            ItemTokens::as3_expr(ItemTokens::as3_parsed(&for_toks))
+        let body = block_tokens_ids(local_data, commands, None).stmt_as3();
+        let in_expr = self.expression.tokens(local_data).expr_as3();
+        let stmt = if let As3ExprKind::Binary {
+            op: BinOp::In,
+            left,
+            right,
+        } = in_expr.kind
+        {
+            As3Stmt::new(As3StmtKind::ForIn {
+                each: true,
+                binding: ForInBinding::Expr(*left),
+                target: *right,
+                body: Box::new(body),
+            })
         } else {
-            ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{label_toks}\n{for_toks}")))
+            // Non-`in` expression forms (declared headers
+            // keep the legacy whole-stmt text).
+            let body_toks = block_tokens_ids(local_data, commands, None).render_as3();
+            let expr_text = self.expression.tokens(local_data).render_as3();
+            As3Stmt::new(As3StmtKind::Placeholder(format!(
+                "for each({expr_text}) {body_toks}"
+            )))
+        };
+        if self.label_used.get() {
+            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Labeled {
+                label: Symbol::intern(&format!("loop{}", self.loop_base.loop_id())),
+                body: Box::new(stmt),
+            }))
+        } else {
+            ItemTokens::as3_stmt(stmt)
         }
     }
 

@@ -12,6 +12,8 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -111,7 +113,9 @@ impl GraphTargetItem for EscapeXElemAvm2Item {
         let value_toks: String = self.get_value().map_or_default(|__value_id| {
             with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
         });
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!("{{{value_toks}}}")))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(format!(
+            "{{{value_toks}}}"
+        ))))
     }
 
     fn has_return_value(&self) -> bool {

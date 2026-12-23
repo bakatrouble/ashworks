@@ -266,7 +266,7 @@ pub(super) fn convert_family(ctx: &mut ConvertCtx<'_>, item_id: ItemId) -> ConvR
         // can read cast operands after the print flip.
         let value = convert_expr(ctx, v.object);
         let mut ty =
-            super::convert_ty(v.constructor).unwrap_or_else(|| crate::ir::TypeExpr::new("*"));
+            super::convert_ty(v.constructor).unwrap_or_else(crate::ir::TypeExpr::unbounded);
         let stripped = ty.name.trim_matches('"').to_string();
         if stripped != ty.name.as_ref() {
             ty = crate::ir::TypeExpr::new(&stripped);

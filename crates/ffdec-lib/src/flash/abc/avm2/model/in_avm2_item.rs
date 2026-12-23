@@ -9,6 +9,8 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -112,15 +114,19 @@ impl GraphTargetItem for InAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{} in {}",
-            with_item(self.object, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3(),
-            with_item(self.collection, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        let left = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        let right = with_item(self.collection, |item| item.tokens(local_data)).map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Binary {
+            op: BinOp::In,
+            left: Box::new(left),
+            right: Box::new(right),
+        }))
     }
 
     fn has_return_value(&self) -> bool {

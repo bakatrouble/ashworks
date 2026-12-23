@@ -9,6 +9,9 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -138,16 +141,21 @@ impl GraphTargetItem for AlchemyStoreAvm2Item {
         if self.type_name == "f4" {
             type_size = "f32x4".to_string();
         }
-        let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
-        });
+        let mut args: Vec<As3Expr> = Vec::new();
+        if let Some(value) = self
+            .get_value()
+            .and_then(|__value_id| with_item(__value_id, |value| value.tokens(local_data)))
+        {
+            args.push(value.expr_as3());
+        }
+        if let Some(ofs) = with_item(self.ofs, |item| item.tokens(local_data)) {
+            args.push(ofs.expr_as3());
+        }
         let name = format!("s{type_size}");
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{name}({value_toks},{})",
-            with_item(self.ofs, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name)))),
+            args,
+        }))
     }
 
     fn has_return_value(&self) -> bool {

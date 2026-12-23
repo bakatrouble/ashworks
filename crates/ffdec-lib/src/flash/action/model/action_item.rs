@@ -15,6 +15,10 @@
 //!   the documented `IdentifiersDeobfuscation` identity
 //!   stand-in via `RegisterNumber::translate`.
 
+use ash_ast::as2::ast::{
+    Affix, BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator,
+};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::UnOp;
 
 use crate::graph::graph_target_item::{
@@ -216,41 +220,134 @@ pub fn strip_quotes_tokens<T: GraphTargetItem + ?Sized>(
     target.tokens(local_data)
 }
 
-/// `name(arg, ...)` call template shared by the
+/// `name(arg, ...)` call node shared by the
 /// macro-generated AS2 call items (macro bodies cannot
 /// interpolate genco templates on stable, so the macro
 /// delegates here with precomputed sub-token-trees).
 #[must_use]
-pub fn call_tokens(name: &str, args: &[String]) -> String {
-    format!("{name}({})", args.join(","))
+pub fn call_expr(name: &str, args: &[String]) -> As2Expr {
+    As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::Call {
+            name: Box::new(ItemTokens::as2_parsed(name)),
+            args: args.iter().map(|arg| ItemTokens::as2_parsed(arg)).collect(),
+        },
+    )
 }
 
 /// `name(arg, ...)` with a raw suffix appended after
 /// the last argument (load-items method suffix).
 #[must_use]
-pub fn call_suffix_tokens(name: &str, args: &[String], suffix: &str) -> String {
-    format!("{name}({}{suffix})", args.join(","))
-}
-
-/// `name("escaped")` call template (string items).
-#[must_use]
-pub fn quoted_call_tokens(name: &str, escaped: &str) -> String {
-    format!("{name}(\"{escaped}\")")
-}
-
-/// Pre-increment/decrement template: the object
-/// parenthesized when `wrap`, then the suffix.
-#[must_use]
-pub fn pre_op_tokens(object: &str, wrap: bool, suffix: &str) -> String {
-    if wrap {
-        format!("({object}){suffix}")
+pub fn call_suffix_expr(name: &str, args: &[String], suffix: &str) -> As2Expr {
+    let mut exprs: Vec<As2Expr> = args.iter().map(|arg| ItemTokens::as2_parsed(arg)).collect();
+    if suffix.is_empty() {
+        // No suffix: plain call.
+    } else if let Some(last) = exprs.last_mut() {
+        let mut toks = ItemTokens::as2_expr(last.clone());
+        toks.append_suffix(suffix);
+        *last = toks.expr_as2();
     } else {
-        format!("{object}{suffix}")
+        exprs.push(ItemTokens::as2_parsed(suffix));
+    }
+    As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::Call {
+            name: Box::new(ItemTokens::as2_parsed(name)),
+            args: exprs,
+        },
+    )
+}
+
+/// `name("escaped")` call node (string items).
+#[must_use]
+pub fn quoted_call_expr(name: &str, escaped: &str) -> As2Expr {
+    As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::Call {
+            name: Box::new(ItemTokens::as2_parsed(name)),
+            args: vec![As2Expr::string(unescape_action_script_string(escaped))],
+        },
+    )
+}
+
+/// Inverse of `escape_action_script_string` (the
+/// genco quoted-string escapes).
+fn unescape_action_script_string(escaped: &str) -> String {
+    let mut out = String::with_capacity(escaped.len());
+    let mut chars = escaped.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('t') => out.push('\t'),
+            Some('b') => out.push('\u{08}'),
+            Some('f') => out.push('\u{0c}'),
+            Some('u') => {
+                let hex: String = chars.by_ref().take(4).collect();
+                if let Some(c) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                    out.push(c);
+                }
+            }
+            Some(other) => out.push(other),
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+/// Pre-increment/decrement node: the object
+/// parenthesized when `wrap`, then the amount suffix
+/// (` + 1` / ` - 1` amount forms; other suffixes ride
+/// as appended placeholder text).
+#[must_use]
+pub fn pre_op_expr(object: &str, wrap: bool, suffix: &str) -> As2Expr {
+    let operand = ItemTokens::as2_parsed(object);
+    let operand = if wrap {
+        As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Parenthesis(Box::new(operand)),
+        )
+    } else {
+        operand
+    };
+    let amount = || ItemTokens::as2_parsed("1");
+    match suffix {
+        " + 1" => As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::BinaryOperator(BinaryOperator::Add, Box::new(operand), Box::new(amount())),
+        ),
+        " - 1" => As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::BinaryOperator(BinaryOperator::Sub, Box::new(operand), Box::new(amount())),
+        ),
+        _ => {
+            let mut toks = ItemTokens::as2_expr(operand);
+            toks.append_suffix(suffix);
+            toks.expr_as2()
+        }
     }
 }
 
-/// Post-increment/decrement template: object then operator.
+/// Post-increment/decrement node: object then operator.
 #[must_use]
-pub fn post_op_tokens(object: &str, op: UnOp) -> String {
-    format!("{object}{}", op.text())
+pub fn post_op_expr(object: &str, op: UnOp) -> As2Expr {
+    let operand = ItemTokens::as2_parsed(object);
+    let kind = match op {
+        UnOp::PostInc => UnaryOperator::Increment(Affix::Postfix),
+        UnOp::PostDec => UnaryOperator::Decrement(Affix::Postfix),
+        _ => {
+            return As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Placeholder(format!("{object}{}", op.text())),
+            );
+        }
+    };
+    As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::UnaryOperator(kind, Box::new(operand)),
+    )
 }

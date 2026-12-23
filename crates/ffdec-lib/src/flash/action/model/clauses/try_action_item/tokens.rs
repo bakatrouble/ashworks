@@ -5,8 +5,8 @@
 use std::any::Any;
 
 use ash_ast::as2::ast::{
-    Catch as As2Catch, Statement as As2Statement, StatementKind as As2StatementKind,
-    TryCatch as As2TryCatch,
+    Catch as As2Catch, Expr as As2Expr, Statement as As2Statement,
+    StatementKind as As2StatementKind, TryCatch as As2TryCatch,
 };
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
@@ -47,7 +47,7 @@ fn legacy_try_tokens(
         let body_toks = finally_tokens.render_as2();
         let _ = write!(out, " finally {body_toks}");
     }
-    ItemTokens::as2_expr(ItemTokens::as2_parsed(&out))
+    ItemTokens::as2_expr(As2Expr::placeholder(out))
 }
 
 /// Per-command statements for a clause body.

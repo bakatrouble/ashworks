@@ -108,7 +108,7 @@ fn find_property_and_apply_type_printing() {
             alloc_current(Box::new(IntegerValueAvm2Item::new(None, None, 7))),
         ],
     );
-    assert_eq!(render(&apply, &local_data), "\"Vector\".<*,7>");
+    assert_eq!(render(&apply, &local_data), "\"Vector\".<*, 7>");
     assert!(fp.is_simple_value());
 }
 

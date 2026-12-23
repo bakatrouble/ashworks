@@ -44,6 +44,7 @@ use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 
 mod append;
+mod qualifier;
 
 /// Fully resolved multiname item (Java
 /// `FullMultinameAVM2Item`).

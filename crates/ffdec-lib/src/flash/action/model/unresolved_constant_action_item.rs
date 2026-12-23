@@ -7,6 +7,9 @@ use std::any::Any;
 
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use ash_ast::as2::ast::ExprKind as As2ExprKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -88,13 +91,6 @@ impl UnresolvedConstantActionItem {
     pub fn get_index(&self) -> i32 {
         self.index
     }
-
-    /// Printed form (Java `toStringNoQuotes` /
-    /// `appendToNoQuotes` / `toStringNoH`).
-    #[must_use]
-    pub fn placeholder(&self) -> String {
-        format!("§§constant({})", self.index)
-    }
 }
 
 impl GraphTargetItem for UnresolvedConstantActionItem {
@@ -119,8 +115,16 @@ impl GraphTargetItem for UnresolvedConstantActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let text = self.placeholder();
-        ItemTokens::as2_expr(ItemTokens::as2_parsed(&text))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::PseudoCall {
+                name: "§§constant".to_string(),
+                args: vec![As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Placeholder(self.index.to_string()),
+                )],
+            },
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

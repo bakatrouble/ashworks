@@ -60,35 +60,6 @@ pub fn float_literal(value: f64) -> String {
     }
 }
 
-/// Prefix every line of `text` with `levels` of
-/// four-space indent (including the first line).
-#[must_use]
-pub fn indent_text(text: &str, levels: usize) -> String {
-    if text.is_empty() {
-        return String::new();
-    }
-    let base = "    ".repeat(levels);
-    let mut out = String::with_capacity(text.len() + base.len());
-    for (index, part) in text.split_inclusive('\n').enumerate() {
-        if index == 0 || !part.starts_with('\n') {
-            out.push_str(&base);
-        }
-        out.push_str(part);
-    }
-    out
-}
-
-/// `{ ... }` block text: `{}` when empty, else
-/// `{\n<indented>\n}` (the former genco block rendering).
-#[must_use]
-pub fn braced_text(body: &str) -> String {
-    if body.is_empty() {
-        "{}".to_string()
-    } else {
-        format!("{{\n{}\n}}", indent_text(body, 1))
-    }
-}
-
 /// Parse a rendered AS2 expression text into a
 /// structured node when it reparses and reprints
 /// byte-identically.

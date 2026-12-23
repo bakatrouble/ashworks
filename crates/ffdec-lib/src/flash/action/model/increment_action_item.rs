@@ -140,12 +140,10 @@ macro_rules! inc_dec_item {
                     crate::graph::item_arena::with_item(self.object, |item| item.get_precedence())
                         .unwrap_or_default()
                         > PRECEDENCE_ADDITIVE;
-                ItemTokens::as2_expr(ItemTokens::as2_parsed(
-                    &(crate::flash::action::model::action_item::pre_op_tokens(
-                        &object_toks,
-                        wrap,
-                        $suffix,
-                    )),
+                ItemTokens::as2_expr(crate::flash::action::model::action_item::pre_op_expr(
+                    &object_toks,
+                    wrap,
+                    $suffix,
                 ))
             }
 

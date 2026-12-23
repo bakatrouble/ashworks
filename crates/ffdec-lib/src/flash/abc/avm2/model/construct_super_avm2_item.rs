@@ -8,7 +8,8 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
@@ -134,17 +135,18 @@ impl GraphTargetItem for ConstructSuperAvm2Item {
                 )
             })
             .collect();
-        let head: String = if render_item_empty(self.object) == "this" {
-            "super".to_string()
+        let callee = if render_item_empty(self.object) == "this" {
+            As3Expr::spanless(As3ExprKind::Super)
         } else {
-            format!(
-                "{}.super",
-                with_item(self.object, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            )
+            let object = with_item(self.object, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            As3Expr::spanless(As3ExprKind::Member {
+                base: Box::new(object),
+                selector: Selector::spanless(SelectorKind::Name(Symbol::intern("super"))),
+            })
         };
-        let callee = ItemTokens::as3_parsed(&head);
         ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
             callee: Box::new(callee),
             args,

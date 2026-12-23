@@ -49,6 +49,12 @@ pub struct TypeExpr {
 }
 
 impl TypeExpr {
+    /// The unbounded (`*`) type.
+    #[must_use]
+    pub fn unbounded() -> Self {
+        Self::new("*")
+    }
+
     /// Wraps a rendered type name (non-`TypeItem` source).
     #[must_use]
     pub fn new(name: &str) -> Self {

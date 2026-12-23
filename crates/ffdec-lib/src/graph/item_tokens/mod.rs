@@ -37,8 +37,8 @@ use render::{
 use crate::graph::token_render::{as2_parsed_expr, as3_parsed_expr};
 
 pub use super::token_render::{
-    as2_delete_expr, as2_new_expr, as2_typeof_expr, as3_delete_expr, as3_new_expr, braced_text,
-    float_literal, indent_text, quoted_string,
+    as2_delete_expr, as2_new_expr, as2_typeof_expr, as3_delete_expr, as3_new_expr, float_literal,
+    quoted_string,
 };
 
 /// Dialect choice for a shared graph item: the item's own

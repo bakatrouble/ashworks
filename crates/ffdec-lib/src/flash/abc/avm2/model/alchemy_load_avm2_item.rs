@@ -9,6 +9,9 @@ use std::rc::Rc;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
+use ash_ids::Symbol;
+
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
@@ -124,12 +127,14 @@ impl GraphTargetItem for AlchemyLoadAvm2Item {
             type_size = "f32x4".to_string();
         }
         let name = format!("l{type_size}");
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "{name}({})",
-            with_item(self.ofs, |item| item.tokens(local_data))
-                .unwrap_or_default()
-                .render_as3()
-        )))
+        let args: Vec<As3Expr> = with_item(self.ofs, |item| item.tokens(local_data))
+            .map(ItemTokens::expr_as3)
+            .into_iter()
+            .collect();
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Call {
+            callee: Box::new(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(&name)))),
+            args,
+        }))
     }
 
     fn has_return_value(&self) -> bool {

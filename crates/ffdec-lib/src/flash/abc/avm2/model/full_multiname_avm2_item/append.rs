@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Qualified};
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::avm2_constant_pool::{
@@ -16,11 +16,11 @@ use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 
 use super::FullMultinameAvm2Item;
+use super::qualifier::{NameForm, combined_qualifier, qualified_expr};
 use crate::flash::abc::avm2::model::avm2_item::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
 use crate::flash::abc::avm2::model::avm2_item::format_property::{
     get_lexical_package_property_name, is_valid_as3_name,
 };
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
@@ -163,22 +163,27 @@ impl FullMultinameAvm2Item {
         is_attribute: bool,
         namespace_suffix: &str,
         after_dot: bool,
-    ) -> String {
+    ) -> NameForm {
         if !is_attribute
             && after_dot
             && namespace_suffix.is_empty()
             && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
         {
             if is_valid_as3_name(local_name) {
-                ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3()
+                NameForm::Plain(Symbol::intern(
+                    &ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3(),
+                ))
             } else if is_unsigned_decimal(local_name) {
-                format!("[{local_name}]")
+                NameForm::Computed(As3Expr::spanless(As3ExprKind::Number(
+                    local_name.to_string(),
+                )))
             } else {
-                let text = format!("\"{}\"", escape_action_script_string(local_name));
-                format!("[{text}]")
+                NameForm::Computed(As3Expr::spanless(As3ExprKind::Str(local_name.to_string())))
             }
         } else {
-            ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3()
+            NameForm::Plain(Symbol::intern(
+                &ItemTokens::as3_expr(ItemTokens::as3_parsed(local_name)).render_as3(),
+            ))
         }
     }
 
@@ -242,21 +247,12 @@ impl FullMultinameAvm2Item {
             is_ambiguous,
         );
         let qualifier = combined_qualifier(ns_qualifier.clone(), prefix);
-        let name_toks = Self::tokens_name(&local_name, is_attribute, &namespace_suffix, after_dot);
-        if let Some(inner) = name_toks
-            .strip_prefix('[')
-            .and_then(|rest| rest.strip_suffix(']'))
-        {
-            let computed = ItemTokens::as3_parsed(inner);
-            ItemTokens::as3_expr(qualified_expr(qualifier, None, Some(computed), *is_attr))
-        } else {
-            ItemTokens::as3_expr(qualified_expr(
-                qualifier,
-                Some(Symbol::intern(&name_toks)),
-                None,
-                *is_attr,
-            ))
-        }
+        let (name_symbol, computed) =
+            match Self::tokens_name(&local_name, is_attribute, &namespace_suffix, after_dot) {
+                NameForm::Plain(symbol) => (Some(symbol), None),
+                NameForm::Computed(expr) => (None, Some(expr)),
+            };
+        ItemTokens::as3_expr(qualified_expr(qualifier, name_symbol, computed, *is_attr))
     }
 
     /// Appends the full multiname form (Java `appendTo`
@@ -328,39 +324,6 @@ fn generated_namespace_for_multiname(
         .multiname_simple_namespace_name(multiname_index)?
         .to_raw_string();
     local_data.generated_namespace(&uri).cloned()
-}
-
-/// One qualified-name expression from parts.
-fn qualified_expr(
-    qualifier: Option<As3Expr>,
-    name: Option<Symbol>,
-    computed: Option<As3Expr>,
-    is_attr: bool,
-) -> As3Expr {
-    As3Expr::spanless(As3ExprKind::Qualified(Qualified {
-        qualifier: qualifier.map(Box::new),
-        name,
-        computed: computed.map(Box::new),
-        is_attr,
-    }))
-}
-
-/// Combined qualifier for runtime namespace + prefix
-/// (both present prints `a::b::name` via one nested
-/// qualified qualifier).
-fn combined_qualifier(ns: Option<As3Expr>, prefix: Option<As3Expr>) -> Option<As3Expr> {
-    match (ns, prefix) {
-        (None, other) => other,
-        (Some(one), None) => Some(one),
-        (Some(one), Some(two)) => {
-            let text = format!(
-                "{}::{}",
-                ItemTokens::as3_expr(one).render_as3(),
-                ItemTokens::as3_expr(two).render_as3()
-            );
-            Some(ItemTokens::as3_parsed(&text))
-        }
-    }
 }
 
 /// Out-of-range multiname fallback (`§§multiname(i)`).

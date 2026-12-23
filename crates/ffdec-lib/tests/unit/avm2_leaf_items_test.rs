@@ -161,7 +161,7 @@ fn checkfilter_hasnext_in_items() {
         Some(alloc_current(int_item(1))),
         Some(alloc_current(int_item(5))),
     );
-    assert_eq!(render(&has_next, &local_data), "§§hasnext(5,1)");
+    assert_eq!(render(&has_next, &local_data), "§§hasnext(5, 1)");
     assert_eq!(
         render(
             &**must_rc(has_next.return_type(alloc_current(Box::new(has_next.arena_copy())))),
@@ -171,7 +171,7 @@ fn checkfilter_hasnext_in_items() {
     );
 
     let has_next_null = HasNextAvm2Item::new(None, None, None, None);
-    assert_eq!(render(&has_next_null, &local_data), "§§hasnext(null,null)");
+    assert_eq!(render(&has_next_null, &local_data), "§§hasnext(null, null)");
 
     let in_item = InAvm2Item::new(
         None,
@@ -182,7 +182,7 @@ fn checkfilter_hasnext_in_items() {
     assert_eq!(render(&in_item, &local_data), "1 in 2");
 
     let dxns = DefaultXmlNamespace::new(None, None, alloc_current(int_item(5)));
-    assert_eq!(render(&dxns, &local_data), "default xml namespace = 5");
+    assert_eq!(render(&dxns, &local_data), "default xml namespace = 5;");
     assert!(!dxns.has_return_value());
 }
 

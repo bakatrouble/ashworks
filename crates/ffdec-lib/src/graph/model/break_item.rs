@@ -10,7 +10,8 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use ash_ast::as2::ast::Statement as As2Statement;
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use ash_ast::as3::ast::{Stmt as As3Stmt, StmtKind as As3StmtKind};
 
 use crate::graph::graph_target_dialect::GraphTargetDialect;
@@ -106,22 +107,41 @@ impl SimpleValue for BreakItem {
 
 impl BreakItem {
     fn tokens_fragment(&self, local_data: &LocalData) -> ItemTokens {
-        // Placeholder statement: stmt fragments render
-        // their own `;`, so the legacy unsuffixed text
-        // rides as payload (`needs_semicolon` is false).
-        let text =
-            if self.label_required.get() && !self.dialect_allows_multilevel() && self.is_script_end
-            {
-                "return".to_string()
-            } else if self.label_required.get() {
-                format!("break loop{}", self.loop_id)
-            } else {
-                "break".to_string()
-            };
+        // Structural break/return statement (stmt fragments
+        // render their own `;`, so `needs_semicolon` is false).
         if shared_is_as3(self.base().dialect.as_deref(), local_data) {
-            ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Placeholder(text)))
+            let kind = if self.label_required.get()
+                && !self.dialect_allows_multilevel()
+                && self.is_script_end
+            {
+                As3StmtKind::Return {
+                    expr: None,
+                    span: ash_ast::as3::Span::ZERO,
+                }
+            } else if self.label_required.get() {
+                As3StmtKind::Break {
+                    label: Some(ash_ids::Symbol::intern(&format!("loop{}", self.loop_id))),
+                    span: ash_ast::as3::Span::ZERO,
+                }
+            } else {
+                As3StmtKind::Break {
+                    label: None,
+                    span: ash_ast::as3::Span::ZERO,
+                }
+            };
+            ItemTokens::as3_stmt(As3Stmt::new(kind))
         } else {
-            ItemTokens::as2_stmt(As2Statement::placeholder(text))
+            let kind = if self.label_required.get()
+                && !self.dialect_allows_multilevel()
+                && self.is_script_end
+            {
+                As2StatementKind::Return(Vec::new())
+            } else if self.label_required.get() {
+                As2StatementKind::Break(Some(format!("loop{}", self.loop_id)))
+            } else {
+                As2StatementKind::Break(None)
+            };
+            ItemTokens::as2_stmt(As2Spanned::new(As2Span::default(), kind))
         }
     }
 }

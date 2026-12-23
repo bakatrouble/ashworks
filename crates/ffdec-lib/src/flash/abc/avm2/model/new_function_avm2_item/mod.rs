@@ -20,6 +20,7 @@
 //!   header (Java would throw).
 
 mod copy_impl;
+mod params;
 use crate::flash::abc::types::method_body::source::MethodBodySourceFullArgs;
 use crate::flash::abc::types::method_body::to_source::ConvertMethodBodyItemsArgs;
 use std::any::Any;
@@ -29,6 +30,7 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::dotted_chain::java_string_hash;
@@ -53,7 +55,6 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::alloc_current;
-use crate::graph::item_tokens::braced_text;
 
 /// Nested-body conversion key (Java `NewFunctionAVM2Item.
 /// appendTo` re-converts the body at
@@ -268,7 +269,7 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 "undefined /* recursive function reference (id={}) */",
                 self.method_index
             );
-            return ItemTokens::as3_expr(ItemTokens::as3_parsed(&text));
+            return ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(text)));
         }
         // Java NewFunctionAVM2Item.appendTo (:114-144):
         // header via MethodInfo.getParamStr /
@@ -331,10 +332,14 @@ impl GraphTargetItem for NewFunctionAvm2Item {
                 deobfuscation_mode: local_data.deobfuscation_mode,
             });
         }
-        ItemTokens::as3_expr(ItemTokens::as3_parsed(&format!(
-            "function{name_toks}({params_toks}):{return_toks} {}",
-            braced_text(&body_text)
-        )))
+        match params::function_def(function_name, &params_toks, &return_toks, &body_text) {
+            Some(def) => {
+                ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Function(Box::new(def))))
+            }
+            None => ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Placeholder(format!(
+                "function{name_toks}({params_toks}):{return_toks} {{\n{body_text}\n}}"
+            )))),
+        }
     }
 
     fn is_empty(&self) -> bool {
