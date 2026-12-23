@@ -6,6 +6,7 @@
 
 pub mod float;
 pub mod java_double;
+pub mod utf8_codec;
 pub mod wrap;
 
 pub use float::*;

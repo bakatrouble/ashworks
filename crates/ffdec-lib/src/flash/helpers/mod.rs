@@ -12,7 +12,10 @@ pub use crate::graph::hilight;
 pub mod jpeg_fixer;
 pub mod md5_crypt;
 pub mod swf_decompiler_plugin;
-pub mod utf8_codec;
+/// UTF-8 codec (defined in `numconv::utf8_codec`, the
+/// numeric leaf); re-exported here for the existing
+/// `helpers::utf8_codec` path.
+pub use crate::numconv::utf8_codec;
 
 use std::collections::HashMap;
 

@@ -293,9 +293,9 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
 }
 
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
-use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::alloc_source_current;
+use crate::numconv::utf8_codec::utf8_decode;
 pub(crate) use objects_hash_code_module::objects_hash_code;
