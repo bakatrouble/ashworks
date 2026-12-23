@@ -11,7 +11,7 @@ use super::{
     construct_type_name, counter_name, following_setlocal, getlocal_reg, multiname_name,
     mutated_local_reg, name_at, pushed_int, returned_regs, setlocal_reg, type_base_name,
 };
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
 
 /// Heuristic naming walk state.
 pub(super) struct HeuristicWalk<'a, S: std::hash::BuildHasher> {

@@ -24,14 +24,14 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::method_body::{
-    ConvertMethodBodyInputs, convert_method_body, get_local_reg_names, heuristic_local_names,
-};
+use crate::flash::abc::types::method_body::{ConvertMethodBodyInputs, convert_method_body};
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::convert_data::ConvertData;
 use crate::graph::deobfuscation_level::DeobfuscationLevel;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::ir::Stmt;
+use crate::graph::method_render::heuristic_names::heuristic_local_names;
+use crate::graph::method_render::source::get_local_reg_names;
 use crate::graph::scope_stack::ScopeStack;
 
 /// Read-only inputs of [`convert_method_body_items`].

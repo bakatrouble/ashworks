@@ -61,16 +61,16 @@ use std::rc::Rc;
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::{Abc, MethodBody};
 
-use crate::flash::abc::avm2::avm2_code::Avm2Code;
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_code::Avm2Code;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
 
 pub mod name_table;
 pub mod walk;
 
 pub use name_table::{TYPE_BASE_NAMES, counter_name, type_base_name};
 
-use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::numconv::sat_i64;
+use crate::numconv::utf8_codec::utf8_decode;
 use name_table::RESERVED_WORDS;
 use walk::HeuristicWalk;
 

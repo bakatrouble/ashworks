@@ -34,7 +34,10 @@
 
 pub mod batch;
 pub mod deobfuscate;
-pub mod heuristic_names;
+/// Heuristic local naming (defined in
+/// `graph::method_render::heuristic_names`); re-exported
+/// here for the existing path.
+pub use crate::graph::method_render::heuristic_names;
 pub mod reachable;
 /// Rendering entry points (defined in
 /// `graph::method_render`); re-exported here for the
@@ -59,6 +62,7 @@ use crate::graph::graph_source_item::GraphSourceItem;
 
 use crate::flash::abc::avm2::avm2_code::adr2pos_of;
 use crate::flash::abc::avm2::avm2_code::end_offset_of;
+pub use crate::graph::method_render::source::get_local_reg_names;
 pub use batch::{
     BatchBodyError, BatchBodyOutcome, BatchDecompileError, all_body_indices,
     decompile_abc_bodies_parallel, decompile_abc_bodies_sequential, decompile_bodies_parallel,
@@ -73,59 +77,9 @@ pub use source::{method_body_source_full, method_body_source_full_with_names};
 pub use to_source::{convert_method_body_items, convert_method_body_items_with_names};
 pub use write::{decompile_method_to_as3, to_source_method_body_with_heuristic};
 
-/// Method flags (Java `MethodInfo` flag bits).
-const FLAG_NEED_ARGUMENTS: u8 = 0x01;
-/// Need-rest flag bit.
-const FLAG_NEED_REST_BYTE: u8 = 0x04;
-/// Has-param-names flag bit.
-const FLAG_HAS_PARAMNAMES: u8 = 0x80;
 /// `newcatch` opcode (Java `NewCatchIns`
 /// instanceof proxy used by the port).
 const NEWCATCH_CODE: i32 = 90;
-
-/// Local register names (Java
-/// `getLocalRegNames`): `param<N>` or the
-/// declared parameter names, then `arguments`/
-/// `rest`, overlaid with debug-info names.
-#[must_use]
-pub fn get_local_reg_names(
-    abc: &Rc<Abc>,
-    body: &MethodBody,
-    code: &Avm2Code,
-) -> HashMap<i32, String> {
-    let pool = Avm2ConstantPool::new(abc.clone());
-    let mut result: HashMap<i32, String> = HashMap::new();
-    let method = abc
-        .methods
-        .get(usize::try_from(body.method).unwrap_or(usize::MAX));
-    let param_count = method.map_or(0, |m| m.params.len());
-    if let Some(method) = method {
-        for index in 1..=param_count {
-            let param_name = if method.flags & FLAG_HAS_PARAMNAMES != 0 {
-                method.param_names.get(index - 1).map_or_else(
-                    || format!("param{index}"),
-                    |name_index| pool.get_string(i32::try_from(*name_index).unwrap_or(0)),
-                )
-            } else {
-                format!("param{index}")
-            };
-            result.insert(i32::try_from(index).unwrap_or(i32::MAX), param_name);
-        }
-        let mut pos = i32::try_from(param_count).unwrap_or(i32::MAX) + 1;
-        if method.flags & FLAG_NEED_ARGUMENTS != 0 {
-            result.insert(pos, String::from("arguments"));
-            pos += 1;
-        }
-        if method.flags & FLAG_NEED_REST_BYTE != 0 {
-            result.insert(pos, String::from("rest"));
-        }
-    }
-    // getLocalNamesFromDebugInfo assumed true.
-    for (key, value) in code.get_local_reg_names_from_debug(abc, body.max_locals.cast_signed()) {
-        result.insert(key, value);
-    }
-    result
-}
 
 /// Marks instructions with out-of-range multiname
 /// operands as deobfuscate-invalid (Java

@@ -5,5 +5,6 @@
 //! convert/deobfuscate driver stays in
 //! `flash::abc::types::method_body`.
 
+pub mod heuristic_names;
 pub mod source;
 pub mod to_source;

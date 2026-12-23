@@ -12,13 +12,12 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::method_body::get_local_reg_names;
-use crate::flash::abc::types::method_body::heuristic_local_names as heuristic_local_names_impl;
 use crate::graph::avm2_code::Avm2Code;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::ir::Dialect;
 use crate::graph::ir::lower::body_source;
 use crate::graph::ir::names::PrintCtx;
+use crate::graph::method_render::heuristic_names::heuristic_local_names as heuristic_local_names_impl;
 use crate::graph::model::local_data::LocalDataParts;
 
 /// Read-only inputs of [`method_print_ctx`].
@@ -179,4 +178,57 @@ pub fn method_body_source_full_with_names<S1: BuildHasher, S2: BuildHasher, S3: 
         },
     );
     body_source(&print_ctx, converted)
+}
+
+/// Method flags (Java `MethodInfo` flag bits).
+const FLAG_NEED_ARGUMENTS: u8 = 0x01;
+
+/// Need-rest flag bit.
+const FLAG_NEED_REST_BYTE: u8 = 0x04;
+
+/// Has-param-names flag bit.
+const FLAG_HAS_PARAMNAMES: u8 = 0x80;
+
+/// Local register names (Java
+/// `getLocalRegNames`): `param<N>` or the
+/// declared parameter names, then `arguments`/
+/// `rest`, overlaid with debug-info names.
+#[must_use]
+pub fn get_local_reg_names(
+    abc: &Rc<Abc>,
+    body: &MethodBody,
+    code: &Avm2Code,
+) -> HashMap<i32, String> {
+    let pool = Avm2ConstantPool::new(abc.clone());
+    let mut result: HashMap<i32, String> = HashMap::new();
+    let method = abc
+        .methods
+        .get(usize::try_from(body.method).unwrap_or(usize::MAX));
+    let param_count = method.map_or(0, |m| m.params.len());
+    if let Some(method) = method {
+        for index in 1..=param_count {
+            let param_name = if method.flags & FLAG_HAS_PARAMNAMES != 0 {
+                method.param_names.get(index - 1).map_or_else(
+                    || format!("param{index}"),
+                    |name_index| pool.get_string(i32::try_from(*name_index).unwrap_or(0)),
+                )
+            } else {
+                format!("param{index}")
+            };
+            result.insert(i32::try_from(index).unwrap_or(i32::MAX), param_name);
+        }
+        let mut pos = i32::try_from(param_count).unwrap_or(i32::MAX) + 1;
+        if method.flags & FLAG_NEED_ARGUMENTS != 0 {
+            result.insert(pos, String::from("arguments"));
+            pos += 1;
+        }
+        if method.flags & FLAG_NEED_REST_BYTE != 0 {
+            result.insert(pos, String::from("rest"));
+        }
+    }
+    // getLocalNamesFromDebugInfo assumed true.
+    for (key, value) in code.get_local_reg_names_from_debug(abc, body.max_locals.cast_signed()) {
+        result.insert(key, value);
+    }
+    result
 }
