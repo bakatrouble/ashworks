@@ -14,7 +14,7 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::sound_stream_head_type_tag::SoundStreamHeadTypeTag;
 use super::sound_stream_head_tag::{SoundStreamHeadFields, read_head_fields};
 use super::tag::Tag;
-use crate::flash::exporters::sound_exporter::SoundExportFormat;
+use crate::flash::types::sound::export_format::SoundExportFormat;
 use crate::flash::types::sound::sound_format::SoundFormat;
 
 /// SoundStreamHead2 tag (Java `SoundStreamHead2Tag`).

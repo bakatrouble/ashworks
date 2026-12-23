@@ -16,8 +16,8 @@ use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
 use super::tag::Tag;
 use super::tag_stub::remaining_payload_range;
-use crate::flash::exporters::sound_exporter::SoundExportFormat;
-use crate::flash::exporters::sound_exporter::sound_rate_hz;
+use crate::flash::types::sound::export_format::SoundExportFormat;
+use crate::flash::types::sound::export_format::sound_rate_hz;
 use crate::flash::types::sound::sound_format::SoundFormat;
 
 /// DefineSound tag (Java `DefineSoundTag`).
@@ -150,7 +150,7 @@ impl DefineSoundTag {
     /// :141-162).
     #[must_use]
     pub fn get_export_format(&self) -> SoundExportFormat {
-        use crate::flash::exporters::sound_exporter::SoundExportFormat;
+        use crate::flash::types::sound::export_format::SoundExportFormat;
         use crate::flash::types::sound::sound_format::format;
         match self.sound_format {
             format::MP3 => {

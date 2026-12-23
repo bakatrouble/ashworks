@@ -19,8 +19,8 @@ use crate::flash::types::sound::sound_format::format;
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::sound_stream_head_type_tag::SoundStreamHeadTypeTag;
 use super::tag::Tag;
-use crate::flash::exporters::sound_exporter::SoundExportFormat;
-use crate::flash::exporters::sound_exporter::sound_rate_hz;
+use crate::flash::types::sound::export_format::SoundExportFormat;
+use crate::flash::types::sound::export_format::sound_rate_hz;
 use crate::flash::types::sound::sound_format::SoundFormat;
 
 /// Shared sound-stream head fields (Java field
@@ -77,7 +77,7 @@ impl SoundStreamHeadFields {
     /// false (MP3 frame parsing deferred)).
     #[must_use]
     pub fn export_format(&self, mp3_higher_than_160kbps: bool) -> SoundExportFormat {
-        use crate::flash::exporters::sound_exporter::SoundExportFormat;
+        use crate::flash::types::sound::export_format::SoundExportFormat;
         use crate::flash::types::sound::sound_format::format;
         match self.stream_sound_compression {
             format::MP3 => {
