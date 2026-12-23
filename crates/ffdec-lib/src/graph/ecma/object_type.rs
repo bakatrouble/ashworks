@@ -124,10 +124,10 @@ impl ObjectType {
             if let Some((_, hit)) = slot.iter().find(|(key, _)| key == last) {
                 return hit.clone();
             }
-            let rc = Rc::new(Self::with_display(
-                HashMap::new(),
-                format!("[object {last}]"),
-            ));
+            let mut display = String::from("[object ");
+            display.push_str(last);
+            display.push(']');
+            let rc = Rc::new(Self::with_display(HashMap::new(), display));
             slot.push((last.to_string(), rc.clone()));
             rc
         })

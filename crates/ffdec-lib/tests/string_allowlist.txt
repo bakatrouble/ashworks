@@ -21,8 +21,6 @@ as-format|flash/action/model/extends_implements_items/mod.rs|2
 as-format|flash/action/model/set_member_action_item.rs|1
 as-format|flash/action/model/set_variable_action_item.rs|1
 as-format|flash/action/model/store_register_action_item.rs|1
-as-format|graph/ecma/object_type.rs|1
-as-format|graph/eval_value.rs|1
 as-format|graph/graph_part/mod.rs|2
 as-format|graph/graph_part_edge.rs|1
 as-format|graph/loop_.rs|2

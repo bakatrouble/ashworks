@@ -122,13 +122,17 @@ impl EcmaValue {
             // Java Float4 has no toString override (default
             // Object identity string upstream); the port
             // renders the components (documented deviation).
-            Self::Float4(float4) => format!(
-                "float4({},{},{},{})",
-                ecma::number_to_string(f64::from(float4.values[0])),
-                ecma::number_to_string(f64::from(float4.values[1])),
-                ecma::number_to_string(f64::from(float4.values[2])),
-                ecma::number_to_string(f64::from(float4.values[3]))
-            ),
+            Self::Float4(float4) => {
+                let mut text = String::from("float4(");
+                for (index, value) in float4.values.iter().enumerate() {
+                    if index > 0 {
+                        text.push(',');
+                    }
+                    text.push_str(&ecma::number_to_string(f64::from(*value)));
+                }
+                text.push(')');
+                text
+            }
         }
     }
 }
