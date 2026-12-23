@@ -4,7 +4,7 @@
 //! numeric/color/gradient parsing,
 //! `FilterTweenDetector.java:165-236` subset).
 
-use crate::numconv::{round_to_i32, sat_i64};
+use crate::numconv::{Ratio, sat_i64};
 use ash_xfl::GradientEntryData;
 
 fn parse_hex_color(hex: &str) -> Option<u32> {
@@ -63,16 +63,9 @@ pub(crate) fn channel_values(
     let mut previous_ratio = -1_i32;
     for entry in entries {
         let rgb = parse_hex_color(entry.color.as_deref()?)?;
-        let alpha = entry.alpha.unwrap_or(1.0);
-        let ratio = entry.ratio.unwrap_or(0.0);
-        if !alpha.is_finite()
-            || !(0.0..=1.0).contains(&alpha)
-            || !ratio.is_finite()
-            || !(0.0..=1.0).contains(&ratio)
-        {
-            return None;
-        }
-        let index = round_to_i32(ratio * 255.0);
+        let alpha = Ratio::new(entry.alpha.unwrap_or(1.0))?;
+        let ratio = Ratio::new(entry.ratio.unwrap_or(0.0))?;
+        let index = ratio.scaled255();
         if index < previous_ratio {
             return None;
         }
@@ -80,7 +73,7 @@ pub(crate) fn channel_values(
         values.push(f64::from((rgb >> 16) & 0xFF));
         values.push(f64::from((rgb >> 8) & 0xFF));
         values.push(f64::from(rgb & 0xFF));
-        values.push((alpha * 255.0).round());
+        values.push((alpha.get() * 255.0).round());
         values.push(f64::from(index));
         tolerances.extend([1.0; 5]);
     }

@@ -202,6 +202,35 @@ pub const fn count_f64_u64(value: u64) -> f64 {
     value as f64
 }
 
+/// Validated finite ratio in `0.0..=1.0` (tween
+/// alpha/ratio values, checked once at construction).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ratio(f64);
+
+impl Ratio {
+    /// Validates finiteness and the `0.0..=1.0` range.
+    #[must_use]
+    pub fn new(value: f64) -> Option<Self> {
+        if value.is_finite() && (0.0..=1.0).contains(&value) {
+            Some(Self(value))
+        } else {
+            None
+        }
+    }
+
+    /// The validated value.
+    #[must_use]
+    pub const fn get(self) -> f64 {
+        self.0
+    }
+
+    /// Rounded index on the `0..=255` scale.
+    #[must_use]
+    pub fn scaled255(self) -> i32 {
+        round_to_i32(self.0 * 255.0)
+    }
+}
+
 /// Count `i32` widened to `f64` (exact for all `i32`
 /// values, which stay below 2^53 in magnitude).
 #[must_use]

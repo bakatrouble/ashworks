@@ -8,7 +8,7 @@
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "wrapping narrowing keeps the low 32 bits (Java `(int)` cast semantics)"
+    reason = "wrapping narrowing keeps the low 32 bits (target-width int cast semantics)"
 )]
 pub const fn wrap_i32(value: i64) -> i32 {
     value as i32

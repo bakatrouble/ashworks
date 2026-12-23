@@ -4,4 +4,4 @@ lint|clippy::module_inception|2
 lint|clippy::struct_excessive_bools|24
 lint|non_upper_case_globals|1
 parity|all|0
-total|all|323
+total|all|71
