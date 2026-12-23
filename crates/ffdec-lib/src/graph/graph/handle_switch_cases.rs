@@ -90,17 +90,14 @@ pub(crate) fn sort_switch_case_bodies(
     }
 }
 
-/// Arguments for [`print_switch_case_commands`].
-pub(crate) struct PrintSwitchCaseCommandsArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`print_switch_case_commands`].
+pub(crate) struct PrintSwitchCaseCommandsInputs<'a> {
     pub case_bodies: &'a [GraphPartRef],
     pub break_part: Option<&'a GraphPartRef>,
     pub cases_reaching_tail: Option<&'a Vec<GraphPartRef>>,
     pub independent_cases: bool,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
-    pub stack: &'a mut TranslateStack,
     pub current_loop: &'a LoopRef,
     pub local_line_start: Option<&'a SourceId>,
 }
@@ -131,20 +128,20 @@ fn branch_cx<'a>(
     }
 }
 
-pub(crate) fn print_switch_case_commands(args: PrintSwitchCaseCommandsArgs) -> Vec<Vec<Stmt>> {
-    let PrintSwitchCaseCommandsArgs {
-        graph,
-        cx,
-        case_bodies,
-        break_part,
-        cases_reaching_tail,
-        independent_cases,
-        stop_part,
-        stop_part_kind,
-        stack,
-        current_loop,
-        local_line_start,
-    } = args;
+pub(crate) fn print_switch_case_commands(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &PrintSwitchCaseCommandsInputs<'_>,
+) -> Vec<Vec<Stmt>> {
+    let case_bodies = inputs.case_bodies;
+    let break_part = inputs.break_part;
+    let cases_reaching_tail = inputs.cases_reaching_tail;
+    let independent_cases = inputs.independent_cases;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let current_loop = inputs.current_loop;
+    let local_line_start = inputs.local_line_start;
     let _ = local_line_start;
     let mut case_commands: Vec<Vec<Stmt>> = Vec::new();
     for i in 0..case_bodies.len() {

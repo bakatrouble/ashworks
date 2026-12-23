@@ -63,19 +63,18 @@ fn int_expr(value: i32, line: i32) -> ExprRef {
     )
 }
 
-/// Arguments for [`handle_switch_branch`].
-pub struct HandleSwitchBranchArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
-    pub part: &'a GraphPartRef,
+/// Read-only inputs of [`handle_switch_branch`].
+pub struct HandleSwitchBranchInputs<'a> {
     pub next_parts: &'a [GraphPartRef],
+    pub current_ret: &'a StmtList,
+    pub recursion_level: i32,
+}
+
+/// Mutable outputs of [`handle_switch_branch`].
+pub struct HandleSwitchBranchOutputs<'a> {
     pub stop_part: &'a mut [GraphPartRef],
     pub stop_part_kind: &'a mut [StopPartKind],
-    pub current_ret: &'a StmtList,
     pub ret_local: &'a mut StmtList,
-    pub recursion_level: i32,
 }
 
 /// True/false chain unwinding phase of
@@ -116,20 +115,20 @@ fn unwind_switch_it(mut it: SwitchIt) -> SwitchIt {
     it
 }
 
-pub fn handle_switch_branch(args: HandleSwitchBranchArgs) {
-    let HandleSwitchBranchArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        part: _part,
-        next_parts,
-        stop_part,
-        stop_part_kind,
-        current_ret,
-        ret_local,
-        recursion_level,
-    } = args;
+pub fn handle_switch_branch(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &HandleSwitchBranchInputs<'_>,
+    outputs: &mut HandleSwitchBranchOutputs<'_>,
+) {
+    let next_parts = inputs.next_parts;
+    let current_ret = inputs.current_ret;
+    let recursion_level = inputs.recursion_level;
+    let stop_part = &mut *outputs.stop_part;
+    let stop_part_kind = &mut *outputs.stop_part_kind;
+    let ret_local = &mut *outputs.ret_local;
     let line_start = cx.inputs.local_data.borrow().line_start_instruction();
     let line = line_start
         .as_ref()

@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use crate::graph::graph::GraphContext;
-use crate::graph::graph::handle_switch_cases::PrintSwitchCaseCommandsArgs;
+use crate::graph::graph::handle_switch_cases::PrintSwitchCaseCommandsInputs;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::reachability::{LeadsToArgs, leads_to};
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
@@ -199,19 +199,21 @@ pub(super) fn handle_switch_print_cases(args: HandleSwitchPrintArgs) -> HandleSw
             .unwrap_or(0);
         values_mapping.push(i32::try_from(mapped).unwrap_or(i32::MAX));
     }
-    let mut case_commands = print_switch_case_commands(PrintSwitchCaseCommandsArgs {
+    let mut case_commands = print_switch_case_commands(
         graph,
         cx,
-        case_bodies,
-        break_part,
-        cases_reaching_tail,
-        independent_cases,
-        stop_part,
-        stop_part_kind,
         stack,
-        current_loop,
-        local_line_start: local_line_start.as_ref(),
-    });
+        &PrintSwitchCaseCommandsInputs {
+            case_bodies,
+            break_part,
+            cases_reaching_tail,
+            independent_cases,
+            stop_part,
+            stop_part_kind,
+            current_loop,
+            local_line_start: local_line_start.as_ref(),
+        },
+    );
     merge_single_break_case_runs(&mut case_commands, current_loop.borrow().id);
     let switch_cases: Vec<GraphPartRef> = values_mapping
         .iter()

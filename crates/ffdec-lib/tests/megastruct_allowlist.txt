@@ -44,7 +44,6 @@ borrowed-bundle|graph/graph/finalize.rs|1|pending dissolution in graph/graph/fin
 borrowed-bundle|graph/graph/form_if.rs|1|pending dissolution in graph/graph/form_if.rs
 borrowed-bundle|graph/graph/get_loops_args.rs|2|pending dissolution in graph/graph/get_loops_args.rs
 borrowed-bundle|graph/graph/get_loops_try.rs|1|pending dissolution in graph/graph/get_loops_try.rs
-borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/print_if_branch.rs
@@ -52,7 +51,6 @@ borrowed-bundle|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in 
 borrowed-bundle|graph/graph/print_loop_boundary.rs|1|pending dissolution in graph/graph/print_loop_boundary.rs
 borrowed-bundle|graph/graph/print_loop_header.rs|2|pending dissolution in graph/graph/print_loop_header.rs
 borrowed-bundle|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
-borrowed-bundle|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
 borrowed-bundle|graph/graph/reachability_closure.rs|1|pending dissolution in graph/graph/reachability_closure.rs
 borrowed-bundle|graph/graph_part/reachability.rs|1|pending dissolution in graph/graph_part/reachability.rs
 borrowed-bundle|graph/graph_source.rs|1|pending dissolution in graph/graph_source.rs
@@ -348,7 +346,7 @@ mech-name|graph/graph/get_loops_try.rs|1|pending dissolution in graph/graph/get_
 mech-name|graph/graph/graphreach_memo.rs|1|pending dissolution in graph/graph/graphreach_memo.rs
 mech-name|graph/graph/handle_loop_tail.rs|1|pending dissolution in graph/graph/handle_loop_tail.rs
 mech-name|graph/graph/handle_switch.rs|1|pending dissolution in graph/graph/handle_switch.rs
-mech-name|graph/graph/handle_switch_cases.rs|2|pending dissolution in graph/graph/handle_switch_cases.rs
+mech-name|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 mech-name|graph/graph/handle_switch_parts.rs|2|pending dissolution in graph/graph/handle_switch_parts.rs
 mech-name|graph/graph/hooks.rs|3|pending dissolution in graph/graph/hooks.rs
 mech-name|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
@@ -372,7 +370,6 @@ mech-name|graph/graph/print_part_tail.rs|3|pending dissolution in graph/graph/pr
 mech-name|graph/graph/print_stack_ref.rs|1|pending dissolution in graph/graph/print_stack_ref.rs
 mech-name|graph/graph/print_state.rs|1|pending dissolution in graph/graph/print_state.rs
 mech-name|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
-mech-name|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
 mech-name|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
 mech-name|graph/graph/process_one_if_late.rs|1|pending dissolution in graph/graph/process_one_if_late.rs
 mech-name|graph/graph/reachability.rs|3|pending dissolution in graph/graph/reachability.rs

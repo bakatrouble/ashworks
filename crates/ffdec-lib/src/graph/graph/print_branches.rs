@@ -5,7 +5,9 @@
 //! two-way section (see `print_if_branch.rs`).
 
 use crate::graph::graph::print_if_branch::HandleIfBranchArgs;
-use crate::graph::graph::print_switch_branch::HandleSwitchBranchArgs;
+use crate::graph::graph::print_switch_branch::{
+    HandleSwitchBranchInputs, HandleSwitchBranchOutputs,
+};
 use crate::graph::graph_part::reachability::LeadsToArgs;
 use std::rc::Rc;
 
@@ -75,19 +77,22 @@ pub fn handle_part_branches(
     let expression_stack_join = &mut *outputs.expression_stack_join;
     let next_parts = get_next_parts(graph, &*cx.inputs.local_data.borrow(), part);
     if next_parts.len() > 2 || part_is_switch(graph, part) {
-        handle_switch_branch(HandleSwitchBranchArgs {
+        handle_switch_branch(
             graph,
             cx,
             state,
             stack,
-            part,
-            next_parts: &next_parts,
-            stop_part,
-            stop_part_kind,
-            current_ret,
-            ret_local,
-            recursion_level,
-        });
+            &HandleSwitchBranchInputs {
+                next_parts: &next_parts,
+                current_ret,
+                recursion_level,
+            },
+            &mut HandleSwitchBranchOutputs {
+                stop_part,
+                stop_part_kind,
+                ret_local,
+            },
+        );
     }
     if state.next_one_part.is_none() && next_parts.len() == 2 && !part_is_switch(graph, part) {
         handle_if_branch(HandleIfBranchArgs {
