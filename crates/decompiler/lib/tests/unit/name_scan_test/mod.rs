@@ -131,7 +131,7 @@ const EXPECTED_LIFETIME: usize = 0;
 const EXPECTED_BIGSTRUCT: usize = 13;
 
 fn allowlist_path() -> PathBuf {
-    workspace_root().join("crates/ffdec-lib/tests/name_allowlist.txt")
+    workspace_root().join("crates/decompiler/lib/tests/name_allowlist.txt")
 }
 
 fn load_allowlist() -> BTreeMap<String, (usize, String)> {
