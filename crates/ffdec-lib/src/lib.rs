@@ -23,6 +23,7 @@ pub mod end_of_stream_exception;
 pub mod flash;
 pub mod graph;
 pub mod helpers;
+pub mod identifiers;
 pub mod numconv;
 pub mod swf;
 pub mod swf_input_stream;

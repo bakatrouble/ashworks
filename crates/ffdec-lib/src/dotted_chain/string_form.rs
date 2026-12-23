@@ -7,9 +7,9 @@
 
 use std::collections::HashSet;
 
-use crate::graph::identifiers::escape::unescape_o_identifier;
-use crate::graph::identifiers::print::print_identifier;
 use crate::helpers::file_name::make_file_name;
+use crate::identifiers::escape::unescape_o_identifier;
+use crate::identifiers::print::print_identifier;
 use crate::swf::Swf;
 
 use super::{DottedChain, DottedChainSegment};

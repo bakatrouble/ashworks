@@ -3,7 +3,9 @@
 //! `IdentifiersDeobfuscation` statics): reserved-word
 //! tables, safe prefixes and the shipped-default
 //! Configuration stand-ins. The rename machinery
-//! stays in `flash::identifiers_deobfuscation`.
+//! stays in `flash::identifiers_deobfuscation`; the
+//! graph-token append machinery stays in
+//! `graph::identifiers_print`.
 
 pub mod escape;
 pub mod natural_compare;

@@ -29,27 +29,28 @@
 //!   `flash/action/parser/script`).
 
 pub mod abc_rename;
-/// Paragraph escaping (defined in `graph::identifiers`);
+/// Paragraph escaping (defined in `identifiers`);
 /// re-exported here for the existing path.
-pub use crate::graph::identifiers::escape;
+pub use crate::identifiers::escape;
 pub mod heuristic_names;
 pub mod heuristic_traits;
 pub mod pool_rename;
-/// Printable identifiers (defined in
-/// `graph::identifiers`); re-exported here.
-pub use crate::graph::identifiers::print;
+/// Printable identifiers (the `print` shim
+/// re-exports the leaf core and the graph-token
+/// tail).
+pub mod print;
 pub mod rename;
 pub mod rename_driver;
 pub mod rename_usages;
 pub mod swf_rename;
 /// Validity/reserved checks (defined in
-/// `graph::identifiers`); re-exported here.
-pub use crate::graph::identifiers::valid;
+/// `identifiers`); re-exported here.
+pub use crate::identifiers::valid;
 
-/// Identifier statics (defined in `graph::identifiers` with
+/// Identifier statics (defined in `identifiers` with
 /// the validity/print data); re-exported here for the
 /// existing `identifiers_deobfuscation::` paths.
-pub use crate::graph::identifiers::{
+pub use crate::identifiers::{
     DEFAULT_FOO_SIZE, FOO_CHARACTERS, FOO_JOIN_CHARACTERS, RESERVED_WORDS_AS2, RESERVED_WORDS_AS3,
     RESERVED_WORDS_AS3_2, SAFE_CLASS_PREFIX, SAFE_PACKAGE_PREFIX, SAFE_STRING_PREFIX,
     SYNTACTIC_KEYWORDS_AS3, VALID_FIRST_CHARACTERS, VALID_NEXT_CHARACTERS,
