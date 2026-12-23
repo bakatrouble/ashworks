@@ -20,6 +20,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
@@ -247,13 +250,17 @@ impl GraphTargetItem for GetVariableActionItem {
         if valid_string_name {
             strip_quotes_tokens(&**must_rc(self.name), local_data)
         } else {
-            ItemTokens::literal_as2(&format!(
-                "eval({})",
-                with_item(self.name, |item| {
-                    item.tokens_try_with(self.name, local_data, "", false)
-                        .render_as2()
-                })
-                .unwrap_or_default()
+            let arg = with_item(self.name, |item| {
+                item.tokens_try_with(self.name, local_data, "", false)
+                    .expr_as2()
+            })
+            .unwrap_or_else(|| As2Expr::placeholder(String::new()));
+            ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Call {
+                    name: Box::new(As2Expr::ident("eval")),
+                    args: vec![arg],
+                },
             ))
         }
     }

@@ -201,7 +201,7 @@ fn try_item_printing_and_block() {
     );
     let text = render(&try_item, &local_data);
     assert!(text.contains("try"), "got: {text}");
-    assert!(text.contains("catch(bar:Foo)"), "got: {text}");
+    assert!(text.contains("catch (bar: Foo)"), "got: {text}");
     assert!(!text.contains("finally"), "got: {text}");
     assert!(is_block_item(alloc_current(Box::new(
         try_item.arena_copy()

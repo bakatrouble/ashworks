@@ -9,7 +9,8 @@
 use crate::flash::action::model::operations::bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBaseArgs;
 use std::any::Any;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind, UnaryOperator};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::EcmaValue;
 use crate::flash::action::model::compoundable_binary_op_as12::CompoundableBinaryOpAs12;
@@ -146,17 +147,23 @@ impl GraphTargetItem for BitXorActionItem {
             let left_side_precedence =
                 with_item(self.binary_base().left_side, |item| item.get_precedence())
                     .unwrap_or_default();
-            let left_toks = with_item(self.binary_base().left_side, |item| {
+            let left_expr = with_item(self.binary_base().left_side, |item| {
                 item.tokens_try_with(self.binary_base().left_side, local_data, "", false)
-                    .render_as2()
+                    .expr_as2()
             })
-            .unwrap_or_default();
-            let left_toks: String = if left_side_precedence > PRECEDENCE_UNARY {
-                format!("({left_toks})")
+            .unwrap_or_else(|| As2Expr::placeholder(String::new()));
+            let left = if left_side_precedence > PRECEDENCE_UNARY {
+                As2Spanned::new(
+                    As2Span::default(),
+                    As2ExprKind::Parenthesis(Box::new(left_expr)),
+                )
             } else {
-                left_toks
+                left_expr
             };
-            return ItemTokens::literal_as2(&format!("~{left_toks}"));
+            return ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::UnaryOperator(UnaryOperator::BitNot, Box::new(left)),
+            ));
         }
         binary_bitwise_tokens(self.binary_base(), local_data)
     }

@@ -10,6 +10,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{
+    Expr as As3Expr, ExprKind as As3ExprKind, Stmt as As3Stmt, StmtKind as As3StmtKind,
+};
+
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{
     GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
@@ -104,10 +108,14 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks: String = self.get_value().map_or_default(|__value_id| {
-            with_item(__value_id, |value| value.tokens(local_data).render_as3()).unwrap_or_default()
-        });
-        ItemTokens::literal_as3(&format!("throw {value_toks}"))
+        let value_expr = self
+            .get_value()
+            .and_then(|value_id| with_item(value_id, |value| value.tokens(local_data)));
+        let value_expr = value_expr.map_or_else(
+            || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+            ItemTokens::expr_as3,
+        );
+        ItemTokens::as3_stmt(As3Stmt::new(As3StmtKind::Throw(value_expr)))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -123,7 +131,8 @@ impl GraphTargetItem for ThrowAvm2Item {
     }
 
     fn needs_semicolon(&self) -> bool {
-        true
+        // Throw stmt fragments render their own `;`.
+        false
     }
 
     fn item_equals(&self, other: &ItemRc) -> bool {

@@ -60,7 +60,7 @@ fn as2_literal_command_items() {
     assert!(!pop.needs_semicolon());
 
     let strict = StrictModeActionItem::new(None, None, 1);
-    assert_eq!(render(&strict), "#strict");
+    assert_eq!(render(&strict), "#strict;");
     assert!(!strict.needs_semicolon());
     let strict2 = StrictModeActionItem::new(None, None, 2);
     assert_eq!(render(&strict2), "§§strict(2)");
@@ -94,7 +94,7 @@ fn as2_value_command_items() {
     assert_eq!(render(&remove), "removeMovieClip(\"mc\")");
 
     let return_value = ReturnActionItem::new(None, None, alloc_current(clone_id(int_value(5))));
-    assert_eq!(render(&return_value), "return 5");
+    assert_eq!(render(&return_value), "return 5;");
     assert!(return_value.is_compile_time());
     assert!(return_value.has_side_effect());
 
@@ -166,7 +166,7 @@ fn as2_load_print_fscommand_items() {
 
     let clone =
         CloneSpriteActionItem::new(None, None, str_value("src"), str_value("new"), int_value(3));
-    assert_eq!(render(&clone), "duplicateMovieClip(\"new\",\"src\",3)");
+    assert_eq!(render(&clone), "duplicateMovieClip(\"new\", \"src\", 3)");
 
     let fscommand =
         FSCommandActionItem::new(None, None, alloc_current(clone_id(str_value("quit"))), None);
@@ -179,7 +179,7 @@ fn as2_load_print_fscommand_items() {
             alloc_current(clone_id(int_value(1))),
         ],
     );
-    assert_eq!(render(&fscommand2), "fscommand2(\"a\",1)");
+    assert_eq!(render(&fscommand2), "fscommand2(\"a\", 1)");
 }
 
 #[test]
@@ -240,7 +240,7 @@ fn as2_misc_items() {
         x2: Some(alloc_current(clone_id(int_value(100)))),
         y2: Some(alloc_current(clone_id(int_value(100)))),
     });
-    assert_eq!(render(&start_drag), "startDrag(\"mc\",1)");
+    assert_eq!(render(&start_drag), "startDrag(\"mc\", 1)");
 }
 
 #[test]

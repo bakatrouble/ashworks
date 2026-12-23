@@ -5,6 +5,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -116,9 +119,14 @@ impl GraphTargetItem for EnumerateActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2(&format!(
-            "§§enumerate({})",
-            with_item(self.object, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+        let arg = with_item(self.object, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::PseudoCall {
+                name: "§§enumerate".to_string(),
+                args: vec![arg],
+            },
         ))
     }
 

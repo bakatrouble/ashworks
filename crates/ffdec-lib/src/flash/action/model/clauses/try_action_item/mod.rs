@@ -8,24 +8,20 @@
 //! `LocalData`; absent command lists print no block
 //! (Java passes them to `appendBlock`).
 
-use std::any::Any;
+mod tokens;
+
+use ash_ast::as2::ast::{Statement as As2Statement, StatementKind as As2StatementKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
-use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_arena::{ItemId, current_arena};
+use crate::graph::graph_target_item::NOPRECEDENCE;
+use crate::graph::item_arena::ItemId;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
-use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
-use crate::graph::type_item::TypeItem;
 
-use super::super::action_item::{
-    ActionItem, ActionItemBase, append_no_quotes_tokens, is_valid_name, print_identifier,
-    strip_quotes_tokens, to_string_no_quotes_text,
-};
-use crate::graph::graph_target_item::block_tokens_ids;
+use super::super::action_item::{ActionItem, ActionItemBase};
 use crate::graph::item_arena::ItemArena;
 
 fn clone_list(list: &[ItemId]) -> Vec<ItemId> {
@@ -123,162 +119,6 @@ impl TryActionItem {
             catch_commands,
             finally_commands,
         }
-    }
-}
-
-impl GraphTargetItem for TryActionItem {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn get_through_not_compilable<'a>(&self, self_id: ItemId) -> Option<ItemId> {
-        Some(self_id)
-    }
-
-    fn base(&self) -> &TargetBase {
-        &self.action_item.base
-    }
-
-    fn base_mut(&mut self) -> &mut TargetBase {
-        &mut self.action_item.base
-    }
-
-    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
-        if let Some(arena) = current_arena() {
-            let _arena = arena.borrow();
-            for id in &self.catch_exception_names {
-                visitor.visit(*id);
-            }
-        }
-        if let Some(arena) = current_arena() {
-            let _arena = arena.borrow();
-            for id in self.catch_exception_types.iter().flatten() {
-                visitor.visit(*id);
-            }
-        }
-        if let Some(try_commands) = &self.try_commands
-            && let Some(arena) = current_arena()
-        {
-            let _arena = arena.borrow();
-            for id in try_commands {
-                visitor.visit(*id);
-            }
-        }
-        for commands in &self.catch_commands {
-            if let Some(arena) = current_arena() {
-                let _arena = arena.borrow();
-                for id in commands {
-                    visitor.visit(*id);
-                }
-            }
-        }
-        if let Some(finally_commands) = &self.finally_commands
-            && let Some(arena) = current_arena()
-        {
-            let _arena = arena.borrow();
-            for id in finally_commands {
-                visitor.visit(*id);
-            }
-        }
-    }
-
-    fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        use std::fmt::Write as _;
-        let try_toks: String = self
-            .try_commands
-            .as_ref()
-            .map_or_else(String::new, |try_commands| {
-                block_tokens_ids(local_data, try_commands, None).render_as2()
-            });
-        let catch_toks: Vec<String> = (0..self.catch_exception_names.len())
-            .map(|index| {
-                let name_item = &self.catch_exception_names[index];
-                let (name_text, name_toks): (String, String) = match current_arena() {
-                    Some(arena) => {
-                        let arena = arena.borrow();
-                        let item = arena.get(*name_item);
-                        let text = to_string_no_quotes_text(item, local_data);
-                        let toks = if text.is_empty() {
-                            Self::DEFAULT_EXCEPTION_NAME.to_string()
-                        } else if !is_valid_name(&text, &[]) {
-                            print_identifier(&text)
-                        } else {
-                            strip_quotes_tokens(item, local_data).render_as2()
-                        };
-                        (text, toks)
-                    }
-                    None => (String::new(), Self::DEFAULT_EXCEPTION_NAME.to_string()),
-                };
-                let type_toks: String = match self.catch_exception_types.get(index) {
-                    Some(Some(exception_id)) => match current_arena() {
-                        Some(arena) => {
-                            let type_toks_inner = append_no_quotes_tokens(
-                                arena.borrow().get(*exception_id),
-                                local_data,
-                            )
-                            .render_as2();
-                            format!(":{type_toks_inner}")
-                        }
-                        None => String::new(),
-                    },
-                    _ => String::new(),
-                };
-                let mut owned = local_data.clone();
-                if let Some(scope) = &owned.as2_class_member_scope {
-                    owned.as2_class_member_scope = Some(scope.with_shadowed_name(&name_text));
-                }
-                let body_toks: String = if let Some(commands) = self.catch_commands.get(index) {
-                    block_tokens_ids(&owned, commands, None).render_as2()
-                } else {
-                    String::new()
-                };
-                format!("catch({name_toks}{type_toks}) {body_toks}")
-            })
-            .collect();
-        let finally_non_empty = self
-            .finally_commands
-            .as_ref()
-            .is_some_and(|commands| !commands.is_empty());
-        let mut out = format!("try{try_toks}");
-        for catch_tok in &catch_toks {
-            out.push(' ');
-            out.push_str(catch_tok);
-        }
-        if self.catch_exception_names.is_empty() || finally_non_empty {
-            let body_toks: String =
-                self.finally_commands
-                    .as_ref()
-                    .map_or_else(String::new, |finally_commands| {
-                        block_tokens_ids(local_data, finally_commands, None).render_as2()
-                    });
-            let _ = write!(out, " finally {body_toks}");
-        }
-        ItemTokens::literal_as2(&out)
-    }
-
-    fn needs_semicolon(&self) -> bool {
-        false
-    }
-
-    fn has_return_value(&self) -> bool {
-        false
-    }
-
-    fn return_type(&self, _self_id: ItemId) -> ItemId {
-        TypeItem::unbounded_boxed()
-    }
-
-    fn arena_deep_copy(&self, arena: &mut ItemArena) -> ItemId {
-        let copied = self.arena_copy_mapped(arena);
-        arena.alloc(Box::new(copied))
-    }
-
-    fn arena_shallow_copy(&self, arena: &mut ItemArena) -> ItemId {
-        arena.alloc(Box::new(self.arena_copy()))
     }
 }
 

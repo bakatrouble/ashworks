@@ -8,6 +8,11 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{
+    Expr as As2Expr, Statement as As2Statement, StatementKind as As2StatementKind,
+};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -20,12 +25,11 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
-use crate::graph::graph::graph_to_string::graph_to_tokens;
+use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;
-use crate::graph::item_tokens::braced_text;
 use crate::graph::unit_arena::must_rc;
 
 /// If frame loaded (Java `IfFrameLoadedActionItem`).
@@ -134,15 +138,26 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let frame_toks =
-            with_item(self.frame, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
-        let actions_toks = match current_arena() {
-            Some(_arena) => graph_to_tokens(&self.actions, local_data).render_as2(),
-            None => String::new(),
+        let frame_expr = with_item(self.frame, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        let body = match current_arena() {
+            Some(_arena) => {
+                let stmts: Vec<As2Statement> = self
+                    .actions
+                    .iter()
+                    .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
+                    .collect();
+                As2Spanned::block(stmts)
+            }
+            None => As2Spanned::block(Vec::new()),
         };
-        ItemTokens::literal_as2(&format!(
-            "ifFrameLoaded({frame_toks}) {}",
-            braced_text(&actions_toks)
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::WaitForFrame {
+                frame: frame_expr,
+                scene: None,
+                if_loaded: Box::new(body),
+            },
         ))
     }
 

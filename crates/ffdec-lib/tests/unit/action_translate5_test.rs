@@ -150,7 +150,7 @@ fn swf5_translate_define_local_set_member_return() {
     let mut output: Vec<ItemId> = Vec::new();
     stack.push(alloc_current(int_value(5)));
     run(&ActionReturn::new(), &mut stack, &mut output);
-    assert_eq!(render_at(&output, 0), "return 5");
+    assert_eq!(render_at(&output, 0), "return 5;");
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn flashlite_translate_fscommand2_strict() {
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ItemId> = Vec::new();
     run(&ActionStrictMode::new(1), &mut stack, &mut output);
-    assert_eq!(render_at(&output, 0), "#strict");
+    assert_eq!(render_at(&output, 0), "#strict;");
 
     let mut stack = TranslateStack::new(None);
     let mut output: Vec<ItemId> = Vec::new();

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Printing port (split of
-//! `full_multiname_avm2_item`): Java
-//! `FullMultinameAVM2Item.appendTo`
-//! overload plus its
-//! `getGeneratedNamespace` / unsigned-decimal helpers.
+//! Printing port (split of `full_multiname_avm2_item`):
+//! Java `FullMultinameAVM2Item.appendTo` overload plus
+//! its `getGeneratedNamespace` / unsigned-decimal helpers.
 //! See the parent module for the stand-in list.
 
 use std::collections::HashSet;
+use std::fmt::Write as _;
+
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Qualified};
+use ash_ids::Symbol;
 
 use crate::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
@@ -23,27 +25,18 @@ use crate::flash::abc::avm2::model::avm2_item::format_property::{
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::item_arena::with_item;
+use crate::graph::token_render::as3_expr_text;
 use crate::graph::type_item::TypeItem;
 
 impl FullMultinameAvm2Item {
-    /// Attribute/namespace token prefixes.
-    fn tokens_head(&self, local_data: &LocalData) -> (String, String) {
+    /// Attribute flag and namespace qualifier expression.
+    fn tokens_head(&self, local_data: &LocalData) -> (bool, Option<As3Expr>) {
         let constants = local_data.constants_avm2.as_deref();
-        let at_toks: String = (if self.is_runtime_name_attribute(constants) {
-            Some("@".to_string())
-        } else {
-            None
-        })
-        .unwrap_or_default();
-        let ns_toks: String = self.namespace.as_ref().map_or_default(|namespace| {
-            format!(
-                "{}::",
-                with_item(*namespace, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
-            )
+        let is_attr = self.is_runtime_name_attribute(constants);
+        let qualifier = self.namespace.as_ref().and_then(|namespace| {
+            with_item(*namespace, |item| item.tokens(local_data)).map(ItemTokens::expr_as3)
         });
-        (at_toks, ns_toks)
+        (is_attr, qualifier)
     }
 
     /// Local name and custom namespace of an indexed multiname.
@@ -137,7 +130,8 @@ impl FullMultinameAvm2Item {
         })
     }
 
-    /// Namespace prefix tokens of an indexed multiname.
+    /// Namespace qualifier expression of an indexed
+    /// multiname.
     fn tokens_prefix(
         &self,
         local_data: &LocalData,
@@ -145,8 +139,7 @@ impl FullMultinameAvm2Item {
         custom_ns: Option<&DottedChain>,
         local_namespace: bool,
         is_ambiguous: Option<bool>,
-    ) -> String {
-        let mut prefix_toks: String = String::new();
+    ) -> Option<As3Expr> {
         if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
             if let Some(custom) = custom_ns {
                 let ns_name = custom.get_last().to_string();
@@ -155,15 +148,16 @@ impl FullMultinameAvm2Item {
                 // SWF None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
                 let identifier = print_identifier(None, &mut used, true, &ns_name, &[]);
-                prefix_toks = format!("{identifier}::");
-            } else if is_ambiguous.is_some()
+                return Some(ItemTokens::literal_as3(&identifier).expr_as3());
+            }
+            if is_ambiguous.is_some()
                 && let Some((kind, _)) = constants.multiname_single_namespace(self.multiname_index)
                 && let Some(prefix) = namespace_kind_to_prefix(kind)
             {
-                prefix_toks = format!("{prefix}::");
+                return Some(ItemTokens::literal_as3(prefix).expr_as3());
             }
         }
-        prefix_toks
+        None
     }
 
     /// Name tokens of an indexed multiname.
@@ -199,15 +193,20 @@ impl FullMultinameAvm2Item {
         fully_qualified_names: &[DottedChain],
         after_dot: bool,
         parent_type: Option<&TypeItem>,
-        head: &(String, String),
+        head: &(bool, Option<As3Expr>),
     ) -> ItemTokens {
-        let (at_toks, ns_toks) = head;
+        let (is_attr, ns_qualifier) = head;
         if !after_dot
             && !self.property
             && let Some(package_property) =
                 get_lexical_package_property_name(self.multiname_index, local_data)
         {
-            return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{package_property}"));
+            return ItemTokens::as3_expr(qualified_expr(
+                ns_qualifier.clone(),
+                Some(Symbol::intern(&package_property)),
+                None,
+                *is_attr,
+            ));
         }
         let used_empty: HashSet<String> = HashSet::new();
         let simple_name = constants.multiname_get_name(
@@ -218,7 +217,12 @@ impl FullMultinameAvm2Item {
             false,
         );
         if simple_name == "*" {
-            return ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}*"));
+            return ItemTokens::as3_expr(qualified_expr(
+                ns_qualifier.clone(),
+                None,
+                None,
+                *is_attr,
+            ));
         }
         let is_attribute = constants.multiname_is_attribute(self.multiname_index);
         let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
@@ -233,15 +237,29 @@ impl FullMultinameAvm2Item {
         let (custom_ns, local_namespace) = self.tokens_custom_ns(local_data, constants, custom_ns);
         let is_ambiguous =
             self.tokens_is_ambiguous(local_data, constants, fully_qualified_names, parent_type);
-        let prefix_toks = self.tokens_prefix(
+        let prefix = self.tokens_prefix(
             local_data,
             constants,
             custom_ns.as_ref(),
             local_namespace,
             is_ambiguous,
         );
+        let qualifier = combined_qualifier(ns_qualifier.clone(), prefix);
         let name_toks = Self::tokens_name(&local_name, is_attribute, &namespace_suffix, after_dot);
-        ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}{prefix_toks}{name_toks}"))
+        if let Some(inner) = name_toks
+            .strip_prefix('[')
+            .and_then(|rest| rest.strip_suffix(']'))
+        {
+            let computed = ItemTokens::literal_as3(inner).expr_as3();
+            ItemTokens::as3_expr(qualified_expr(qualifier, None, Some(computed), *is_attr))
+        } else {
+            ItemTokens::as3_expr(qualified_expr(
+                qualifier,
+                Some(Symbol::intern(&name_toks)),
+                None,
+                *is_attr,
+            ))
+        }
     }
 
     /// Appends the full multiname form (Java `appendTo`
@@ -257,25 +275,26 @@ impl FullMultinameAvm2Item {
         parent_type: Option<&TypeItem>,
         _is_static: bool,
     ) -> ItemTokens {
-        let (at_toks, ns_toks) = self.tokens_head(local_data);
+        let (is_attr, ns_qualifier) = self.tokens_head(local_data);
         if let Some(name) = &self.name {
             // Java has separate IntegerValueAVM2Item /
             // other branches with identical bodies.
-            return ItemTokens::literal_as3(&format!(
-                "{at_toks}{ns_toks}[{}]",
-                with_item(*name, |item| item.tokens(local_data))
-                    .unwrap_or_default()
-                    .render_as3()
+            let computed = with_item(*name, |item| item.tokens(local_data)).map_or_else(
+                || As3Expr::spanless(As3ExprKind::Placeholder(String::new())),
+                ItemTokens::expr_as3,
+            );
+            return ItemTokens::as3_expr(qualified_expr(
+                ns_qualifier.clone(),
+                None,
+                Some(computed),
+                is_attr,
             ));
         }
         let constants = local_data.constants_avm2.as_deref();
         let Some(constants) = constants else {
             // Java dereferences constantsAvm2 here (NPE);
             // the port falls back to the out-of-range form.
-            let multiname_index = self.multiname_index.to_string();
-            return ItemTokens::literal_as3(&format!(
-                "{at_toks}{ns_toks}§§multiname({multiname_index})"
-            ));
+            return multiname_fallback(self.multiname_index, is_attr, ns_qualifier.as_ref());
         };
         let fully_qualified_names: &[DottedChain] = if after_dot {
             &[]
@@ -289,11 +308,10 @@ impl FullMultinameAvm2Item {
                 fully_qualified_names,
                 after_dot,
                 parent_type,
-                &(at_toks, ns_toks),
+                &(is_attr, ns_qualifier),
             )
         } else {
-            let multiname_index = self.multiname_index.to_string();
-            ItemTokens::literal_as3(&format!("{at_toks}{ns_toks}§§multiname({multiname_index})"))
+            multiname_fallback(self.multiname_index, is_attr, ns_qualifier.as_ref())
         }
     }
 }
@@ -313,6 +331,58 @@ fn generated_namespace_for_multiname(
         .multiname_simple_namespace_name(multiname_index)?
         .to_raw_string();
     local_data.generated_namespace(&uri).cloned()
+}
+
+/// One qualified-name expression from parts.
+fn qualified_expr(
+    qualifier: Option<As3Expr>,
+    name: Option<Symbol>,
+    computed: Option<As3Expr>,
+    is_attr: bool,
+) -> As3Expr {
+    As3Expr::spanless(As3ExprKind::Qualified(Qualified {
+        qualifier: qualifier.map(Box::new),
+        name,
+        computed: computed.map(Box::new),
+        is_attr,
+    }))
+}
+
+/// Combined qualifier for runtime namespace + prefix
+/// (both present prints `a::b::name` via one nested
+/// qualified qualifier).
+fn combined_qualifier(ns: Option<As3Expr>, prefix: Option<As3Expr>) -> Option<As3Expr> {
+    match (ns, prefix) {
+        (None, other) => other,
+        (Some(one), None) => Some(one),
+        (Some(one), Some(two)) => {
+            let text = format!("{}::{}", as3_expr_text(one), as3_expr_text(two));
+            Some(ItemTokens::literal_as3(&text).expr_as3())
+        }
+    }
+}
+
+/// Out-of-range multiname fallback (`§§multiname(i)`,
+/// with any attribute/namespace prefix kept as leading
+/// text when present).
+fn multiname_fallback(index: i32, is_attr: bool, qualifier: Option<&As3Expr>) -> ItemTokens {
+    let pseudo = As3Expr::spanless(As3ExprKind::PseudoCall {
+        name: "§§multiname".to_string(),
+        args: vec![As3Expr::spanless(As3ExprKind::Number(index.to_string()))],
+    });
+    if !is_attr && qualifier.is_none() {
+        return ItemTokens::as3_expr(pseudo);
+    }
+    let mut text = String::new();
+    if is_attr {
+        text.push('@');
+    }
+    if let Some(expr) = qualifier {
+        text.push_str(&as3_expr_text(expr.clone()));
+        text.push_str("::");
+    }
+    let _ = write!(text, "§§multiname({index})");
+    ItemTokens::as3_expr(ItemTokens::literal_as3(&text).expr_as3())
 }
 
 /// Java regex `^0|[1-9][0-9]*$` (note: alternation, so a

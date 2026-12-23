@@ -9,6 +9,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind, Selector, SelectorKind};
+use ash_ids::Symbol;
+
 use crate::flash::EcmaValue;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
@@ -127,15 +130,17 @@ impl GraphTargetItem for ThisAvm2Item {
                 // SWF is None + cloned used set (FindDef doc).
                 let mut used = local_data.used_deobfuscations.clone();
                 let printed = class_name.to_printable_string(&mut used, None, true);
-                return ItemTokens::literal_as3(&format!("{printed}.this"));
+                return this_member(&printed);
             }
             // Java: printIdentifier(swf, used, true, last)
             // (ThisAVM2Item.java:119).
             let mut used = local_data.used_deobfuscations.clone();
             let printed = print_identifier(None, &mut used, true, class_name.get_last(), &[]);
-            return ItemTokens::literal_as3(&format!("{printed}.this"));
+            return this_member(&printed);
         }
-        ItemTokens::literal_as3("this")
+        ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Ident(Symbol::intern(
+            "this",
+        ))))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -207,4 +212,13 @@ impl SimpleValue for ThisAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
     }
+}
+
+/// `<printed>.this` member expression.
+fn this_member(printed: &str) -> ItemTokens {
+    let base = ItemTokens::literal_as3(printed).expr_as3();
+    ItemTokens::as3_expr(As3Expr::spanless(As3ExprKind::Member {
+        base: Box::new(base),
+        selector: Selector::spanless(SelectorKind::Name(Symbol::intern("this"))),
+    }))
 }

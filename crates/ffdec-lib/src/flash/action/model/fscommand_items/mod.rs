@@ -8,6 +8,9 @@
 mod copy_impl;
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -110,20 +113,29 @@ impl GraphTargetItem for FSCommandActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let command_toks = with_item(self.command, |item| {
-            item.tokens_try_with(self.command, local_data, "", false)
-                .render_as2()
-        })
-        .unwrap_or_default();
-        let parameter_toks: String = self.parameter.as_ref().map_or_default(|parameter| {
-            let parameter_toks_inner = with_item(*parameter, |item| {
-                item.tokens_try_with(*parameter, local_data, "", false)
+        let mut args = vec![
+            with_item(self.command, |item| {
+                item.tokens_try_with(self.command, local_data, "", false)
+                    .expr_as2()
             })
-            .unwrap_or_default()
-            .render_as2();
-            format!(",{parameter_toks_inner}")
-        });
-        ItemTokens::literal_as2(&format!("fscommand({command_toks}{parameter_toks})"))
+            .unwrap_or_else(|| As2Expr::placeholder(String::new())),
+        ];
+        if let Some(parameter) = self.parameter.as_ref() {
+            args.push(
+                with_item(*parameter, |item| {
+                    item.tokens_try_with(*parameter, local_data, "", false)
+                        .expr_as2()
+                })
+                .unwrap_or_else(|| As2Expr::placeholder(String::new())),
+            );
+        }
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("fscommand")),
+                args,
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -259,14 +271,21 @@ impl GraphTargetItem for FSCommand2ActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let args_toks: Vec<String> = self
+        let args: Vec<As2Expr> = self
             .arguments
             .iter()
             .map(|arg| {
-                with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+                with_item(*arg, |item| item.tokens(local_data))
+                    .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2)
             })
             .collect();
-        ItemTokens::literal_as2(&format!("fscommand2({})", args_toks.join(",")))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("fscommand2")),
+                args,
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

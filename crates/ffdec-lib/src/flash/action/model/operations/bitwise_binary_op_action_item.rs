@@ -14,7 +14,8 @@
 //! numeric literals). The coerce argument of Java's
 //! operand `toString` is dropped, as in the base port.
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
 use crate::flash::action::swf4::push::PushValue;
@@ -128,22 +129,30 @@ pub fn operand_bitwise_tokens(operand: ItemId, local_data: &LocalData) -> ItemTo
 #[must_use]
 pub fn binary_bitwise_tokens(bin: &BinaryOpItemBase, local_data: &LocalData) -> ItemTokens {
     let precedence = bin.get_precedence();
-    let left_toks = operand_bitwise_tokens(bin.left_side, local_data).render_as2();
+    let left_expr = operand_bitwise_tokens(bin.left_side, local_data).expr_as2();
     let left_precedence =
         with_item(bin.left_side, |item| item.get_precedence()).unwrap_or_default();
-    let left_toks: String = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
-        format!("({left_toks})")
+    let left = if left_precedence > precedence && left_precedence != NOPRECEDENCE {
+        As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Parenthesis(Box::new(left_expr)),
+        )
     } else {
-        left_toks
+        left_expr
     };
     let right_precedence =
         with_item(bin.right_side, |item| item.get_precedence()).unwrap_or_default();
-    let right_toks = operand_bitwise_tokens(bin.right_side, local_data).render_as2();
-    let right_toks: String = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
-        format!("({right_toks})")
+    let right_expr = operand_bitwise_tokens(bin.right_side, local_data).expr_as2();
+    let right = if right_precedence >= precedence && right_precedence != NOPRECEDENCE {
+        As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Parenthesis(Box::new(right_expr)),
+        )
     } else {
-        right_toks
+        right_expr
     };
-    let operator = bin.operator.text();
-    ItemTokens::literal_as2(&format!("{left_toks} {operator} {right_toks}"))
+    ItemTokens::as2_expr(As2Spanned::new(
+        As2Span::default(),
+        As2ExprKind::BinaryOperator(bin.operator, Box::new(left), Box::new(right)),
+    ))
 }

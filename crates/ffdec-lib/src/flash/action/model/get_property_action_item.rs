@@ -12,6 +12,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::action::action::PROPERTY_NAMES;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
@@ -147,11 +150,16 @@ impl GraphTargetItem for GetPropertyActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
         if is_empty_string(&**must_rc(self.target)) {
-            return ItemTokens::literal_as2(name);
+            return ItemTokens::as2_expr(As2Expr::ident(name));
         }
-        ItemTokens::literal_as2(&format!(
-            "getProperty({}, {name})",
-            with_item(self.target, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+        let target_expr = with_item(self.target, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("getProperty")),
+                args: vec![target_expr, As2Expr::ident(name)],
+            },
         ))
     }
 

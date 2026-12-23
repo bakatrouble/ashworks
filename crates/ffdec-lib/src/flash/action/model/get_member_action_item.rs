@@ -10,6 +10,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -18,6 +21,7 @@ use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
+use crate::graph::token_render::as2_option_expr;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{
@@ -148,36 +152,34 @@ impl GraphTargetItem for GetMemberActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         if As2ClassMemberScope::can_shorten(self.object, self.member_name, local_data) {
-            let name_toks =
-                strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
-            return ItemTokens::literal_as2(&(name_toks));
+            return strip_quotes_tokens(&**must_rc(self.member_name), local_data);
         }
-        let object_toks =
-            with_item(self.object, |item| item.tokens(local_data).render_as2()).unwrap_or_default();
+        let object_expr = as2_option_expr(with_item(self.object, |item| item.tokens(local_data)));
         let member_rc = must_rc(self.member_name);
         let direct = member_rc.as_any().downcast_ref::<DirectValueActionItem>();
-        if direct.is_some() && self.print_obfuscated_member_name {
+        let field_expr = if direct.is_some() && self.print_obfuscated_member_name {
             let inner = strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
-            return ItemTokens::literal_as2(&format!("{object_toks}.{}", print_identifier(&inner)));
-        }
-        let bracket = match direct {
-            None => true,
-            Some(item) => {
-                !item.is_string()
-                    || (!self.print_obfuscated_member_name
-                        && !is_valid_name(&item.to_string_no_quotes(local_data), &[]))
+            As2Expr::string(print_identifier(&inner))
+        } else {
+            let bracket = match direct {
+                None => true,
+                Some(item) => {
+                    !item.is_string()
+                        || (!self.print_obfuscated_member_name
+                            && !is_valid_name(&item.to_string_no_quotes(local_data), &[]))
+                }
+            };
+            if bracket {
+                as2_option_expr(with_item(self.member_name, |item| item.tokens(local_data)))
+            } else {
+                let name_text =
+                    strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2();
+                As2Expr::string(name_text)
             }
         };
-        if bracket {
-            let name_toks = with_item(self.member_name, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default();
-            return ItemTokens::literal_as2(&format!("{object_toks}[{name_toks}]"));
-        }
-        ItemTokens::literal_as2(&format!(
-            "{object_toks}.{}",
-            strip_quotes_tokens(&**must_rc(self.member_name), local_data).render_as2()
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Field(Box::new(object_expr), Box::new(field_expr)),
         ))
     }
 

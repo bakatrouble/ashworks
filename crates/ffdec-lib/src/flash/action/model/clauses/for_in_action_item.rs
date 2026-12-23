@@ -10,6 +10,12 @@
 //! set-type items.
 
 use std::any::Any;
+
+use ash_ast::as2::ast::{
+    Expr as As2Expr, ExprKind as As2ExprKind, ForCondition, Statement as As2Statement,
+    StatementKind as As2StatementKind,
+};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 use std::cell::Cell;
 
 use crate::graph::block::{Block, collect_breaks, collect_continues};
@@ -39,7 +45,6 @@ use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_arena::with_item_mut;
-use crate::graph::item_tokens::braced_text;
 use crate::graph::unit_arena::must_rc;
 
 /// Object form of a set-type item (Java
@@ -189,14 +194,9 @@ impl GraphTargetItem for ForInActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let label_toks: String = if self.label_used.get() {
-            let loop_id = self.loop_base.loop_ref.borrow().id;
-            format!("{}:", i32::try_from(loop_id).unwrap_or(i32::MAX))
-        } else {
-            String::new()
-        };
-        let var_toks: String =
-            set_type_object(self.variable_name).map_or_else(String::new, |object_item| {
+        let (variable, declare) = set_type_object(self.variable_name).map_or_else(
+            || (String::new(), false),
+            |object_item| {
                 let is_define_register = must_rc(self.variable_name)
                     .as_any()
                     .downcast_ref::<StoreRegisterActionItem>()
@@ -210,38 +210,53 @@ impl GraphTargetItem for ForInActionItem {
                 });
                 let object_toks =
                     strip_quotes_tokens(&**must_rc(object_item), local_data).render_as2();
-                if is_define_register {
-                    format!("var {object_toks}")
-                } else {
-                    object_toks
-                }
-            });
-        let enum_toks = with_item(self.enum_variable, |item| {
-            item.tokens(local_data).render_as2()
-        })
-        .unwrap_or_default();
-        let enum_toks: String = if with_item(self.enum_variable, |item| item.get_precedence())
+                (object_toks, is_define_register)
+            },
+        );
+        let enum_expr = with_item(self.enum_variable, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        let enum_object = if with_item(self.enum_variable, |item| item.get_precedence())
             .unwrap_or_default()
             > PRECEDENCE_PRIMARY
         {
-            format!("({enum_toks})")
+            As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Parenthesis(Box::new(enum_expr)),
+            )
         } else {
-            enum_toks
+            enum_expr
         };
-        let commands_toks: Vec<String> = match current_arena() {
+        let body_stmts: Vec<As2Statement> = match current_arena() {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| semicoloned_tokens(*id, local_data).render_as2())
+                .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
                 .collect(),
             None => Vec::new(),
         };
-        let body_text = braced_text(&commands_toks.join("\n"));
-        let for_text = format!("for({var_toks} in {enum_toks}) {body_text}");
-        if label_toks.is_empty() {
-            ItemTokens::literal_as2(&for_text)
+        let for_stmt = As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::ForIn {
+                condition: ForCondition::Enumerate {
+                    variable,
+                    declare,
+                    object: enum_object,
+                },
+                body: Box::new(As2Spanned::block(body_stmts)),
+            },
+        );
+        if self.label_used.get() {
+            let loop_id = self.loop_base.loop_ref.borrow().id;
+            let label = i32::try_from(loop_id).unwrap_or(i32::MAX).to_string();
+            ItemTokens::as2_stmt(As2Spanned::new(
+                As2Span::default(),
+                As2StatementKind::Labeled {
+                    label,
+                    body: Box::new(for_stmt),
+                },
+            ))
         } else {
-            ItemTokens::literal_as2(&format!("{label_toks}\n{for_text}"))
+            ItemTokens::as2_stmt(for_stmt)
         }
     }
 

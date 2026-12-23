@@ -17,6 +17,9 @@
 
 use std::rc::Rc;
 
+use ash_ast::as2::ast::{Declaration, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::EcmaValue;
 use crate::flash::action::swf4::push::PushValue;
 use crate::graph::graph_target_dialect::GraphTargetDialect;
@@ -118,11 +121,18 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
         temp_index: i32,
         value: ItemId,
     ) -> ItemTokens {
-        let value_toks = with_item(value, |item| {
+        let value_expr = with_item(value, |item| {
             item.tokens_try_with(value, local_data, "", false)
-                .render_as2()
-        })
-        .unwrap_or_default();
-        ItemTokens::literal_as2(&format!("var _temp{suffix}_{temp_index} = {value_toks}"))
+                .expr_as2()
+        });
+        let declaration = Declaration {
+            name: As2Spanned::new(As2Span::default(), format!("_temp{suffix}_{temp_index}")),
+            value: value_expr,
+            type_name: None,
+        };
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Declare(Box::new(As2Spanned::new(As2Span::default(), declaration))),
+        ))
     }
 }

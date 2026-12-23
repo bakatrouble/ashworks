@@ -78,7 +78,7 @@ fn as2_with_and_tell_target_clauses() {
         ids(vec![trace(5)]),
     );
     let text = render(&with);
-    assert!(text.starts_with("with(obj)"), "unexpected: {text}");
+    assert!(text.starts_with("with (obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert!(!with.has_return_value());
     assert!(!with.needs_semicolon());
@@ -90,7 +90,10 @@ fn as2_with_and_tell_target_clauses() {
         ids(vec![trace(5)]),
     );
     let text = render(&tell);
-    assert!(text.starts_with("tellTarget(\"mc\")"), "unexpected: {text}");
+    assert!(
+        text.starts_with("tellTarget (\"mc\")"),
+        "unexpected: {text}"
+    );
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert_eq!(tell.get_subs_ref().len(), 1);
 }
@@ -104,7 +107,7 @@ fn as2_if_frame_loaded_clause() {
         None,
     );
     let text = render(&clause);
-    assert!(text.starts_with("ifFrameLoaded(2)"), "unexpected: {text}");
+    assert!(text.starts_with("ifFrameLoaded (2)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert_eq!(
         clause.get_frame().get_result(),
@@ -155,7 +158,7 @@ fn as2_for_in_clause() {
         ids(vec![trace(5)]),
     );
     let text = render(&clause);
-    assert!(text.starts_with("for(k in obj)"), "unexpected: {text}");
+    assert!(text.starts_with("for (k in obj)"), "unexpected: {text}");
     assert!(text.contains("trace(5)"), "unexpected: {text}");
     assert_eq!(clause.get_subs_ref().len(), 1);
 }
@@ -171,7 +174,7 @@ fn as2_try_clause() {
     );
     let text = render(&try_clause);
     assert!(text.contains("try"), "unexpected: {text}");
-    assert!(text.contains("catch(e)"), "unexpected: {text}");
+    assert!(text.contains("catch (e)"), "unexpected: {text}");
     assert!(text.contains("finally"), "unexpected: {text}");
     assert_eq!(try_clause.get_subs().len(), 3);
 
@@ -183,7 +186,7 @@ fn as2_try_clause() {
         None,
     );
     let text = render(&anonymous);
-    assert!(text.contains("catch(_loc_e_)"), "unexpected: {text}");
+    assert!(text.contains("catch (_loc_e_)"), "unexpected: {text}");
 }
 
 #[test]

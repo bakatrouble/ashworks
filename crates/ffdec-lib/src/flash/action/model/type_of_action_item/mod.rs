@@ -14,6 +14,9 @@
 mod copy_impl;
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::EcmaValue;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, PRECEDENCE_UNARY, TargetBase,
@@ -237,13 +240,22 @@ impl GraphTargetItem for MBStringLengthActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        let value_toks = self.value().tokens(local_data).render_as2();
-        let value_toks: String = if self.value().get_precedence() > PRECEDENCE_PRIMARY {
-            format!("({value_toks})")
+        let value_expr = self.value().tokens(local_data).expr_as2();
+        let arg = if self.value().get_precedence() > PRECEDENCE_PRIMARY {
+            As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::Parenthesis(Box::new(value_expr)),
+            )
         } else {
-            value_toks
+            value_expr
         };
-        ItemTokens::literal_as2(&format!("mblength({value_toks})"))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("mblength")),
+                args: vec![arg],
+            },
+        ))
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

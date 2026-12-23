@@ -10,6 +10,11 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{
+    Expr as As2Expr, Statement as As2Statement, StatementKind as As2StatementKind,
+};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -19,7 +24,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::super::action_item::{ActionItem, ActionItemBase};
-use crate::graph::graph_target_item::block_tokens_ids;
+use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;
@@ -127,10 +132,20 @@ impl GraphTargetItem for WithActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let mut owned = local_data.clone();
         owned.as2_class_member_scope = None;
-        let body_toks = block_tokens_ids(&owned, &self.items, None).render_as2();
-        ItemTokens::literal_as2(&format!(
-            "with({}) {body_toks}",
-            with_item(self.scope, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
+        let target = with_item(self.scope, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        let body_stmts: Vec<As2Statement> = self
+            .items
+            .iter()
+            .map(|id| semicoloned_tokens(*id, &owned).stmt_as2())
+            .collect();
+        let body = As2Spanned::block(body_stmts);
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::With {
+                target,
+                body: Box::new(body),
+            },
         ))
     }
 

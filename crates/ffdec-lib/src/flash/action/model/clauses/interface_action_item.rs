@@ -8,6 +8,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemId, current_arena};
@@ -107,8 +110,8 @@ impl GraphTargetItem for InterfaceActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name_toks = append_no_quotes_tokens(&**must_rc(self.name), local_data).render_as2();
-        let extends_toks: String = if self.super_interfaces.is_empty() {
-            String::new()
+        let extends = if self.super_interfaces.is_empty() {
+            None
         } else {
             let items_toks: Vec<String> = self
                 .super_interfaces
@@ -122,9 +125,16 @@ impl GraphTargetItem for InterfaceActionItem {
                     append_no_quotes_tokens(&**must_rc(stripped), local_data).render_as2()
                 })
                 .collect();
-            format!(" extends {}", items_toks.join(", "))
+            Some(As2Spanned::new(As2Span::default(), items_toks.join(", ")))
         };
-        ItemTokens::literal_as2(&format!("interface {name_toks}{extends_toks} {{}}"))
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::Interface {
+                name: As2Spanned::new(As2Span::default(), name_toks),
+                extends,
+                body: Vec::new(),
+            },
+        ))
     }
 
     fn needs_semicolon(&self) -> bool {

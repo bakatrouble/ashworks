@@ -10,6 +10,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::ecma::to_number_as2;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
@@ -249,12 +252,11 @@ impl GraphTargetItem for StartDragActionItem {
                     .is_some_and(|result| to_number_as2(&result).to_bits() == 0.0f64.to_bits())
             })
             .unwrap_or_default();
-        let mut args_toks: Vec<String> = vec![
-            with_item(self.target, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
-            with_item(self.lock_center, |item| {
-                item.tokens(local_data).render_as2()
-            })
-            .unwrap_or_default(),
+        let mut args: Vec<As2Expr> = vec![
+            with_item(self.target, |item| item.tokens(local_data))
+                .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
+            with_item(self.lock_center, |item| item.tokens(local_data))
+                .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
         ];
         if !constrain_zero {
             for item in [
@@ -266,14 +268,19 @@ impl GraphTargetItem for StartDragActionItem {
             .into_iter()
             .flatten()
             {
-                args_toks.push(
+                args.push(
                     with_item(*item, |item| item.tokens(local_data))
-                        .unwrap_or_default()
-                        .render_as2(),
+                        .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2),
                 );
             }
         }
-        ItemTokens::literal_as2(&format!("startDrag({})", args_toks.join(",")))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("startDrag")),
+                args,
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

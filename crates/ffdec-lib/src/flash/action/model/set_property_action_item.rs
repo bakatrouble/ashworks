@@ -10,7 +10,8 @@
 
 use std::any::Any;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::flash::action::action::PROPERTY_NAMES;
 use crate::graph::graph_part::GraphPartRef;
@@ -168,13 +169,25 @@ impl GraphTargetItem for SetPropertyActionItem {
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let name = property_name(self.property_index);
         if is_empty_string(&**must_rc(self.target)) {
-            let value_toks = self.value().tokens(local_data).render_as2();
-            return ItemTokens::literal_as2(&format!("{name} = {value_toks}"));
+            let value_expr = self.value().tokens(local_data).expr_as2();
+            return ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::BinaryOperator(
+                    BinaryOperator::Assign,
+                    Box::new(As2Expr::ident(name)),
+                    Box::new(value_expr),
+                ),
+            ));
         }
-        ItemTokens::literal_as2(&format!(
-            "setProperty({}, {name}, {})",
-            with_item(self.target, |item| item.tokens(local_data).render_as2()).unwrap_or_default(),
-            self.value().tokens(local_data).render_as2()
+        let target_expr = with_item(self.target, |item| item.tokens(local_data))
+            .map_or_else(|| As2Expr::placeholder(String::new()), ItemTokens::expr_as2);
+        let value_expr = self.value().tokens(local_data).expr_as2();
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("setProperty")),
+                args: vec![target_expr, As2Expr::ident(name), value_expr],
+            },
         ))
     }
 

@@ -11,6 +11,9 @@
 mod copy_impl;
 use std::any::Any;
 
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -129,13 +132,18 @@ impl GraphTargetItem for ReturnActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        match self.value() {
-            None => ItemTokens::literal_as2("return"),
-            Some(value) => ItemTokens::literal_as2(&format!(
-                "return {}",
-                value.tokens(local_data).render_as2()
-            )),
-        }
+        let args = self
+            .value()
+            .map_or_else(Vec::new, |value| vec![value.tokens(local_data).expr_as2()]);
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::Return(args),
+        ))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        // Return stmt fragments render their own `;`.
+        false
     }
 
     fn is_compile_time(&self) -> bool {
@@ -271,10 +279,16 @@ impl GraphTargetItem for ThrowActionItem {
     }
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::literal_as2(&format!(
-            "throw {}",
-            self.value().tokens(local_data).render_as2()
+        let value_expr = self.value().tokens(local_data).expr_as2();
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::Throw(vec![value_expr]),
         ))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        // Throw stmt fragments render their own `;`.
+        false
     }
 
     fn has_side_effect(&self) -> bool {

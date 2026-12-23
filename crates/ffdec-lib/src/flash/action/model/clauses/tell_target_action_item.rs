@@ -8,6 +8,9 @@
 
 use std::any::Any;
 
+use ash_ast::as2::ast::StatementKind as As2StatementKind;
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
@@ -23,7 +26,6 @@ use super::super::action_item::{ActionItem, ActionItemBase};
 use crate::graph::graph_target_item::semicoloned_tokens;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::SourceId;
-use crate::graph::item_tokens::braced_text;
 
 /// Tell target (Java `TellTargetActionItem`).
 #[derive(Debug)]
@@ -134,17 +136,21 @@ impl GraphTargetItem for TellTargetActionItem {
                 .render_as2(),
             None => String::new(),
         };
-        let commands_toks: Vec<String> = match current_arena() {
+        let body_stmts: Vec<As2Spanned<As2StatementKind>> = match current_arena() {
             Some(_arena) => self
                 .commands
                 .iter()
-                .map(|id| semicoloned_tokens(*id, local_data).render_as2())
+                .map(|id| semicoloned_tokens(*id, local_data).stmt_as2())
                 .collect(),
             None => Vec::new(),
         };
-        ItemTokens::literal_as2(&format!(
-            "tellTarget({target_toks})\n{}",
-            braced_text(&commands_toks.join("\n"))
+        let target_expr = ItemTokens::literal_as2(&target_toks).expr_as2();
+        ItemTokens::as2_stmt(As2Spanned::new(
+            As2Span::default(),
+            As2StatementKind::TellTarget {
+                target: target_expr,
+                body: Box::new(As2Spanned::block(body_stmts)),
+            },
         ))
     }
 

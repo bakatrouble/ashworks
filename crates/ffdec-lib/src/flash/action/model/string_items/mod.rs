@@ -15,6 +15,9 @@ use std::any::Any;
 
 pub(crate) use string_command_macro::string_command;
 
+use ash_ast::as2::ast::{Expr as As2Expr, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
+
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_arena::{ItemArena, ItemId};
@@ -88,8 +91,13 @@ impl GraphTargetItem for GotoFrameActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let frame = (self.frame + 1).to_string();
-        ItemTokens::literal_as2(&format!("gotoAndStop({frame})"))
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("gotoAndStop")),
+                args: vec![As2Expr::integer(self.frame + 1)],
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {
@@ -195,15 +203,17 @@ impl GraphTargetItem for GetURLActionItem {
     }
 
     fn tokens(&self, _local_data: &LocalData) -> ItemTokens {
-        let url_text = format!("\"{}\"", escape_action_script_string(&self.url_string));
-        let target_toks: String = (if self.target_string.is_empty() {
-            None
-        } else {
-            let text = format!(", \"{}\"", escape_action_script_string(&self.target_string));
-            Some(ItemTokens::literal_as2(&text).render_as2())
-        })
-        .unwrap_or_default();
-        ItemTokens::literal_as2(&format!("getURL({url_text}{target_toks})"))
+        let mut args = vec![As2Expr::string(self.url_string.clone())];
+        if !self.target_string.is_empty() {
+            args.push(As2Expr::string(self.target_string.clone()));
+        }
+        ItemTokens::as2_expr(As2Spanned::new(
+            As2Span::default(),
+            As2ExprKind::Call {
+                name: Box::new(As2Expr::ident("getURL")),
+                args,
+            },
+        ))
     }
 
     fn has_side_effect(&self) -> bool {

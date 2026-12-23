@@ -138,7 +138,7 @@ fn as2_init_array_and_object_items() {
             alloc_current(clone_id(int_value(2))),
         ],
     );
-    assert_eq!(render(&array), "[1,2]");
+    assert_eq!(render(&array), "[1, 2]");
     assert!(!array.has_side_effect());
 
     let side_effect = InitArrayActionItem::new(
@@ -196,7 +196,7 @@ fn as2_function_item() {
     // Formatting-only diff accepted with the token migration:
     // the multiline quote template collapses the empty body
     // block to `{}` (the old writer emitted a newline inside).
-    assert_eq!(render(&function), "function foo(a, reg2) {}");
+    assert_eq!(render(&function), "function foo(a, reg2) {\n}");
     assert!(!function.has_return_value());
     assert!(function.has_side_effect());
     assert_eq!(function.get_result(), Some(EcmaValue::Number(0.0)));
