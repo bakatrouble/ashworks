@@ -47,7 +47,6 @@ borrowed-bundle|graph/graph/get_loops_try.rs|1|pending dissolution in graph/grap
 borrowed-bundle|graph/graph/handle_switch.rs|1|pending dissolution in graph/graph/handle_switch.rs
 borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
-borrowed-bundle|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/print_if_branch.rs
 borrowed-bundle|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in graph/graph/print_if_branch_helpers.rs
@@ -55,7 +54,6 @@ borrowed-bundle|graph/graph/print_loop_boundary.rs|1|pending dissolution in grap
 borrowed-bundle|graph/graph/print_loop_header.rs|2|pending dissolution in graph/graph/print_loop_header.rs
 borrowed-bundle|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
 borrowed-bundle|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
-borrowed-bundle|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
 borrowed-bundle|graph/graph/reachability_closure.rs|1|pending dissolution in graph/graph/reachability_closure.rs
 borrowed-bundle|graph/graph_part/reachability.rs|1|pending dissolution in graph/graph_part/reachability.rs
 borrowed-bundle|graph/graph_source.rs|1|pending dissolution in graph/graph_source.rs
@@ -354,7 +352,7 @@ mech-name|graph/graph/handle_switch.rs|2|pending dissolution in graph/graph/hand
 mech-name|graph/graph/handle_switch_cases.rs|2|pending dissolution in graph/graph/handle_switch_cases.rs
 mech-name|graph/graph/handle_switch_parts.rs|2|pending dissolution in graph/graph/handle_switch_parts.rs
 mech-name|graph/graph/hooks.rs|3|pending dissolution in graph/graph/hooks.rs
-mech-name|graph/graph/hooks_dispatch.rs|4|pending dissolution in graph/graph/hooks_dispatch.rs
+mech-name|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
 mech-name|graph/graph/hooks_trait.rs|3|pending dissolution in graph/graph/hooks_trait.rs
 mech-name|graph/graph/loop_local_data.rs|1|pending dissolution in graph/graph/loop_local_data.rs
 mech-name|graph/graph/make_graph.rs|1|pending dissolution in graph/graph/make_graph.rs
@@ -376,7 +374,7 @@ mech-name|graph/graph/print_stack_ref.rs|1|pending dissolution in graph/graph/pr
 mech-name|graph/graph/print_state.rs|1|pending dissolution in graph/graph/print_state.rs
 mech-name|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
 mech-name|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
-mech-name|graph/graph/print_translate.rs|2|pending dissolution in graph/graph/print_translate.rs
+mech-name|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
 mech-name|graph/graph/process_one_if_late.rs|1|pending dissolution in graph/graph/process_one_if_late.rs
 mech-name|graph/graph/reachability.rs|3|pending dissolution in graph/graph/reachability.rs
 mech-name|graph/graph/reachability_closure.rs|3|pending dissolution in graph/graph/reachability_closure.rs
@@ -592,7 +590,6 @@ mega:TargetBase|graph/graph_target_item/target_base.rs|1|pending dissolution in 
 mega:ToGraphTargetItemsArgs|flash/abc/avm2/avm2_code/to_graph_target_items_args.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_graph_target_items_args.rs
 mega:ToSourceParams|flash/abc/avm2/avm2_code/to_source_output.rs|1|pending dissolution in flash/abc/avm2/avm2_code/to_source_output.rs
 mega:TraitsStmtsArgs|flash/abc/types/traits/trait_convert/decl_tokens/class.rs|1|pending dissolution in flash/abc/types/traits/trait_convert/decl_tokens/class.rs
-mega:TranslateCheckArgs|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
 mega:TranslateStack|graph/translate_stack/mod.rs|1|pending dissolution in graph/translate_stack/mod.rs
 mega:TranslateViaGraphArgs|flash/abc/avm2/graph/avm2_graph/mod.rs|1|pending dissolution in flash/abc/avm2/graph/avm2_graph/mod.rs
 mega:TranslateViaGraphParams|flash/action/action_graph/translate.rs|1|pending dissolution in flash/action/action_graph/translate.rs

@@ -184,13 +184,10 @@ pub fn get_short_circuit_right_side(
     }
 }
 
-/// Arguments for [`check`].
-pub struct CheckArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`check`].
+pub struct CheckInputs<'a> {
     pub current_ret: &'a StmtList,
     pub code: &'a Rc<dyn GraphSource>,
-    pub stack: &'a mut TranslateStack,
     pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
@@ -200,20 +197,20 @@ pub struct CheckArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn check(args: CheckArgs) -> Option<Vec<crate::ir::Stmt>> {
-    let CheckArgs {
-        graph,
-        cx,
-        current_ret,
-        code,
-        stack,
-        parent,
-        part,
-        stop_part,
-        stop_part_kind,
-        output,
-        current_loop,
-    } = args;
+pub fn check(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &CheckInputs<'_>,
+) -> Option<Vec<crate::ir::Stmt>> {
+    let current_ret = inputs.current_ret;
+    let code = inputs.code;
+    let parent = inputs.parent;
+    let part = inputs.part;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let output = inputs.output;
+    let current_loop = inputs.current_loop;
     if let Some(hooks) = graph.hooks.clone() {
         return hooks.check(BaseCheckArgs {
             graph,
@@ -244,12 +241,9 @@ pub fn check(args: CheckArgs) -> Option<Vec<crate::ir::Stmt>> {
     })
 }
 
-/// Arguments for [`check_part_output`].
-pub struct CheckPartOutputArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`check_part_output`].
+pub struct CheckPartOutputInputs<'a> {
     pub current_ret: &'a StmtList,
-    pub stack: &'a mut TranslateStack,
     pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
@@ -259,19 +253,19 @@ pub struct CheckPartOutputArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn check_part_output(args: CheckPartOutputArgs) -> bool {
-    let CheckPartOutputArgs {
-        graph,
-        cx,
-        current_ret,
-        stack,
-        parent,
-        part,
-        stop_part,
-        stop_part_kind,
-        current_loop,
-        recursion_level,
-    } = args;
+pub fn check_part_output(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    inputs: &CheckPartOutputInputs<'_>,
+) -> bool {
+    let current_ret = inputs.current_ret;
+    let parent = inputs.parent;
+    let part = inputs.part;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let current_loop = inputs.current_loop;
+    let recursion_level = inputs.recursion_level;
     if let Some(hooks) = graph.hooks.clone() {
         hooks.check_part_output(BaseCheckPartOutputArgs {
             graph,

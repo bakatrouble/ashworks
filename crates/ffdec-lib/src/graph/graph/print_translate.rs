@@ -15,11 +15,10 @@
 
 use std::rc::Rc;
 
-use super::hooks_dispatch::CheckArgs;
-use super::hooks_dispatch::CheckPartOutputArgs;
 use super::hooks_dispatch::check;
 use super::hooks_dispatch::check_part_output;
 use super::hooks_dispatch::get_next_parts;
+use super::hooks_dispatch::{CheckInputs, CheckPartOutputInputs};
 use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::graph::GraphContext;
@@ -156,21 +155,16 @@ pub(crate) fn translate_into_output(args: TranslateIntoOutputArgs) -> Option<Gra
     None
 }
 
-/// Arguments for [`translate_and_check`].
-pub(crate) struct TranslateCheckArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`translate_and_check`].
+pub(crate) struct TranslateCheckInputs<'a> {
     pub part: &'a GraphPartRef,
     pub parent: Option<&'a GraphPartRef>,
     pub stop_part: &'a [GraphPartRef],
     pub stop_part_kind: &'a [StopPartKind],
-    pub current_ret: &'a StmtList,
     pub code: &'a Rc<dyn GraphSource>,
     pub linear_output_start: usize,
     pub current_loop: Option<&'a LoopRef>,
     pub recursion_level: i32,
-    pub last_translated_part: &'a mut Option<GraphPartRef>,
 }
 
 /// Outcome of [`translate_and_check`].
@@ -181,36 +175,38 @@ pub(crate) enum TranslateOutcome {
 
 /// Part-output check, translation (with restart),
 /// and the `check` hook of one iteration.
-pub(crate) fn translate_and_check(args: TranslateCheckArgs) -> TranslateOutcome {
-    let TranslateCheckArgs {
-        graph,
-        cx,
-        stack,
-        part,
-        parent,
-        stop_part,
-        stop_part_kind,
-        current_ret,
-        code,
-        linear_output_start,
-        current_loop,
-        recursion_level,
-        last_translated_part,
-    } = args;
+pub(crate) fn translate_and_check(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    stack: &mut TranslateStack,
+    current_ret: &StmtList,
+    last_translated_part: &mut Option<GraphPartRef>,
+    inputs: &TranslateCheckInputs<'_>,
+) -> TranslateOutcome {
+    let part = inputs.part;
+    let parent = inputs.parent;
+    let stop_part = inputs.stop_part;
+    let stop_part_kind = inputs.stop_part_kind;
+    let code = inputs.code;
+    let linear_output_start = inputs.linear_output_start;
+    let current_loop = inputs.current_loop;
+    let recursion_level = inputs.recursion_level;
     let output = stmt_list_new();
     setup_connected_output(graph, stack, part, current_ret, &output);
-    let stop = check_part_output(CheckPartOutputArgs {
+    let stop = check_part_output(
         graph,
         cx,
-        current_ret,
         stack,
-        parent,
-        part,
-        stop_part,
-        stop_part_kind,
-        current_loop,
-        recursion_level,
-    });
+        &CheckPartOutputInputs {
+            current_ret,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            current_loop,
+            recursion_level,
+        },
+    );
     let mut parse_next = true;
     if stop {
         parse_next = false;
@@ -227,19 +223,21 @@ pub(crate) fn translate_and_check(args: TranslateCheckArgs) -> TranslateOutcome 
         return TranslateOutcome::Restart(restart);
     }
     if parse_next {
-        if let Some(check_items) = check(CheckArgs {
+        if let Some(check_items) = check(
             graph,
             cx,
-            current_ret,
-            code,
             stack,
-            parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            output: &output,
-            current_loop,
-        }) {
+            &CheckInputs {
+                current_ret,
+                code,
+                parent,
+                part,
+                stop_part,
+                stop_part_kind,
+                output: &output,
+                current_loop,
+            },
+        ) {
             if !check_items.is_empty() {
                 sl_extend_plain(current_ret, check_items);
             }

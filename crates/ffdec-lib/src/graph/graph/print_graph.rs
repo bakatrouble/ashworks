@@ -27,7 +27,7 @@ use super::print_part_tail::{
     LinearResetArgs, PhaseTailInputs, PhaseTailOutputs, finish_loops, part_tail,
     reset_linear_window,
 };
-use super::print_translate::{TranslateCheckArgs, TranslateOutcome, translate_and_check};
+use super::print_translate::{TranslateCheckInputs, TranslateOutcome, translate_and_check};
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_stack_ref::StackRef;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
@@ -114,21 +114,23 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
             expression_stack_join: &mut expression_stack_join,
         });
 
-        let parse_next = match translate_and_check(TranslateCheckArgs {
-            graph: session.graph,
-            cx: session.cx,
-            stack: stack_ref.as_mut(),
-            part: &part,
-            parent: session.parent.as_ref(),
-            stop_part: &session.stop_part,
-            stop_part_kind: &session.stop_part_kind,
-            current_ret: &current_ret,
-            code: &code,
-            linear_output_start,
-            current_loop: state.current_loop.as_ref(),
-            recursion_level: session.recursion_level,
-            last_translated_part: &mut last_translated_part,
-        }) {
+        let parse_next = match translate_and_check(
+            session.graph,
+            session.cx,
+            stack_ref.as_mut(),
+            &current_ret,
+            &mut last_translated_part,
+            &TranslateCheckInputs {
+                part: &part,
+                parent: session.parent.as_ref(),
+                stop_part: &session.stop_part,
+                stop_part_kind: &session.stop_part_kind,
+                code: &code,
+                linear_output_start,
+                current_loop: state.current_loop.as_ref(),
+                recursion_level: session.recursion_level,
+            },
+        ) {
             TranslateOutcome::Restart(restart) => {
                 session.part_in_loop = Some(restart);
                 continue 'loop_print_graph;

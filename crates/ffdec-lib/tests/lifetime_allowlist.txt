@@ -89,7 +89,6 @@ bigstruct|graph/graph/get_loops_try.rs|1|pending lifetime merge in graph/graph/g
 bigstruct|graph/graph/handle_switch.rs|1|pending lifetime merge in graph/graph/handle_switch.rs
 bigstruct|graph/graph/handle_switch_cases.rs|1|pending lifetime merge in graph/graph/handle_switch_cases.rs
 bigstruct|graph/graph/handle_switch_parts.rs|1|pending lifetime merge in graph/graph/handle_switch_parts.rs
-bigstruct|graph/graph/hooks_dispatch.rs|2|pending lifetime merge in graph/graph/hooks_dispatch.rs
 bigstruct|graph/graph/loop_local_data.rs|1|pending lifetime merge in graph/graph/loop_local_data.rs
 bigstruct|graph/graph/print_graph_args.rs|1|pending lifetime merge in graph/graph/print_graph_args.rs
 bigstruct|graph/graph/print_helpers.rs|2|pending lifetime merge in graph/graph/print_helpers.rs
@@ -100,7 +99,6 @@ bigstruct|graph/graph/print_loop_header.rs|2|pending lifetime merge in graph/gra
 bigstruct|graph/graph/print_stack_ref.rs|1|pending lifetime merge in graph/graph/print_stack_ref.rs
 bigstruct|graph/graph/print_stop_visited.rs|1|pending lifetime merge in graph/graph/print_stop_visited.rs
 bigstruct|graph/graph/print_switch_branch.rs|1|pending lifetime merge in graph/graph/print_switch_branch.rs
-bigstruct|graph/graph/print_translate.rs|1|pending lifetime merge in graph/graph/print_translate.rs
 bigstruct|graph/graph/reachability_closure.rs|1|pending lifetime merge in graph/graph/reachability_closure.rs
 bigstruct|graph/graph/reachable_walk_phases.rs|1|pending lifetime merge in graph/graph/reachable_walk_phases.rs
 bigstruct|graph/graph_part/reachability.rs|1|pending lifetime merge in graph/graph_part/reachability.rs
