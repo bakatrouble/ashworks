@@ -47,7 +47,6 @@ pub use crate::graph::method_render::to_source;
 pub mod write;
 
 use crate::flash::abc::avm2::avm2_code::remove_traps::RemoveTrapsInputs;
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
