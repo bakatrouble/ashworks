@@ -2,13 +2,15 @@
 //! Token-append identifier printing (Java
 //! `appendObfuscatedIdentifier` :642,
 //! `fooString` :318, `writeCurrentScriptReplacements`
-//! :947): the graph-token tail of the printable
-//! identifiers surface; the pure print/escape/valid
-//! core lives in `crate::identifiers`.
+//! :947, `TypeItem.appendTo` printable type text):
+//! the graph-side tail of the printable identifiers
+//! surface; the pure print/escape/valid core lives
+//! in `crate::identifiers`.
 
 use std::collections::HashSet;
 
 use crate::app_resources;
+use crate::dotted_chain::DottedChain;
 use crate::graph::action_model::random_number_action_item::java_random_next_int;
 use crate::graph::avm2_instructions::asm_render::escape_pcode_string;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -17,6 +19,7 @@ use crate::graph::model::doc_comment_item::DocCommentItem;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::identifiers::escape::escape_o_identifier;
 use crate::identifiers::natural_compare::natural_compare;
+use crate::identifiers::print::print_identifier;
 use crate::identifiers::valid::{
     assign_deobfuscated_identifier, suggest_embed_dollar_hyphen_replacement,
 };
@@ -162,5 +165,30 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
                 out.append_suffix(&text);
             }
         }
+    }
+}
+
+/// Printable type text (Java `TypeItem.appendTo`,
+/// TypeItem.java:164-172): the full printable chain
+/// when the bare last segment is in
+/// `fully_qualified_names`, else the printable last
+/// segment. A lone `*` chain stays bare (Java
+/// `UnboundedTypeItem` prints `*` directly).
+#[must_use]
+pub fn print_type_text<S: std::hash::BuildHasher>(
+    used: &mut HashSet<String, S>,
+    swf: Option<&Swf>,
+    as3: bool,
+    full: &DottedChain,
+    fully_qualified_names: &[DottedChain],
+) -> String {
+    if full.len() == 1 && full.get_last() == "*" {
+        return "*".to_string();
+    }
+    let last_chain = DottedChain::parse_with_suffix(Some(full.get_last()));
+    if fully_qualified_names.contains(&last_chain) {
+        full.to_printable_string(used, swf, as3)
+    } else {
+        print_identifier(swf, used, as3, full.get_last(), &[])
     }
 }

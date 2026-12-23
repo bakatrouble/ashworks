@@ -8,7 +8,6 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
-use crate::dotted_chain::DottedChain;
 use crate::swf::Swf;
 
 use super::escape::escape_o_identifier;
@@ -191,29 +190,4 @@ pub fn print_identifier<S: std::hash::BuildHasher>(
 pub fn print_identifier_detached(as3: bool, text: &str) -> String {
     let mut used: HashSet<String> = HashSet::new();
     print_identifier(None, &mut used, as3, text, &[])
-}
-
-/// Printable type text (Java `TypeItem.appendTo`,
-/// TypeItem.java:164-172): the full printable chain
-/// when the bare last segment is in
-/// `fully_qualified_names`, else the printable last
-/// segment. A lone `*` chain stays bare (Java
-/// `UnboundedTypeItem` prints `*` directly).
-#[must_use]
-pub fn print_type_text<S: std::hash::BuildHasher>(
-    used: &mut HashSet<String, S>,
-    swf: Option<&Swf>,
-    as3: bool,
-    full: &DottedChain,
-    fully_qualified_names: &[DottedChain],
-) -> String {
-    if full.len() == 1 && full.get_last() == "*" {
-        return "*".to_string();
-    }
-    let last_chain = DottedChain::parse_with_suffix(Some(full.get_last()));
-    if fully_qualified_names.contains(&last_chain) {
-        full.to_printable_string(used, swf, as3)
-    } else {
-        print_identifier(swf, used, as3, full.get_last(), &[])
-    }
 }

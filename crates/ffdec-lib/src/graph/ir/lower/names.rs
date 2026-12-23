@@ -8,7 +8,7 @@ use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind};
 use ash_ids::Symbol;
 
 use crate::dotted_chain::DottedChain;
-use crate::graph::identifiers::print::print_type_text;
+use crate::graph::identifiers_print::print_type_text;
 use crate::graph::ir::TypeExpr;
 
 pub use crate::graph::token_render::as3_parsed_expr as parsed_expr;

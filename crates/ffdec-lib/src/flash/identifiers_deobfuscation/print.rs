@@ -5,8 +5,6 @@
 //! re-exported here for the existing path.
 
 pub use crate::graph::identifiers_print::{
-    append_obfuscated_identifier, foo_string, write_current_script_replacements,
+    append_obfuscated_identifier, foo_string, print_type_text, write_current_script_replacements,
 };
-pub use crate::identifiers::print::{
-    clear_cache, print_identifier, print_identifier_detached, print_type_text,
-};
+pub use crate::identifiers::print::{clear_cache, print_identifier, print_identifier_detached};
