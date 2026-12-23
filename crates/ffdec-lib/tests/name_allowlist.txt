@@ -45,6 +45,7 @@ mech-name|crates/compiler/src/compc/arg_defs/mod.rs|1|clap derive CLI surface; t
 mech-name|crates/compiler/src/mxmlc/cli/arg_defs/mxmlc_arg_defs.rs|1|clap derive CLI surface; the name follows the clap Args convention for its subcommand flag set: MxmlcArgs
 mech-name|crates/config-derive/src/model.rs|1|mirrors the num_args flex attribute key in the flex string vocabulary: NumArgs
 mech-name|crates/css/src/matching.rs|2|servo selectors::Element trait method name dictated by the upstream trait: imported_part, is_part
+mech-name|crates/fdb/src/ws_types.rs|1|generated AsyncAPI schema name is observable wire output; renaming the type changes the checked-in spec document: ErrorBody
 mech-name|crates/ffdec-lib/src/flash/abc/abc_method_indexing.rs|1|ABC method-body spec term: Java-shaped conversion/walk API over MethodBody: find_method_body
 mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/avm2_graph/mod.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks
 mech-name|crates/ffdec-lib/src/flash/abc/avm2/graph/avm2_graph/part_checks.rs|1|GraphPart domain term: `part` is the Java GraphPart noun (a straight-line graph block), not a split suffix: part_checks

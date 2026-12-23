@@ -97,7 +97,7 @@ fn response_envelopes_serialize_one_of_result_error() {
     let err = ResponseEnvelope::err(
         8,
         Method::Evaluate,
-        ash_fdb::ws_types::ErrorPayload::new("no_session", "Command not valid without a session."),
+        ash_fdb::ws_types::ErrorBody::new("no_session", "Command not valid without a session."),
     );
     let text = serde_json::to_string(&err).expect("encode err");
     assert!(

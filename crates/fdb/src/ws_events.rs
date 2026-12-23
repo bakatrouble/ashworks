@@ -12,7 +12,7 @@ use crate::ws_handler::Handler;
 use serde_json::Value;
 
 use crate::ws_params::{AttachParams, LaunchParams};
-use crate::ws_types::{ErrorPayload, EventName, EventPayload, Method, RequestEnvelope};
+use crate::ws_types::{ErrorBody, EventName, EventPayload, Method, RequestEnvelope};
 
 impl Handler {
     /// Handle one inbound text frame; returns the response
@@ -34,7 +34,7 @@ impl Handler {
             Err(error) => {
                 self.emit(
                     EventName::Error,
-                    EventPayload::Error(ErrorPayload::new(
+                    EventPayload::Error(ErrorBody::new(
                         "invalid_request",
                         format!("malformed JSON: {error}"),
                     )),
@@ -45,7 +45,7 @@ impl Handler {
         if value.get("type").and_then(Value::as_str) != Some("request") {
             self.emit(
                 EventName::Error,
-                EventPayload::Error(ErrorPayload::new(
+                EventPayload::Error(ErrorBody::new(
                     "invalid_request",
                     "frame type must be \"request\"",
                 )),
@@ -55,7 +55,7 @@ impl Handler {
         let Some(id) = value.get("id").and_then(Value::as_u64) else {
             self.emit(
                 EventName::Error,
-                EventPayload::Error(ErrorPayload::new(
+                EventPayload::Error(ErrorBody::new(
                     "invalid_request",
                     "request id must be an unsigned integer",
                 )),
@@ -65,7 +65,7 @@ impl Handler {
         let Some(method_name) = value.get("method").and_then(Value::as_str) else {
             self.emit(
                 EventName::Error,
-                EventPayload::Error(ErrorPayload::new(
+                EventPayload::Error(ErrorBody::new(
                     "invalid_request",
                     "request method must be a string",
                 )),
@@ -93,7 +93,7 @@ impl Handler {
                 let response = crate::ws_types::ResponseEnvelope::err(
                     id,
                     method,
-                    ErrorPayload::new("invalid_params", error.to_string()),
+                    ErrorBody::new("invalid_params", error.to_string()),
                 );
                 return serde_json::to_string(&response).ok();
             }
@@ -109,7 +109,7 @@ impl Handler {
         &mut self,
         method: Method,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         match method {
             Method::Launch => {
                 let params: LaunchParams = Self::params(params)?;

@@ -182,7 +182,7 @@ impl Lower<'_> {
                         As2Statement::placeholder(format!(
                             "for ({}) {}",
                             self.src(expr),
-                            self.braced_block_text(body)
+                            self.braced_block_string(body)
                         )),
                     );
                 };
@@ -195,7 +195,7 @@ impl Lower<'_> {
                             "for each ({} in {}) {}",
                             self.wrapped_src(left, prec, WrapSide::Left),
                             self.wrapped_src(right, prec, WrapSide::Right),
-                            self.braced_block_text(body)
+                            self.braced_block_string(body)
                         )),
                     );
                 }

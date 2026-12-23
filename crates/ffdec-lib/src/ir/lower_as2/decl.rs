@@ -318,7 +318,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ( in {}) {}",
                     self.src(obj),
-                    self.braced_block_text(body)
+                    self.braced_block_string(body)
                 )),
             );
         };
@@ -329,7 +329,7 @@ impl Lower<'_> {
                 ast::Statement::placeholder(format!(
                     "for ( in {}) {}",
                     self.src(obj),
-                    self.braced_block_text(body)
+                    self.braced_block_string(body)
                 )),
             );
         }

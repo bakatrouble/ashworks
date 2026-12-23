@@ -28,15 +28,15 @@ use crate::ws_params::{
     RemoveBreakpointParams, RemoveBreakpointResult, ScopeKind, SetBreakpointParams,
     SetBreakpointResult, SetVariableParams, SetVariableResult, StepParams, UnitResult,
 };
-use crate::ws_types::ErrorPayload;
+use crate::ws_types::ErrorBody;
 use crate::ws_views::VariableView;
 
-fn io_error(error: &io::Error) -> ErrorPayload {
-    ErrorPayload::new("player_error", error.to_string())
+fn io_error(error: &io::Error) -> ErrorBody {
+    ErrorBody::new("player_error", error.to_string())
 }
 
 impl Handler {
-    pub(crate) fn params<T>(value: &Value) -> Result<T, ErrorPayload>
+    pub(crate) fn params<T>(value: &Value) -> Result<T, ErrorBody>
     where
         T: serde::de::DeserializeOwned,
     {
@@ -50,12 +50,12 @@ impl Handler {
             value
         };
         crate::ws_types::RequestEnvelope::decode_params(effective)
-            .map_err(|error| ErrorPayload::new("invalid_params", error.to_string()))
+            .map_err(|error| ErrorBody::new("invalid_params", error.to_string()))
     }
 
     /// Suspend a running player until halted (REPL
     /// `require_halted` mirror).
-    fn ensure_halted(&mut self) -> Result<(), ErrorPayload> {
+    fn ensure_halted(&mut self) -> Result<(), ErrorBody> {
         let session = self.require_session()?;
         if session.is_halted() {
             return Ok(());
@@ -64,14 +64,14 @@ impl Handler {
         if self.wait_for_halt(HALT_WAIT) {
             Ok(())
         } else {
-            Err(ErrorPayload::new(
+            Err(ErrorBody::new(
                 "not_halted",
                 "Command cannot be issued while Player is running",
             ))
         }
     }
 
-    fn frame_at(&self, frame: Option<usize>) -> Result<usize, ErrorPayload> {
+    fn frame_at(&self, frame: Option<usize>) -> Result<usize, ErrorBody> {
         let index = frame.unwrap_or(self.display_frame);
         if self.frames.get(index).is_some() {
             Ok(index)
@@ -80,11 +80,11 @@ impl Handler {
         }
     }
 
-    fn resolve_module(&self, module: Option<u32>, file: Option<&str>) -> Result<u32, ErrorPayload> {
+    fn resolve_module(&self, module: Option<u32>, file: Option<&str>) -> Result<u32, ErrorBody> {
         match (module, file) {
             (Some(module), None) => Ok(module),
             (None, Some(file)) => self.resolve_file(file),
-            _ => Err(ErrorPayload::new(
+            _ => Err(ErrorBody::new(
                 "invalid_location",
                 "exactly one of module or file is required",
             )),
@@ -93,7 +93,7 @@ impl Handler {
 
     /// Resolve a script filename token to a module id (REPL
     /// `resolve_file_pub` rules without the `viewswf` filter).
-    fn resolve_file(&self, token: &str) -> Result<u32, ErrorPayload> {
+    fn resolve_file(&self, token: &str) -> Result<u32, ErrorBody> {
         if let Some(number) = token.strip_prefix('#')
             && let Ok(module) = number.parse::<u32>()
         {
@@ -111,11 +111,11 @@ impl Handler {
         hits.sort_by_key(|(module, _)| *module);
         match hits.len() {
             1 => Ok(hits[0].0),
-            0 => Err(ErrorPayload::new(
+            0 => Err(ErrorBody::new(
                 "file_not_found",
                 format!("No match for file '{token}'."),
             )),
-            _ => Err(ErrorPayload::new(
+            _ => Err(ErrorBody::new(
                 "file_ambiguous",
                 format!(
                     "Ambiguous matching file names: {}",
@@ -131,7 +131,7 @@ impl Handler {
     pub(crate) fn do_set_breakpoint(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: SetBreakpointParams = Self::params(params)?;
         self.ensure_halted()?;
         let module = self.resolve_module(params.module, params.file.as_deref())?;
@@ -167,7 +167,7 @@ impl Handler {
     pub(crate) fn do_remove_breakpoint(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: RemoveBreakpointParams = Self::params(params)?;
         let session = self.require_session()?;
         let (module, line, label) = if let Some(number) = params.number {
@@ -184,7 +184,7 @@ impl Handler {
         } else {
             let module = self.resolve_module(params.module, params.file.as_deref())?;
             let Some(line) = params.line else {
-                return Err(ErrorPayload::new(
+                return Err(ErrorBody::new(
                     "invalid_location",
                     "line is required when removing by location",
                 ));
@@ -219,7 +219,7 @@ impl Handler {
         ))
     }
 
-    pub(crate) fn do_continue(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    pub(crate) fn do_continue(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         self.require_session()?
             .continue_execution()
             .map_err(|error| io_error(&error))?;
@@ -229,7 +229,7 @@ impl Handler {
     pub(crate) fn step_once(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: StepParams = Self::params(params)?;
         self.require_session()?
             .step(params.direction.into())
@@ -237,7 +237,7 @@ impl Handler {
         Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}))
     }
 
-    pub(crate) fn do_halt(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    pub(crate) fn do_halt(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let session = self.require_session()?;
         if session.is_halted() {
             return Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}));
@@ -248,13 +248,11 @@ impl Handler {
         if self.wait_for_halt(HALT_WAIT) {
             Ok(crate::ws_params::ResponseResult::Unit(UnitResult {}))
         } else {
-            Err(ErrorPayload::new("not_halted", "Player running"))
+            Err(ErrorBody::new("not_halted", "Player running"))
         }
     }
 
-    pub(crate) fn do_get_stack(
-        &mut self,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    pub(crate) fn do_get_stack(&mut self) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         self.ensure_halted()?;
         if self.frames.is_empty() {
             return Err(self.no_stack());
@@ -267,11 +265,11 @@ impl Handler {
     pub(crate) fn do_get_variables(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: GetVariablesParams = Self::params(params)?;
         let scope = params.scope.unwrap_or(ScopeKind::Locals);
         if scope == ScopeKind::ScopeChain {
-            return Err(ErrorPayload::new(
+            return Err(ErrorBody::new(
                 "unsupported",
                 "scopechain entries are not decoded by this build (REPL subset)",
             ));
@@ -294,9 +292,8 @@ impl Handler {
             .as_ref()
             .map_or(4, crate::session::Session::ptr_size);
         let mut reader = PayloadReader::new(&message.payload, ptr_size);
-        let (arguments, locals) = variables::decode_frame_pub(&mut reader).map_err(|_| {
-            ErrorPayload::new("evaluate_failed", "Expression could not be evaluated.")
-        })?;
+        let (arguments, locals) = variables::decode_frame_pub(&mut reader)
+            .map_err(|_| ErrorBody::new("evaluate_failed", "Expression could not be evaluated."))?;
         let selected = if scope == ScopeKind::Arguments {
             arguments
         } else {
@@ -311,15 +308,15 @@ impl Handler {
     pub(crate) fn do_evaluate(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: EvaluateParams = Self::params(params)?;
         let expression = params.expression.trim();
         if expression.is_empty() {
-            return Err(ErrorPayload::new("invalid_params", "expression is empty"));
+            return Err(ErrorBody::new("invalid_params", "expression is empty"));
         }
         if !expression.chars().all(|c| c.is_alphanumeric() || c == '_') {
             // GATE-EXPRESSION: ECMA evaluation over OutCallFunction.
-            return Err(ErrorPayload::new("unsupported_expression", GATE_EXPRESSION));
+            return Err(ErrorBody::new("unsupported_expression", GATE_EXPRESSION));
         }
         self.ensure_halted()?;
         let index = self.frame_at(params.frame)?;
@@ -337,9 +334,8 @@ impl Handler {
             .map_or(4, crate::session::Session::ptr_size);
         let mut reader = PayloadReader::new(&message.payload, ptr_size);
         let _parent = reader.ptr();
-        let variable = variables::decode_variable(&mut reader).map_err(|_| {
-            ErrorPayload::new("evaluate_failed", "Expression could not be evaluated.")
-        })?;
+        let variable = variables::decode_variable(&mut reader)
+            .map_err(|_| ErrorBody::new("evaluate_failed", "Expression could not be evaluated."))?;
         Ok(crate::ws_params::ResponseResult::Evaluate(EvaluateResult {
             variable: VariableView::from(&variable),
         }))
@@ -348,7 +344,7 @@ impl Handler {
     pub(crate) fn do_set_variable(
         &mut self,
         params: &Value,
-    ) -> Result<crate::ws_params::ResponseResult, ErrorPayload> {
+    ) -> Result<crate::ws_params::ResponseResult, ErrorBody> {
         let params: SetVariableParams = Self::params(params)?;
         self.ensure_halted()?;
         let index = self.frame_at(params.frame)?;

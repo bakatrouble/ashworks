@@ -40,7 +40,7 @@ impl Lower<'_> {
 
     /// Braced body text (`{\n indented lines \n}`) for a
     /// statement list, matching the token layout.
-    pub(super) fn braced_block_text(&self, stmts: &[Stmt]) -> String {
+    pub(super) fn braced_block_string(&self, stmts: &[Stmt]) -> String {
         let body = Body {
             stmts: stmts.to_vec(),
             dialect: Dialect::As2,

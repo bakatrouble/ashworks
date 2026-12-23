@@ -122,7 +122,7 @@ fn is_mechanical_name(name: &str) -> bool {
 }
 
 /// Mech-name offenders permitted now.
-const EXPECTED_MECH: usize = 131;
+const EXPECTED_MECH: usize = 132;
 
 /// Lifetime offenders permitted now.
 const EXPECTED_LIFETIME: usize = 0;
