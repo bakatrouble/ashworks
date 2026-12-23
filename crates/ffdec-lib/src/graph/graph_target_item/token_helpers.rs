@@ -14,16 +14,14 @@ use crate::graph::model::local_data::LocalData;
 /// `GraphTargetItem.toStringSemicoloned`).
 #[must_use]
 pub fn semicoloned_tokens(item: ItemId, local_data: &LocalData) -> ItemTokens {
-    let (tokens, needs_semicolon) = must_with_item(item, |item| {
+    let (mut tokens, needs_semicolon) = must_with_item(item, |item| {
         (item.tokens(local_data), item.needs_semicolon())
     });
     if !needs_semicolon {
         return tokens;
     }
-    match tokens {
-        ItemTokens::As3(text) => ItemTokens::As3(format!("{text};")),
-        ItemTokens::As2(text) => ItemTokens::As2(format!("{text};")),
-    }
+    tokens.append_text(";");
+    tokens
 }
 
 /// Command list text (Java `GraphTargetItem.appendCommands`,

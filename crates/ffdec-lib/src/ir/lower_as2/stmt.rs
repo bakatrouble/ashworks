@@ -4,7 +4,7 @@
 use ash_ast::as2::ast::{self as ast};
 use ash_ast::as2::span::{Span, Spanned};
 
-use crate::graph::item_tokens::as2_parsed_stmt;
+use crate::graph::token_render::as2_parsed_stmt;
 
 use super::Lower;
 use crate::ir::{ExprKind, Stmt};

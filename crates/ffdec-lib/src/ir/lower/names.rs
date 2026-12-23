@@ -4,10 +4,10 @@
 //! the plain shapes into structured asc nodes and leaves the
 //! rest to raw-text fallbacks at the call site.
 
-use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, TypeRef};
+use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind};
 use ash_ids::Symbol;
 
-pub use crate::graph::item_tokens::as3_parsed_expr as parsed_expr;
+pub use crate::graph::token_render::as3_parsed_expr as parsed_expr;
 
 /// Whether `text` is one plain identifier segment (`ident`, `*`).
 #[must_use]
@@ -136,21 +136,4 @@ pub fn member_selector(display: &str, dot: bool) -> Option<SelectorKind> {
     None
 }
 
-/// Printed type text as a structured [`TypeRef`] when the
-/// structured form reprints byte-identically (`a.b.C`, `ns::T`,
-/// `Vector.<int>`, `*`, `void`, `T?`); otherwise the verbatim
-/// [`ash_ast::as3::ast::TypeKind::Raw`] form.
-#[must_use]
-pub fn type_ref(text: &str) -> TypeRef {
-    let ty = TypeRef::from_printed_spanless(text);
-    let printed = if ty.nullable {
-        format!("{}?", ty.qualified())
-    } else {
-        ty.qualified()
-    };
-    if printed == text {
-        ty
-    } else {
-        TypeRef::raw_spanless(text)
-    }
-}
+pub use crate::graph::token_render::as3_type_ref as type_ref;

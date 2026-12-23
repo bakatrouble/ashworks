@@ -16,10 +16,14 @@
 //! the simplification pass).
 
 mod copy_impl;
+mod node;
+
+use node::{as3_binary_node, binary_side_as2, binary_side_as3};
 use std::any::Any;
 use std::rc::Rc;
 
-use ash_ast::as2::ast::BinaryOperator;
+use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
+use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
 use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_part::GraphPartRef;
@@ -129,40 +133,27 @@ impl BinaryOpItemBase {
     /// `BinaryOpItem.appendTo` parenthesis rules.
     #[must_use]
     pub fn tokens_binary(&self, local_data: &LocalData) -> ItemTokens {
-        ItemTokens::shared(self.tokens_binary_text(local_data), local_data.is_as3())
-    }
-
-    /// Binary-operation text (Java `BinaryOpItem.appendTo`
-    /// parenthesis rules).
-    #[must_use]
-    pub fn tokens_binary_text(&self, local_data: &LocalData) -> String {
         let precedence = self.base.precedence;
         let left_rc = item_rc(self.left_side);
-        let left = left_rc
+        let left_wrap = left_rc
             .as_deref()
-            .map_or_default(|l| l.tokens(local_data).into_as3());
-        let left_wrapped = if left_rc
-            .as_deref()
-            .is_some_and(|l| l.get_precedence() > precedence && l.get_precedence() != NOPRECEDENCE)
-        {
-            format!("({left})")
-        } else {
-            left
-        };
+            .is_some_and(|l| l.get_precedence() > precedence && l.get_precedence() != NOPRECEDENCE);
         let right_rc = item_rc(self.right_side);
-        let right = right_rc
-            .as_deref()
-            .map_or_default(|r| r.tokens(local_data).into_as3());
-        let right_wrapped = if right_rc
-            .as_deref()
-            .is_some_and(|r| r.get_precedence() >= precedence && r.get_precedence() != NOPRECEDENCE)
-        {
-            format!("({right})")
+        let right_wrap = right_rc.as_deref().is_some_and(|r| {
+            r.get_precedence() >= precedence && r.get_precedence() != NOPRECEDENCE
+        });
+        if local_data.is_as3() {
+            let left = binary_side_as3(left_rc.as_ref(), local_data, left_wrap);
+            let right = binary_side_as3(right_rc.as_ref(), local_data, right_wrap);
+            ItemTokens::as3_expr(as3_binary_node(self.operator, left, right))
         } else {
-            right
-        };
-        let operator = self.operator.text();
-        format!("{left_wrapped} {operator} {right_wrapped}")
+            let left = binary_side_as2(left_rc.as_ref(), local_data, left_wrap);
+            let right = binary_side_as2(right_rc.as_ref(), local_data, right_wrap);
+            ItemTokens::as2_expr(As2Spanned::new(
+                As2Span::default(),
+                As2ExprKind::BinaryOperator(self.operator, Box::new(left), Box::new(right)),
+            ))
+        }
     }
 
     /// Left-most item (Java `getLeftMostItem()`): descends through

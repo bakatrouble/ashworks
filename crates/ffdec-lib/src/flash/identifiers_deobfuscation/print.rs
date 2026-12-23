@@ -258,10 +258,7 @@ pub fn print_type_text<S: std::hash::BuildHasher>(
 /// Appends one raw literal fragment to an erased tree
 /// in its own dialect (whole-fragment template).
 fn append_literal(out: &mut ItemTokens, text: &str) {
-    use crate::graph::item_tokens::ItemTokens;
-    match out {
-        ItemTokens::As3(tokens) | ItemTokens::As2(tokens) => tokens.push_str(text),
-    }
+    out.append_text(text);
 }
 
 /// Appends an obfuscated identifier (Java static
@@ -330,11 +327,7 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
     }
     {
         // Line terminator in the sequential writer (no parent template rows).
-        match out {
-            ItemTokens::As3(tokens) | ItemTokens::As2(tokens) => {
-                tokens.push('\n');
-            }
-        }
+        out.append_text("\n");
         let mut comment_lines: Vec<String> = Vec::new();
         for obfuscated in used_deobfuscations {
             let Some(deobfuscated) = swf.obfuscated_identifier(obfuscated) else {
@@ -363,11 +356,13 @@ pub fn write_current_script_replacements<S: std::hash::BuildHasher>(
         let lines: Vec<Option<String>> = comment_lines.into_iter().map(Some).collect();
         let doc = DocCommentItem::from_lines(lines).tokens(&LocalData::empty());
         match out {
-            ItemTokens::As3(tokens) => {
-                tokens.push_str(&doc.into_as3());
+            ItemTokens::As3(_) => {
+                let text = doc.render_as3();
+                out.append_text(&text);
             }
-            ItemTokens::As2(tokens) => {
-                tokens.push_str(&doc.into_as2());
+            ItemTokens::As2(_) => {
+                let text = doc.render_as2();
+                out.append_text(&text);
             }
         }
     }

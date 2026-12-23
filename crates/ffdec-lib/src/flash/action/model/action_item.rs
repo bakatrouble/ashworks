@@ -169,7 +169,7 @@ pub fn to_string_no_quotes_text<T: GraphTargetItem + ?Sized>(
 /// needs one (Java `toStringNL`).
 #[must_use]
 pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens {
-    let tokens = with_item(target_id, |target| {
+    let mut tokens = with_item(target_id, |target| {
         target.tokens_try_with(target_id, local_data, "", false)
     })
     .unwrap_or_default();
@@ -178,10 +178,8 @@ pub fn append_nl_tokens(target_id: ItemId, local_data: &LocalData) -> ItemTokens
         return tokens;
     }
     // Trailing newline is dynamic (needs_new_line gate).
-    match tokens {
-        ItemTokens::As3(text) => ItemTokens::As3(format!("{text}\n")),
-        ItemTokens::As2(text) => ItemTokens::As2(format!("{text}\n")),
-    }
+    tokens.append_text("\n");
+    tokens
 }
 
 /// Pairwise list equality (Java `List.equals` over

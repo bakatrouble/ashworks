@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Statement lowering dispatch.
 
-use crate::graph::item_tokens::as3_parsed_stmt;
+use crate::graph::token_render::as3_parsed_stmt;
 use crate::ir::lower::decl::MethodStmtArgs;
 use ash_ast::as3::ast::{self as ast};
 use ash_ids::Symbol;

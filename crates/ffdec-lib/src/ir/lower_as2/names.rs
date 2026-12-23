@@ -10,7 +10,7 @@ use ash_ast::as2::span::{Span, Spanned};
 
 use crate::ir::lower::names::is_plain_segment;
 
-pub use crate::graph::item_tokens::as2_parsed_expr as parsed_expr;
+pub use crate::graph::token_render::as2_parsed_expr as parsed_expr;
 
 /// Splice a parsed null-conditional display onto `base`
 /// (leftmost identifier rides the `NullConditional`).
