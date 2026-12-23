@@ -1,0 +1,17 @@
+id: chained-downcast-with-comment
+language: rust
+severity: error
+message: >-
+  Pre-check (no fix, by design): this downcast chain contains a
+  comment inside its span, so `rule.yml` deliberately skips it.
+  Hand-edit these sites — move the comment out of the chain or
+  rewrite the site manually — then re-run this check until it
+  reports nothing. Mandatory before any `--update-all` run.
+rule:
+  all:
+    - pattern: $A.as_any().downcast_ref::<$T>()
+    - has:
+        stopBy: end
+        any:
+          - kind: line_comment
+          - kind: block_comment

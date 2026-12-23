@@ -17,20 +17,35 @@ Recipes are standalone (`-r <file>`); they are not part of the
 
 NOTES: The pattern names the whole chain, so whitespace and line
 breaks inside it are irrelevant, and a metabariable splices into
-the new method name (`$A.as_$T()` yields `item.as_Foo()`). Nested
+the new method name (`$A.as_$T()` yields `item.as_Foo()`); nested
 chains (the receiver is itself a match) resolve one nesting level
-per pass: a listing shows both the outer and inner match, an
-update pass applies the outer and skips the overlapping inner
-without corrupting text, and the next pass applies the inner —
-hence the fixpoint loop, never a single assumed pass. The
-replacement re-emits the receiver verbatim, so a multiline
-receiver keeps its layout, but comments inside the matched chain
-span are dropped (the fixture's trailing comment vanishes) while
-comments outside the span survive; non-`downcast_ref` chains are
-untouched because the pattern spells `downcast_ref` exactly.
+per pass — a listing shows both matches, an update pass applies
+the outer and skips the overlapping inner without corrupting
+text, the next pass applies the inner — hence the fixpoint loop,
+never a single assumed pass. Comment safety is load-bearing: a
+`fix` replaces the whole matched node and re-emits only captured
+metavariables, so no matcher shape (plain `pattern`, or `kind` +
+`has` selecting the same `call_expression`) can preserve tokens
+inside the span — an in-chain comment would be silently dropped.
+The rewrite therefore carries a `not: has` guard over
+`line_comment`/`block_comment` nodes (with `stopBy: end`; the
+default descendant walk misses the comment — verified) that
+excludes commented chains entirely: the fixture's
+trailing-comment chain survives verbatim in `after.rs`, while
+its leading comment outside the span is preserved around the
+rewrite. `check.yml` is the companion pre-check — severity
+`error`, deliberately no `fix` — reporting exactly the excluded
+chains (and exiting nonzero) as the hand-edit queue: move such
+comments out of the chain or rewrite those sites manually, then
+re-run it until clean. Mandatory protocol before any tree-wide
+`--update-all`: dry-run `ast-grep scan -r <rule> <path>` without
+`--update-all` and review the match count, run `check.yml`,
+hand-edit what it reports, only then apply (see Pitfalls).
 
 ```bash
 cp scripts/ast-grep/recipes/chained-downcast/before.rs /tmp/opencode/chained-downcast.rs
+ast-grep scan -r scripts/ast-grep/recipes/chained-downcast/check.yml /tmp/opencode/chained-downcast.rs
+# expect: exactly 1 error (the commented chain), exit 1 — the hand-edit queue
 for i in 1 2 3 4 5 6 7 8; do ast-grep scan -r scripts/ast-grep/recipes/chained-downcast/rule.yml --update-all /tmp/opencode/chained-downcast.rs; done
 ast-grep scan -r scripts/ast-grep/recipes/chained-downcast/rule.yml /tmp/opencode/chained-downcast.rs
 diff -u scripts/ast-grep/recipes/chained-downcast/after.rs /tmp/opencode/chained-downcast.rs
@@ -38,18 +53,34 @@ diff -u scripts/ast-grep/recipes/chained-downcast/after.rs /tmp/opencode/chained
 
 ## 2. `trait-to-free-function/` — trait method call to free-function dispatch
 
-NOTES: `$X.draw($$$ARGS)` becomes `dispatch::draw(&$X, $$$ARGS)`;
-a zero-argument call rewrites to `dispatch::draw(&helper, )`
-(trailing comma is valid Rust, `cargo fmt` tidies it), and
-differently-named methods are untouched. The rule is purely
-syntactic and fires on every receiver type that has a `draw`
-method, so scope the run by path, check the match count first,
-and follow with `cargo check`; when receiver types are mixed,
-the resolved form is rust-analyzer SSR in UFCS shape (see
-recipe 6). Rewriting to an enum `match` dispatch is not
-expressible generically — the arms are per-type knowledge — so
-the free-function form above is the proven recipe; write any
-`match` at the dispatch definition site by hand.
+NOTES: Two arity rules (zero-argument first, then with-arguments)
+rewrite `$X.draw()` / `$X.draw($ARG, $$$REST)` to
+`dispatch::draw(&$X)` / `dispatch::draw(&$X, $ARG, $$$REST)` —
+split by arity so the zero-argument call never acquires a stray
+`, ` from an empty `$$$ARGS` (the single-rule form emitted
+`dispatch::draw(&helper, )`), and made disjoint by `not: pattern`
+guards that reserve parenthesized-reference receivers for their
+own two rules, so all four rules apply correctly in one snapshot
+pass (fixture: 5 changes, second pass 0; run order within the
+file is therefore not load-bearing, but zero-argument is listed
+first). Reference choice: plain rules add `&` (`&$X`) because a
+place receiver needs it, so a receiver binding that is already
+`&Item` (fixture `item_ref`) rewrites to `&&Item`, which
+deref-coerces to `&Item` for an `&Item` parameter and is the safe
+default; switch the fix to bare `$X` only when the receiver
+expression already yields exactly the reference the dispatch
+signature takes and no coercion applies, as a separate scoped
+scan — in one pass a bare-`$X` twin would ambiguously overlap
+the `&$X` rule. A syntactically visible reference receiver
+`(&expr).draw(...)` has its own zero/with-args rules binding the
+inner expression and adding exactly one `&` (`(&raw_item())` →
+`&raw_item()`, never `&(&raw_item())`). The rules remain
+syntactic (any receiver type with a `draw` method;
+`canvas.reset()` untouched only because the name differs) —
+scope by path, count first, `cargo check` after; for mixed
+receiver types use SSR (recipe 6), and enum-`match` dispatch
+arms are per-type knowledge to write at the dispatch definition,
+not a generic rewrite.
 
 ```bash
 cp scripts/ast-grep/recipes/trait-to-free-function/before.rs /tmp/opencode/trait-to-free-function.rs
@@ -203,18 +234,27 @@ diff -u scripts/ast-grep/recipes/macro-sites/after.rs /tmp/opencode/macro-sites.
   output shape, or `not: {inside/has: …}`; verify idempotence
   by running the same scan twice and requiring the second pass
   to apply 0.
-- Dry-run first: without `--update-all`, `scan` only prints
-  diagnostics. `--json=compact` shows each match's `text`,
-  `range`, `replacement` and `metaVariables` — count matches
-  before applying, and check `replacement` exists (a match with
-  no replacement means the `fix` was misparsed, e.g. the YAML
+- Mandatory dry-run before any `--update-all`: never apply
+  tree-wide on first contact. Run `ast-grep scan -r <rule>
+  <path>` without `--update-all` (diagnostics only), review the
+  match count, run any recipe pre-check (recipe 1's `check.yml`
+  is the model: severity `error`, no `fix`, hand-edit queue),
+  and only then apply; afterwards re-scan to 0 matches (and
+  pre-check clean) before `cargo fmt` + compiler check.
+  `--json=compact` shows each match's `text`, `range`,
+  `replacement` and `metaVariables` — count matches before
+  applying, and check `replacement` exists (a match with no
+  replacement means the `fix` was misparsed, e.g. the YAML
   anchor trap in recipe 3). `ast-grep run -p '<pattern>' -r
   '<rewrite>' -l rust <path>` previews one-off pairs the same
   way; add `-U` only to apply.
 - Review the diff after every rule: `git diff` on the targets.
   Re-emitted `$$$` sequences (bodies, parameter/field lists)
   collapse onto one line and comments inside a matched span are
-  dropped (comments outside survive); run `cargo fmt` after a
+  dropped by the whole-node replacement (comments outside
+  survive — recipe 1's guard + `check.yml` exists precisely
+  because of this; give any rule whose spans may contain
+  comments an equivalent guard/pre-check); run `cargo fmt` after a
   bulk rewrite, then `cargo check`/clippy and let compiler
   errors enumerate what syntax alone could not reach (imports,
   macro sites, field accesses).

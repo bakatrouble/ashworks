@@ -2,10 +2,18 @@ id: chained-downcast-to-variant-accessor
 language: rust
 severity: hint
 message: >-
-  `$A.as_any().downcast_ref::<$T>()` -> `$A.as_$T()`. Re-run
-  `ast-grep scan -r <this file> --update-all <path>` until a pass
-  applies 0 changes: nested chains resolve one nesting level per
-  pass. Comments inside the matched chain span are dropped.
+  `$A.as_any().downcast_ref::<$T>()` -> `$A.as_$T()`, comment-free
+  chains only: the `not has` guard (with `stopBy: end`) excludes
+  chains containing comments, which a whole-node replacement
+  would silently drop. Run `check.yml` first and hand-edit the
+  chains it reports. Re-run until a pass applies 0 changes.
 rule:
-  pattern: $A.as_any().downcast_ref::<$T>()
+  all:
+    - pattern: $A.as_any().downcast_ref::<$T>()
+    - not:
+        has:
+          stopBy: end
+          any:
+            - kind: line_comment
+            - kind: block_comment
 fix: $A.as_$T()

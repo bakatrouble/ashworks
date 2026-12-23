@@ -1,11 +1,53 @@
-id: trait-method-to-free-fn-dispatch
+id: trait-draw-zero-arg-to-free-fn
 language: rust
 severity: hint
 message: >-
-  `$X.draw($$$ARGS)` -> `dispatch::draw(&$X, $$$ARGS)`. Purely
-  syntactic: it fires on every receiver type that has a `draw`
-  method. Scope with a path or confirm receiver types (see the
-  migration README) before applying tree-wide.
+  Zero-argument `$X.draw()` -> `dispatch::draw(&$X)`. Listed
+  first; arity makes it disjoint from the with-arguments rule,
+  and the `not pattern` guard keeps parenthesized-reference
+  receivers for their own rule below. Syntactic only: fires on
+  any receiver type with a `draw` method.
 rule:
-  pattern: $X.draw($$$ARGS)
-fix: dispatch::draw(&$X, $$$ARGS)
+  all:
+    - pattern: $X.draw()
+    - not:
+        pattern: '(&$Y).draw()'
+fix: 'dispatch::draw(&$X)'
+---
+id: trait-draw-with-args-to-free-fn
+language: rust
+severity: hint
+message: >-
+  `$X.draw($ARG, $$$REST)` -> `dispatch::draw(&$X, $ARG, $$$REST)`.
+  The added `&` assumes a by-value/place receiver; a receiver
+  binding that is already `&Item` rewrites to `&&Item`, which
+  deref-coerces to `&Item` (see recipes README for when to drop
+  the `&` instead).
+rule:
+  all:
+    - pattern: $X.draw($ARG, $$$REST)
+    - not:
+        pattern: '(&$Y).draw($ARG2, $$$REST2)'
+fix: 'dispatch::draw(&$X, $ARG, $$$REST)'
+---
+id: trait-draw-paren-ref-zero-arg-to-free-fn
+language: rust
+severity: hint
+message: >-
+  `(&expr).draw()` -> `dispatch::draw(&expr)`: the receiver is
+  already a reference expression, so the rule binds the inner
+  expression and adds exactly one `&`.
+rule:
+  pattern: '(&$X).draw()'
+fix: 'dispatch::draw(&$X)'
+---
+id: trait-draw-paren-ref-to-free-fn
+language: rust
+severity: hint
+message: >-
+  `(&expr).draw($ARG, $$$REST)` -> `dispatch::draw(&expr, $ARG,
+  $$$REST)`. Disjoint from the plain-receiver rules via their
+  `not pattern` guards, so all four rules run in one pass.
+rule:
+  pattern: '(&$X).draw($ARG, $$$REST)'
+fix: 'dispatch::draw(&$X, $ARG, $$$REST)'
