@@ -186,6 +186,7 @@ mod sloppy_warnings_test;
 mod sound_format_test;
 mod source_generator_test;
 mod store_type_action_test;
+mod string_output_scan_test;
 mod structural_items;
 mod svg_exporter_test;
 mod swf_bitmap_tags_test;
