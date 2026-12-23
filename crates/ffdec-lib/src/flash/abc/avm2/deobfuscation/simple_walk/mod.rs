@@ -47,7 +47,7 @@ use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
 
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;

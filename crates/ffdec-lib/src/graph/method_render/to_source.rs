@@ -149,17 +149,16 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
     // keeps the PushFalseIfFalse-only path.
     let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
     let hooks = convert_data.hooks();
-    let (converted_body, mut code, warnings) =
-        hooks.convert_method_body(&ConvertMethodBodyInputs {
-            abc,
-            body,
-            path,
-            level,
-            script_index,
-            class_index,
-            is_static,
-            trait_: None,
-        });
+    let (converted_body, mut code, warnings) = hooks.convert_method(&ConvertMethodBodyInputs {
+        abc,
+        body,
+        path,
+        level,
+        script_index,
+        class_index,
+        is_static,
+        trait_: None,
+    });
     let mut local_reg_names = get_local_reg_names(abc, &converted_body, &code);
     if convert_data.heuristic_local_names {
         let extra = heuristic_local_names(abc, &converted_body, &code, &local_reg_names);

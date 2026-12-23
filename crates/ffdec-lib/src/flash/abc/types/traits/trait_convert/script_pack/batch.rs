@@ -59,7 +59,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::panic_message;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 
 use super::ScriptPack;
 use crate::flash::abc::types::method_body::install_panic_message_hook;

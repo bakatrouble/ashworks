@@ -11,7 +11,7 @@ use ash_abc_core::structured::{Abc, Class, Instance, Method, Trait};
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
-use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 use ffdec_lib::graph::fast_hasher::FastHashMap;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::item_arena::ItemId;

@@ -42,7 +42,7 @@ impl TraitConvertHooks for FlashTraitConvertHooks {
         prefetch_class_methods(inputs, outputs);
     }
 
-    fn convert_method_body(
+    fn convert_method(
         &self,
         inputs: &ConvertMethodBodyInputs<'_>,
     ) -> (MethodBody, Avm2Code, Vec<String>) {

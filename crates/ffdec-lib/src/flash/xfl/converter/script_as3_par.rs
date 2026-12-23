@@ -30,7 +30,7 @@ use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::batch::build_decompile_pool;
 use crate::flash::abc::types::method_body::convert_method_body_items;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 
 use super::script_as3::is_set_tab_call;
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;

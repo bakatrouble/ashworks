@@ -17,7 +17,7 @@ use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2Verify
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 
 use super::Avm2Code;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION;

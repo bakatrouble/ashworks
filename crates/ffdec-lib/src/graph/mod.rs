@@ -37,7 +37,7 @@ pub mod basic_prev_next_walker;
 pub mod block;
 pub mod compilation_exception;
 pub mod configuration;
-pub mod container_helpers;
+pub mod container_ops;
 pub mod convert_data;
 pub mod convert_exception;
 pub mod decimal128;

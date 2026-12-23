@@ -12,7 +12,7 @@ use crate::graph::action_special::{ActionDeobfuscateJump, ActionStore};
 use crate::graph::action_wire::swf3::ActionWaitForFrame;
 use crate::graph::action_wire::swf4::jump_if::{ActionIf, ActionJump};
 use crate::graph::action_wire::swf4::wait::ActionWaitForFrame2;
-use crate::graph::container_helpers::{
+use crate::graph::container_ops::{
     container_sizes, header_len, is_jump_action, set_container_size,
 };
 

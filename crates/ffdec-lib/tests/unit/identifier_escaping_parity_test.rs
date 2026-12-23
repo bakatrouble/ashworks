@@ -23,7 +23,7 @@ use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
-use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 use ffdec_lib::flash::exporters::exported_file::character_export_file_name;

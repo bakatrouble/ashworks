@@ -58,7 +58,7 @@ use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_strin
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use crate::flash::abc::types::traits::trait_convert::{ScriptPack, swf_metadata_line_by_class};
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;

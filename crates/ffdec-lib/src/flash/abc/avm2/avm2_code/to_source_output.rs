@@ -18,7 +18,7 @@
 
 use std::cell::RefCell;
 
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

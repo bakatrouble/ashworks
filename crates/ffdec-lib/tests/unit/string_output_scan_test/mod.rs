@@ -99,6 +99,7 @@ const OUT_OF_SCOPE_PREFIXES: &[&str] = &[
     "graph/display_object.rs",
     "graph/flasm_lexer/",
     "graph/identifiers/",
+    "graph/identifiers_print.rs",
     "graph/local_data_area.rs",
     "graph/method_cache.rs",
     "graph/method_render/",

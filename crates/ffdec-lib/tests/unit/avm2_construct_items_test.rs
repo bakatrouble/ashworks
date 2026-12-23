@@ -249,7 +249,7 @@ fn return_and_throw_items() {
 fn new_function_prints_params_and_body() {
     use ash_abc_core::constant_pool::ConstantPool;
     use ash_abc_core::structured::{Abc, Method, MethodBody};
-    use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+    use ffdec_lib::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
     use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     let method = |name: u32, ret: u32, params: Vec<u32>| Method {

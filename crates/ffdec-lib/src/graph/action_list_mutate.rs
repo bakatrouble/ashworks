@@ -17,7 +17,7 @@ use crate::graph::action::Action;
 use crate::graph::action_list_fix::{get_container_lasts, get_jumps, refix_with, store_size};
 use crate::graph::action_special::ActionEnd;
 use crate::graph::action_wire::swf4::jump_if::{ActionIf, ActionJump};
-use crate::graph::container_helpers::container_sizes;
+use crate::graph::container_ops::container_sizes;
 
 type ActionBox = Box<dyn Action>;
 

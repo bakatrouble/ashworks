@@ -44,7 +44,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, find_body_rc};
 use crate::flash::ecma::number_to_string;
 use crate::numconv::{exact_eq, sat_i32};

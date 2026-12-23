@@ -10,7 +10,7 @@ use std::rc::Rc;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::GeneratedNamespaces;
-use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 
 fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {

@@ -33,7 +33,7 @@ use crate::flash::abc::avm2::avm2_code::to_graph_target_items_inputs::{
     ToGraphTargetItemsInputs, ToGraphTargetItemsOutputs,
 };
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::{
+use crate::flash::abc::types::traits::trait_convert::hook_install::{
     install_convert_hooks, install_shared_hooks,
 };
 use crate::graph::fast_hasher::fast_hash_map;

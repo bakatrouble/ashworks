@@ -15,7 +15,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behav
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
+use crate::flash::abc::types::traits::trait_convert::hook_install::install_shared_hooks;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::item_arena::{ItemId, alloc_current};
 use crate::graph::model::local_data::{CreateInputs, LocalDataParts};

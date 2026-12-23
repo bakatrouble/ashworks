@@ -41,7 +41,7 @@ pub trait TraitConvertHooks: Debug {
     /// Method-body conversion driver (Java
     /// `MethodBody.convertMethodBody`): returns the
     /// converted body, decoded code and warnings.
-    fn convert_method_body(
+    fn convert_method(
         &self,
         inputs: &ConvertMethodBodyInputs<'_>,
     ) -> (MethodBody, Avm2Code, Vec<String>);

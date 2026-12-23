@@ -12,7 +12,7 @@ use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
-use ffdec_lib::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
+use ffdec_lib::flash::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
 use ffdec_lib::ir::lower::program_source;
