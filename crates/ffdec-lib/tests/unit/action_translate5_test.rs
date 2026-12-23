@@ -126,7 +126,7 @@ fn swf5_translate_calls_and_init() {
     stack.push(alloc_current(int_value(2)));
     stack.push(alloc_current(int_value(2)));
     run(&ActionInitArray::new(), &mut stack, &mut output);
-    assert_eq!(render(&**stack.peek_ref_rc().expect("array")), "[2,1]");
+    assert_eq!(render(&**stack.peek_ref_rc().expect("array")), "[2, 1]");
 }
 
 #[test]

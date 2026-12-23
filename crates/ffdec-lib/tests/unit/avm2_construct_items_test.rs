@@ -212,7 +212,7 @@ fn return_and_throw_items() {
             "x".to_string(),
         )))),
     );
-    assert_eq!(render(&throw, &local_data), "throw \"x\"");
+    assert_eq!(render(&throw, &local_data), "throw \"x\";");
     assert!(is_exit_item(alloc_current(Box::new(throw.arena_copy()))));
 }
 

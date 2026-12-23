@@ -199,7 +199,7 @@ fn swf4_translate_pop_trace_and_start_drag() {
         stack.push(alloc_current(clone_id(item)));
     }
     run(&ActionStartDrag::new(), &mut stack, &mut output);
-    assert_eq!(render_at(&output, 0), "startDrag(\"mc\",1)");
+    assert_eq!(render_at(&output, 0), "startDrag(\"mc\", 1)");
 }
 
 #[test]

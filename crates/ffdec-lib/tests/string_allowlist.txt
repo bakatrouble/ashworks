@@ -48,7 +48,7 @@ as-format|flash/action/model/action_item.rs|4
 as-format|flash/action/model/call_function_action_item.rs|1
 as-format|flash/action/model/call_method_action_item.rs|4
 as-format|flash/action/model/clauses/class_action_item.rs|6
-as-format|flash/action/model/clauses/try_action_item.rs|3
+as-format|flash/action/model/clauses/try_action_item/tokens.rs|3
 as-format|flash/action/model/constant_pool.rs|1
 as-format|flash/action/model/delete_action_item.rs|2
 as-format|flash/action/model/extends_implements_items/mod.rs|2

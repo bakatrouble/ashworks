@@ -10,13 +10,9 @@
 
 mod tokens;
 
-use ash_ast::as2::ast::{Statement as As2Statement, StatementKind as As2StatementKind};
-use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
-
 use crate::graph::block::{Block, collect_breaks, collect_continues};
 use crate::graph::graph_target_item::NOPRECEDENCE;
 use crate::graph::item_arena::ItemId;
-use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::break_item::BreakItem;
 use crate::graph::model::continue_item::ContinueItem;
 use crate::graph::simple_value::SimpleValue;

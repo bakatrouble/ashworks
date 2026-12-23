@@ -26,6 +26,30 @@ use crate::graph::graph_target_item::{block_tokens_ids, semicoloned_tokens};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::type_item::TypeItem;
 
+/// Legacy multi-catch-all text form (the AST has one
+/// catch-all slot; the token printer prints every clause).
+fn legacy_try_tokens(
+    try_tokens: &ItemTokens,
+    records: &[(String, Option<String>, ItemTokens, Vec<As2Statement>)],
+    finally_tokens: &ItemTokens,
+    show_finally: bool,
+) -> ItemTokens {
+    use std::fmt::Write as _;
+    let mut out = format!("try{}", try_tokens.render_as2());
+    for (name_toks, type_name, body_tokens, _) in records {
+        let type_toks = type_name
+            .as_ref()
+            .map_or_else(String::new, |name| format!(":{name}"));
+        let body_toks = body_tokens.render_as2();
+        let _ = write!(out, " catch({name_toks}{type_toks}) {body_toks}");
+    }
+    if show_finally {
+        let body_toks = finally_tokens.render_as2();
+        let _ = write!(out, " finally {body_toks}");
+    }
+    ItemTokens::literal_as2(&out)
+}
+
 /// Per-command statements for a clause body.
 fn command_stmts(commands: &[ItemId], local_data: &LocalData) -> Vec<As2Statement> {
     commands
@@ -156,20 +180,12 @@ impl GraphTargetItem for TryActionItem {
         if untyped_count > 1 {
             // The AST has one catch-all slot; the token
             // printer prints every clause (legacy text).
-            use std::fmt::Write as _;
-            let mut out = format!("try{}", try_tokens.render_as2());
-            for (name_toks, type_name, body_tokens, _) in &records {
-                let type_toks = type_name
-                    .as_ref()
-                    .map_or_else(String::new, |name| format!(":{name}"));
-                let body_toks = body_tokens.render_as2();
-                let _ = write!(out, " catch({name_toks}{type_toks}) {body_toks}");
-            }
-            if self.catch_exception_names.is_empty() || finally_non_empty {
-                let body_toks = finally_tokens.render_as2();
-                let _ = write!(out, " finally {body_toks}");
-            }
-            return ItemTokens::literal_as2(&out);
+            return legacy_try_tokens(
+                &try_tokens,
+                &records,
+                &finally_tokens,
+                self.catch_exception_names.is_empty() || finally_non_empty,
+            );
         }
         let mut typed_catches: Vec<(As2Spanned<String>, As2Catch)> = Vec::new();
         let mut catch_all: Option<As2Catch> = None;
