@@ -1,6 +1,6 @@
 //! Compiler-flag group (widening): the remaining
 //! prefix-less spellings of `mxmlc`'s `Compiler` group
-//! (`flex-compiler`'s `mxmlc::cli::config_args::compiler`) that
+//! (`flex-compiler`'s `mxmlc::cli::arg_defs::compiler`) that
 //! the modern
 //! surface did not yet expose — the tri-state toggles
 //! `accessible`, `as3`, `es`, `warnings`,
@@ -17,7 +17,7 @@
 //! `--library-path` precedent). The dotted spellings themselves
 //! stay unexposed on `ashworks` (exit 2 at this layer).
 //!
-//! Doc comments carry no trailing period (the `config_args`
+//! Doc comments carry no trailing period (the `arg_defs`
 //! precedent: the derive emits doc text verbatim, and omitting
 //! the period kept the former hand-written help identical).
 

@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind};
 use crate::positions::{self, PositionEncoding};
-use ash_compiler::mxmlc::cli::config_args::mxmlc_args::MxmlcArgs;
+use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 
 /// `initializationOptions` for the save-time project check.
 #[derive(Debug, Clone, PartialEq, Eq)]

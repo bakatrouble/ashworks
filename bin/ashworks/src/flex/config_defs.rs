@@ -133,7 +133,7 @@ pub struct Paths {
 /// `--include-resource-bundles`, `--runtime-shared-library-path`,
 /// `--runtime-shared-libraries` and `--rsl-domain` — the
 /// `Vec<String>` fields of `mxmlc`'s `SwcRsl` group
-/// (`flex-compiler`'s `mxmlc::cli::config_args::swc_rsl`) whose
+/// (`flex-compiler`'s `mxmlc::cli::arg_defs::swc_rsl`) whose
 /// shapes are
 /// homogeneous one-value repeatables. `mxmlc`'s `SwcRsl`
 /// remainder (the tri-state toggles, the scalar
@@ -198,7 +198,7 @@ pub struct SwcLists {
 /// `include-inheritance-dependencies-only` and `benchmark`
 /// plus the scalar `resource-bundle-list` — the remaining
 /// fields of `mxmlc`'s `SwcRsl` group
-/// (`flex-compiler`'s `mxmlc::cli::config_args::swc_rsl`)
+/// (`flex-compiler`'s `mxmlc::cli::arg_defs::swc_rsl`)
 /// beside the
 /// lists in [`SwcLists`], mirrored with the same spellings
 /// and shapes (the `use-network` toggle pattern for the
@@ -236,7 +236,7 @@ pub struct SwcRslRemainder {
 /// `--default-size`, `--default-background-color`,
 /// `--default-script-limits` and `--default-frame-rate` — the
 /// complete `mxmlc` `MovieDefaults` group
-/// (`flex-compiler`'s `mxmlc::cli::config_args::defaults`),
+/// (`flex-compiler`'s `mxmlc::cli::arg_defs::defaults`),
 /// mirrored on
 /// the derive with the same spellings and arities. The pair
 /// fields are `Option<Vec<String>>` (`num_args = "1..=2"`, so
@@ -282,7 +282,7 @@ pub struct MovieDefaults {
 /// Output scalars (third widening): `--swf-version` and
 /// `--link-report`, the scalar fields of `mxmlc`'s
 /// `OutputExtras` group
-/// (`flex-compiler`'s `mxmlc::cli::config_args::output`) not
+/// (`flex-compiler`'s `mxmlc::cli::arg_defs::output`) not
 /// already
 /// carried by the `ashworks` subcommands (`dump-config` is the
 /// dump-config subcommand's `-o`; `target` is `--target`).

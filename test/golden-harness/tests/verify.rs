@@ -44,7 +44,7 @@ fn abc_bytes(code: &[u8]) -> Vec<u8> {
     w.write_bytes(code);
     w.write_u30(0); // exceptions
     w.write_u30(0); // traits
-    w.into_inner()
+    w.into_bytes()
 }
 
 fn swf_with_abc(code: &[u8]) -> Vec<u8> {
