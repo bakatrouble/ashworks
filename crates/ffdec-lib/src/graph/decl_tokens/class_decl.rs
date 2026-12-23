@@ -3,11 +3,9 @@
 //! (split from `decl_tokens::class` for the layout limit;
 //! Java `TraitClass.toString`).
 
-use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::{
-    PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs,
-};
 use crate::graph::decl_tokens::class::{TraitsStmtsInputs, TraitsStmtsOutputs};
 use crate::graph::decl_tokens::class_setup::{CachedInitializersInputs, CachedInitializersOutputs};
+use crate::graph::trait_convert_hooks::{PrefetchClassMethodsInputs, PrefetchClassMethodsOutputs};
 use std::collections::HashSet;
 use std::rc::Rc;
 
