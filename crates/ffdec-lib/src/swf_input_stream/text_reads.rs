@@ -2,7 +2,7 @@
 //! Layout split of `bit_reads`: RGBA /
 //! CLIPEVENTFLAGS / text-format-record readers.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::clip_event_flags::ClipEventFlags;
 use crate::flash::types::rgba::Rgba;
 use crate::flash::types::text::format::control_text_format_record::ControlTextFormatRecord;

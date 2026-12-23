@@ -6,7 +6,7 @@
 //! int forms. Dump levels are dropped, as
 //! elsewhere in the port.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::pix15::Pix15;
 use crate::flash::types::pix24::Pix24;
 

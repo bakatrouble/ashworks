@@ -28,7 +28,7 @@ pub mod shape_reads;
 pub mod text_reads;
 pub mod text_record_reads;
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::utf8_codec::utf8_decode;
 use crate::flash::swf_open_exception::SwfOpenException;
 use crate::flash::types::rgb::Rgb;

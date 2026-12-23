@@ -5,7 +5,7 @@
 //! statement-for-statement. Unknown filter ids
 //! yield `None` (Java `null`, payload unread).
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::filters::bevel_filter::BevelFilter;
 use crate::flash::types::filters::blur_filter::BlurFilter;
 use crate::flash::types::filters::color_matrix_filter::ColorMatrixFilter;

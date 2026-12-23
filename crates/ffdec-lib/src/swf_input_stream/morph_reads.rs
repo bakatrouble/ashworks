@@ -5,7 +5,7 @@
 //! MORPHLINESTYLE/LINESTYLE2(+ARRAY) and SHAPE —
 //! ported statement-for-statement.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::line_style2::LineStyle2;
 use crate::flash::types::morph_fill_style::{MorphFillGradient, MorphFillStyle};
 use crate::flash::types::morph_fill_style_array::MorphFillStyleArray;

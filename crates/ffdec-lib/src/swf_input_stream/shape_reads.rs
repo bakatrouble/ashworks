@@ -6,7 +6,7 @@
 //! statement-for-statement. RGB colors widen to
 //! RGBA (alpha 255), as in the type docs.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::fill_style::{FillGradient, FillStyle};
 use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::focal_gradient::FocalGradient;

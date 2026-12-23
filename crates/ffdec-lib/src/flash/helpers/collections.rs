@@ -5,6 +5,8 @@
 
 /// Fixed-item counting stack (Java
 /// `FixItemCounterStack`).
-pub mod fix_item_counter_stack;
+/// Fix-item counter stack (defined in
+/// `numconv::fix_item_counter_stack`); re-exported here.
+pub use crate::numconv::fix_item_counter_stack;
 
 pub use fix_item_counter_stack::FixItemCounterStack;

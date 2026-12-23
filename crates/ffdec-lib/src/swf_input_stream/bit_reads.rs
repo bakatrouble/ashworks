@@ -4,7 +4,7 @@
 //! `readFB`, `readRECT` and `readEncodedU32`,
 //! ported statement-for-statement.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::cxform::Cxform;
 use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::lang_code::LangCode;

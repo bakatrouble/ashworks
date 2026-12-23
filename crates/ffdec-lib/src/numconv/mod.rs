@@ -4,7 +4,9 @@
 //! own conversion semantics stated once here instead of
 //! per-call-site attributes.
 
+pub mod byte_array_range;
 pub mod byte_hex;
+pub mod fix_item_counter_stack;
 pub mod float;
 pub mod java_double;
 pub mod utf8_codec;

@@ -19,11 +19,13 @@
 
 pub mod app_resources;
 pub mod dotted_chain;
+pub mod end_of_stream_exception;
 pub mod flash;
 pub mod graph;
 pub mod helpers;
 pub mod numconv;
 pub mod swf;
+pub mod swf_input_stream;
 
 /// IR lowering/printing passes (`graph::ir`): graph and IR are
 /// mutually dependent, so they form one module tree; re-exported

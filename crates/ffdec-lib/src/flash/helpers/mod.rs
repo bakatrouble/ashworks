@@ -2,7 +2,9 @@
 //! Port of `com.jpexs.decompiler.flash.helpers` — only the writer
 //! types the graph decompiler prints through.
 
-pub mod byte_array_range;
+/// Byte-array range (defined in `numconv::byte_array_range`);
+/// re-exported here for the existing path.
+pub use crate::numconv::byte_array_range;
 pub mod code_formatting;
 pub mod collections;
 /// Highlight types (defined in `graph::hilight` beside

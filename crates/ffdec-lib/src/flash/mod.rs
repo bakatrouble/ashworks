@@ -20,7 +20,10 @@ pub use crate::graph::base_local_data;
 /// the existing `flash::configuration` path.
 pub use crate::graph::configuration;
 pub mod deobfuscation_listener;
-pub mod end_of_stream_exception;
+/// End-of-stream exception (defined at crate root
+/// `end_of_stream_exception`, the shared leaf); re-exported
+/// here for the existing path.
+pub use crate::end_of_stream_exception;
 pub mod exporters;
 /// Final-process local data (defined in
 /// `graph::final_process_local_data`); re-exported here for
@@ -45,7 +48,10 @@ pub use crate::graph::source_generator_local_data;
 pub use crate::swf;
 pub mod swf_compression;
 pub mod swf_header;
-pub mod swf_input_stream;
+/// SWF input stream (defined at crate root
+/// `swf_input_stream`, the leaf stream layer); re-exported
+/// here for the existing path.
+pub use crate::swf_input_stream;
 pub mod swf_open_exception;
 pub mod swf_output_stream;
 pub mod tags;

@@ -4,7 +4,7 @@
 //! readers): `readGLYPHENTRY` / `readTEXTRECORD`
 //! ported statement-for-statement.
 
-use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::glyph_entry::GlyphEntry;
 use crate::flash::types::text_record::TextRecord;
 
