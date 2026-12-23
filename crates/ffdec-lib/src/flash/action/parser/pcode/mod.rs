@@ -9,16 +9,19 @@
 //! (see its module doc).
 
 /// Action parse exception (Java
-/// `parser/ActionParseException` + `ParseException`,
-/// carried here; see the module doc of the file).
-pub mod action_parse_exception;
-/// Parsed symbol (Java `ASMParsedSymbol`).
-pub mod asm_parsed_symbol;
+/// `parser/ActionParseException` + `ParseException`;
+/// defined in `graph::action_parse_exception` with the
+/// lexer data); re-exported here for the existing path.
+pub use crate::graph::action_parse_exception;
+/// Parsed symbol (Java `ASMParsedSymbol`; defined in
+/// `graph::asm_parsed_symbol`); re-exported here.
+pub use crate::graph::asm_parsed_symbol;
 /// Parser driver (Java `ASMParser`).
 pub mod asm_parser;
 /// Lexer (Java `FlasmLexer`, hand-written from the
-/// `.flex` spec).
-pub mod flasm_lexer;
+/// `.flex` spec; defined in `graph::flasm_lexer`);
+/// re-exported here.
+pub use crate::graph::flasm_lexer;
 /// Label (Java `Label`).
 pub mod label;
 

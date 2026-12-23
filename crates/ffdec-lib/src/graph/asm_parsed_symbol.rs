@@ -10,7 +10,7 @@
 //! `EcmaValue::Null`/`Undefined` domain values — and Java
 //! `null` for valueless symbols).
 
-use crate::flash::action::swf4::push::{ConstantIndex, RegisterNumber};
+use crate::graph::action_model::push_value::{ConstantIndex, RegisterNumber};
 
 /// Symbol value (Java `Object value`).
 #[derive(Debug, Clone, PartialEq)]

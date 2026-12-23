@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use crate::graph::graph_target_item::GraphTargetItem;
 use std::rc::Rc;
 
-use crate::flash::action::swf4::push::{PushValue, RegisterNumber};
 use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::action_model::clauses::class_action_item::ClassActionItem;
@@ -17,6 +16,7 @@ use crate::graph::action_model::direct_value_action_item::DirectValueActionItem;
 use crate::graph::action_model::function_action_item::FunctionActionItem;
 use crate::graph::action_model::get_member_action_item::GetMemberActionItem;
 use crate::graph::action_model::get_variable_action_item::GetVariableActionItem;
+use crate::graph::action_model::push_value::{PushValue, RegisterNumber};
 use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;
 use crate::graph::action_model::strict_pop_items::StrictModeActionItem;
 use crate::graph::model::local_data::LocalDataParts;

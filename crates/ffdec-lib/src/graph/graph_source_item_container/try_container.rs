@@ -6,9 +6,9 @@
 use std::collections::HashMap;
 
 use crate::flash::action::action::Action;
-use crate::flash::action::parser::pcode::asm_parsed_symbol::ASMParsedSymbol;
-use crate::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
 use crate::flash::action::swf7::try_action::ActionTry;
+use crate::graph::asm_parsed_symbol::ASMParsedSymbol;
+use crate::graph::flasm_lexer::FlasmLexer;
 use crate::graph::graph_source_item_container::GraphSourceItemContainer;
 use crate::graph::graph_source_item_container::TranslateContainerInputs;
 use crate::graph::graph_source_item_container::header_size_of;

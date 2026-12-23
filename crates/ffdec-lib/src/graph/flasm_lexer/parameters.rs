@@ -3,7 +3,7 @@
 //! (split of `flasm_lexer` for the <400-line layout limit;
 //! `.flex:156-190` rules; see `super` module doc).
 
-use crate::flash::action::swf4::push::{ConstantIndex, RegisterNumber};
+use crate::graph::action_model::push_value::{ConstantIndex, RegisterNumber};
 
 use super::super::action_parse_exception::ActionParseException;
 use super::super::asm_parsed_symbol::{ASMParsedSymbol, AsmSymbolValue};

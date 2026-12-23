@@ -5,6 +5,8 @@
 pub mod abstract_graph_target_recursive_visitor;
 pub mod abstract_graph_target_visitor;
 pub mod action_model;
+pub mod action_parse_exception;
+pub mod asm_parsed_symbol;
 pub mod avm2_constant_pool;
 pub mod avm2_model;
 pub mod base_local_data;
@@ -20,6 +22,7 @@ pub mod eval_value;
 pub mod fast_hasher;
 pub mod final_process_local_data;
 pub mod finalize;
+pub mod flasm_lexer;
 pub mod float4;
 pub mod graph_exception;
 pub mod graph_part;

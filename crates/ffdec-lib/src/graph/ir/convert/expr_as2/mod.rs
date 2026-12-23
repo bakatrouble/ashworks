@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::action::swf4::push::PushValue;
 use crate::graph::action_model::action_item::{is_valid_name, print_identifier};
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::action_model::call_function_action_item::CallFunctionActionItem;
@@ -20,6 +19,7 @@ use crate::graph::action_model::operations::{
     LeActionItem, LtActionItem, ModuloActionItem, MultiplyActionItem, NeqActionItem, OrActionItem,
     StrictEqActionItem, StrictNeqActionItem, StringAddActionItem, SubtractActionItem,
 };
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::action_model::set_member_action_item::SetMemberActionItem;
 use crate::graph::action_model::set_variable_action_item::SetVariableActionItem;
 use crate::graph::action_model::store_register_action_item::StoreRegisterActionItem;

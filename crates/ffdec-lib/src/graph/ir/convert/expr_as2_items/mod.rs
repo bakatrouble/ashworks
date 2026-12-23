@@ -6,7 +6,6 @@ use std::rc::Rc;
 use crate::graph::graph_target_item::GraphTargetItem;
 
 use crate::flash::action::action::PROPERTY_NAMES;
-use crate::flash::action::swf4::push::PushValue;
 use crate::graph::action_model::action_item::{is_empty_string, is_valid_name, print_identifier};
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::action_model::delete_action_item::DeleteActionItem;
@@ -44,6 +43,7 @@ use crate::graph::action_model::print_items::{
     PrintNumActionItem,
 };
 use crate::graph::action_model::profile::castlecrashers::ToBooleanActionItem;
+use crate::graph::action_model::push_value::PushValue;
 use crate::graph::action_model::random_number_action_item::RandomNumberActionItem;
 use crate::graph::action_model::set_property_action_item::SetPropertyActionItem;
 use crate::graph::action_model::start_drag_action_item::StartDragActionItem;
