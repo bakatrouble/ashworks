@@ -15,11 +15,11 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{AbcIndexing, ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, TraitIndexRec};
 use crate::dotted_chain::DottedChain;
-use crate::flash::exporters::script::dependency_parser::abc_ns_value_to_name;
+use crate::graph::abc_namespaces::abc_ns_value_to_name;
 
 impl AbcIndexing {
     /// Finds a class by type name (Java

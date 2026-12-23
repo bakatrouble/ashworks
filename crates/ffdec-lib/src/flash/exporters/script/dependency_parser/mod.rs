@@ -32,7 +32,10 @@ use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
 
-pub mod abc_namespaces;
+/// ABC namespace helpers (defined in
+/// `graph::abc_namespaces` beside the ABC indexing data);
+/// re-exported here for the existing path.
+pub use crate::graph::abc_namespaces;
 pub mod method_info;
 pub mod namespace;
 pub mod scan;

@@ -40,9 +40,9 @@ use crate::graph::scope_stack::ScopeStack;
 use crate::graph::simple_value::SimpleValue;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::convert_method_body_items;
+use crate::graph::abc_indexing::AbcIndexing;
 
 /// Trailing render inputs packed for `nested_items`.
 pub(super) struct NestedItemsInputs<'a> {

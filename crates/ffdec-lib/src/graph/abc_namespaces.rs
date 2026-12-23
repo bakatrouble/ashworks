@@ -9,8 +9,8 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::types::traits::trait_convert::is_namespace_value_kind;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::value_kind::is_namespace_value_kind;
 
 const KIND_PRIVATE: i32 = 5;
 

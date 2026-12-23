@@ -5,9 +5,9 @@
 
 use ash_abc_core::structured::Abc;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
-use crate::flash::ecma::number_to_string;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_model::string_avm2_item::escape_action_script_string;
+use crate::graph::ecma::number_to_string;
 
 /// Value kinds that denote namespaces (Java
 /// `ValueKind.isNamespace`).

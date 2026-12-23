@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{
     AbcIndexing, ClassIndexRec, KIND_PRIVATE, KIND_PROTECTED, KIND_STATIC_PROTECTED, PropertyDef,

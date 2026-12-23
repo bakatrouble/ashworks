@@ -31,7 +31,10 @@ pub mod method_infos;
 pub mod namespaces;
 pub mod script_pack;
 pub mod traps;
-pub mod value_kind;
+/// Value-kind routing (defined in `graph::value_kind` with
+/// the constant-pool data); re-exported here for the
+/// existing `trait_convert::value_kind` path.
+pub use crate::graph::value_kind;
 pub mod write_imports;
 
 pub use class_trait::{TraitKindFilter, embed_lines_by_class, swf_metadata_line_by_class};

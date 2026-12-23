@@ -8,12 +8,12 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
 use super::{AbcIndexing, ClassIndexRec, PropertyDef, TypeRef};
 use crate::dotted_chain::DottedChain;
-use crate::flash::exporters::script::dependency_parser::abc_namespaces::find_script_private_namespace;
-use crate::flash::helpers::utf8_codec::utf8_decode;
+use crate::graph::abc_namespaces::find_script_private_namespace;
+use crate::numconv::utf8_codec::utf8_decode;
 
 /// Arguments for [`find_property_type_or_call_type`].
 pub struct FindPropertyTypeOrCallTypeInputs<'a1, 'a2> {

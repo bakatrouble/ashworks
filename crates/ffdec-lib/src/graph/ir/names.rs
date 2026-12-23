@@ -17,7 +17,7 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::Dialect;
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::graph::abc_indexing::AbcIndexing;
 
 /// Print-time naming context (immutable during printing).
 #[derive(Debug, Clone)]

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::parser::script::abc_indexing::{AbcIndexing, ClassIndexRec};
+use crate::graph::abc_indexing::{AbcIndexing, ClassIndexRec};
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::must_with_item;

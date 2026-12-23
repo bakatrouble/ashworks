@@ -2,6 +2,8 @@
 //! Port (core) of `com.jpexs.decompiler.graph.Graph`:
 //! translation driver, split into part-files (see file map).
 
+pub mod abc_indexing;
+pub mod abc_namespaces;
 pub mod abstract_graph_target_recursive_visitor;
 pub mod abstract_graph_target_visitor;
 pub mod action_graph_source;
@@ -53,6 +55,7 @@ pub mod loop_detector;
 pub mod loops;
 pub mod mark_item;
 pub mod model;
+pub mod namespace_item;
 pub mod not_compile_time_item;
 pub mod not_equals_type_item;
 pub mod precontinues;
@@ -77,6 +80,7 @@ pub mod translate_stack;
 pub mod type_function_item;
 pub mod type_item;
 pub mod unit_arena;
+pub mod value_kind;
 
 use std::rc::Rc;
 

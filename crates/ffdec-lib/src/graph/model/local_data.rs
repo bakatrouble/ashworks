@@ -16,7 +16,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::action_model::as2_class_member_scope::As2ClassMemberScope;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 
