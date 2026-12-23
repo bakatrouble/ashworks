@@ -27,6 +27,7 @@ use super::{
     Initializer, convert_method, instance_name, is_number_value_item, item_name, name_of_trait,
     stmt_assign_parts, stmt_set_local_parts, uncoerced,
 };
+use crate::numconv::sat_i64;
 
 /// Recognizes one `__setProp_*` initializer method
 /// (Java `readInitializer`); `fields` maps instance
@@ -244,11 +245,7 @@ fn scalar_value(parameter: &ComponentParameter, item: &ExprRef) -> Option<String
             if is_number_value_item(item)
                 && let Some(EcmaValue::Number(number)) = query::const_ecma_value(item)
             {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "(long) cast of the double color value"
-                )]
-                let color = number as i64;
+                let color = sat_i64(number);
                 if (0..=0xFF_FFFF).contains(&color) {
                     return Some(format!("#{color:06X}"));
                 }

@@ -11,7 +11,6 @@
 
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "UI32/SI32 tag fields bounded by the SWF stream"
 )]
@@ -24,7 +23,7 @@ use crate::flash::tags::base::character_id_tag::CharacterIdTag;
 use crate::flash::tags::base::image_tag::ImageTag;
 use crate::flash::tags::tag::Tag;
 use crate::flash::types::rect::Rect;
-use crate::numconv::wrap_i32;
+use crate::numconv::{wrap_i32, wrap_i64_usize};
 
 fn le_u32(data: &[u8], offset: usize) -> i64 {
     i64::from(u32::from_le_bytes([
@@ -274,8 +273,8 @@ impl PixlImage {
             || self.width <= 0
             || self.height <= 0
             || pixel_offset < 0
-            || pixel_offset > data.len() as i64
-            || pixel_count > (data.len() as i64 - pixel_offset) / 4
+            || pixel_offset > wrap_i64_usize(data.len())
+            || pixel_count > (wrap_i64_usize(data.len()) - pixel_offset) / 4
         {
             return None;
         }

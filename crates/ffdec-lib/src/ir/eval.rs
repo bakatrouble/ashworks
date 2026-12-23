@@ -46,6 +46,7 @@ use crate::flash::ecma::EcmaType;
 use crate::flash::ecma::array_type::ArrayType;
 use crate::flash::ecma::object_type::ObjectType;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// Static evaluation (Java `getResult`).
 pub fn eval_const(expr: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
@@ -200,16 +201,12 @@ fn eval_call_arm(
 }
 
 /// Non-`!` unary arm of [`eval_uncached`].
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "bitnot via i64 truncation; result widened to f64"
-)]
 fn eval_unary_arm(op: UnOp, operand: &ExprRef, ctx: &mut EvalCtx) -> Option<EcmaValue> {
     let value = eval_const(operand, ctx)?;
     Some(match op {
         UnOp::Neg => EcmaValue::Number(-value.to_number()),
         UnOp::Plus => EcmaValue::Number(value.to_number()),
-        UnOp::BitNot => EcmaValue::Number(count_f64_i64(!(value.to_number() as i64))),
+        UnOp::BitNot => EcmaValue::Number(count_f64_i64(!(sat_i64(value.to_number())))),
         UnOp::TypeOf => {
             return Some(EcmaValue::Str(
                 match &value {

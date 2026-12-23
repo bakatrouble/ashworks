@@ -12,6 +12,7 @@ use super::ops::BinOp;
 use crate::flash::ecma::ecma_script::{to_number, to_primitive};
 use crate::numconv::count_f64_i64;
 use crate::numconv::sat_i32;
+use crate::numconv::sat_i64;
 
 /// Comparison arm group of [`eval_binary`].
 pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -> EcmaValue {
@@ -116,26 +117,28 @@ pub(super) fn eval_binary(
             if r.is_nan() || r == 0.0 {
                 EcmaValue::Number(f64::NAN)
             } else {
-                EcmaValue::Number(count_f64_i64((num(&left_v) as i64).wrapping_rem(r as i64)))
+                EcmaValue::Number(count_f64_i64(
+                    (sat_i64(num(&left_v))).wrapping_rem(sat_i64(r)),
+                ))
             }
         }
         BinOp::LShift => EcmaValue::Number(f64::from(
             (sat_i32(left_v.to_number())).wrapping_shl(right_v.to_number() as u32),
         )),
         BinOp::RShift => EcmaValue::Number(count_f64_i64(
-            (left_v.to_number() as i64).wrapping_shr(right_v.to_number() as u32),
+            (sat_i64(left_v.to_number())).wrapping_shr(right_v.to_number() as u32),
         )),
         BinOp::URShift => EcmaValue::Number(count_f64_i64(
-            ((left_v.to_number() as i64) as u64).wrapping_shr(right_v.to_number() as u32) as i64,
+            ((sat_i64(left_v.to_number())) as u64).wrapping_shr(right_v.to_number() as u32) as i64,
         )),
         BinOp::BitAnd => EcmaValue::Number(count_f64_i64(
-            (left_v.to_number() as i64) & (right_v.to_number() as i64),
+            (sat_i64(left_v.to_number())) & (sat_i64(right_v.to_number())),
         )),
         BinOp::BitOr => EcmaValue::Number(count_f64_i64(
-            (left_v.to_number() as i64) | (right_v.to_number() as i64),
+            (sat_i64(left_v.to_number())) | (sat_i64(right_v.to_number())),
         )),
         BinOp::BitXor => EcmaValue::Number(count_f64_i64(
-            (left_v.to_number() as i64) ^ (right_v.to_number() as i64),
+            (sat_i64(left_v.to_number())) ^ (sat_i64(right_v.to_number())),
         )),
         BinOp::Eq
         | BinOp::Neq

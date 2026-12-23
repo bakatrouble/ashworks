@@ -5,6 +5,7 @@
 //! `FilterTweenDetector.java:165-236` subset).
 
 use crate::numconv::round_to_i32;
+use crate::numconv::sat_i64;
 use ash_xfl::GradientEntryData;
 
 fn parse_hex_color(hex: &str) -> Option<u32> {
@@ -87,14 +88,10 @@ pub(crate) fn channel_values(
     Some((values, tolerances))
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "integer percent validated by fract check"
-)]
 pub(crate) fn quality_setting(quality: Option<f64>) -> Option<i64> {
     let value = quality.unwrap_or(1.0);
     if !value.is_finite() || value.fract() != 0.0 || !(1.0..=3.0).contains(&value) {
         return None;
     }
-    Some(value as i64)
+    Some(sat_i64(value))
 }

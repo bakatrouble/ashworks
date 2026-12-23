@@ -34,6 +34,7 @@ use std::fmt;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::value_too_large_exception::ValueTooLargeException;
+use crate::numconv::sat_i64;
 use crate::numconv::{sat_i32, wrap_i32};
 
 /// Write failure (Java `IOException` from write
@@ -287,11 +288,7 @@ impl SwfOutputStream {
     /// Writes FIXED 16.16 (Java `writeFIXED`,
     /// line 375).
     pub fn write_fixed(&mut self, value: f64) -> SwfOutputResult<()> {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(long)(value * 65536) then SI32 range check; cast truncates toward zero"
-        )]
-        let value_long = (value * f64::from(1 << 16)) as i64;
+        let value_long = sat_i64(value * f64::from(1 << 16));
         self.write_si32(value_long)
     }
 

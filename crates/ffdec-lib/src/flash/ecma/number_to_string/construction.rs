@@ -12,7 +12,7 @@ use super::{
     MAX_SMALL_BIN_EXP, MIN_SMALL_BIN_EXP, POWERS_OF_5, ZEROES, infinity_digits, nan_digits,
 };
 use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
-use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize};
+use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64};
 
 impl EcmaNumberToString {
     /// Java constructor (EcmaNumberToString.java:157-298
@@ -323,21 +323,9 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
         m2,
         mut dec_exponent,
     } = *args;
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "long bit patterns are reinterpreted as signed (wrapping)"
-    )]
-    let mut b = ((bits.wrapping_mul(POWERS_OF_5[b5 as usize])) << b2) as i64;
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "long bit patterns are reinterpreted as signed (wrapping)"
-    )]
-    let s = (POWERS_OF_5[s5 as usize] << s2) as i64;
-    #[expect(
-        clippy::cast_possible_wrap,
-        reason = "long bit patterns are reinterpreted as signed (wrapping)"
-    )]
-    let mut m = (POWERS_OF_5[m5 as usize] << m2) as i64;
+    let mut b = wrap_i64_u64((bits.wrapping_mul(POWERS_OF_5[b5 as usize])) << b2);
+    let s = wrap_i64_u64(POWERS_OF_5[s5 as usize] << s2);
+    let mut m = wrap_i64_u64(POWERS_OF_5[m5 as usize] << m2);
     let tens = s.wrapping_mul(10);
 
     // Unrolled first iteration.

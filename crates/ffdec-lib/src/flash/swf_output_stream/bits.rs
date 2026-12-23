@@ -6,6 +6,7 @@
 use crate::flash::value_too_large_exception::ValueTooLargeException;
 
 use super::{SwfOutputResult, SwfOutputStream};
+use crate::numconv::sat_i64;
 use crate::numconv::{sat_i32, wrap_i32, wrap_i32_u32};
 
 impl SwfOutputStream {
@@ -32,11 +33,7 @@ impl SwfOutputStream {
         if n_bits == 0 {
             return Ok(());
         }
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "(long)(value * (1 << 16)); cast truncates toward zero"
-        )]
-        let long_val = (value * f64::from(1 << 16)) as i64;
+        let long_val = sat_i64(value * f64::from(1 << 16));
         self.write_sb(n_bits, long_val)
     }
 

@@ -14,6 +14,7 @@ use crate::flash::amf::amf3::Amf3Value;
 
 use super::Amf3ValueType;
 use crate::flash::exporters::amf::amf3::amf_to_string;
+use crate::numconv::sat_i64;
 
 /// AMF3 date type (Java `DateType`).
 #[derive(Debug, Clone, PartialEq)]
@@ -41,12 +42,8 @@ impl DateType {
 
     /// Epoch milliseconds (Java `toDate()` epoch millis).
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "cast truncates toward zero by design"
-    )]
     pub fn to_epoch_millis(&self) -> i64 {
-        self.val as i64
+        sat_i64(self.val)
     }
 }
 

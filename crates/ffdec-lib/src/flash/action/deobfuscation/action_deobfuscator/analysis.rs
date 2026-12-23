@@ -23,6 +23,7 @@ use super::{is_fake_name, push_value_to_string};
 use crate::flash::action::execute::literal_to_ecma;
 use crate::flash::action::swf4::ActionSetVariable;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// Push value at an item resolved through its
 /// known pool (Java `getSinglePushValue`).
@@ -56,7 +57,6 @@ pub(super) fn get_single_push_value(
 /// before interpretation stops (Java
 /// `getUnproductivePushStarts`).
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::float_cmp,
     reason = "double count arithmetic truncates toward zero"
 )]
@@ -118,7 +118,8 @@ pub(super) fn get_unproductive_push_starts(
                 {
                     // Walk backwards through nested
                     // initializers (Java comment).
-                    required_values = count as i64 * slots_per_item + (required_values - 1).max(0);
+                    required_values =
+                        sat_i64(count) * slots_per_item + (required_values - 1).max(0);
                     pos -= 1;
                     remaining -= 1;
                     if stops_at_constructor || required_values > 0 {

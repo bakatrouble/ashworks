@@ -19,6 +19,7 @@ use crate::flash::math::point2d::Point2d;
 use super::switched_fill_sides_fixer_float::{
     EdgeFactory, SwitchedEdge, create_edge_map, create_path_from_edge_map,
 };
+use crate::numconv::wrap_i64_usize;
 
 fn map_put(map: &mut Vec<(BezierEdge, i64)>, key: BezierEdge, value: i64) {
     if let Some(entry) = map.iter_mut().find(|(k, _)| k == &key) {
@@ -75,11 +76,7 @@ fn fix_sides_in_layer(
     }
     let mut point_to_id: HashMap<Point2d, i64> = HashMap::new();
     for (i, pt) in id_to_point.iter().enumerate() {
-        #[expect(
-            clippy::cast_possible_wrap,
-            reason = "point count fits i64/i32 by construction"
-        )]
-        let id = i as i64;
+        let id = wrap_i64_usize(i);
         point_to_id.insert(*pt, id);
     }
     let current_fill_edge_map = create_edge_map(

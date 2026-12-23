@@ -102,6 +102,39 @@ pub const fn wrap_i32_u32(value: u32) -> i32 {
     value as i32
 }
 
+/// Wrapping reinterpretation of a `u64` bit pattern
+/// as `i64`.
+#[must_use]
+#[expect(
+    clippy::cast_possible_wrap,
+    reason = "bit pattern is reinterpreted signed; the sign bit is data"
+)]
+pub const fn wrap_i64_u64(value: u64) -> i64 {
+    value as i64
+}
+
+/// Wrapping narrowing of a `usize` bit pattern to
+/// `i64`.
+#[must_use]
+#[expect(
+    clippy::cast_possible_wrap,
+    reason = "wrapping narrowing keeps the low 64 bits of the count/index value"
+)]
+pub const fn wrap_i64_usize(value: usize) -> i64 {
+    value as i64
+}
+
+/// Wrapping reinterpretation of an `i64` bit pattern
+/// as `u64`.
+#[must_use]
+#[expect(
+    clippy::cast_sign_loss,
+    reason = "bit pattern is reinterpreted unsigned; the sign bit is data"
+)]
+pub const fn wrap_u64_i64(value: i64) -> u64 {
+    value as u64
+}
+
 /// Wrapping reinterpretation of an `i32` bit pattern
 /// as `u32`.
 #[must_use]

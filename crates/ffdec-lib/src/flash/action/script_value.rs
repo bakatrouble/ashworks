@@ -25,6 +25,7 @@ use crate::flash::ecma::{to_boolean, to_number_as2};
 
 use super::action_script_array::ActionScriptArray;
 use super::local_data_area::ScriptValue;
+use crate::numconv::sat_i64;
 
 /// Splits a member path (Java `setMember` /
 /// `getMember` path handling: leading `/` splits
@@ -333,7 +334,6 @@ pub fn value_to_int32(value: &ScriptValue) -> i32 {
 /// toward zero and mask to 32 bits).
 #[must_use]
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "narrowing plus mask follows EcmaScript toUint32 (mod 2^32)"
 )]
@@ -343,7 +343,7 @@ pub fn value_to_uint32(value: &ScriptValue) -> u32 {
         return 0;
     }
     // Java: (long)(signum(n) * floor(abs(n))) & 0xffffffff
-    let truncated = (n.signum() * n.abs().floor()) as i64;
+    let truncated = sat_i64(n.signum() * n.abs().floor());
     (truncated & 0xffff_ffff) as u32
 }
 

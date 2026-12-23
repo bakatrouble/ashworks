@@ -19,6 +19,7 @@ use crate::flash::EcmaValue;
 use crate::graph::model::callable::Callable;
 
 use super::ecma_type_of;
+use crate::numconv::sat_i64;
 use crate::numconv::{count_f64_i64, wrap_i32_u32};
 
 /// Java `EcmaScript.toNumber` (EcmaScript.java:40-85)
@@ -113,7 +114,6 @@ pub fn object_get(value: &EcmaValue, property: &str) -> EcmaValue {
 /// 32 bits (Java `(long)` cast saturates first).
 #[must_use]
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "(long) saturation then 32-bit mask, by design"
 )]
@@ -122,7 +122,7 @@ pub fn to_uint32(value: &EcmaValue) -> u32 {
     if n.is_nan() || n == 0.0 || n.is_infinite() {
         return 0;
     }
-    let pos_int = (n.signum() * n.abs().floor()) as i64;
+    let pos_int = sat_i64(n.signum() * n.abs().floor());
     (pos_int & 0xffff_ffff) as u32
 }
 

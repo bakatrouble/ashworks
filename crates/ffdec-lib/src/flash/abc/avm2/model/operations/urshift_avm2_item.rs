@@ -32,6 +32,7 @@ use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_box_current;
 use crate::graph::unit_arena::alloc_source_current;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// URShiftAvm2Item (Java `URShiftAVM2Item`).
 #[derive(Debug)]
@@ -151,7 +152,7 @@ impl GraphTargetItem for URShiftAvm2Item {
         let right = with_item(self.binary_base().right_side, |item| item.get_result())
             .unwrap_or_default()?;
         Some(EcmaValue::Number(count_f64_i64(
-            ((left.to_number() as i64) as u64).wrapping_shr(right.to_number() as u32) as i64,
+            ((sat_i64(left.to_number())) as u64).wrapping_shr(right.to_number() as u32) as i64,
         )))
     }
 

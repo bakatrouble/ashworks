@@ -16,6 +16,7 @@
 use super::bezier_edge::BezierEdge;
 use super::point2d::Point2d;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// Distance helpers (Java stateless class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -48,14 +49,10 @@ fn flatten_quad(p0: Point2d, p1: Point2d, p2: Point2d, depth: u32, out: &mut Vec
     flatten_quad(m, b, p2, depth + 1, out);
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "(int) cast of the step count; segment lengths fit i64"
-)]
 fn add_line_points(points: &mut Vec<Point2d>, x1: f64, y1: f64, x2: f64, y2: f64, spacing: f64) {
     let dx = x2 - x1;
     let dy = y2 - y1;
-    let steps = ((dx * dx + dy * dy).sqrt() / spacing).ceil() as i64;
+    let steps = sat_i64(((dx * dx + dy * dy).sqrt() / spacing).ceil());
     let steps = steps.max(1);
     for step in 1..=steps {
         let current_f = count_f64_i64(step);

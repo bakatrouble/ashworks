@@ -26,6 +26,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 use crate::graph::unit_arena::alloc_source_current;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// BitNotAvm2Item (Java `BitNotAVM2Item`).
 #[derive(Debug)]
@@ -143,14 +144,10 @@ impl GraphTargetItem for BitNotAvm2Item {
         ItemTokens::literal_as3(&format!("{operator}{value_toks}"))
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "BitNotItem get_result converts its operand with EcmaScript ToInt32 (truncate toward zero, saturate) before inversion"
-    )]
     fn get_result(&self) -> Option<EcmaValue> {
         let value = self.unary.get_value().and_then(item_rc)?;
         Some(EcmaValue::Number(count_f64_i64(
-            !(value.get_result()?.to_number() as i64),
+            !(sat_i64(value.get_result()?.to_number())),
         )))
     }
 

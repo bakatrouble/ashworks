@@ -69,6 +69,7 @@ pub mod walk;
 pub use name_table::{TYPE_BASE_NAMES, counter_name, type_base_name};
 
 use crate::flash::helpers::utf8_helper::utf8_decode;
+use crate::numconv::sat_i64;
 use name_table::RESERVED_WORDS;
 use walk::HeuristicWalk;
 
@@ -114,10 +115,6 @@ fn name_at(abc: &Abc, operand: i32) -> Option<String> {
 }
 
 /// Integer constant pushed by `ins`, when any.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "value already filtered to integral doubles; only 0/1 compared"
-)]
 fn pushed_int(abc: &Abc, ins: &Avm2Instruction) -> Option<i64> {
     let operand = ins.operands.first().copied()?;
     match ins.definition.name {
@@ -131,7 +128,7 @@ fn pushed_int(abc: &Abc, ins: &Avm2Instruction) -> Option<i64> {
             .and_then(|idx| abc.pool.doubles.get(idx))
             .map(|bits| f64::from_bits(*bits))
             .filter(|value| value.fract() == 0.0)
-            .map(|value| value as i64),
+            .map(sat_i64),
         _ => None,
     }
 }

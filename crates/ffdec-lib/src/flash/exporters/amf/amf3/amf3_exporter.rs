@@ -21,6 +21,7 @@ use crate::flash::ecma::number_to_string;
 
 use super::render;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string as string_avm2_item_escape_action_script_string;
+use crate::numconv::sat_i64;
 use crate::numconv::{count_f64_i64, wrap_i32};
 
 /// Populates all object instances and their references and
@@ -194,12 +195,8 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
 /// port formats in UTC (no time-zone database available in
 /// `ffdec-lib`).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "cast truncates toward zero by design"
-)]
 pub fn format_date_millis(epoch_millis: f64) -> String {
-    let millis = epoch_millis as i64;
+    let millis = sat_i64(epoch_millis);
     let days = millis.div_euclid(86_400_000);
     let day_millis = millis.rem_euclid(86_400_000);
     let (hour, minute, second, milli) = (

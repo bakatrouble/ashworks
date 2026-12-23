@@ -23,6 +23,7 @@ use ash_xfl::FilterEntry;
 
 use super::filter_tween_read::FilterReadWalk;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// One recognized filter's numeric channels
 /// (Java `FilterTweenDetector.Filter`).
@@ -94,14 +95,10 @@ pub fn tolerance(channel: &FilterChannel, component: usize) -> f64 {
 /// strength value, or -1 (Java
 /// `strengthPercent`, lines 327-331).
 #[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "fixed8 strength quantization (round/truncate)"
-)]
 pub fn strength_percent(value: f64) -> i64 {
-    let fixed = (value * 256.0 / 100.0).round() as i64;
-    let percent = (count_f64_i64(fixed) * 100.0 / 256.0).ceil() as i64;
-    if (count_f64_i64(percent) * 256.0 / 100.0).floor() as i64 == fixed {
+    let fixed = sat_i64((value * 256.0 / 100.0).round());
+    let percent = sat_i64((count_f64_i64(fixed) * 100.0 / 256.0).ceil());
+    if sat_i64((count_f64_i64(percent) * 256.0 / 100.0).floor()) == fixed {
         percent
     } else {
         -1

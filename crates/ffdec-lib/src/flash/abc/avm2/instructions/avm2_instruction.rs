@@ -21,6 +21,7 @@ use super::generated::definition_table::{
 use super::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::numconv::count_f64_i64;
+use crate::numconv::sat_i64;
 
 /// AVM2 instruction (Java `AVM2Instruction`).
 #[derive(Debug)]
@@ -220,13 +221,9 @@ impl Avm2Instruction {
     /// Non-number params (Java would throw
     /// `ClassCastException`) port as 0.
     #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "(Long) cast of the double param value truncates toward zero"
-    )]
     pub fn get_param_as_long(&self, constants: &Avm2ConstantPool, idx: usize) -> i64 {
         match self.get_param(constants, idx) {
-            crate::flash::EcmaValue::Number(value) => value as i64,
+            crate::flash::EcmaValue::Number(value) => sat_i64(value),
             _ => 0,
         }
     }

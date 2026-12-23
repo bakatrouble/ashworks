@@ -24,6 +24,7 @@ use crate::flash::action::swf5::{ActionDefineLocal, ActionInitArray, ActionInitO
 use super::is_container_action;
 use super::pools::is_literal_script_value;
 use super::results::ExecutionResult;
+use crate::numconv::sat_i64;
 
 /// Whether a script value can be re-emitted as
 /// a literal push (Java `isLiteralPushValue` =
@@ -35,10 +36,6 @@ pub fn is_literal_push_value(value: &ScriptValue) -> bool {
     is_literal_script_value(value)
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "integral-guarded cast Long push"
-)]
 fn literal_push(value: &ScriptValue, charset: &str) -> Box<dyn Action> {
     let push_value = match value {
         ScriptValue::Ecma(EcmaValue::Str(text)) => PushValue::Str(text.clone()),
@@ -50,7 +47,7 @@ fn literal_push(value: &ScriptValue, charset: &str) -> Box<dyn Action> {
                 && *number >= f64::from(i32::MIN)
                 && *number <= f64::from(i32::MAX) =>
         {
-            PushValue::Int(*number as i64)
+            PushValue::Int(sat_i64(*number))
         }
         ScriptValue::Ecma(EcmaValue::Number(number)) => PushValue::Double(*number),
         ScriptValue::Ecma(EcmaValue::Bool(flag)) => PushValue::Bool(*flag),

@@ -52,6 +52,7 @@ use crate::graph::item_arena::ItemRc;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
+use crate::numconv::sat_i64;
 use clone_impl::printed_register;
 use hash::{is_level_name, java_value_hash, push_value_to_number};
 
@@ -303,10 +304,6 @@ impl GraphTargetItem for DirectValueActionItem {
         })
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "EcmaScript toNumberAs2 conversion truncates toward zero"
-    )]
     fn get_as_long(&self) -> i64 {
         let number = match &self.value {
             PushValue::Constant(index) => self
@@ -316,7 +313,7 @@ impl GraphTargetItem for DirectValueActionItem {
                 .unwrap_or(f64::NAN),
             other => push_value_to_number(other),
         };
-        number as i64
+        sat_i64(number)
     }
 
     fn has_return_value(&self) -> bool {

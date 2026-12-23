@@ -16,15 +16,11 @@
     clippy::float_cmp,
     reason = "intersection parameters are compared exactly against 0.0/1.0 by design"
 )]
-#![expect(
-    clippy::cast_possible_wrap,
-    reason = "int index arithmetic (j1--/j2--) mirrored with i64 indices"
-)]
-
 use crate::flash::math::bezier_edge::BezierEdge;
 use crate::flash::math::point2d::Point2d;
 
 use super::shape_fixer::ShapeFixer;
+use crate::numconv::wrap_i64_usize;
 
 fn idx(i: i64) -> usize {
     usize::try_from(i).unwrap_or(0)
@@ -261,14 +257,14 @@ fn scan_i2_pairs(ctx: &mut OldDetectCtx, i1: i64, j1: &mut i64) -> bool {
     let be1 = ctx.shapes[idx(i1)][idx(*j1)].clone();
     let layer = ctx.layers[idx(i1)];
     let mut i2: i64 = 0;
-    while i2 < ctx.shapes.len() as i64 {
+    while i2 < wrap_i64_usize(ctx.shapes.len()) {
         let pair = PairIdx { i1, i2 };
         if pair_skipped(ctx, pair, layer) {
             i2 += 1;
             continue;
         }
         let mut j2: i64 = 0;
-        while j2 < ctx.shapes[idx(i2)].len() as i64 {
+        while j2 < wrap_i64_usize(ctx.shapes[idx(i2)].len()) {
             if pair_step(ctx, &be1, pair, j1, &mut j2) {
                 return true;
             }
@@ -298,9 +294,9 @@ impl ShapeFixer {
             splitted: &mut splitted_pair_hashes,
         };
         let mut i1: i64 = 0;
-        while i1 < ctx.shapes.len() as i64 {
+        while i1 < wrap_i64_usize(ctx.shapes.len()) {
             let mut j1: i64 = 0;
-            while j1 < ctx.shapes[idx(i1)].len() as i64 {
+            while j1 < wrap_i64_usize(ctx.shapes[idx(i1)].len()) {
                 scan_i2_pairs(&mut ctx, i1, &mut j1);
                 j1 += 1;
             }
