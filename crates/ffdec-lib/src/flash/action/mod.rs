@@ -46,7 +46,7 @@ pub mod container_impls;
 pub mod container_try;
 pub mod deobfuscation;
 pub mod depth_state_object_adapter;
-pub use crate::graph::action_execute;
+pub use crate::graph::action_execute as execute;
 pub use crate::graph::display_object;
 pub mod fastactionlist;
 pub use crate::graph::action_wire::flashlite;
