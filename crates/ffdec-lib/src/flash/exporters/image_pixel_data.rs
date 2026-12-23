@@ -20,7 +20,7 @@
 use std::io::Read;
 
 use crate::flash::helpers::jpeg_fixer::fix_jpeg;
-use crate::numconv::wrap_u32;
+use crate::numconv::{wrap_u8_u16, wrap_u32};
 use image::{DynamicImage, GenericImageView, RgbaImage};
 
 /// Failure modes of pixel extraction.
@@ -174,9 +174,9 @@ pub fn decode_lossless(
                     // PIX15: UB[1] reserved, UB[5] r/g/b, <<3 expand.
                     let b = cur.take(2)?;
                     let v = (u16::from(b[0]) << 8) | u16::from(b[1]);
-                    let red = ((v >> 10) & 0x1F) as u8;
-                    let green = ((v >> 5) & 0x1F) as u8;
-                    let blue = (v & 0x1F) as u8;
+                    let red = wrap_u8_u16((v >> 10) & 0x1F);
+                    let green = wrap_u8_u16((v >> 5) & 0x1F);
+                    let blue = wrap_u8_u16(v & 0x1F);
                     [red << 3, green << 3, blue << 3, 255]
                 }
                 5 => {

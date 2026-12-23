@@ -16,6 +16,7 @@ use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 use crate::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
 
 use super::gfx_input_stream::GFxInputStream;
+use crate::numconv::wrap_u8_i32;
 
 /// Horizontal line edge kind (Java `Edge_HLine`).
 pub const EDGE_H_LINE: i32 = 0;
@@ -27,13 +28,8 @@ pub const EDGE_LINE: i32 = 2;
 pub const EDGE_QUAD: i32 = 3;
 
 /// Java `SInt8`: `(byte) val` sign-extended.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "(byte) cast truncates to the low byte, sign-extended"
-)]
 fn s_int8(val: i32) -> i32 {
-    i32::from((val as u8).cast_signed())
+    i32::from((wrap_u8_i32(val)).cast_signed())
 }
 
 /// Sign-extended byte value (Java signed

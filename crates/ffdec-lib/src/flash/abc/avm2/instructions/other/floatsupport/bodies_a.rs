@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Grouped InsBehavior bodies (convert_f4_ins, convert_f_ins, lf32x4_ins, push_float4_ins) — .
 //! Each inline module is the former per-class file; enum dispatch in `behavior`.
+
 pub mod convert_f4_ins {
 
     // SPDX-License-Identifier: LGPL-3.0-or-later

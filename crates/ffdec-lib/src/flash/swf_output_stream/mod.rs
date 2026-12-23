@@ -34,7 +34,7 @@ use std::fmt;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::value_too_large_exception::ValueTooLargeException;
-use crate::numconv::{sat_i32, sat_i64, wrap_i32};
+use crate::numconv::{sat_i32, sat_i64, wrap_i32, wrap_u8_i32};
 
 /// Write failure (Java `IOException` from write
 /// methods, plus `ValueTooLargeException`).
@@ -169,13 +169,8 @@ impl SwfOutputStream {
         }
     }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "outputStream.write(int) emits the low byte; range-checked by callers"
-    )]
     fn write_byte_raw(&mut self, byte: i32) {
-        self.out.push(byte as u8);
+        self.out.push(wrap_u8_i32(byte));
         self.pos += 1;
     }
 

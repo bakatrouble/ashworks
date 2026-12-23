@@ -11,6 +11,7 @@
 use std::io::{Error as IoError, Read, Write};
 
 use super::not_same_exception::NotSameException;
+use crate::numconv::wrap_u8_i32;
 
 const TEMP_SIZE: usize = 5;
 
@@ -103,11 +104,7 @@ impl<'a> CopyOutputStream<'a> {
             }
             self.ignore_first -= 1;
         }
-        #[expect(
-            clippy::cast_sign_loss,
-            reason = "outputStream.write(int) emits the low byte"
-        )]
-        self.os.write_all(&[(written as u8)])?;
+        self.os.write_all(&[(wrap_u8_i32(written))])?;
         Ok(())
     }
 }

@@ -9,12 +9,6 @@
 //! stream position is modeled; the stored padding bytes are
 //! written verbatim — documented divergence).
 
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "UI32/SI32 tag fields bounded by the SWF stream"
-)]
-
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -23,7 +17,7 @@ use crate::flash::tags::base::character_id_tag::CharacterIdTag;
 use crate::flash::tags::base::image_tag::ImageTag;
 use crate::flash::tags::tag::Tag;
 use crate::flash::types::rect::Rect;
-use crate::numconv::{wrap_i32, wrap_i64_usize, wrap_usize_i64};
+use crate::numconv::{wrap_i32, wrap_i64_usize, wrap_u8_i32, wrap_usize_i64};
 
 fn le_u32(data: &[u8], offset: usize) -> i64 {
     i64::from(u32::from_le_bytes([
@@ -290,7 +284,8 @@ impl PixlImage {
                 out.extend_from_slice(&[0, 0, 0, 0]);
             } else {
                 let a32 = i32::from(a);
-                let un = |c: u8| -> u8 { ((i32::from(c) * 255 + a32 / 2) / a32).min(255) as u8 };
+                let un =
+                    |c: u8| -> u8 { wrap_u8_i32(((i32::from(c) * 255 + a32 / 2) / a32).min(255)) };
                 out.extend_from_slice(&[un(r), un(g), un(b), a]);
             }
         }

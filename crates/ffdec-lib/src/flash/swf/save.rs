@@ -41,6 +41,7 @@ use super::decompress::{decompress, get_header_bytes};
 use crate::flash::harman::harman_swf_encrypt::encrypt;
 use crate::flash::tags::define_sprite_tag::DefineSpriteTag;
 use crate::flash::tags::write::write_tags;
+use crate::numconv::wrap_u8_u32;
 
 /// Default SHA-256 hex (64 zeros; Java field
 /// initializer, SWF.java:708).
@@ -303,10 +304,10 @@ pub fn compress(
                 .map_err(|ex| SwfOutputException::Message(ex.to_string()))?;
             let coder_properties = [
                 props_byte,
-                (dict_size & 0xff) as u8,
-                ((dict_size >> 8) & 0xff) as u8,
-                ((dict_size >> 16) & 0xff) as u8,
-                ((dict_size >> 24) & 0xff) as u8,
+                wrap_u8_u32(dict_size & 0xff),
+                wrap_u8_u32((dict_size >> 8) & 0xff),
+                wrap_u8_u32((dict_size >> 16) & 0xff),
+                wrap_u8_u32((dict_size >> 24) & 0xff),
             ];
             if compression == SwfCompression::Lzma {
                 out.extend_from_slice(

@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 
 use super::packer::Packer;
-use crate::numconv::{wrap_i32_usize, wrap_usize_i32};
+use crate::numconv::{wrap_i32_usize, wrap_u8_i32, wrap_usize_i32};
 
 /// MochiCrypt 16-bit packer (Java class).
 #[derive(Debug, Clone, Copy, Default)]
@@ -20,11 +20,6 @@ const KEY_LEN: usize = 16;
 
 /// XOR scramble (Java private `handleXor`,
 /// MochiCryptPacker16Bit.java:59-103); symmetric.
-#[expect(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "int table indices are masked to 0..255; variable names are the local names"
-)]
 fn handle_xor(payload: &mut [u8]) -> bool {
     if payload.len() < KEY_LEN {
         return false;
@@ -54,7 +49,7 @@ fn handle_xor(payload: &mut [u8]) -> bool {
         let u_input = sum_val[wrap_usize_i32(outer_idx)];
         inner_idx = (inner_idx + u_input) & 255;
         let v_input = sum_val[wrap_usize_i32(inner_idx)];
-        payload[third_idx] ^= sum_val[wrap_usize_i32((u_input + v_input) & 255)] as u8;
+        payload[third_idx] ^= wrap_u8_i32(sum_val[wrap_usize_i32((u_input + v_input) & 255)]);
         third_idx += 1;
     }
     true

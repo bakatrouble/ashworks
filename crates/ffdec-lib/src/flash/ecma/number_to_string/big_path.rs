@@ -13,7 +13,7 @@ use std::cmp::Ordering;
 use num_bigint::BigUint;
 
 use super::{N_BITS_POWER_OF_5, POWERS_OF_5};
-use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_usize_i32};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_u8_i32, wrap_usize_i32};
 
 thread_local! {
     /// Java `powerOf5Cache` (EcmaNumberToString.java:601).
@@ -178,7 +178,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
         // Ignore leading zero.
         dec_exponent -= 1;
     } else {
-        digits0[ndigit] = b'0' + q as u8;
+        digits0[ndigit] = b'0' + wrap_u8_i32(q);
         ndigit += 1;
     }
 
@@ -199,7 +199,7 @@ pub fn hard_big_loop(args: &HardBigLoopArgs) -> HardOutcome {
         if low && q == 0 {
             break;
         }
-        digits0[ndigit] = b'0' + q as u8;
+        digits0[ndigit] = b'0' + wrap_u8_i32(q);
         ndigit += 1;
     }
 

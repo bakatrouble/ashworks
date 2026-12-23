@@ -33,6 +33,7 @@ use crate::flash::tags::set_tab_index_tag::SetTabIndexTag;
 use crate::flash::tags::show_frame_tag::ShowFrameTag;
 use crate::flash::tags::sync_frame_tag::SyncFrameTag;
 use crate::flash::tags::video_frame_tag::VideoFrameTag;
+use crate::numconv::wrap_u8_u32;
 
 /// EndTag.getData (EndTag.java:69, empty).
 pub fn write_end(_tag: &EndTag, _sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
@@ -313,11 +314,7 @@ pub(crate) fn hex_to_bytes(hex: &str) -> Vec<u8> {
         let lo = (bytes[index + 1] as char).to_digit(16);
         match (hi, lo) {
             (Some(hi), Some(lo)) => {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "two hex digits always fit in a byte"
-                )]
-                ret.push(((hi << 4) | lo) as u8);
+                ret.push(wrap_u8_u32((hi << 4) | lo));
             }
             _ => break,
         }

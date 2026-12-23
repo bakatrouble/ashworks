@@ -12,6 +12,7 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 };
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::graph::fast_hasher::FastBuildHasher;
+use crate::numconv::wrap_u8_i32;
 
 /// Byte reader over method code (Java `ABCInputStream`
 /// seek/position/available surface used by the ctor).
@@ -174,7 +175,9 @@ pub(super) fn decode_regular_operands(
                 .read_u30()
                 .map(|v| i32::from((v as u16).cast_signed())),
             OPT_U8 => reader.read_u8(),
-            OPT_S8 => reader.read_u8().map(|v| i32::from((v as u8).cast_signed())),
+            OPT_S8 => reader
+                .read_u8()
+                .map(|v| i32::from((wrap_u8_i32(v)).cast_signed())),
             OPT_S24 => reader.read_s24(),
             _ => Some(0),
         };

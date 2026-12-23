@@ -11,7 +11,7 @@ use std::io::Read as _;
 use flate2::read::ZlibDecoder;
 
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::numconv::wrap_usize_u32;
+use crate::numconv::{wrap_u8_u16, wrap_usize_u32};
 
 /// Converted image payload.
 #[derive(Debug, Clone)]
@@ -175,9 +175,9 @@ fn lossless_to_rgba(
                 .take(pixel_width * pixel_height)
             {
                 let value = u16::from_be_bytes([chunk[0], chunk[1]]);
-                let r = ((value >> 10) & 0x1F) as u8;
-                let g = ((value >> 5) & 0x1F) as u8;
-                let b = (value & 0x1F) as u8;
+                let r = wrap_u8_u16((value >> 10) & 0x1F);
+                let g = wrap_u8_u16((value >> 5) & 0x1F);
+                let b = wrap_u8_u16(value & 0x1F);
                 rgba.extend_from_slice(&[
                     (r << 3) | (r >> 2),
                     (g << 3) | (g >> 2),

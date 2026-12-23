@@ -13,8 +13,8 @@ use super::{
 };
 use crate::flash::ecma::number_to_string::big_path::HardBigLoopArgs;
 use crate::numconv::{
-    sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_u32,
-    wrap_u32_u64, wrap_usize_i32,
+    sat_i32, wrap_i32, wrap_i32_u32, wrap_i32_u64, wrap_i32_usize, wrap_i64_u64, wrap_u8_i32,
+    wrap_u32, wrap_u32_u64, wrap_usize_i32,
 };
 
 impl EcmaNumberToString {
@@ -223,13 +223,13 @@ impl EcmaNumberToString {
             bits /= 10;
         }
         while bits != 0 {
-            digits0[wrap_usize_i32(digitno)] = (c + i32::from(b'0')) as u8;
+            digits0[wrap_usize_i32(digitno)] = wrap_u8_i32(c + i32::from(b'0'));
             digitno -= 1;
             dec_exp += 1;
             c = wrap_i32_u64(bits % 10);
             bits /= 10;
         }
-        digits0[wrap_usize_i32(digitno)] = (c + i32::from(b'0')) as u8;
+        digits0[wrap_usize_i32(digitno)] = wrap_u8_i32(c + i32::from(b'0'));
         let ndigits = wrap_usize_i32(20 - digitno);
         let digits = digits0[wrap_usize_i32(digitno)..wrap_usize_i32(digitno) + ndigits].to_vec();
         Some(Self {
@@ -343,7 +343,7 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
     if q == 0 && !high {
         dec_exponent -= 1;
     } else {
-        digits0[ndigit] = b'0' + q as u8;
+        digits0[ndigit] = b'0' + wrap_u8_i32(q);
         ndigit += 1;
     }
 
@@ -368,7 +368,7 @@ fn hard_long_loop(args: &HardLongLoopArgs) -> HardOutcome {
         if low && q == 0 {
             break;
         }
-        digits0[ndigit] = b'0' + q as u8;
+        digits0[ndigit] = b'0' + wrap_u8_i32(q);
         ndigit += 1;
     }
 

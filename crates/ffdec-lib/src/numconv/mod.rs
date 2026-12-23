@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Central numeric conversion helpers: the handful of
+//! cast/comparison shapes the port needs, each with its
+//! own conversion semantics stated once here instead of
+//! per-call-site attributes.
+
+pub mod float;
+pub mod wrap;
+
+pub use float::*;
+pub use wrap::*;

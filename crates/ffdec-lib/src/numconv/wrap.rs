@@ -1,61 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Central numeric conversion helpers: the handful of
-//! cast/comparison shapes the port needs, each with its
-//! own conversion semantics stated once here instead of
-//! per-call-site attributes.
-
-/// Exact `f64` equality (copied coordinates, endpoint
-/// parameters, degeneracy tests). Semantics are plain
-/// `==`: `-0.0 == 0.0` and `NaN != NaN`.
-#[must_use]
-pub const fn exact_eq(a: f64, b: f64) -> bool {
-    a == b
-}
-
-/// Saturating float-to-`i32` cast with truncation
-/// toward zero (Rust `as` semantics).
-#[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float-to-int cast saturates (Rust `as` semantics)"
-)]
-pub const fn sat_i32(value: f64) -> i32 {
-    value as i32
-}
-
-/// Saturating float-to-`i64` cast with truncation
-/// toward zero (Rust `as` semantics).
-#[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "float-to-int cast saturates (Rust `as` semantics)"
-)]
-pub const fn sat_i64(value: f64) -> i64 {
-    value as i64
-}
-
-/// Saturating float-to-`u32` cast with truncation
-/// toward zero (Rust `as` semantics).
-#[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "float-to-unsigned cast saturates (Rust `as` semantics)"
-)]
-pub const fn sat_u32(value: f64) -> u32 {
-    value as u32
-}
-
-/// Rust-rounding float to `i32`: round half away from
-/// zero, then saturating cast.
-#[must_use]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "rounded value is integral; the saturating cast is the intended narrowing"
-)]
-pub fn round_to_i32(value: f64) -> i32 {
-    value.round() as i32
-}
+//! Wrapping integer narrowing/reinterpretation
+//! helpers of [`super`]: Java `(int)`/`(byte)` cast
+//! semantics stated once per source/target pair.
 
 /// Wrapping narrowing of an `i64` bit pattern to `i32`
 /// (low 32 bits, Java `(int)` cast semantics).
@@ -232,120 +178,150 @@ pub const fn wrap_usize_u32(value: u32) -> usize {
     value as usize
 }
 
-/// Saturating float-to-`usize` cast with truncation
-/// toward zero (Rust `as` semantics).
+/// Wrapping narrowing of a `u32` bit pattern to
+/// `u8` (low byte).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low byte of the value"
+)]
+pub const fn wrap_u8_u32(value: u32) -> u8 {
+    value as u8
+}
+
+/// Wrapping narrowing of an `i32` bit pattern to
+/// `u8` (low byte).
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "float-to-unsigned cast saturates (Rust `as` semantics)"
+    reason = "wrapping narrowing keeps the low byte of the value"
 )]
-pub const fn sat_usize(value: f64) -> usize {
-    value as usize
+pub const fn wrap_u8_i32(value: i32) -> u8 {
+    value as u8
 }
 
-/// `Ordering` widened to its `i32` discriminant
-/// (-1/0/1).
-#[must_use]
-pub const fn ordering_i32(value: std::cmp::Ordering) -> i32 {
-    value as i32
-}
-
-/// Narrowing `f64` to `f32` (single-precision
-/// parameters in the SWF fixed-point formats).
+/// Wrapping narrowing of a `usize` bit pattern to
+/// `u8` (low byte).
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "double-to-single narrowing is the destination format precision"
+    reason = "wrapping narrowing keeps the low byte of the count value"
 )]
-pub const fn narrow_f32(value: f64) -> f32 {
-    value as f32
+pub const fn wrap_u8_usize(value: usize) -> u8 {
+    value as u8
 }
 
-/// Count `usize` widened to `f32`.
+/// Wrapping narrowing of a `u32` bit pattern to
+/// `u16` (low 16 bits).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "counts widen to single precision; loss above 2^24 is by design"
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low 16 bits of the value"
 )]
-pub const fn count_f32(value: usize) -> f32 {
-    value as f32
+pub const fn wrap_u16_u32(value: u32) -> u16 {
+    value as u16
 }
 
-/// Count `i32` widened to `f32`.
+/// Wrapping narrowing of an `i32` bit pattern to
+/// `u16` (low 16 bits).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "counts widen to single precision; loss above 2^24 is by design"
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "wrapping narrowing keeps the low 16 bits of the value"
 )]
-pub const fn count_f32_i32(value: i32) -> f32 {
-    value as f32
+pub const fn wrap_u16_i32(value: i32) -> u16 {
+    value as u16
 }
 
-/// Count `i64` widened to `f32`.
+/// Reinterpretation of a `u8` bit pattern as `i8`
+/// (sign bit is data).
+#[must_use]
+pub const fn wrap_i8_u8(value: u8) -> i8 {
+    value.cast_signed()
+}
+
+/// Wrapping narrowing of an `i32` bit pattern to
+/// `i8` (low byte, sign-extended by the target type).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "longs widen to single precision; loss above 2^24 is by design"
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low byte of the operand"
 )]
-pub const fn count_f32_i64(value: i64) -> f32 {
-    value as f32
+pub const fn wrap_i8_i32(value: i32) -> i8 {
+    value as i8
 }
 
-/// Count `u32` widened to `f32`.
+/// Wrapping narrowing of an `i64` bit pattern to
+/// `i8` (low byte).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "counts widen to single precision; loss above 2^24 is by design"
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low byte of the operand"
 )]
-pub const fn count_f32_u32(value: u32) -> f32 {
-    value as f32
+pub const fn wrap_i8_i64(value: i64) -> i8 {
+    value as i8
 }
 
-/// Count/index `usize` widened to `f64` (values above
-/// 2^53 lose integer precision by design of the
-/// EcmaScript number format).
+/// Reinterpretation of a `u16` bit pattern as `i16`
+/// (sign bit is data).
+#[must_use]
+pub const fn wrap_i16_u16(value: u16) -> i16 {
+    value.cast_signed()
+}
+
+/// Wrapping narrowing of an `i32` bit pattern to
+/// `i16` (low 16 bits).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "counts widen to double; precision loss above 2^53 is by design"
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low 16 bits of the operand"
 )]
-pub const fn count_f64(value: usize) -> f64 {
-    value as f64
+pub const fn wrap_i16_i32(value: i32) -> i16 {
+    value as i16
 }
 
-/// Count `u32` widened to `f64` (exact for all `u32`
-/// values, which stay below 2^53).
-#[must_use]
-pub const fn count_f64_u32(value: u32) -> f64 {
-    value as f64
-}
-
-/// Count `i64` widened to `f64` (lossy above 2^53 by
-/// design of the EcmaScript number format).
+/// Wrapping narrowing of an `i64` bit pattern to
+/// `i16` (low 16 bits).
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "longs widen to double (lossy above 2^53 by design)"
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low 16 bits of the operand"
 )]
-pub const fn count_f64_i64(value: i64) -> f64 {
-    value as f64
+pub const fn wrap_i16_i64(value: i64) -> i16 {
+    value as i16
 }
 
-/// Count `u64` widened to `f64` (lossy above 2^53 by
-/// design of the EcmaScript number format).
+/// Widening `i32` to `u64` bit pattern.
 #[must_use]
 #[expect(
-    clippy::cast_precision_loss,
-    reason = "counts widen to double (lossy above 2^53 by design)"
+    clippy::cast_sign_loss,
+    reason = "bit pattern is reinterpreted unsigned widened value"
 )]
-pub const fn count_f64_u64(value: u64) -> f64 {
-    value as f64
+pub const fn wrap_u64_i32(value: i32) -> u64 {
+    value as u64
 }
 
-/// Count `i32` widened to `f64` (exact for all `i32`
-/// values, which stay below 2^53 in magnitude).
+/// Wrapping narrowing of an `i64` bit pattern to
+/// `u8` (low byte).
 #[must_use]
-pub const fn count_f64_i32(value: i32) -> f64 {
-    value as f64
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "wrapping narrowing keeps the low byte of the value"
+)]
+pub const fn wrap_u8_i64(value: i64) -> u8 {
+    value as u8
+}
+
+/// Wrapping narrowing of a `u16` bit pattern to
+/// `u8` (low byte).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "wrapping narrowing keeps the low byte of the pixel component"
+)]
+pub const fn wrap_u8_u16(value: u16) -> u8 {
+    value as u8
 }

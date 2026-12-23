@@ -9,6 +9,7 @@
 //! leading-bit test shifts a two-hex-digit value by 15.
 
 use crate::flash::EcmaValue;
+use crate::numconv::wrap_u8_i32;
 
 /// Java `toHex` (EcmaScript.java:738-740): hex digit for
 /// values < 10 uppercase-letters beyond; the Java `(char)`
@@ -83,7 +84,7 @@ fn custom_decode(input: &str, reserved_set: &str) -> String {
                             .collect();
                         bytes.extend_from_slice(original.as_bytes());
                     } else {
-                        bytes.push(b_value as u8);
+                        bytes.push(wrap_u8_i32(b_value));
                     }
                 } else {
                     // Dead branch upstream (see module doc);
@@ -94,7 +95,7 @@ fn custom_decode(input: &str, reserved_set: &str) -> String {
                             Err(()) => break,
                         }
                         msb = (b_value >> 15) & 1;
-                        bytes.push(b_value as u8);
+                        bytes.push(wrap_u8_i32(b_value));
                         k += 3;
                     }
                 }

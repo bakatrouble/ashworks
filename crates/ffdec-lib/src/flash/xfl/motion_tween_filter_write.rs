@@ -8,7 +8,7 @@ use ash_xfl::{MotionKeyframe, MotionProperty, RawAttrs};
 use crate::flash::xfl::classic_tween_detector::Sample;
 use crate::flash::xfl::filter_tween_detector::FilterChannel;
 use crate::flash::xfl::filter_tween_detector::strength_percent;
-use crate::numconv::{count_f64_i64, sat_u32};
+use crate::numconv::{count_f64_i64, sat_u8, sat_u32};
 
 fn base_attrs() -> RawAttrs {
     RawAttrs::from([
@@ -196,12 +196,7 @@ fn gradient_property(
         let mut indexes: Vec<u8> = Vec::with_capacity(filter.gradient_stops);
         for stop in 0..filter.gradient_stops {
             colors.push(packed_color(&sample.values, base + 5 * stop));
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "ratio byte 0..=255 integral channel value"
-            )]
-            let index = sample.values[base + 5 * stop + 4] as u8;
+            let index = sat_u8(sample.values[base + 5 * stop + 4]);
             indexes.push(index);
         }
         keyframes.push(MotionKeyframe {

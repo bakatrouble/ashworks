@@ -14,6 +14,7 @@
 //! checks continuation-byte shape) with U+FFFD;
 //! the port finishes with `String::from_utf8_lossy`,
 //! the same replacement stance.
+use crate::numconv::wrap_u8_u32;
 
 /// Marker text for one invalid byte (Java
 /// `escapeInvalidUtf8Char`, Utf8Helper.java:157-160).
@@ -130,11 +131,7 @@ pub fn utf8_get_bytes(text: &str) -> Vec<u8> {
     let mut search_from = 0_usize;
     while let Some((marker_start, marker_end, value)) = find_invalid_marker(bytes, search_from) {
         out.extend_from_slice(&bytes[start..marker_start]);
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "byteArrayOutputStream.write(int) keeps the low byte"
-        )]
-        out.push(value as u8);
+        out.push(wrap_u8_u32(value));
         start = marker_end;
         search_from = marker_end;
     }

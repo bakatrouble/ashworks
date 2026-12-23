@@ -19,16 +19,10 @@
 //! `writeTag`, `flash/flv/FLVOutputStream.java:157-186`, and
 //! `AUDIODATA.getBytes`, `flash/flv/AUDIODATA.java:153-166`).
 
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "SWF sound fields are UB[2]/UB[4] codes and RIFF sizes bounded by in-memory buffers"
-)]
-
 use crate::flash::tags::define_sound_tag::DefineSoundTag;
 
 use super::modes::sound_export_mode::SoundExportMode;
-use crate::numconv::{wrap_u32, wrap_u32_usize};
+use crate::numconv::{wrap_u8_i32, wrap_u8_u32, wrap_u8_usize, wrap_u32, wrap_u32_usize};
 
 /// Sound format ids (Java `SoundFormat.FORMAT_*`,
 /// `SoundFormat.java:53-67`).
@@ -124,7 +118,7 @@ pub enum SoundExportError {
 
 fn write_le(out: &mut Vec<u8>, value: u32, bytes: usize) {
     for i in 0..bytes {
-        out.push((value >> (8 * i)) as u8);
+        out.push(wrap_u8_u32(value >> (8 * i)));
     }
 }
 
@@ -165,8 +159,8 @@ fn create_wav_from_pcm(rate_hz: i32, sample16bit: bool, stereo: bool, data: &[u8
 fn wrap_flv(tag: &DefineSoundTag, data: &[u8]) -> Vec<u8> {
     let mut audio = Vec::new();
     // AUDIODATA.getBytes: UB[4] format, UB[2] rate, UB[1] size, UB[1] type.
-    let first = ((tag.sound_format as u8) << 4)
-        | (((tag.sound_rate as u8) & 0x3) << 2)
+    let first = ((wrap_u8_i32(tag.sound_format)) << 4)
+        | (((wrap_u8_i32(tag.sound_rate)) & 0x3) << 2)
         | ((u8::from(tag.sound_size)) << 1)
         | u8::from(tag.sound_type);
     audio.push(first);
@@ -183,9 +177,9 @@ fn wrap_flv(tag: &DefineSoundTag, data: &[u8]) -> Vec<u8> {
     // UI24 stream id 0, payload, PreviousTagSize.
     out.push(8);
     let size = audio.len();
-    out.push((size >> 16) as u8);
-    out.push((size >> 8) as u8);
-    out.push(size as u8);
+    out.push(wrap_u8_usize(size >> 16));
+    out.push(wrap_u8_usize(size >> 8));
+    out.push(wrap_u8_usize(size));
     out.extend_from_slice(&[0, 0, 0, 0]);
     out.extend_from_slice(&[0, 0, 0]);
     out.extend_from_slice(&audio);

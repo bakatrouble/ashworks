@@ -10,20 +10,10 @@
 //! `big_path` holds the `BigInteger` cache/helpers and
 //! the hard-case big loop (:450-589, :590-693).
 
-#[expect(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
-)]
 pub mod big_path;
-#[expect(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "int/long narrowing casts replicated (exponents and digit quotients are range-checked by construction)"
-)]
 pub mod construction;
 
-use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_usize_i32};
+use crate::numconv::{wrap_i32_u32, wrap_i32_usize, wrap_u8_i32, wrap_usize_i32};
 use std::fmt;
 
 /// IEEE-754 constants (EcmaNumberToString.java:56-63).
@@ -141,11 +131,6 @@ impl EcmaNumberToString {
     }
 
     /// Java `toString` (EcmaNumberToString.java:725-790).
-    #[expect(
-        clippy::cast_sign_loss,
-        clippy::cast_possible_truncation,
-        reason = "decimalExponent/digit values are range-checked by the branch conditions by design in"
-    )]
     fn render(&self) -> String {
         let mut sb = String::with_capacity(32);
         if self.is_negative {
@@ -200,14 +185,14 @@ impl EcmaNumberToString {
                 (e, e)
             };
             if exponent > 99 {
-                sb.push(((e / 100) as u8 + b'0') as char);
+                sb.push((wrap_u8_i32(e / 100) + b'0') as char);
                 e %= 100;
             }
             if exponent > 9 {
-                sb.push(((e / 10) as u8 + b'0') as char);
+                sb.push((wrap_u8_i32(e / 10) + b'0') as char);
                 e %= 10;
             }
-            sb.push((e as u8 + b'0') as char);
+            sb.push((wrap_u8_i32(e) + b'0') as char);
         }
         sb
     }
