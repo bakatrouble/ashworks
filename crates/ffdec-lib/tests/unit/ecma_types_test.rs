@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
@@ -21,7 +22,6 @@ use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::ecma::array_type::ArrayType;
 use ffdec_lib::flash::ecma::object_type::ObjectType;
 use ffdec_lib::flash::ecma::{EcmaType, ecma_type_of};
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::callable::Callable;

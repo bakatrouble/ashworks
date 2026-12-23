@@ -283,12 +283,12 @@ pub mod convert_o_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::dotted_chain::DottedChain;
     use crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException;
     use crate::flash::abc::avm2::instructions::avm2_instructions::ConvertO;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::instructions::types::coerce_or_convert_type_ins::CoerceOrConvertTypeIns;
     use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
-    use crate::graph::dotted_chain::DottedChain;
     use crate::graph::item_arena::ItemId;
     use crate::graph::item_arena::alloc_current;
 

@@ -28,10 +28,10 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::exporters::exported_file::make_file_name;
 use crate::flash::swf::Swf;
-use crate::graph::dotted_chain::DottedChain;
 
 pub mod batch;
 pub mod batch_pack_accessors;

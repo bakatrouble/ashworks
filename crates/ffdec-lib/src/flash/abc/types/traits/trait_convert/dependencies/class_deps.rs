@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Class, Instance, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
@@ -26,7 +27,6 @@ use crate::flash::exporters::script::dependency_parser::{
 };
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::base_dependencies;
 use super::traits_get_dependencies;

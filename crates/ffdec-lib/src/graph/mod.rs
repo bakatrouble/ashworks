@@ -10,7 +10,6 @@ pub mod block;
 pub mod compilation_exception;
 pub mod decimal128;
 pub mod decimal128_dpd_table;
-pub mod dotted_chain;
 pub mod ecma;
 pub mod equals_type_item;
 pub mod eval_value;

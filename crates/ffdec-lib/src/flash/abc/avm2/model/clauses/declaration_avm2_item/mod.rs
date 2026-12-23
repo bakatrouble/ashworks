@@ -13,7 +13,7 @@
 mod arena_copy;
 mod tokens_dispatch;
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::TargetBase;
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::item_arena::{ItemArena, ItemId};

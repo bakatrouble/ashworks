@@ -3,9 +3,9 @@
 //! walkers, exceptions) with expectations taken from the Java
 //! sources named in each test.
 
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::graph::basic_prev_next_walker::BasicPrevNextWalker;
 use ffdec_lib::graph::compilation_exception::CompilationException;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_part::{GraphPart, part_eq};
 use ffdec_lib::graph::graph_part_edge::GraphPartEdge;
 use ffdec_lib::graph::graph_path::GraphPath;

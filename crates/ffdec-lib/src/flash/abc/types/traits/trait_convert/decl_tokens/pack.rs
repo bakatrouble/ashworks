@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Trait;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
@@ -24,7 +25,6 @@ use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, find_body_rc, is_package_kind, simple_kind,
 };
 use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
-use crate::graph::dotted_chain::DottedChain;
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;

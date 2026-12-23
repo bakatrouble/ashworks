@@ -36,7 +36,7 @@ use std::collections::HashSet;
 use ash_abc_core::constant_pool::Multiname;
 use ash_abc_core::structured::Trait;
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 use super::Avm2ConstantPool;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;

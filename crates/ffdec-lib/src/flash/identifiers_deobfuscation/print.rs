@@ -25,8 +25,8 @@ use super::{
     FOO_CHARACTERS, FOO_JOIN_CHARACTERS, SAFE_CLASS_PREFIX, SAFE_PACKAGE_PREFIX,
     SAFE_STRING_PREFIX, auto_deobfuscate_identifiers,
 };
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_tokens::ItemTokens;
 
 thread_local! {

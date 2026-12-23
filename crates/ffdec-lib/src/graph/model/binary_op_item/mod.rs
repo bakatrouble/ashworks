@@ -24,7 +24,7 @@ use std::rc::Rc;
 use ash_ast::as2::ast::{BinaryOperator, ExprKind as As2ExprKind};
 use ash_ast::as2::span::{Span as As2Span, Spanned as As2Spanned};
 
-use crate::graph::dotted_chain::java_string_hash;
+use crate::dotted_chain::java_string_hash;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
 use crate::graph::graph_target_dialect::GraphTargetDialect;

@@ -8,11 +8,11 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Method, MethodBody};
 
 use super::Avm2Code;
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 use crate::flash::abc::types::traits::trait_convert::value_kind_as_string;
 use crate::flash::ecma::number_to_string;
-use crate::graph::dotted_chain::DottedChain;
 
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
 use crate::flash::identifiers_deobfuscation::print::print_identifier;

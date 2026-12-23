@@ -17,6 +17,7 @@
 //! This crate is LGPL-3.0-or-later and is for inspection/decompilation
 //! tooling only; it is never linked into compiler crates.
 
+pub mod dotted_chain;
 pub mod flash;
 pub mod graph;
 pub mod helpers;

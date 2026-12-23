@@ -13,7 +13,7 @@
 
 use std::collections::HashSet;
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 use super::Avm2ConstantPool;
 use super::name_resolution::{

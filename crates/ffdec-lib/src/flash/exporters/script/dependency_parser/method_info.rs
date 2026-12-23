@@ -28,6 +28,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
@@ -35,7 +36,6 @@ use crate::flash::abc::types::traits::trait_convert::traits_get_dependencies;
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
-use crate::graph::dotted_chain::DottedChain;
 
 fn lookup_body_by_index(
     abc: &Abc,

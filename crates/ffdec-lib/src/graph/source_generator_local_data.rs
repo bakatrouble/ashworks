@@ -17,8 +17,8 @@ use std::collections::HashMap;
 
 use ash_abc_core::structured::{Exception, MethodBody, Script};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::item_arena::ItemId;

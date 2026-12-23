@@ -11,6 +11,7 @@ use std::rc::Rc;
 use ash_abc_core::structured::MethodBody;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, KIND_PACKAGE, namespace_kind_to_prefix,
 };
@@ -24,7 +25,6 @@ use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm
 use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::ensure_unit;

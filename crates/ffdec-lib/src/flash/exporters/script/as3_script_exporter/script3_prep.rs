@@ -4,6 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     BatchPackOutcome, BatchPackSettings, to_source_packs_parallel_indexed,
@@ -11,7 +12,6 @@ use crate::flash::abc::types::traits::trait_convert::script_pack::{
 use crate::flash::abc::types::traits::trait_convert::{ScriptPack, embed_lines_by_class};
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::swf::Swf;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Settings/include-classes prep bundle of
 /// [`export_action_script3`].

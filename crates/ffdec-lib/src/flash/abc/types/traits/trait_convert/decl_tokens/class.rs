@@ -7,11 +7,11 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
 use crate::flash::abc::types::traits::trait_convert::class_trait::TraitKindFilter;
-use crate::graph::dotted_chain::DottedChain;
 use crate::ir::Stmt;
 
 use super::super::namespaces::GeneratedNamespaces;

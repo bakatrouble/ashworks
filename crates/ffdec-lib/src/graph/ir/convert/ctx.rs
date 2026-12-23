@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use crate::graph::ir::eval::EvalCtx;
 use crate::graph::ir::{Dialect, Expr, ExprRef};
 use crate::graph::item_arena::{ItemBox, ItemId, with_item};

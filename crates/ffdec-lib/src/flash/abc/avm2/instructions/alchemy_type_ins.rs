@@ -6,7 +6,7 @@
 //! [`AlchemyTypeIns::alchemy_package`] (a fresh
 //! `DottedChain` per call).
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 use super::ins_behavior::InsBehavior;
 

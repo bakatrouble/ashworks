@@ -24,9 +24,9 @@ use std::hash::{Hash, Hasher};
 
 use ash_abc_core::structured::Abc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::graph::compilation_exception::CompilationException;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Custom namespace kind (Java `KIND_NAMESPACE_CUSTOM`).
 pub const KIND_NAMESPACE_CUSTOM: i32 = -2;

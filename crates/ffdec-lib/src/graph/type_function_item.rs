@@ -5,7 +5,7 @@
 //! Java statics (`BOOLEAN`/`STRING`/`ARRAY`) become associated
 //! functions; `UNBOUNDED` aliases `TypeItem.UNBOUNDED`.
 
-use crate::graph::dotted_chain::java_string_hash;
+use crate::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;

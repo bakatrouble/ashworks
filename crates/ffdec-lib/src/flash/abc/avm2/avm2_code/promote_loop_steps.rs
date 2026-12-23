@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::ins_behavior::executing_name_resolution::is_slot_const_trait;
 use crate::flash::abc::types::assigned_value::AssignedValueIr;
@@ -15,7 +16,6 @@ use crate::flash::abc::types::convert_data::TraitKey;
 use crate::flash::abc::types::traits::trait_convert::{
     TRAIT_INSTANCE_INITIALIZER, TRAIT_SCRIPT_INITIALIZER,
 };
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use ash_abc_core::structured::MethodBody;
 

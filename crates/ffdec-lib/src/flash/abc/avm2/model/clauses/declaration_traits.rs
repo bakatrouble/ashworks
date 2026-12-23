@@ -2,7 +2,7 @@
 //! Declaration item helpers/trait impls split from
 //! `declaration_avm2_item` for the layout limit.
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 

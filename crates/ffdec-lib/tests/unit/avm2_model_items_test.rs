@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use ffdec_lib::flash::abc::avm2::model::boolean_avm2_item::BooleanAvm2Item;
@@ -15,7 +16,6 @@ use ffdec_lib::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::with_item;

@@ -4,7 +4,7 @@
 //! converted from the ABC structures by `decl_tokens` and
 //! printed by `ir/tokens/as3.rs`.
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use std::rc::Rc;
 
 /// AS3 declaration kind for [`super::Stmt::As3Method`].

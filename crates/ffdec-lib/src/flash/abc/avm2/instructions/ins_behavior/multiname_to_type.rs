@@ -4,6 +4,7 @@
 
 use std::collections::HashSet;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_PRIVATE;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::{
@@ -17,7 +18,6 @@ use crate::flash::abc::avm2::instructions::generated::definition_table::{
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::flash::abc::avm2::parser::script::abc_indexing::is_cyclic_type_name;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 

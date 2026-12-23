@@ -8,13 +8,13 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
 use ffdec_lib::flash::helpers::code_formatting::CodeFormatting;
 use ffdec_lib::flash::source_generator_local_data::SourceGeneratorLocalData;
 use ffdec_lib::graph::compilation_exception::CompilationException;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;

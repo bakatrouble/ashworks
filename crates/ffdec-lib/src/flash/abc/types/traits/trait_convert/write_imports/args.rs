@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::super::namespaces::GeneratedNamespaces;
 

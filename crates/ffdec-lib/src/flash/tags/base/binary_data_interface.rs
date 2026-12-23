@@ -11,9 +11,9 @@
 
 use std::collections::HashSet;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::packers::packer::{Packer, PackerKind};
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::packed_binary_data::PackedBinaryData;
 

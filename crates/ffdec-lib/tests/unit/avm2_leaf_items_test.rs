@@ -7,6 +7,7 @@
 use ash_ast::as2::ast::BinaryOperator;
 use std::rc::Rc;
 
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
@@ -31,7 +32,6 @@ use ffdec_lib::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNew
 use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::exit_item::is_exit_item;

@@ -23,7 +23,7 @@ use super::avm2_item::{Avm2Item, Avm2ItemBase};
 use super::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
 use super::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
 use super::string_avm2_item::StringAvm2Item;
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;

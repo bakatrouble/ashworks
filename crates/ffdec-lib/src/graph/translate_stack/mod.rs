@@ -40,8 +40,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::dotted_chain::DottedChain;
 use crate::graph::base_local_data::BaseLocalData;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::ir::convert::ConversionMemo;
 use crate::graph::ir::counters::add_cloned;
 use crate::graph::ir::eval::EvalCtx;

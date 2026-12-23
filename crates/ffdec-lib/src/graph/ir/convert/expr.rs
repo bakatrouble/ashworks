@@ -35,9 +35,9 @@ use crate::graph::model::true_item::TrueItem;
 
 use super::member::{convert_member_like, unwrap_dup_ref};
 use super::{ConvertCtx, convert_expr, convert_ty_opt};
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::model::avm2_item::render_item_empty;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::PRECEDENCE_MULTIPLICATIVE;
 use crate::graph::ir::counters::add_computed_skip;
 use crate::graph::ir::expr::{ExprKind, Lit, TypeExpr};

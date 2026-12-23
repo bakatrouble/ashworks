@@ -16,8 +16,8 @@ use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::Dialect;
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Print-time naming context (immutable during printing).
 #[derive(Debug, Clone)]

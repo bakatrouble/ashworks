@@ -51,6 +51,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
@@ -59,7 +60,6 @@ use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::GraphContext;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;

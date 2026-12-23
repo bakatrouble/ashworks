@@ -286,12 +286,12 @@ pub mod get_outer_scope_ins {
 
     use crate::flash::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
+    use crate::dotted_chain::DottedChain;
     use crate::flash::abc::avm2::instructions::avm2_instructions::GetOuterScope;
     use crate::flash::abc::avm2::instructions::instruction_set_at;
     use crate::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
     use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
     use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
-    use crate::graph::dotted_chain::DottedChain;
     use crate::graph::item_arena::alloc_current;
     use crate::graph::item_arena::with_item;
 

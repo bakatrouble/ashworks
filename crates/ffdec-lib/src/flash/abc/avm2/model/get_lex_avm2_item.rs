@@ -20,9 +20,9 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};

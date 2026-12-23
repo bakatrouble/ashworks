@@ -5,8 +5,8 @@
 
 use ash_abc_core::constant_pool::Multiname;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::asm_render::escape_pcode_string;
 use crate::flash::abc::avm2::avm2_constant_pool::KIND_EXPLICIT;

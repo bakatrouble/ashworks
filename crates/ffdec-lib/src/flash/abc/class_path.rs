@@ -7,7 +7,7 @@
 //! that SWF-bound form degrades to the raw form
 //! here, as elsewhere in the port).
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 use crate::numconv::wrap_i32_u64;
 use std::collections::hash_map::DefaultHasher;
 

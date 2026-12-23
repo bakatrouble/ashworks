@@ -10,8 +10,8 @@ use std::rc::Rc;
 
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::EcmaValue;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{PRECEDENCE_PRIMARY, TargetBase};
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};

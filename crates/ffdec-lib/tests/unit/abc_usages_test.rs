@@ -221,8 +221,8 @@ fn namespace_item_resolution_deferreds() {
 
 #[test]
 fn abc_root_small_types() {
+    use ffdec_lib::dotted_chain::DottedChain;
     use ffdec_lib::flash::abc::{AbcVersion, ClassPath, NotSameException, RenameType};
-    use ffdec_lib::graph::dotted_chain::DottedChain;
 
     // ABCVersion: defaults, compareTo, hashCode, and
     // the upstream always-true equals quirk.

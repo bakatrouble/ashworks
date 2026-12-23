@@ -20,12 +20,12 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::fast_hasher::fast_hash_map;

@@ -15,7 +15,7 @@
 //! export names here stay raw (`getCharacterExportFileName`
 //! upstream uses the raw dotted chain).
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 /// File-name sanitization (defined in `helpers::file_name`, a
 /// leaf shared with the dotted-chain file-path form);

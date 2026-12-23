@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::exporters::script::dependency::Dependency;
@@ -20,7 +21,6 @@ use crate::flash::exporters::script::dependency_parser::{
     parse_dependencies_from_method_info, parse_dependencies_from_new_functions,
 };
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
-use crate::graph::dotted_chain::DottedChain;
 
 const KIND_PACKAGE: i32 = 22;
 const KIND_PROTECTED: i32 = 24;

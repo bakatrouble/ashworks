@@ -14,11 +14,11 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, Script, Trait};
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::{
     AbcIndexing, PropertyDef, TypeRef, is_cyclic_type_name, multiname_to_type,
 };
-use ffdec_lib::graph::dotted_chain::DottedChain;
 
 fn trait_(name: u32, kind: u8, slot_or_disp: u32, type_or_target: u32) -> Trait {
     Trait {

@@ -20,6 +20,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::rename_type::RenameType;
 use crate::flash::helpers::get_next_id;
@@ -28,7 +29,6 @@ use crate::flash::identifiers_deobfuscation::print::foo_string;
 use crate::flash::identifiers_deobfuscation::rename::NamesMap;
 use crate::flash::identifiers_deobfuscation::valid::is_reserved_word2;
 use crate::flash::swf::Swf;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Default random-word size (Java
 /// `DEFAULT_FOO_SIZE`, AVM2Deobfuscation.java:42).

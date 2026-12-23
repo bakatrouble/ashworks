@@ -6,8 +6,8 @@
 
 use ash_ast::as3::ast::{BinOp, Expr as As3Expr, ExprKind as As3ExprKind};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};

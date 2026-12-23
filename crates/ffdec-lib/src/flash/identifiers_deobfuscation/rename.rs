@@ -6,11 +6,11 @@
 
 use std::collections::HashMap;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::rename_type::RenameType;
 use crate::flash::helpers::get_next_id;
 use crate::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::print::foo_string;
 use super::valid::{is_reserved_word, is_valid_name};

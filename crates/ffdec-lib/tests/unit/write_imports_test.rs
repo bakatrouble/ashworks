@@ -11,11 +11,11 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::convert_data::ConvertData;
 use ffdec_lib::flash::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
-use ffdec_lib::graph::dotted_chain::DottedChain;
 
 /// Strings: 0="" 1=pack 2=go 3=pack2 4=Thing
 /// 5=Object 6=val 7=Base. Namespaces: 0=any

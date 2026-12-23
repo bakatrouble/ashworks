@@ -6,13 +6,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_finish::FinishTraitListIrInputs;
 use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::{
     PromoteTraitInitializersIrInputs, PromoteTraitInitializersIrOutputs,
 };
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::model::local_data::{CreateInputs, LocalDataParts, RenderState, SharedContext};
 use crate::ir::final_passes;
 use crate::ir::{Dialect, ExprRef, Stmt};

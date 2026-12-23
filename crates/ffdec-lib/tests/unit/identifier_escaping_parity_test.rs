@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use ash_abc_core::constant_pool::{ConstantPool, Multiname};
 use ash_abc_core::structured::{Abc, Metadata, Method, Script, Trait};
+use ffdec_lib::dotted_chain::DottedChain;
 use ffdec_lib::flash::abc::avm2::avm2_code::method_asm::method_param_specs;
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
@@ -29,7 +30,6 @@ use ffdec_lib::flash::helpers::utf8_codec::{utf8_decode, utf8_get_bytes, utf8_st
 use ffdec_lib::flash::identifiers_deobfuscation::print::{
     clear_cache, print_identifier_detached, print_type_text,
 };
-use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::ir::lower::expr_source;
 use ffdec_lib::ir::names::PrintCtx;

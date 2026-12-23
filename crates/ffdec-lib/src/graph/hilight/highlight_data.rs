@@ -11,7 +11,7 @@
 //! `src_data`) because item printing mutates it
 //! (`getSrcData().localName = ...`).
 
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 use super::highlight_special_type::HighlightSpecialType;
 

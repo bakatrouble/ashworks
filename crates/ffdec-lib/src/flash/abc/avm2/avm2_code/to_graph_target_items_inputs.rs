@@ -8,9 +8,9 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::scope_stack::ScopeStack;
 

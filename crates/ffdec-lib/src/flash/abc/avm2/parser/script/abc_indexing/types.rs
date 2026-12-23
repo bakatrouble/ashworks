@@ -6,8 +6,8 @@ use std::collections::HashSet;
 
 use ash_abc_core::structured::Trait;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::graph::dotted_chain::DottedChain;
 
 /// Namespace kinds (Java `Namespace.KIND_*`).
 pub const KIND_NAMESPACE: i32 = 8;

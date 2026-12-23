@@ -8,6 +8,7 @@
 
 use std::rc::Rc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::instructions::ins_behavior::InsTranslateCtx;
 use crate::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use crate::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
@@ -16,7 +17,6 @@ use crate::flash::abc::avm2::model::operations::pre_decrement_avm2_item::PreDecr
 use crate::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
-use crate::graph::dotted_chain::DottedChain;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::push_item::PushItem;

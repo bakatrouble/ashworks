@@ -32,8 +32,8 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
+use crate::dotted_chain::java_string_hash;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
-use crate::graph::dotted_chain::java_string_hash;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 use crate::graph::scope_stack::ScopeStack;

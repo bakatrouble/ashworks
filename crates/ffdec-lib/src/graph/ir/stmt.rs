@@ -9,7 +9,7 @@ use crate::graph::graph_part::GraphPartRef;
 
 use super::as3_decl::{As3Metadata, As3MethodKind, As3Param, ConvertedAs3Method};
 use super::{Catch, ExprRef, SwitchCase, TypeExpr};
-use crate::graph::dotted_chain::DottedChain;
+use crate::dotted_chain::DottedChain;
 
 /// Statement kinds.
 #[derive(Debug, Clone, PartialEq)]

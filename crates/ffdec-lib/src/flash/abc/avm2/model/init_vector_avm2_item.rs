@@ -16,8 +16,8 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::PRECEDENCE_PRIMARY;
 use crate::graph::graph_target_item::objects_value_equals;
 use crate::graph::item_arena::ItemArena;

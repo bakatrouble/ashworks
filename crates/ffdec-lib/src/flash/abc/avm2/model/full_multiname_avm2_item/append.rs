@@ -8,10 +8,10 @@ use std::fmt::Write as _;
 use ash_ast::as3::ast::{Expr as As3Expr, ExprKind as As3ExprKind};
 use ash_ids::Symbol;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::{
     Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
 };
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::item_tokens::ItemTokens;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 

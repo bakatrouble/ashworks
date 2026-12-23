@@ -23,10 +23,10 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, MethodBody};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::scope_stack::ScopeStack;
 

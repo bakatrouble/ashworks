@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::Abc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::avm2_runtime_info::Avm2RuntimeInfo;
@@ -16,7 +17,6 @@ use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2Verify
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::behavior_for;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
-use crate::graph::dotted_chain::DottedChain;
 
 use super::Avm2Code;
 use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::BRANCH_TARGET_INVALID_INSTRUCTION;

@@ -15,6 +15,7 @@ use std::rc::Rc;
 use super::Lower;
 use super::decl::{attrs_of, metadata_of};
 use super::names;
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::types::traits::trait_convert::decl_tokens::common::{
     metadata_entries, modifiers_string,
@@ -22,7 +23,6 @@ use crate::flash::abc::types::traits::trait_convert::decl_tokens::common::{
 use crate::flash::abc::types::traits::trait_convert::value_kind::{
     is_namespace_value_kind, value_kind_as_string,
 };
-use crate::graph::dotted_chain::DottedChain;
 use crate::graph::ir::Stmt;
 use crate::graph::ir::names::PrintCtx;
 

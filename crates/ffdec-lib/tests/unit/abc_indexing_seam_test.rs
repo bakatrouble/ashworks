@@ -68,8 +68,8 @@ fn lexical_fixture_abc() -> Rc<Abc> {
 
 #[test]
 fn lexical_package_property_name_with_index() {
+    use ffdec_lib::dotted_chain::DottedChain;
     use ffdec_lib::flash::abc::avm2::model::avm2_item::format_property::get_lexical_package_property_name;
-    use ffdec_lib::graph::dotted_chain::DottedChain;
     use ffdec_lib::graph::model::local_data::LocalDataParts;
 
     let abc = lexical_fixture_abc();

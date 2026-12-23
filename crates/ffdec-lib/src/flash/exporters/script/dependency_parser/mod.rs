@@ -25,12 +25,12 @@ use std::rc::Rc;
 use ash_abc_core::constant_pool::Multiname as PoolMultiname;
 use ash_abc_core::structured::Abc;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::exporters::script::dependency::Dependency;
 use crate::flash::exporters::script::dependency_type::DependencyType;
 use crate::flash::exporters::script::namespace_uses::NamespaceUses;
-use crate::graph::dotted_chain::DottedChain;
 
 pub mod abc_namespaces;
 pub mod method_info;

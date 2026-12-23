@@ -25,13 +25,13 @@ use std::sync::atomic::Ordering;
 
 use ash_abc_core::structured::{Abc, MethodBody};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::convert_exception::ConvertException;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::graph::dotted_chain::DottedChain;
 
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;

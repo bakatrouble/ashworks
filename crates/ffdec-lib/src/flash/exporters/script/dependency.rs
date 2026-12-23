@@ -3,8 +3,8 @@
 
 use std::fmt;
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::exporters::script::dependency_type::DependencyType;
-use crate::graph::dotted_chain::DottedChain;
 
 /// One recorded dependency (Java `Dependency`).
 #[derive(Debug, Clone, PartialEq, Eq)]

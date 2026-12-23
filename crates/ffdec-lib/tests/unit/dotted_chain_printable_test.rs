@@ -23,7 +23,7 @@ fn empty_swf() -> Swf {
 
 #[test]
 fn dotted_chain_printable_forms() {
-    use ffdec_lib::graph::dotted_chain::DottedChain;
+    use ffdec_lib::dotted_chain::DottedChain;
     use ffdec_lib::graph::item_enum::GraphItem;
     use ffdec_lib::graph::model::local_data::{LocalDataParts, RenderState, SharedContext};
     use ffdec_lib::graph::type_item::TypeItem;

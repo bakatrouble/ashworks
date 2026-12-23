@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::dotted_chain::DottedChain;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::graph::dotted_chain::DottedChain;
 
 /// No-op (see module docs): kept so batch call sites retain
 /// their prefetch seam.
