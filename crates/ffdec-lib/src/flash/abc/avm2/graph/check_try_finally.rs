@@ -9,9 +9,9 @@ use super::finally_setup::{FinallyPhaseResult, phase_finally_setup};
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{ExprKind, Stmt};
@@ -20,10 +20,10 @@ use super::Avm2Graph;
 use super::FINALLY_KIND_STACK_BASED;
 use super::FINALLY_KIND_UNKNOWN;
 use super::selector_saves::remove_finally_selector_saves;
-use crate::graph::graph::translate_part::translate_part;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::scope_stack::ScopeStack;
+use crate::graph::structure::translate_part::translate_part;
 
 /// Shared state between `check_try_detect` and the
 /// extracted finally-printing branch.

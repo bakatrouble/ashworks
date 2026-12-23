@@ -5,8 +5,8 @@
 //! limit).
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::common_part::get_most_common_part;
 use crate::graph::graph_part::{contains_part, part_eq};
+use crate::graph::reachability::common_part::get_most_common_part;
 
 use super::check_try_detect_walk::TryDetectWalk;
 

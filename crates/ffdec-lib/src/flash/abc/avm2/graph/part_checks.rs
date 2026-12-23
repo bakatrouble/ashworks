@@ -13,10 +13,10 @@ use crate::graph::translate_stack::TranslateStack;
 
 use super::Avm2Graph;
 use super::finally_switch_search::is_opcode;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::make_graph::search_part;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::print::print_state::PrintCx;
+use crate::graph::structure::make_graph::search_part;
 use crate::ir::print_arena::StmtList;
 
 impl Avm2Graph {

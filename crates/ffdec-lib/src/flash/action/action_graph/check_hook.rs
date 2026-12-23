@@ -12,15 +12,15 @@
 //! `handleSwitch` is 0 (the port bundles it in the
 //! print context and the ported body ignores it).
 
-use crate::graph::graph::handle_switch::SwitchInputs;
-use crate::graph::graph::print_stack_ref::PrintGraphInputs;
+use crate::graph::print::print_stack_ref::PrintGraphInputs;
+use crate::graph::switches::handle_switch::SwitchInputs;
 use std::rc::Rc;
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
 use crate::graph::model::local_data::{RenderState, SharedContext};
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{
@@ -31,10 +31,10 @@ use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Stmt};
 use super::super::action_local_data::ActionLocalData;
 use super::super::swf4::ActionJump;
 use crate::flash::action::action_second_pass::ActionSecondPassData;
-use crate::graph::graph::graph_hooks_base::part_is_loop_cont_bre_pre;
-use crate::graph::graph::handle_switch::handle_switch;
-use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_stack_ref::print_graph;
+use crate::graph::hooks::graph_hooks_base::part_is_loop_cont_bre_pre;
+use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::print::print_stack_ref::print_graph;
+use crate::graph::switches::handle_switch::handle_switch;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::process_switches::fix_switch_end;
 

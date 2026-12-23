@@ -10,19 +10,19 @@
 //! `check` hook lives in `check_hook`.
 
 use crate::flash::action::action_graph::check_hook::CheckImplInputs;
-use crate::graph::graph::graph_hooks_base::{BaseCheckInputs, BaseCheckPartWithOutputInputs};
+use crate::graph::hooks::graph_hooks_base::{BaseCheckInputs, BaseCheckPartWithOutputInputs};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::hooks_trait::GraphHooks;
-use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
-use crate::graph::graph::print_state::{PrintCx, format_address};
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::hooks::hooks_trait::GraphHooks;
+use crate::graph::hooks::hooks_trait_check::GraphHooksCheck;
 use crate::graph::loop_::LoopRef;
+use crate::graph::print::print_state::{PrintCx, format_address};
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -33,8 +33,8 @@ use super::super::swf4::{ActionEquals, ActionIf, ActionJump, ActionNot};
 use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
-use crate::graph::graph::graph_hooks_base::base_check_part_with_output;
-use crate::graph::graph::hooks::make_all_commands_stmt;
+use crate::graph::hooks::graph_hooks_base::base_check_part_with_output;
+use crate::graph::hooks::hooks::make_all_commands_stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
 use crate::ir::print_arena::sl_extend_plain;

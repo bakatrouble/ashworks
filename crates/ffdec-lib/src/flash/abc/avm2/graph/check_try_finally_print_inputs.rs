@@ -3,9 +3,9 @@
 //! `check_try_finally::Avm2Graph::check_try_finally_print`
 //! (split out for the 400-line layout limit).
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 

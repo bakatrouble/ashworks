@@ -4,10 +4,10 @@
 //! `second_pass` for the layout limit).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::common_part::get_most_common_part;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::loop_::LoopRef;
+use crate::graph::reachability::common_part::get_most_common_part;
 use crate::graph::throw_state::ThrowState;
 use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 

@@ -17,8 +17,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::print::print_state::format_address;
 use crate::graph::second_pass_data::SecondPassData;
 
 use super::action_graph_source::SharedActions;

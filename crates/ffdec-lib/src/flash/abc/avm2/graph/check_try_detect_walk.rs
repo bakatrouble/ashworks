@@ -8,14 +8,14 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Exception, MethodBody};
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::common_part::get_most_common_part;
-use crate::graph::graph::make_graph::search_part;
-use crate::graph::graph::print_graph::print_graph_with_cx;
-use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
+use crate::graph::print::print_graph::print_graph_with_cx;
+use crate::graph::print::print_inputs::PrintGraphInnerInputs;
+use crate::graph::print::print_state::PrintCx;
+use crate::graph::reachability::common_part::get_most_common_part;
 use crate::graph::stop_part_kind::StopPartKind;
+use crate::graph::structure::make_graph::search_part;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::sl_take_items;
 

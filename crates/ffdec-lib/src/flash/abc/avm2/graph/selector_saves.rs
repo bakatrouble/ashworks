@@ -6,9 +6,9 @@
 use crate::flash::abc::avm2::graph::check_try::CheckTryDetectInputs;
 use crate::flash::abc::avm2::graph::check_try_catch::CheckTryCatchInputs;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::{PrintCx, is_block_stmt};
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
+use crate::graph::print::print_state::{PrintCx, is_block_stmt};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::StmtList;

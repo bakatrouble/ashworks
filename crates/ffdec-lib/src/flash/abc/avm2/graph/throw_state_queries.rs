@@ -8,15 +8,15 @@ use ash_abc_core::structured::{Exception, MethodBody};
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::loop_::LoopRef;
 
 use super::Avm2Graph;
 use super::throw_states::is_catch_all;
-use crate::graph::graph::hooks::is_part_empty;
-use crate::graph::graph::make_graph::search_part;
-use crate::graph::graph::reachability::get_reachable_parts;
+use crate::graph::hooks::hooks::is_part_empty;
+use crate::graph::reachability::reachability::get_reachable_parts;
+use crate::graph::structure::make_graph::search_part;
 
 /// Arguments for [`Avm2Graph::finally_index_for`].
 struct FinallySearchInputs<'a> {

@@ -4,8 +4,8 @@
 //! preservation plus unused temporary-register
 //! promotion.
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{Dialect, ExprKind, Lit, Stmt};
 
@@ -14,8 +14,8 @@ use super::super::model::store_register_action_item::StoreRegisterActionItem;
 use super::super::model::temporary_register::TemporaryRegister;
 use super::super::model::temporary_register_mark::TemporaryRegisterMark;
 use super::ActionGraph;
-use crate::graph::graph::base_make_all_commands;
-use crate::graph::graph::base_make_all_commands_stmt;
+use crate::graph::base_make_all_commands;
+use crate::graph::base_make_all_commands_stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::item_arena::with_item_mut;

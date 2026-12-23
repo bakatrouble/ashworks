@@ -14,8 +14,8 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::number_context::NumberContext;
 use crate::flash::ecma::number_to_string;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::print::print_state::format_address;
 
 use super::avm2_instruction::Avm2Instruction;
 use super::generated::definition_table::{

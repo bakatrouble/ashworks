@@ -11,13 +11,13 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, contains_part};
 use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
 use super::finally_switch_search::{is_get_local_ins, is_opcode, set_local_register_id};
-use crate::graph::graph::make_graph::search_part;
+use crate::graph::structure::make_graph::search_part;
 
 /// Whether an exception is a catch-all (Java
 /// `isCatchAll`): finally-shaped exception whose

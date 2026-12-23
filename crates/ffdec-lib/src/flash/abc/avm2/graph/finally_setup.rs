@@ -3,8 +3,8 @@
 //! `check_try_finally` for the layout limit).
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::print::print_state::PrintCx;
 use crate::ir::Stmt;
 
 use super::check_try_finally::FinallyCtx;

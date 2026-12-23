@@ -7,9 +7,7 @@ use ffdec_lib::graph::graph_part::reachability::LeadsToInputs;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
-use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::reachability_cache::GraphPartBitSet;
-use ffdec_lib::graph::graph::reachability_plumbing::get_reachability_part_index;
+use ffdec_lib::graph::GraphContext;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
 use ffdec_lib::graph::graph_part::part_key;
@@ -18,11 +16,13 @@ use ffdec_lib::graph::graph_part::reachability::leads_to;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::loop_::Loop;
 use ffdec_lib::graph::loop_::LoopRef;
+use ffdec_lib::graph::reachability::reachability_cache::GraphPartBitSet;
+use ffdec_lib::graph::reachability::reachability_plumbing::get_reachability_part_index;
 use ffdec_lib::graph::throw_state::ThrowState;
 
 use crate::graph_test::{StubCode, StubInsn, link};
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::reachability::get_reachable_parts;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::reachability::reachability::get_reachable_parts;
 
 #[test]
 fn all_set_covers_exact_range() {

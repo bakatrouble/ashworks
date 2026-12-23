@@ -2,12 +2,12 @@
 //! Finally-print free helpers (split for the
 //! layout limit).
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_graph::print_graph_with_cx;
-use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::print::print_graph::print_graph_with_cx;
+use crate::graph::print::print_inputs::PrintGraphInnerInputs;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::sl_take_items;

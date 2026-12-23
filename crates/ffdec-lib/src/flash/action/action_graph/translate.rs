@@ -27,14 +27,14 @@ use super::super::action_second_pass::{ActionSecondPassContext, ActionSecondPass
 use super::ActionGraph;
 use super::registers_up::make_define_registers_up;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::hooks_dispatch::has_shared_operand_stack;
-use crate::graph::graph::init;
-use crate::graph::graph::translate::translate;
+use crate::graph::GraphContext;
+use crate::graph::hooks::hooks_dispatch::has_shared_operand_stack;
+use crate::graph::init;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::clone_id;
 use crate::graph::second_pass_exception::SecondPassException;
+use crate::graph::structure::translate::translate;
 use crate::ir::resolve_pops::promote_unpopped_pushes;
 
 /// Second-pass failure (Java `SecondPassException`

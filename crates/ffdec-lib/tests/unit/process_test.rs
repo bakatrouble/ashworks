@@ -4,12 +4,9 @@
 //! continue-to-break conversion, `fixSwitchEnd`, and
 //! `processSubBlk` push replacement.
 
-use ffdec_lib::graph::graph::fix_switch_end::fix_switch_end;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::process_ifs::check_continue_at_the_end;
-use ffdec_lib::graph::graph::process_ifs::process_ifs;
-use ffdec_lib::graph::graph::process_ifs::process_sub_blk;
-use ffdec_lib::graph::graph::process_switches::process_switches_with_loop;
+use ffdec_lib::graph::ifs::process_ifs::check_continue_at_the_end;
+use ffdec_lib::graph::ifs::process_ifs::process_ifs;
+use ffdec_lib::graph::ifs::process_ifs::process_sub_blk;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
@@ -27,6 +24,9 @@ use ffdec_lib::graph::model::push_item::PushItem;
 use ffdec_lib::graph::model::switch_item::SwitchItem;
 use ffdec_lib::graph::model::switch_item::SwitchItemInputs;
 use ffdec_lib::graph::model::true_item::TrueItem;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::switches::fix_switch_end::fix_switch_end;
+use ffdec_lib::graph::switches::process_switches::process_switches_with_loop;
 use ffdec_lib::graph::unit_arena::must_rc;
 
 fn boxed(item: impl Into<GraphItem>) -> GraphItem {

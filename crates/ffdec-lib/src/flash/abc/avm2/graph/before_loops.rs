@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
@@ -21,7 +21,7 @@ use super::local_regs_usage::calculate_local_regs_usage;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::make_graph::search_part;
+use crate::graph::structure::make_graph::search_part;
 
 impl Avm2Graph {
     /// Java `beforeGetLoops`.

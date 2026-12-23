@@ -10,7 +10,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use crate::graph::graph::print_state::is_block_stmt;
+use crate::graph::print::print_state::is_block_stmt;
 use crate::ir::query::children;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt};
 

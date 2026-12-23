@@ -8,11 +8,11 @@
 //! `Stmt::If`).
 
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::handle_loop::invert_cond;
-use crate::graph::graph::print_state::is_block_stmt;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPart, GraphPartRef};
 use crate::graph::loop_::LoopRef;
+use crate::graph::loops::handle_loop::invert_cond;
+use crate::graph::print::print_state::is_block_stmt;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::throw_state::ThrowState;
 use crate::ir::ops::BinOp;

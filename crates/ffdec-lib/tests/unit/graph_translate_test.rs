@@ -11,11 +11,11 @@ use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::graph_test::{StubCode, StubInsn, link};
-use ffdec_lib::graph::graph::finalize::get_loops;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::translate_part::translate_part_get_stack;
+use ffdec_lib::graph::finalize::finalize::get_loops;
 use ffdec_lib::graph::item_arena::with_item;
 use ffdec_lib::graph::loop_::LoopRef;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::structure::translate_part::translate_part_get_stack;
 use ffdec_lib::graph::throw_state::ThrowState;
 
 #[test]

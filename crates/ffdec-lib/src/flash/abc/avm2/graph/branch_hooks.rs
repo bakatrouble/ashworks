@@ -7,17 +7,17 @@
 use crate::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::{BinOp, Dialect, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use super::Avm2Graph;
-use crate::graph::graph::base_make_all_commands;
-use crate::graph::graph::base_make_all_commands_stmt;
-use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph::print_stmt_connected::make_all_commands_cmd;
+use crate::graph::base_make_all_commands;
+use crate::graph::base_make_all_commands_stmt;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item_mut;
+use crate::graph::print::print_state::PrintCx;
+use crate::graph::print::print_stmt_connected::make_all_commands_cmd;
 use crate::ir::print_arena::StmtList;
 
 /// Strip coerce wrappers (Java `getNotCoerced`).

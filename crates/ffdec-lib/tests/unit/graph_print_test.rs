@@ -5,17 +5,17 @@
 //! stub source in `graph_test` (split for the <400-line layout
 //! gate).
 
-use ffdec_lib::graph::graph::handle_switch::SwitchInputs;
-use ffdec_lib::graph::graph::loop_local_data::LoopLocalDataInputs;
-use ffdec_lib::graph::graph::print_stack_ref::PrintGraphInputs;
+use ffdec_lib::graph::loops::loop_local_data::LoopLocalDataInputs;
+use ffdec_lib::graph::print::print_stack_ref::PrintGraphInputs;
+use ffdec_lib::graph::switches::handle_switch::SwitchInputs;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::loop_local_data::LoopLocalData;
-use ffdec_lib::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::loop_::{Loop, LoopRef};
+use ffdec_lib::graph::loops::loop_local_data::LoopLocalData;
+use ffdec_lib::graph::print::print_state::{PrintCx, PrintInputs, PrintOutput};
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
@@ -23,11 +23,11 @@ use ffdec_lib::ir::print_arena::{StmtList, empty_stmt_list, sl_push, sl_snapshot
 use ffdec_lib::ir::{Expr, ExprKind, Lit, Stmt};
 
 use crate::graph_test::{StubCode, StubInsn, link};
-use ffdec_lib::graph::graph::finalize::get_loops;
-use ffdec_lib::graph::graph::handle_loop::handle_loop;
-use ffdec_lib::graph::graph::handle_switch::handle_switch;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::print_stack_ref::print_graph;
+use ffdec_lib::graph::finalize::finalize::get_loops;
+use ffdec_lib::graph::loops::handle_loop::handle_loop;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::print::print_stack_ref::print_graph;
+use ffdec_lib::graph::switches::handle_switch::handle_switch;
 
 /// Builds the `printGraph` context with test-owned storage;
 /// the storage outlives the call in each test via locals kept

@@ -4,7 +4,7 @@
 
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part, part_eq};
 
 use super::finally_switch_search::{
@@ -12,7 +12,7 @@ use super::finally_switch_search::{
 };
 use super::throw_states::scope_pos_after;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
-use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
+use crate::graph::reachability::reachability_plumbing::invalidate_reachability_cache;
 /// Java `walkCatchPartsReg`.
 pub(super) fn walk_catch_parts_reg(
     code: &Avm2Code,

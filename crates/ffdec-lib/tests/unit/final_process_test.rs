@@ -6,11 +6,8 @@
 //! `removeTrailingContinues`, and `mergeDuplicatedConditionals`,
 //! over hand-built item lists (no SWF needed).
 
-use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::eliminate_breaks::remove_trailing_continues;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::restructure_while::restructure_while_true_continue_outer;
-use ffdec_lib::graph::graph::script_end::process_script_end;
+use ffdec_lib::graph::GraphContext;
+use ffdec_lib::graph::finalize::eliminate_breaks::remove_trailing_continues;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::current_arena;
 use ffdec_lib::graph::item_arena::id_from_box;
@@ -18,11 +15,14 @@ use ffdec_lib::graph::item_arena::ids_from_boxes;
 use ffdec_lib::graph::item_arena::open_unit;
 use ffdec_lib::graph::item_enum::GraphItem;
 use ffdec_lib::graph::loop_::Loop;
+use ffdec_lib::graph::loops::restructure_while::restructure_while_true_continue_outer;
 use ffdec_lib::graph::model::continue_item::ContinueItem;
 use ffdec_lib::graph::model::false_item::FalseItem;
 use ffdec_lib::graph::model::if_item::IfItem;
 use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::model::while_item::WhileItem;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::structure::script_end::process_script_end;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::ir::final_process::base_final_process_all;
 use ffdec_lib::ir::goto_expand::expand_gotos;

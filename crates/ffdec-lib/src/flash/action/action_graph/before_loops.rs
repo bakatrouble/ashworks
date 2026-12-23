@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
 
@@ -14,7 +14,7 @@ use super::super::action_register_usage::ActionRegisterUsage;
 use super::super::swf5::field::ActionDefineFunction;
 use super::super::swf7::field::ActionDefineFunction2;
 use super::ActionGraph;
-use crate::graph::graph::make_graph::search_part;
+use crate::graph::structure::make_graph::search_part;
 use crate::graph::unit_arena::must_source_rc;
 
 pub(super) fn before_get_loops_avm2(

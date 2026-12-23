@@ -12,12 +12,12 @@ use crate::flash::abc::avm2::graph::check_try_assembly::{
 use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_graph::print_graph_with_cx;
-use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
-use crate::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::print::print_graph::print_graph_with_cx;
+use crate::graph::print::print_inputs::PrintGraphInnerInputs;
+use crate::graph::print::print_state::{PrintCx, PrintInputs, PrintOutput};
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;

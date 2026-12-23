@@ -3,7 +3,7 @@
 //! (split from `try_action` for the layout limit).
 //! Step-7 flip onto IR statements.
 
-use crate::graph::graph::print_state::is_exit_stmt;
+use crate::graph::print::print_state::is_exit_stmt;
 use crate::ir::{ExprKind, ExprRef, Lit, Stmt};
 
 /// Takes one container part (Java `contents.get(i)`;

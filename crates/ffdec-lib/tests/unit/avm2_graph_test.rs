@@ -18,15 +18,15 @@ use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
-use ffdec_lib::graph::graph::hooks::after_get_loops;
-use ffdec_lib::graph::graph::hooks::before_get_loops;
-use ffdec_lib::graph::graph::hooks::can_be_break_candidate;
-use ffdec_lib::graph::graph::hooks::can_handle_visited;
-use ffdec_lib::graph::graph::hooks::get_throw_states;
-use ffdec_lib::graph::graph::hooks::is_part_empty;
-use ffdec_lib::graph::graph::hooks::is_part_return_only;
-use ffdec_lib::graph::graph::hooks::part_is_switch;
-use ffdec_lib::graph::graph::new_graph_context_with_hooks;
+use ffdec_lib::graph::hooks::hooks::after_get_loops;
+use ffdec_lib::graph::hooks::hooks::before_get_loops;
+use ffdec_lib::graph::hooks::hooks::can_be_break_candidate;
+use ffdec_lib::graph::hooks::hooks::can_handle_visited;
+use ffdec_lib::graph::hooks::hooks::get_throw_states;
+use ffdec_lib::graph::hooks::hooks::is_part_empty;
+use ffdec_lib::graph::hooks::hooks::is_part_return_only;
+use ffdec_lib::graph::hooks::hooks::part_is_switch;
+use ffdec_lib::graph::new_graph_context_with_hooks;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)

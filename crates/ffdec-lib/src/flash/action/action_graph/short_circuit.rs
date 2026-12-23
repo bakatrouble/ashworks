@@ -5,17 +5,17 @@
 //! `prepareShortCircuitCondition` overrides.
 //! Step-7 flip onto IR statements/expressions.
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::handle_loop::invert_cond;
-use crate::graph::graph::handle_loop::stmt_cond_expr;
-use crate::graph::graph::print_state::{is_block_stmt, is_exit_stmt, temp_index_of_expr};
+use crate::graph::GraphContext;
+use crate::graph::loops::handle_loop::invert_cond;
+use crate::graph::loops::handle_loop::stmt_cond_expr;
+use crate::graph::print::print_state::{is_block_stmt, is_exit_stmt, temp_index_of_expr};
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::query::has_side_effect;
 use crate::ir::{Expr, ExprKind, ExprRef, Lit, Stmt, UnOp};
 
 use super::super::model::action_item::is_valid_name;
 use super::ActionGraph;
-use crate::graph::graph::graph_hooks_base::base_get_short_circuit_right_side;
+use crate::graph::hooks::graph_hooks_base::base_get_short_circuit_right_side;
 use crate::ir::query::children;
 
 /// Whether an expression is an `§§enumerate`/

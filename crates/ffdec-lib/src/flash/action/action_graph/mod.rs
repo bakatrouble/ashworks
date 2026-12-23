@@ -38,10 +38,10 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::format_address;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::print::print_state::format_address;
 
 use super::action_graph_source::{
     ActionGraphSource, SharedActionItems, SharedActions, SharedRegNames,
@@ -53,8 +53,8 @@ use super::action_register_usage::ActionRegisterUsage;
 use super::action_second_pass::ActionSecondPassData;
 use super::swf5::field::ActionDefineFunction;
 use super::swf7::field::ActionDefineFunction2;
-use crate::graph::graph::hooks_trait::GraphHooks;
-use crate::graph::graph::new_graph_context_with_hooks;
+use crate::graph::hooks::hooks_trait::GraphHooks;
+use crate::graph::new_graph_context_with_hooks;
 
 /// AS1/2 graph hooks/state (Java `ActionGraph extends
 /// Graph`; the port's `Graph` carries this as its

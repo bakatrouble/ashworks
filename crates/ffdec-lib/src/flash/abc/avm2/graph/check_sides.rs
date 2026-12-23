@@ -3,8 +3,8 @@
 //! side extraction and register-side analysis.
 //! Step-7 flip onto IR expressions.
 
-use crate::graph::graph::handle_loop::stmt_cond_expr;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
+use crate::graph::loops::handle_loop::stmt_cond_expr;
 use crate::ir::ops::BinOp;
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};
 

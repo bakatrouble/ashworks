@@ -42,11 +42,11 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::dotted_chain::DottedChain;
-use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::item_arena::{
     ItemArena, ItemId, ItemRc, UnitArenaGuard, current_arena, open_unit,
 };
 use crate::graph::model::pop_item::PopItem;
+use crate::graph::structure::cmd_list::CmdList;
 use crate::ir::convert::ConversionMemo;
 use crate::ir::counters::add_cloned;
 use crate::ir::eval::EvalCtx;

@@ -4,19 +4,19 @@
 //! `AVM2Graph.check` (Java collect loop).
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::reachability::LeadsToInputs;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::graph_source::GraphSource;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::ops::BinOp;
 use crate::ir::{ExprKind, ExprRef, Stmt};
 
 use super::Avm2Graph;
 use super::check_sides::{StrictSides, opt_graph_part_eq, strict_sides};
-use crate::graph::graph::translate_part::translate_part_get_stack_with_output_ir;
 use crate::graph::graph_part::reachability::leads_to;
+use crate::graph::structure::translate_part::translate_part_get_stack_with_output_ir;
 
 /// Collected dispatch-chain state (Java `check`
 /// locals threaded through the collect loop).

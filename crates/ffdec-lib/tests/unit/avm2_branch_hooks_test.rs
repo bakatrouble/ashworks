@@ -12,9 +12,9 @@ use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::print_state::{PrintCx, PrintInputs, PrintOutput};
+use ffdec_lib::graph::GraphContext;
 use ffdec_lib::graph::item_enum::GraphItem;
+use ffdec_lib::graph::print::print_state::{PrintCx, PrintInputs, PrintOutput};
 use ffdec_lib::graph::throw_state::ThrowState;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::helpers::reference::Reference;
@@ -22,14 +22,14 @@ use ffdec_lib::ir::print_arena::empty_stmt_list;
 use ffdec_lib::ir::{BinOp, Expr, ExprKind, ExprRef, Lit, Stmt};
 
 use crate::avm2_property_fixture::make_abc;
-use ffdec_lib::graph::graph::hooks::get_if_expression;
-use ffdec_lib::graph::graph::hooks::handle_ternar;
-use ffdec_lib::graph::graph::hooks::make_all_branch_commands_cmd;
-use ffdec_lib::graph::graph::hooks::make_all_commands;
-use ffdec_lib::graph::graph::new_graph_context_with_hooks;
+use ffdec_lib::graph::hooks::hooks::get_if_expression;
+use ffdec_lib::graph::hooks::hooks::handle_ternar;
+use ffdec_lib::graph::hooks::hooks::make_all_branch_commands_cmd;
+use ffdec_lib::graph::hooks::hooks::make_all_commands;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::item_arena::current_arena;
+use ffdec_lib::graph::new_graph_context_with_hooks;
 
 fn local(reg: i32) -> GraphItem {
     GraphItem::from(LocalRegAvm2Item::new(None, None, reg, None, None))

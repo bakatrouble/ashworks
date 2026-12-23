@@ -8,15 +8,15 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::graph_hooks_base::{
+use crate::graph::GraphContext;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::hooks::graph_hooks_base::{
     BaseCheckInputs, BaseCheckPartOutputInputs, BaseCheckPartWithOutputInputs,
 };
-use crate::graph::graph::hooks_trait::GraphHooks;
-use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
-use crate::graph::graph::print_state::PrintCx;
-use crate::graph::graph_part::GraphPartRef;
+use crate::graph::hooks::hooks_trait::GraphHooks;
+use crate::graph::hooks::hooks_trait_check::GraphHooksCheck;
 use crate::graph::loop_::LoopRef;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 

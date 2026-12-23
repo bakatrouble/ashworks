@@ -8,11 +8,11 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
-use crate::graph::graph::reachability_cache::GraphPartBitSet;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_key};
 use crate::graph::graph_part_edge::GraphPartEdge;
 use crate::graph::loop_detector::{LoopDetector, contains_edge, graph_part_set_contains};
 use crate::graph::prev_next_walker::PrevNextWalker;
+use crate::graph::reachability::reachability_cache::GraphPartBitSet;
 use std::collections::hash_map::Entry;
 
 type Key = (i32, i32);

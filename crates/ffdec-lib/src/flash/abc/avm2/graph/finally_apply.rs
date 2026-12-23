@@ -5,7 +5,7 @@
 
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 
 use super::FINALLY_KIND_UNKNOWN;
@@ -13,7 +13,7 @@ use super::finally_switch_search::{
     get_real_refs, is_opcode, is_set_local_ins, set_local_register_id,
 };
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::graph::graph::reachability_plumbing::invalidate_reachability_cache;
+use crate::graph::reachability::reachability_plumbing::invalidate_reachability_cache;
 
 /// Arguments for [`apply_finally_switch`].
 /// Read-only inputs of [`apply_finally_switch_parts`].
@@ -233,7 +233,7 @@ pub(super) fn is_finally_exception(exception: &ash_abc_core::structured::Excepti
 }
 
 use super::Avm2Graph;
-use crate::graph::graph::make_graph::search_part;
+use crate::graph::structure::make_graph::search_part;
 
 impl Avm2Graph {
     pub(super) fn scan_prev_finally_default(

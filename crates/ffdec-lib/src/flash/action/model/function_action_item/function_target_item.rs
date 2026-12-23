@@ -21,8 +21,8 @@ use crate::graph::type_item::TypeItem;
 use super::super::action_item::{is_valid_name, print_identifier};
 use super::super::exit_items::ReturnActionItem;
 use super::FunctionActionItem;
-use crate::graph::graph::graph_to_string::graph_to_tokens;
 use crate::graph::item_arena::ItemArena;
+use crate::graph::print::graph_to_string::graph_to_tokens;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 

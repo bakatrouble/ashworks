@@ -12,23 +12,23 @@ use ffdec_lib::flash::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
 use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
-use ffdec_lib::graph::graph::GraphContext;
-use ffdec_lib::graph::graph::hooks_trait::GraphHooks;
-use ffdec_lib::graph::graph::hooks_trait_check::GraphHooksCheck;
+use ffdec_lib::graph::GraphContext;
 use ffdec_lib::graph::graph_part::{GraphPart, GraphPartRef};
 use ffdec_lib::graph::graph_source::GraphSource as _;
 use ffdec_lib::graph::graph_source::TranslatePartArgs;
+use ffdec_lib::graph::hooks::hooks_trait::GraphHooks;
+use ffdec_lib::graph::hooks::hooks_trait_check::GraphHooksCheck;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 use crate::avm2_property_fixture::make_abc;
 use ffdec_lib::flash::base_local_data::BaseLocalData;
 use ffdec_lib::graph::fast_hasher::fast_hash_map;
 use ffdec_lib::graph::fast_hasher::fast_hash_set;
-use ffdec_lib::graph::graph::hooks::part_is_switch;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::new_graph_context_with_hooks;
 use ffdec_lib::graph::graph_source::GraphSourceError;
+use ffdec_lib::graph::hooks::hooks::part_is_switch;
 use ffdec_lib::graph::item_arena::ItemId;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::new_graph_context_with_hooks;
 
 fn ins(code: i32, operands: Vec<i32>) -> Avm2Instruction {
     Avm2Instruction::new_with_code(0, code, operands)

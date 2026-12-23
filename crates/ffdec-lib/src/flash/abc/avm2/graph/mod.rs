@@ -58,18 +58,18 @@ use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDi
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
+use crate::graph::GraphContext;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::fast_hasher::FastHashMap;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::init;
-use crate::graph::graph::new_graph_context_with_hooks;
-use crate::graph::graph::translate::translate;
 use crate::graph::graph_exception::GraphException;
 use crate::graph::graph_source::GraphSource;
+use crate::graph::init;
 use crate::graph::item_arena::ItemId;
+use crate::graph::new_graph_context_with_hooks;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::second_pass_data::SecondPassData;
 use crate::graph::second_pass_exception::SecondPassException;
+use crate::graph::structure::translate::translate;
 
 /// Finally kind: stack-based (Java
 /// `FINALLY_KIND_STACK_BASED`).

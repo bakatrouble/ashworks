@@ -12,13 +12,15 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::flash::base_local_data::BaseLocalData;
-use crate::graph::graph::{GraphContext, make_graph::search_part, translate_part::translate_part};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::current_arena;
 use crate::graph::scope_stack::ScopeStack;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::graph::{
+    GraphContext, structure::make_graph::search_part, structure::translate_part::translate_part,
+};
 
 use super::Avm2Graph;
 use super::FINALLY_KIND_INLINED;

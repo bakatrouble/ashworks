@@ -14,26 +14,26 @@
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::GraphContext;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::closure_plumbing::closure_build_or_extend;
-use crate::graph::graph::closure_plumbing::closure_contains_prepared;
-use crate::graph::graph::closure_plumbing::note_effective_miss;
-use crate::graph::graph::closure_plumbing::prepare_closure_context;
-use crate::graph::graph::hooks_dispatch::check_part;
-use crate::graph::graph::reachability_cache::GraphPartBitSet;
-use crate::graph::graph::reachability_plumbing::cache_reachability_prepared;
-use crate::graph::graph::reachability_plumbing::cached_reachability_contains_prepared;
-use crate::graph::graph::reachability_plumbing::get_reachability_part_index;
-use crate::graph::graph::reachability_plumbing::should_cache_reachability_prepared;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_part::part_key;
 use crate::graph::graph_part::visited::VisitedGraphParts;
 use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::target_base::add_path_steps;
 use crate::graph::graph_target_item::target_base::check_print_budget;
+use crate::graph::hooks::hooks_dispatch::check_part;
 use crate::graph::loop_::LoopRef;
+use crate::graph::reachability::closure_plumbing::closure_build_or_extend;
+use crate::graph::reachability::closure_plumbing::closure_contains_prepared;
+use crate::graph::reachability::closure_plumbing::note_effective_miss;
+use crate::graph::reachability::closure_plumbing::prepare_closure_context;
+use crate::graph::reachability::reachability_cache::GraphPartBitSet;
+use crate::graph::reachability::reachability_plumbing::cache_reachability_prepared;
+use crate::graph::reachability::reachability_plumbing::cached_reachability_contains_prepared;
+use crate::graph::reachability::reachability_plumbing::get_reachability_part_index;
+use crate::graph::reachability::reachability_plumbing::should_cache_reachability_prepared;
 use crate::graph::throw_state::ThrowState;
 
 /// Per-walk precomputed context for `hasPathTo` and the

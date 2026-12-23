@@ -12,11 +12,11 @@ mod builders;
 
 use std::time::Instant;
 
-use ffdec_lib::graph::graph::graph_to_string::graph_to_tokens;
 use ffdec_lib::graph::graph_target_item::target_base::enter_print_session;
 use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::{copied_items, copy_subtree_calls};
 use ffdec_lib::graph::model::local_data::{RenderState, SharedContext};
+use ffdec_lib::graph::print::graph_to_string::graph_to_tokens;
 use ffdec_lib::graph::unit_arena::must_rc;
 use ffdec_lib::graph::unit_arena::open_unit;
 

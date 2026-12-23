@@ -13,11 +13,11 @@ use ffdec_lib::graph::model::local_data::LocalDataParts;
 use ffdec_lib::graph::model::true_item::TrueItem;
 
 use crate::graph_test::{StubCode, StubInsn};
-use ffdec_lib::graph::graph::graph_to_string::graph_to_tokens;
-use ffdec_lib::graph::graph::init;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::translate::translate;
+use ffdec_lib::graph::init;
 use ffdec_lib::graph::item_arena::alloc_current;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::print::graph_to_string::graph_to_tokens;
+use ffdec_lib::graph::structure::translate::translate;
 
 #[test]
 fn translate_first_pass_throws_second_pass_exception() {

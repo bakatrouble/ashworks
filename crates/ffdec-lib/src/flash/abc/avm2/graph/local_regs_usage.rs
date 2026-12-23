@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::throw_state::ThrowState;
 
@@ -22,8 +22,8 @@ use super::finally_switch_search::{
 };
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
-use crate::graph::graph::make_graph::search_part;
 use crate::graph::graph_part;
+use crate::graph::structure::make_graph::search_part;
 
 /// Read-only inputs of [`walk_local_regs_usage`].
 pub(super) struct WalkLocalRegsUsageInputs<'a> {

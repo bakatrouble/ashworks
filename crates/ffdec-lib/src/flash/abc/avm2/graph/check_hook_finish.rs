@@ -4,17 +4,17 @@
 
 use crate::flash::abc::avm2::graph::check_collect::CollectCaseBodiesInputs;
 use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::graph_hooks_base::part_is_loop_cont_bre_pre;
-use crate::graph::graph::handle_switch::{SwitchInputs, handle_switch};
-use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_graph::print_graph_with_cx;
-use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
-use crate::graph::graph::print_state::PrintCx;
+use crate::graph::GraphContext;
 use crate::graph::graph_part::reachability::{LeadsToInputs, leads_to};
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::graph_source::GraphSource;
+use crate::graph::hooks::graph_hooks_base::part_is_loop_cont_bre_pre;
+use crate::graph::hooks::hooks::make_all_commands_stmt;
+use crate::graph::print::print_graph::print_graph_with_cx;
+use crate::graph::print::print_inputs::PrintGraphInnerInputs;
+use crate::graph::print::print_state::PrintCx;
 use crate::graph::stop_part_kind::StopPartKind;
+use crate::graph::switches::handle_switch::{SwitchInputs, handle_switch};
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_extend_plain, sl_snapshot, sl_take_items};
 use crate::ir::{Expr, ExprKind, ExprRef, Stmt};

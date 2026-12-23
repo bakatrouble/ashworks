@@ -8,12 +8,6 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
-use ffdec_lib::graph::graph::common_part::get_most_common_part;
-use ffdec_lib::graph::graph::make_graph::make_graph;
-use ffdec_lib::graph::graph::make_graph::search_part;
-use ffdec_lib::graph::graph::new_graph_context;
-use ffdec_lib::graph::graph::populate::{deep_copy, populate_parts, reset_graph};
-use ffdec_lib::graph::graph::reachability::get_common_part;
 use ffdec_lib::graph::graph_part::GraphPart;
 use ffdec_lib::graph::graph_part::GraphPartRef;
 use ffdec_lib::graph::graph_part::reachability::{LeadsToInputs, leads_to};
@@ -25,6 +19,12 @@ use ffdec_lib::graph::item_arena::ItemId;
 use ffdec_lib::graph::item_arena::SourceId;
 use ffdec_lib::graph::item_arena::alloc_current;
 use ffdec_lib::graph::model::true_item::TrueItem;
+use ffdec_lib::graph::new_graph_context;
+use ffdec_lib::graph::reachability::common_part::get_most_common_part;
+use ffdec_lib::graph::reachability::reachability::get_common_part;
+use ffdec_lib::graph::structure::make_graph::make_graph;
+use ffdec_lib::graph::structure::make_graph::search_part;
+use ffdec_lib::graph::structure::populate::{deep_copy, populate_parts, reset_graph};
 use ffdec_lib::graph::translate_stack::TranslateStack;
 use ffdec_lib::graph::unit_arena::alloc_source_current;
 

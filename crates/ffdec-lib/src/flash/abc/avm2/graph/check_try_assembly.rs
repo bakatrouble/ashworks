@@ -4,7 +4,7 @@
 //! continue merging, and the after-part print.
 //! Step-7 flip onto IR statements.
 
-use crate::graph::graph::print_inputs::PrintGraphInnerInputs;
+use crate::graph::print::print_inputs::PrintGraphInnerInputs;
 use std::collections::HashMap;
 
 use ash_abc_core::structured::Exception;
@@ -13,17 +13,17 @@ use crate::flash::abc::avm2::model::clauses::exception_avm2_item::{
     exception_type_name, exception_var_name,
 };
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
-use crate::graph::graph::GraphContext;
-use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
+use crate::graph::GraphContext;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::model::any_item::AnyItem;
+use crate::graph::print::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_push};
 use crate::ir::{Catch, Stmt};
 
-use crate::graph::graph::print_graph::print_graph_with_cx;
 use crate::graph::item_arena::alloc_current;
+use crate::graph::print::print_graph::print_graph_with_cx;
 use crate::ir::process_ifs::process_ifs;
 
 /// Assembly inputs (Java `checkTry` locals).

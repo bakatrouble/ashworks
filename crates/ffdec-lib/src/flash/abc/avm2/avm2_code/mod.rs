@@ -63,8 +63,8 @@ pub static TO_SOURCE_LIMIT: AtomicI32 = AtomicI32::new(-1);
 
 use ash_abc_core::structured::Abc;
 
-use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::print::print_state::format_address;
 
 use super::avm2_constant_pool::Avm2ConstantPool;
 use super::convert_exception::ConvertException;
