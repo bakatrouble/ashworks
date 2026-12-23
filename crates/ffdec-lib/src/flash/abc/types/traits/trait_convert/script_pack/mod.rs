@@ -31,7 +31,7 @@ use std::collections::HashSet;
 pub use crate::graph::trait_convert_hooks::ScriptPack;
 use std::rc::Rc;
 
-use ash_abc_core::structured::{Abc, Trait};
+use ash_abc_core::structured::Abc;
 
 use crate::dotted_chain::DottedChain;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
@@ -59,16 +59,7 @@ pub use batch_settings_seq::{
     to_source_packs_sequential_indexed, to_source_packs_sequential_with_settings,
 };
 
-const KIND_PACKAGE: i32 = 22;
-const KIND_PACKAGE_INTERNAL: i32 = 23;
-
-pub(crate) fn simple_kind(pool: &Avm2ConstantPool, trait_: &Trait) -> i32 {
-    pool.multiname_simple_namespace_kind(i32::try_from(trait_.name).unwrap_or(0))
-}
-
-pub(crate) fn is_package_kind(kind: i32) -> bool {
-    kind == KIND_PACKAGE || kind == KIND_PACKAGE_INTERNAL
-}
+pub(crate) use crate::graph::abc_namespaces::{is_package_kind, simple_kind};
 
 /// Method-body lookup (defined in `graph::abc_namespaces`);
 /// re-exported here for the existing paths.

@@ -47,6 +47,7 @@ use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::fast_hash_map;
 
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::alloc_current;
 use crate::graph::item_arena::with_item;
@@ -252,7 +253,7 @@ pub fn new_local_data(
     script_index: i32,
     class_index: i32,
 ) -> LocalDataParts {
-    LocalDataParts::create(
+    let mut ld = LocalDataParts::create(
         script_index,
         &CreateInputs {
             call_stack: vec![Rc::new(body.clone())],
@@ -264,7 +265,9 @@ pub fn new_local_data(
             used_deobfuscations: HashSet::new(),
             class_index,
         },
-    )
+    );
+    install_shared_hooks(&mut ld.shared);
+    ld
 }
 
 /// Local reserved count (Java

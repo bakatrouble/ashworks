@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
-use crate::ir::{ExprKind, Stmt};
+use crate::graph::ir::{ExprKind, Stmt};
 
 use super::assigned_value::AssignedValueIr;
 use super::method_cache::{CachedMethod, CachedMethodRef, MethodCacheKey, MethodRenderSeed};
@@ -133,6 +133,10 @@ pub struct ConvertData {
     /// SWF back-ref, so the exporter precomputes it
     /// here like `embed_lines`). Empty = no SWF.
     pub swf_metadata_lines: HashMap<String, String>,
+    /// Dialect-side trait-conversion hooks (installed by
+    /// the flash driver at conversion entry; `None` off
+    /// that path).
+    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
 }
 
 impl Default for ConvertData {
@@ -165,7 +169,17 @@ impl ConvertData {
             abc_pos: 0,
             prepass: false,
             swf_metadata_lines: HashMap::new(),
+            trait_convert_hooks: None,
         }
+    }
+
+    /// Installed trait-conversion hooks (the flash driver
+    /// installs them at conversion entry).
+    #[must_use]
+    pub fn hooks(&self) -> Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks> {
+        self.trait_convert_hooks
+            .clone()
+            .expect("trait convert hooks installed by the flash driver")
     }
 
     /// Cached converted method body, if already converted.

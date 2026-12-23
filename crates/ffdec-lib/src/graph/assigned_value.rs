@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.abc.types.AssignedValue`;
 //! IR form since the cutover).
 
-use crate::ir::{ExprRef, Stmt};
+use crate::graph::ir::{ExprRef, Stmt};
 
 /// IR assigned value for slots/consts (direct form of
 /// `AssignedValue`: structured value/command instead of

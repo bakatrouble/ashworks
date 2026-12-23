@@ -13,6 +13,7 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 
 use super::to_source::convert_method_body_items;
 use crate::ir::lower::indent_lines;
@@ -74,6 +75,7 @@ pub fn to_source_method_body_with_heuristic(
         heuristic_local_names,
     } = *args;
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     convert_data.heuristic_local_names = heuristic_local_names;
     convert_data.deobfuscation_mode = 0;
     let mut seen_methods: HashSet<i32> = HashSet::new();
@@ -113,6 +115,7 @@ pub fn to_source_method_body_with_heuristic(
             class_index,
             call_stack: call_stack.to_vec(),
             fully_qualified_names: &[],
+            trait_convert_hooks: convert_data.trait_convert_hooks.clone(),
         },
     );
     indent_lines(&source, 3)

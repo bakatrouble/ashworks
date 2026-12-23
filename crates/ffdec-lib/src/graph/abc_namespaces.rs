@@ -10,6 +10,7 @@ use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_constant_pool::{KIND_PACKAGE, KIND_PACKAGE_INTERNAL};
 use crate::graph::value_kind::is_namespace_value_kind;
 
 const KIND_PRIVATE: i32 = 5;
@@ -145,4 +146,17 @@ pub fn find_body_rc(
         .iter()
         .find(|body| body.method == method_index)
         .map(|body| Rc::new(body.clone()))
+}
+
+/// Simple namespace kind of a trait name (Java
+/// `getSimpleKind` core).
+#[must_use]
+pub fn simple_kind(pool: &Avm2ConstantPool, trait_: &Trait) -> i32 {
+    pool.multiname_simple_namespace_kind(i32::try_from(trait_.name).unwrap_or(0))
+}
+
+/// Whether a kind is a package kind.
+#[must_use]
+pub fn is_package_kind(kind: i32) -> bool {
+    kind == KIND_PACKAGE || kind == KIND_PACKAGE_INTERNAL
 }

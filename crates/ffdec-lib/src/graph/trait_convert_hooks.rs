@@ -30,15 +30,6 @@ pub trait TraitConvertHooks: Debug {
         outputs: &mut BuildImportsOutputs<'_>,
     ) -> ImportBlock;
 
-    /// Script packs for one script (Java
-    /// `ScriptInfo.getPacks`).
-    fn script_packs(
-        &self,
-        abc: &Rc<Abc>,
-        script_index: i32,
-        package_prefix: Option<&str>,
-    ) -> Vec<ScriptPack>;
-
     /// Class method-body prefetch (Java
     /// `TraitClass` pre-pass).
     fn prefetch_class_methods(

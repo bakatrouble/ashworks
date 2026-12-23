@@ -2,13 +2,11 @@
 //! Script pack declaration conversion to IR statements
 //! (Java `ScriptPack.appendTo` output).
 
-use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
-    BuildImportsInputs, BuildImportsOutputs,
-};
 use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
 use crate::graph::method_render::to_source::{
     ConvertMethodBodyItemsWithNamesInputs, ConvertMethodBodyItemsWithNamesOutputs,
 };
+use crate::graph::trait_convert_hooks::{BuildImportsInputs, BuildImportsOutputs};
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::rc::Rc;
@@ -16,13 +14,11 @@ use std::rc::Rc;
 use ash_abc_core::structured::Trait;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::traits::trait_convert::script_pack::{
-    ScriptPack, find_body_rc, is_package_kind, simple_kind,
-};
-use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
 use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::abc_namespaces::{find_body_rc, is_package_kind, simple_kind};
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::ConvertData;
+use crate::graph::trait_convert_hooks::ScriptPack;
 use crate::ir::Stmt;
 
 use super::class::trait_decl_stmt;
@@ -31,13 +27,13 @@ use super::pack_phases::{
     PackStmtsCtx, drain_decl_traits, drain_packaged_traits, finish_remaining_traits,
     pack_directives,
 };
-use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
-use crate::flash::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
-use crate::flash::abc::types::traits::trait_convert::write_imports::ImportBlock;
+use crate::graph::decl_tokens::TRAIT_SCRIPT_INITIALIZER;
 use crate::graph::method_cache::CachedMethod;
 use crate::graph::method_cache::MethodCacheKey;
 use crate::graph::method_cache::cached_or_convert;
+use crate::graph::method_render::to_source::convert_method_body_items_with_names;
 use crate::graph::namespaces::GeneratedNamespaces;
+use crate::graph::trait_convert_hooks::ImportBlock;
 use crate::ir::names::PrintCtx;
 
 pub(super) fn packaged_trait_stmt(
@@ -66,7 +62,8 @@ pub(super) fn packaged_trait_stmt(
     let pkg_chain = pool
         .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
         .get_without_last();
-    let block = build_imports(
+    let hooks = convert_data.hooks();
+    let block = hooks.build_imports(
         &BuildImportsInputs {
             abc: &pack.abc,
             abc_index,

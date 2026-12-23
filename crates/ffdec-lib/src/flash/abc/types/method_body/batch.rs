@@ -38,15 +38,15 @@ use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
-use ash_abc_core::structured::{Abc, MethodBody};
-use rayon::prelude::*;
-
 use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_convert_hooks;
 use crate::graph::fast_hasher::fast_hash_map;
 use crate::graph::model::local_data::LocalDataParts;
 use crate::graph::scope_stack::ScopeStack;
 use crate::ir::lower::body_source;
 use crate::ir::names::PrintCtx;
+use ash_abc_core::structured::{Abc, MethodBody};
+use rayon::prelude::*;
 
 /// Path label handed to `toGraphTargetItems`
 /// (the probe uses `"sdt-probe"`; Java uses a
@@ -264,6 +264,7 @@ fn decompile_render_one_method(abc: &Rc<Abc>, body: &MethodBody) -> (usize, Stri
     let local_reg_names = code
         .get_local_reg_names_from_debug(abc, i32::try_from(converted_body.max_locals).unwrap_or(0));
     let mut convert_data = ConvertData::new();
+    install_convert_hooks(&mut convert_data);
     let mut seen_methods: HashSet<i32> = HashSet::new();
     let body_ir = code.to_graph_target_items(
         &ToGraphTargetItemsInputs {

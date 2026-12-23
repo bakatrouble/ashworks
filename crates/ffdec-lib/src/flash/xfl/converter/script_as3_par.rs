@@ -116,6 +116,7 @@ pub(super) fn render_frame_scripts(args: &RenderFrameScriptsInputs) -> String {
             class_index,
             call_stack: vec![Rc::new(body.clone())],
             fully_qualified_names: &[],
+            trait_convert_hooks: convert_data.trait_convert_hooks.clone(),
         },
     );
     indent_lines(&source, 3)

@@ -23,8 +23,8 @@ use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::common::{adjusted_fqn, owned_parameters};
 use super::shadow::{inherited_shadow_names, shadow_reinsert_stmts};
-use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
 use crate::graph::method_cache::cached_or_convert;
+use crate::graph::method_render::to_source::convert_method_body_items_with_names;
 
 pub(super) type InitializerCaches = (
     Option<Rc<ash_abc_core::structured::MethodBody>>,

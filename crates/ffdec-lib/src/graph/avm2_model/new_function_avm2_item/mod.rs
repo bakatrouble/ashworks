@@ -40,9 +40,9 @@ use crate::graph::scope_stack::ScopeStack;
 use crate::graph::simple_value::SimpleValue;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::convert_data::ConvertData;
+use crate::graph::method_render::to_source::convert_method_body_items;
 
 /// Trailing render inputs packed for `nested_items`.
 pub(super) struct NestedItemsInputs<'a> {
@@ -179,6 +179,7 @@ impl NewFunctionAvm2Item {
         let mut inner_convert_data = ConvertData::new();
         inner_convert_data.heuristic_local_names = shared.heuristic_local_names;
         inner_convert_data.deobfuscation_mode = shared.deobfuscation_mode;
+        inner_convert_data.trait_convert_hooks = shared.trait_convert_hooks.clone();
         let mut seen_sorted: Vec<i32> = seen.iter().copied().collect();
         seen_sorted.sort_unstable();
         let mut deobf_sorted: Vec<String> = state.used_deobfuscations.iter().cloned().collect();

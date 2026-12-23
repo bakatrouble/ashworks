@@ -63,6 +63,10 @@ pub struct SharedContext {
     pub generated_namespaces: Option<Rc<HashMap<String, DottedChain>>>,
     /// Print dialect (Java `constantsAvm2 != null`).
     pub dialect: LocalDialect,
+    /// Dialect-side trait-conversion hooks (installed by
+    /// the flash driver; copied into nested
+    /// `ConvertData`s at render boundaries).
+    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
 }
 
 /// Mutable per-render print state (Java `LocalData` fields
@@ -122,6 +126,7 @@ impl SharedContext {
             deobfuscation_mode: 0,
             generated_namespaces: None,
             dialect: LocalDialect::As2,
+            trait_convert_hooks: None,
         }
     }
 
@@ -213,6 +218,7 @@ impl LocalDataParts {
                 deobfuscation_mode: 0,
                 generated_namespaces: None,
                 dialect: LocalDialect::Avm2,
+                trait_convert_hooks: None,
             },
             state: RenderState {
                 used_deobfuscations,

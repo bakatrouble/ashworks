@@ -30,6 +30,9 @@ pub(super) struct MethodPrintCtxInputs<'a, S> {
     pub call_stack: Vec<Rc<MethodBody>>,
     pub fully_qualified_names: &'a [DottedChain],
     pub seen_methods: &'a HashSet<i32, S>,
+    /// Trait-conversion hooks installed by the flash
+    /// driver (copied into the shared print context).
+    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
 }
 
 /// Naming context for printing one converted body
@@ -65,7 +68,7 @@ pub(super) fn method_print_ctx<S1: BuildHasher, S2: BuildHasher, S3: BuildHasher
         let chain = DottedChain::parse_with_suffix(Some(&name));
         fqn2.retain(|existing| *existing != chain);
     }
-    let local_data = LocalDataParts::create(
+    let mut local_data = LocalDataParts::create(
         script_index,
         &CreateInputs {
             call_stack,
@@ -78,6 +81,7 @@ pub(super) fn method_print_ctx<S1: BuildHasher, S2: BuildHasher, S3: BuildHasher
             class_index,
         },
     );
+    local_data.shared.trait_convert_hooks = inputs.trait_convert_hooks.clone();
     PrintCtx::from_local_data(&local_data.shared, &local_data.state, Dialect::As3)
 }
 
@@ -91,6 +95,9 @@ pub struct MethodBodySourceFullInputs<'a> {
     pub class_index: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub fully_qualified_names: &'a [DottedChain],
+    /// Trait-conversion hooks installed by the flash
+    /// driver (copied into the shared print context).
+    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
 }
 
 /// The method body printed by lowering to the asc AST
@@ -131,6 +138,7 @@ pub fn method_body_source_full<S1: BuildHasher, S2: BuildHasher>(
             class_index,
             call_stack,
             fully_qualified_names,
+            trait_convert_hooks: inputs.trait_convert_hooks.clone(),
         },
     )
 }
@@ -145,6 +153,9 @@ pub struct MethodBodySourceFullWithNamesInputs<'a> {
     pub class_index: i32,
     pub call_stack: Vec<Rc<MethodBody>>,
     pub fully_qualified_names: &'a [DottedChain],
+    /// Trait-conversion hooks installed by the flash
+    /// driver (copied into the shared print context).
+    pub trait_convert_hooks: Option<Rc<dyn crate::graph::trait_convert_hooks::TraitConvertHooks>>,
 }
 
 /// [`method_body_source_full`] with caller-computed local names.
@@ -175,6 +186,7 @@ pub fn method_body_source_full_with_names<S1: BuildHasher, S2: BuildHasher, S3: 
             call_stack,
             fully_qualified_names,
             seen_methods,
+            trait_convert_hooks: inputs.trait_convert_hooks.clone(),
         },
     );
     body_source(&print_ctx, converted)

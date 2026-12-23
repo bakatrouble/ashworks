@@ -15,6 +15,7 @@ use crate::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behav
 use crate::flash::abc::avm2::instructions::instruction_set_at;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 use crate::graph::fast_hasher::{FastHashMap, FastHashSet, fast_hash_map};
 use crate::graph::item_arena::{ItemId, alloc_current};
 use crate::graph::model::local_data::{CreateInputs, LocalDataParts};
@@ -81,7 +82,7 @@ impl<'a> GetSetWalk<'a> {
             code_rc,
         } = args;
         let end_idx = code.code.len().saturating_sub(1);
-        let local_data = LocalDataParts::create(
+        let mut local_data = LocalDataParts::create(
             script_index,
             &CreateInputs {
                 call_stack: vec![Rc::new(body.clone())],
@@ -94,6 +95,7 @@ impl<'a> GetSetWalk<'a> {
                 class_index,
             },
         );
+        install_shared_hooks(&mut local_data.shared);
         let reserved = local_reserved_count(abc, body);
         let max_regs = i32::try_from(body.max_locals).unwrap_or(0);
         let mut local_regs: FastHashMap<i32, ItemId> = fast_hash_map();

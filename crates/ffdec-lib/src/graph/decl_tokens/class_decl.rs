@@ -12,10 +12,10 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::traits::trait_convert::class_trait::TraitKindFilter;
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::{ConvertData, TraitKey};
+use crate::graph::decl_tokens::TraitKindFilter;
 use crate::ir::Stmt;
 
 use super::class::{plain_name, traits_stmts};
@@ -24,7 +24,6 @@ use super::class_setup::{
     constructor_stmt, ignored_instance_variable_names,
 };
 use super::common::metadata_entries;
-use crate::flash::abc::types::traits::trait_convert::class_trait::prefetch::prefetch_class_methods;
 use crate::graph::namespaces::GeneratedNamespaces;
 
 /// Arguments for [`class_trait_stmt`].
@@ -74,7 +73,8 @@ fn class_setup(
             false,
         )
         .to_raw_string();
-    prefetch_class_methods(
+    let hooks = convert_data.hooks();
+    hooks.prefetch_class_methods(
         &PrefetchClassMethodsInputs {
             abc,
             class: &class,

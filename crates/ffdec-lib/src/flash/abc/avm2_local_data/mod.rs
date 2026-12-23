@@ -25,6 +25,7 @@ use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::code_stats::CodeStats;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 use crate::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::fast_hasher::FastHashSet;
@@ -276,7 +277,7 @@ impl BaseLocalData for Avm2LocalData {
 
     fn ir_local_data(&self) -> LocalDataParts {
         if let Some(abc) = &self.abc {
-            LocalDataParts::create(
+            let mut ld = LocalDataParts::create(
                 self.script_index,
                 &CreateInputs {
                     call_stack: self.call_stack.clone(),
@@ -288,13 +289,16 @@ impl BaseLocalData for Avm2LocalData {
                     used_deobfuscations: self.base.used_deobfuscations().clone(),
                     class_index: self.class_index,
                 },
-            )
+            );
+            install_shared_hooks(&mut ld.shared);
+            ld
         } else {
             let mut ld = LocalDataParts::new();
             ld.state
                 .used_deobfuscations
                 .clone_from(self.base.used_deobfuscations());
             ld.shared.swf_version = self.base.swf_version();
+            install_shared_hooks(&mut ld.shared);
             ld
         }
     }

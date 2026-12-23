@@ -18,9 +18,9 @@ use crate::ir::{As3MethodKind, ConvertedAs3Method, Stmt};
 
 use super::common::{adjusted_fqn, metadata_entries};
 use super::signature_parts::{SignaturePartsInputs, signature_parts};
-use crate::flash::abc::types::method_body::convert_method_body_items_with_names;
 use crate::graph::method_cache::CachedMethod;
 use crate::graph::method_cache::MethodCacheKey;
+use crate::graph::method_render::to_source::convert_method_body_items_with_names;
 use crate::graph::namespaces::GeneratedNamespaces;
 
 const CLASS_INTERFACE: u8 = 0x04;

@@ -5,6 +5,7 @@
 //! calls dropped (emitted text unchanged).
 
 pub mod class_trait;
+pub mod hooks_impl;
 /// Declaration-token rendering (defined in
 /// `graph::decl_tokens` with the graph-layer item data);
 /// re-exported here for the existing path.

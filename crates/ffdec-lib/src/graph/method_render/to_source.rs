@@ -24,7 +24,6 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::method_body::{ConvertMethodBodyInputs, convert_method_body};
 use crate::graph::abc_indexing::AbcIndexing;
 use crate::graph::convert_data::ConvertData;
 use crate::graph::deobfuscation_level::DeobfuscationLevel;
@@ -33,6 +32,7 @@ use crate::graph::ir::Stmt;
 use crate::graph::method_render::heuristic_names::heuristic_local_names;
 use crate::graph::method_render::source::get_local_reg_names;
 use crate::graph::scope_stack::ScopeStack;
+use crate::graph::trait_convert_hooks::ConvertMethodBodyInputs;
 
 /// Read-only inputs of [`convert_method_body_items`].
 pub struct ConvertMethodBodyItemsInputs<'a> {
@@ -148,16 +148,18 @@ pub fn convert_method_body_items_with_names<S: BuildHasher>(
     // plugin fire does). Mode 0 (default)
     // keeps the PushFalseIfFalse-only path.
     let level = DeobfuscationLevel::by_level(convert_data.deobfuscation_mode);
-    let (converted_body, mut code, warnings) = convert_method_body(&ConvertMethodBodyInputs {
-        abc,
-        body,
-        path,
-        level,
-        script_index,
-        class_index,
-        is_static,
-        trait_: None,
-    });
+    let hooks = convert_data.hooks();
+    let (converted_body, mut code, warnings) =
+        hooks.convert_method_body(&ConvertMethodBodyInputs {
+            abc,
+            body,
+            path,
+            level,
+            script_index,
+            class_index,
+            is_static,
+            trait_: None,
+        });
     let mut local_reg_names = get_local_reg_names(abc, &converted_body, &code);
     if convert_data.heuristic_local_names {
         let extra = heuristic_local_names(abc, &converted_body, &code, &local_reg_names);

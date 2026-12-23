@@ -7,17 +7,12 @@ use std::rc::Rc;
 use ash_abc_core::structured::Trait;
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::types::traits::trait_convert::script_pack::{
-    ScriptPack, is_package_kind, simple_kind,
-};
-use crate::flash::abc::types::traits::trait_convert::write_imports::args::{
-    BuildImportsInputs, BuildImportsOutputs,
-};
-use crate::flash::abc::types::traits::trait_convert::write_imports::build_imports;
 use crate::graph::abc_indexing::AbcIndexing;
+use crate::graph::abc_namespaces::{is_package_kind, simple_kind};
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::convert_data::{ConvertData, TraitKey};
 use crate::graph::decl_tokens::class::{TraitDeclStmtInputs, TraitDeclStmtOutputs};
+use crate::graph::trait_convert_hooks::{BuildImportsInputs, BuildImportsOutputs, ScriptPack};
 use crate::ir::Stmt;
 
 use super::class::trait_decl_stmt;
@@ -106,7 +101,8 @@ pub(super) fn pack_directives(
         } else {
             -1
         };
-        let block = build_imports(
+        let hooks = ctx.convert_data.hooks();
+        let block = hooks.build_imports(
             &BuildImportsInputs {
                 abc: ctx.abc,
                 abc_index: ctx.abc_index,

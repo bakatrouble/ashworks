@@ -12,6 +12,7 @@ use crate::flash::abc::avm2::avm2_code::to_graph_ir_promote_loop::{
     PromoteTraitInitializersIrInputs, PromoteTraitInitializersIrOutputs,
 };
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::types::traits::trait_convert::hooks_impl::install_shared_hooks;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::model::local_data::{CreateInputs, LocalDataParts, RenderState, SharedContext};
 use crate::ir::final_passes;
@@ -79,6 +80,7 @@ pub(super) fn post_translate_boundary(
             class_index: args.class_index,
         },
     );
+    install_shared_hooks(&mut local_data.shared);
     local_data.shared.heuristic_local_names = outputs.convert_data.heuristic_local_names;
     local_data.shared.deobfuscation_mode = outputs.convert_data.deobfuscation_mode;
     let mut ctx =
