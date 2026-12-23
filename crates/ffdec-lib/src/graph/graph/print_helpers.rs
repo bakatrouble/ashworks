@@ -280,13 +280,10 @@ pub fn stack_restore_connected(_graph: &GraphContext, stack: &mut TranslateStack
     }
 }
 
-/// Arguments for [`base_check`].
-pub struct BaseCheckArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`base_check`].
+pub struct BaseCheckInputs<'a> {
     pub current_ret: &'a StmtList,
     pub code: &'a Rc<dyn GraphSource>,
-    pub stack: &'a mut TranslateStack,
     pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
@@ -296,29 +293,18 @@ pub struct BaseCheckArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn base_check(args: BaseCheckArgs) -> Option<Vec<Stmt>> {
-    let BaseCheckArgs {
-        graph: _graph,
-        cx: _cx,
-        current_ret: _current_ret,
-        code: _code,
-        stack: _stack,
-        parent: _parent,
-        part: _part,
-        stop_part: _stop_part,
-        stop_part_kind: _stop_part_kind,
-        output: _output,
-        current_loop: _current_loop,
-    } = args;
+pub fn base_check(
+    _graph: &mut GraphContext,
+    _cx: &mut PrintCx<'_>,
+    _stack: &mut TranslateStack,
+    _inputs: &BaseCheckInputs<'_>,
+) -> Option<Vec<Stmt>> {
     None
 }
 
-/// Arguments for [`base_check_part_output`].
-pub struct BaseCheckPartOutputArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`base_check_part_output`].
+pub struct BaseCheckPartOutputInputs<'a> {
     pub current_ret: &'a StmtList,
-    pub stack: &'a mut TranslateStack,
     pub parent: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
     pub stop_part: &'a [GraphPartRef],
@@ -328,28 +314,18 @@ pub struct BaseCheckPartOutputArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn base_check_part_output(args: BaseCheckPartOutputArgs) -> bool {
-    let BaseCheckPartOutputArgs {
-        graph: _graph,
-        cx: _cx,
-        current_ret: _current_ret,
-        stack: _stack,
-        parent: _parent,
-        part: _part,
-        stop_part: _stop_part,
-        stop_part_kind: _stop_part_kind,
-        current_loop: _current_loop,
-        recursion_level: _recursion_level,
-    } = args;
+pub fn base_check_part_output(
+    _graph: &mut GraphContext,
+    _cx: &mut PrintCx<'_>,
+    _stack: &mut TranslateStack,
+    _inputs: &BaseCheckPartOutputInputs<'_>,
+) -> bool {
     false
 }
 
-/// Arguments for [`base_check_part_with_output`].
-pub struct BaseCheckPartWithOutputArgs<'a, 'b> {
-    pub graph: &'a GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
+/// Read-only inputs of [`base_check_part_with_output`].
+pub struct BaseCheckPartWithOutputInputs<'a> {
     pub output: &'a StmtList,
-    pub stack: &'a mut TranslateStack,
     pub local_data: &'a Rc<RefCell<dyn BaseLocalData>>,
     pub prev: Option<&'a GraphPartRef>,
     pub part: &'a GraphPartRef,
@@ -357,16 +333,16 @@ pub struct BaseCheckPartWithOutputArgs<'a, 'b> {
 }
 
 #[must_use]
-pub fn base_check_part_with_output(args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
-    let BaseCheckPartWithOutputArgs {
+pub fn base_check_part_with_output(
+    graph: &GraphContext,
+    _cx: &mut PrintCx<'_>,
+    _stack: &mut TranslateStack,
+    inputs: &BaseCheckPartWithOutputInputs<'_>,
+) -> Option<GraphPartRef> {
+    check_part(
         graph,
-        cx: _cx,
-        output: _output,
-        stack: _stack,
-        local_data,
-        prev,
-        part,
-        all_parts: _all_parts,
-    } = args;
-    check_part(graph, &*local_data.borrow(), prev, part)
+        &*inputs.local_data.borrow(),
+        inputs.prev,
+        inputs.part,
+    )
 }

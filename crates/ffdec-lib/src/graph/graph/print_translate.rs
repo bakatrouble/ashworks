@@ -18,10 +18,10 @@ use std::rc::Rc;
 use super::hooks_dispatch::check;
 use super::hooks_dispatch::check_part_output;
 use super::hooks_dispatch::get_next_parts;
-use super::hooks_dispatch::{CheckInputs, CheckPartOutputInputs};
 use super::print_stmt_connected::stack_restore_connected_stmt;
 use super::print_stmt_connected::stack_set_connected_stmt;
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::print_helpers::{BaseCheckInputs, BaseCheckPartOutputInputs};
 use crate::graph::graph::print_state::{PrintCx, is_exit_stmt};
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source::{GraphSource, TranslatePartArgs};
@@ -197,7 +197,7 @@ pub(crate) fn translate_and_check(
         graph,
         cx,
         stack,
-        &CheckPartOutputInputs {
+        &BaseCheckPartOutputInputs {
             current_ret,
             parent,
             part,
@@ -227,7 +227,7 @@ pub(crate) fn translate_and_check(
             graph,
             cx,
             stack,
-            &CheckInputs {
+            &BaseCheckInputs {
                 current_ret,
                 code,
                 parent,

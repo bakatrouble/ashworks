@@ -6,11 +6,12 @@
 use std::rc::Rc;
 
 use super::hooks::can_handle_loop;
-use super::hooks_dispatch::{CheckPartWithOutputArgs, check_part_with_output};
+use super::hooks_dispatch::check_part_with_output;
 use super::print_helpers::is_loop_break_target;
 use super::print_stmt_connected::make_all_commands_cmd;
 use super::print_stop_visited::{CheckStopAndVisitedInputs, check_stop_and_visited};
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::print_helpers::BaseCheckPartWithOutputInputs;
 use crate::graph::graph::print_stack_ref::opt_ptr_eq;
 use crate::graph::graph::print_state::{PrintCx, PrintState};
 use crate::graph::graph_part::GraphPartRef;
@@ -206,16 +207,18 @@ pub(crate) fn entry_checks(
     };
     let local_data_ref = cx.inputs.local_data;
     let all_parts_ref = cx.inputs.all_parts;
-    let Some(checked) = check_part_with_output(CheckPartWithOutputArgs {
+    let Some(checked) = check_part_with_output(
         graph,
         cx,
-        output: ret_local,
         stack,
-        local_data: local_data_ref,
-        prev: parent,
-        part: &current_part,
-        all_parts: all_parts_ref,
-    }) else {
+        &BaseCheckPartWithOutputInputs {
+            output: ret_local,
+            local_data: local_data_ref,
+            prev: parent,
+            part: &current_part,
+            all_parts: all_parts_ref,
+        },
+    ) else {
         return EntryOutcome::Break;
     };
     let part = checked;

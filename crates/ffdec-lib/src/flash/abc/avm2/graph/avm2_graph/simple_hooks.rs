@@ -12,7 +12,7 @@ use crate::graph::graph::GraphContext;
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph::print_helpers::{
-    BaseCheckArgs, BaseCheckPartOutputArgs, BaseCheckPartWithOutputArgs,
+    BaseCheckInputs, BaseCheckPartOutputInputs, BaseCheckPartWithOutputInputs,
 };
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
@@ -27,73 +27,63 @@ use crate::ir::print_arena::StmtList;
 
 impl GraphHooksCheck for Avm2Graph {
     /// Java `checkPartOutput`.
-    fn check_part_output(&self, args: BaseCheckPartOutputArgs) -> bool {
-        let BaseCheckPartOutputArgs {
-            graph,
-            cx,
-            current_ret,
-            stack,
-            parent: _parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            current_loop: _current_loop,
-            recursion_level,
-        } = args;
+    fn check_part_output(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckPartOutputInputs<'_>,
+    ) -> bool {
         self.check_part_output_hook(CheckPartOutputHookArgs {
             graph,
             cx,
-            current_ret,
+            current_ret: inputs.current_ret,
             stack,
-            part,
-            stop_part,
-            stop_part_kind,
-            recursion_level,
+            part: inputs.part,
+            stop_part: inputs.stop_part,
+            stop_part_kind: inputs.stop_part_kind,
+            recursion_level: inputs.recursion_level,
         })
     }
 
     /// Java `check`.
-    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
-        let BaseCheckArgs {
-            graph,
-            cx,
-            current_ret: _current_ret,
-            code,
-            stack,
-            parent: _parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            output,
-            current_loop: _current_loop,
-        } = args;
+    fn check(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckInputs<'_>,
+    ) -> Option<Vec<crate::ir::Stmt>> {
         self.check_impl(
             graph,
             cx,
             stack,
             &CheckImplInputs {
-                code,
-                part,
-                stop_part,
-                stop_part_kind,
-                output,
+                code: inputs.code,
+                part: inputs.part,
+                stop_part: inputs.stop_part,
+                stop_part_kind: inputs.stop_part_kind,
+                output: inputs.output,
             },
         )
     }
 
     /// Java `checkPartWithOutput`.
-    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
-        let BaseCheckPartWithOutputArgs {
-            graph: _graph,
+    fn check_part_with_output(
+        &self,
+        _graph: &GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckPartWithOutputInputs<'_>,
+    ) -> Option<GraphPartRef> {
+        Self::check_part_with_output_hook(
             cx,
-            output,
+            inputs.output,
             stack,
-            local_data,
-            prev,
-            part,
-            all_parts: _all_parts,
-        } = args;
-        Self::check_part_with_output_hook(cx, output, stack, local_data, prev, part)
+            inputs.local_data,
+            inputs.prev,
+            inputs.part,
+        )
     }
 }
 

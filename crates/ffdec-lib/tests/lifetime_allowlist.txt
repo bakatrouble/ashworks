@@ -52,10 +52,8 @@ bigstruct|flash/xfl/converter/timeline/depth_collapse.rs|1|pending lifetime merg
 bigstruct|flash/xfl/motion_tween_build.rs|1|pending lifetime merge in flash/xfl/motion_tween_build.rs
 bigstruct|flash/xfl/shapefixer/morph_shape_fixer_merge.rs|1|pending lifetime merge in flash/xfl/shapefixer/morph_shape_fixer_merge.rs
 bigstruct|flash/xfl/shapefixer/shape_fixer.rs|1|pending lifetime merge in flash/xfl/shapefixer/shape_fixer.rs
-bigstruct|graph/graph/get_loops.rs|1|pending lifetime merge in graph/graph/get_loops.rs
 bigstruct|graph/graph/loop_local_data.rs|1|pending lifetime merge in graph/graph/loop_local_data.rs
 bigstruct|graph/graph/print_graph_args.rs|1|pending lifetime merge in graph/graph/print_graph_args.rs
-bigstruct|graph/graph/print_helpers.rs|2|pending lifetime merge in graph/graph/print_helpers.rs
 bigstruct|graph/graph/print_stack_ref.rs|1|pending lifetime merge in graph/graph/print_stack_ref.rs
 bigstruct|graph/graph/reachable_walk_phases.rs|1|pending lifetime merge in graph/graph/reachable_walk_phases.rs
 bigstruct|graph/graph_source.rs|1|pending lifetime merge in graph/graph_source.rs

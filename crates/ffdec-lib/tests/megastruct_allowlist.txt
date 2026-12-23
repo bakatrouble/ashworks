@@ -8,7 +8,6 @@ borrowed-bundle|flash/abc/usages/simple/walker/traits_walk.rs|1|pending dissolut
 borrowed-bundle|flash/action/reader/list/read_inner.rs|1|pending dissolution in flash/action/reader/list/read_inner.rs
 borrowed-bundle|flash/xfl/shapefixer/morph_shape_fixer_merge.rs|1|pending dissolution in flash/xfl/shapefixer/morph_shape_fixer_merge.rs
 borrowed-bundle|flash/xfl/shapefixer/shape_fixer.rs|1|pending dissolution in flash/xfl/shapefixer/shape_fixer.rs
-borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph_source.rs|1|pending dissolution in graph/graph_source.rs
 mech-name|flash/abc/abc_method_indexing.rs|1|pending dissolution in flash/abc/abc_method_indexing.rs
 mech-name|flash/abc/avm2/avm2_code/asm_source.rs|1|pending dissolution in flash/abc/avm2/avm2_code/asm_source.rs
@@ -283,7 +282,7 @@ mech-name|graph/graph/handle_switch.rs|1|pending dissolution in graph/graph/hand
 mech-name|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 mech-name|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 mech-name|graph/graph/hooks.rs|3|pending dissolution in graph/graph/hooks.rs
-mech-name|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
+mech-name|graph/graph/hooks_dispatch.rs|1|pending dissolution in graph/graph/hooks_dispatch.rs
 mech-name|graph/graph/hooks_trait.rs|3|pending dissolution in graph/graph/hooks_trait.rs
 mech-name|graph/graph/loop_local_data.rs|1|pending dissolution in graph/graph/loop_local_data.rs
 mech-name|graph/graph/make_graph.rs|1|pending dissolution in graph/graph/make_graph.rs
@@ -295,7 +294,7 @@ mech-name|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/gr
 mech-name|graph/graph/print_graph.rs|1|pending dissolution in graph/graph/print_graph.rs
 mech-name|graph/graph/print_graph_args.rs|2|pending dissolution in graph/graph/print_graph_args.rs
 mech-name|graph/graph/print_graph_tail.rs|1|pending dissolution in graph/graph/print_graph_tail.rs
-mech-name|graph/graph/print_helpers.rs|6|pending dissolution in graph/graph/print_helpers.rs
+mech-name|graph/graph/print_helpers.rs|3|pending dissolution in graph/graph/print_helpers.rs
 mech-name|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in graph/graph/print_if_branch_helpers.rs
 mech-name|graph/graph/print_loop_boundary.rs|1|pending dissolution in graph/graph/print_loop_boundary.rs
 mech-name|graph/graph/print_part_tail.rs|3|pending dissolution in graph/graph/print_part_tail.rs

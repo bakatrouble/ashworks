@@ -2,14 +2,16 @@
 //! `check`-family split of `GraphHooks` (super-trait;
 //! see `hooks_trait` module doc).
 
-use crate::graph::graph::print_helpers::BaseCheckArgs;
-use crate::graph::graph::print_helpers::BaseCheckPartOutputArgs;
-use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
+use crate::graph::graph::print_helpers::BaseCheckInputs;
+use crate::graph::graph::print_helpers::BaseCheckPartOutputInputs;
+use crate::graph::graph::print_helpers::BaseCheckPartWithOutputInputs;
 
 use crate::graph::graph::GraphContext;
+use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::loop_::LoopRef;
 use crate::graph::throw_state::ThrowState;
+use crate::graph::translate_stack::TranslateStack;
 
 use super::print_helpers::base_check;
 use super::print_helpers::base_check_part_output;
@@ -21,18 +23,36 @@ use super::translate_part::base_check_loop;
 /// `checkLoop`).
 pub trait GraphHooksCheck {
     /// Java `checkPartOutput`.
-    fn check_part_output(&self, args: BaseCheckPartOutputArgs) -> bool {
-        base_check_part_output(args)
+    fn check_part_output(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckPartOutputInputs<'_>,
+    ) -> bool {
+        base_check_part_output(graph, cx, stack, inputs)
     }
 
     /// Java `check`.
-    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
-        base_check(args)
+    fn check(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckInputs<'_>,
+    ) -> Option<Vec<crate::ir::Stmt>> {
+        base_check(graph, cx, stack, inputs)
     }
 
     /// Java `checkPartWithOutput`.
-    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
-        base_check_part_with_output(args)
+    fn check_part_with_output(
+        &self,
+        graph: &GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckPartWithOutputInputs<'_>,
+    ) -> Option<GraphPartRef> {
+        base_check_part_with_output(graph, cx, stack, inputs)
     }
 
     /// Java `checkLoop` (port-adapted signature).

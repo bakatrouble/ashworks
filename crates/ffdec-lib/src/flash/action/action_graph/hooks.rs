@@ -10,7 +10,7 @@
 //! `check` hook lives in `check_hook`.
 
 use crate::flash::action::action_graph::check_hook::CheckImplInputs;
-use crate::graph::graph::print_helpers::BaseCheckPartWithOutputArgs;
+use crate::graph::graph::print_helpers::{BaseCheckInputs, BaseCheckPartWithOutputInputs};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -34,7 +34,6 @@ use super::super::swf5::ActionEquals2;
 use super::super::swf6::ActionStrictEquals;
 use super::ActionGraph;
 use crate::graph::graph::hooks::make_all_commands_stmt;
-use crate::graph::graph::print_helpers::BaseCheckArgs;
 use crate::graph::graph::print_helpers::base_check_part_with_output;
 use crate::graph::item_arena::ItemId;
 use crate::graph::unit_arena::must_source_rc;
@@ -43,46 +42,39 @@ use crate::ir::print_arena::sl_push;
 use crate::ir::print_arena::sl_take_items;
 
 impl GraphHooksCheck for ActionGraph {
-    fn check(&self, args: BaseCheckArgs) -> Option<Vec<crate::ir::Stmt>> {
-        let BaseCheckArgs {
-            graph,
-            cx,
-            current_ret,
-            code,
-            stack,
-            parent: _parent,
-            part,
-            stop_part,
-            stop_part_kind,
-            output,
-            current_loop: _current_loop,
-        } = args;
+    fn check(
+        &self,
+        graph: &mut GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckInputs<'_>,
+    ) -> Option<Vec<crate::ir::Stmt>> {
         super::check_hook::check_impl(
             graph,
             cx,
             stack,
             &CheckImplInputs {
-                current_ret,
-                code,
-                part,
-                stop_part,
-                stop_part_kind,
-                output,
+                current_ret: inputs.current_ret,
+                code: inputs.code,
+                part: inputs.part,
+                stop_part: inputs.stop_part,
+                stop_part_kind: inputs.stop_part_kind,
+                output: inputs.output,
             },
         )
     }
 
-    fn check_part_with_output(&self, args: BaseCheckPartWithOutputArgs) -> Option<GraphPartRef> {
-        let BaseCheckPartWithOutputArgs {
-            graph,
-            cx,
-            output,
-            stack,
-            local_data,
-            prev,
-            part,
-            all_parts,
-        } = args;
+    fn check_part_with_output(
+        &self,
+        graph: &GraphContext,
+        cx: &mut PrintCx<'_>,
+        stack: &mut TranslateStack,
+        inputs: &BaseCheckPartWithOutputInputs<'_>,
+    ) -> Option<GraphPartRef> {
+        let output = inputs.output;
+        let prev = inputs.prev;
+        let part = inputs.part;
+        let all_parts = inputs.all_parts;
         if part.borrow().start < graph.start_ip && self.is_recursive_function_entry(part) {
             let target = self.source.get(part.borrow().start);
             let label = match ActionSecondPassContext::current() {
@@ -102,16 +94,7 @@ impl GraphHooksCheck for ActionGraph {
             return None;
         }
         let _ = (prev, all_parts);
-        base_check_part_with_output(BaseCheckPartWithOutputArgs {
-            graph,
-            cx,
-            output,
-            stack,
-            local_data,
-            prev,
-            part,
-            all_parts,
-        })
+        base_check_part_with_output(graph, cx, stack, inputs)
     }
 }
 
