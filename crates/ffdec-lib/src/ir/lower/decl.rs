@@ -78,7 +78,7 @@ fn params_of(parameters: &[As3Param]) -> Vec<ast::Param> {
                     param
                         .default
                         .as_deref()
-                        .map(|d| ast::Expr::spanless(ast::ExprKind::RawText(d.to_string()))),
+                        .map(|d| ast::Expr::spanless(ast::ExprKind::Placeholder(d.to_string()))),
                 )
                 .with_rest(rest)
         })
@@ -188,8 +188,9 @@ impl Lower<'_> {
             ))));
         }
         if let Some(pragma) = pragma {
-            let stmt = Self::use_pragma_opt(pragma)
-                .unwrap_or_else(|| ast::Stmt::new(ast::StmtKind::RawText(format!("use {pragma}"))));
+            let stmt = Self::use_pragma_opt(pragma).unwrap_or_else(|| {
+                ast::Stmt::new(ast::StmtKind::Placeholder(format!("use {pragma}")))
+            });
             items.push(ast::PackageItem::Stmt(Box::new(stmt)));
         }
         items.extend(

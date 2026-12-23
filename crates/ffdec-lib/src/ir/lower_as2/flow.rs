@@ -144,7 +144,7 @@ impl Lower<'_> {
                     .map(|item| super::expr_source(self.ctx(), item))
                     .collect::<Vec<_>>()
                     .join(", ");
-                Some(Box::new(ast::Statement::raw_text(joined)))
+                Some(Box::new(ast::Statement::placeholder(joined)))
             }
         };
         Self::labeled(
@@ -303,18 +303,18 @@ impl Lower<'_> {
 /// raw empty for none.
 fn joined_exprs(items: Vec<ast::Expr>) -> ast::Expr {
     match items.len() {
-        0 => ast::Expr::raw_text(String::new()),
+        0 => ast::Expr::placeholder(String::new()),
         1 => items
             .into_iter()
             .next()
-            .unwrap_or_else(|| ast::Expr::raw_text(String::new())),
+            .unwrap_or_else(|| ast::Expr::placeholder(String::new())),
         _ => {
             let joined = items
                 .iter()
                 .map(ast_expr_source)
                 .collect::<Vec<_>>()
                 .join(", ");
-            ast::Expr::raw_text(joined)
+            ast::Expr::placeholder(joined)
         }
     }
 }

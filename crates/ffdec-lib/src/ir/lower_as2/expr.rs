@@ -51,10 +51,10 @@ impl Lower<'_> {
             | ExprKind::Slot { display, .. }
             | ExprKind::FunctionRef { display, .. }
             | ExprKind::Exception { display, .. } => {
-                names::name_expr(display).unwrap_or_else(|| Self::raw_text(display))
+                names::name_expr(display).unwrap_or_else(|| Self::placeholder(display))
             }
             ExprKind::NameExpr { text, .. } => {
-                names::name_expr(text).unwrap_or_else(|| Self::raw_text(text))
+                names::name_expr(text).unwrap_or_else(|| Self::placeholder(text))
             }
             ExprKind::Global => ast::Expr::ident("global"),
             ExprKind::Member {
@@ -122,9 +122,9 @@ impl Lower<'_> {
                     Self::paren(self.expr(inner))
                 }
             }
-            ExprKind::Empty => Self::raw_text(""),
+            ExprKind::Empty => Self::placeholder(""),
             ExprKind::Default => ast::Expr::ident("default"),
-            ExprKind::Opaque { rendered, .. } => Self::raw_text(rendered),
+            ExprKind::Opaque { rendered, .. } => Self::placeholder(rendered),
             ExprKind::Binary {
                 op, left, right, ..
             } => self.binary(expr, *op, left, right),
@@ -227,7 +227,7 @@ impl Lower<'_> {
                 ast::Expr::ident(format!("_temp_{index}")),
                 value
                     .as_ref()
-                    .map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v)),
+                    .map_or_else(|| ast::Expr::placeholder(String::new()), |v| self.expr(v)),
             ),
             ExprKind::Temp {
                 index,
@@ -262,15 +262,15 @@ impl Lower<'_> {
             format!("_temp_{index}"),
             None,
             Some(unwrapped.map_or_else(
-                || ast::Expr::raw_text(String::new()),
+                || ast::Expr::placeholder(String::new()),
                 |v| self.try_expr(v, "", false),
             )),
         )
     }
 
-    /// Raw-text expression for verbatim `text`.
-    fn raw_text(text: &str) -> ast::Expr {
-        ast::Expr::raw_text(text.to_string())
+    /// Placeholder expression for verbatim `text`.
+    fn placeholder(text: &str) -> ast::Expr {
+        ast::Expr::placeholder(text.to_string())
     }
 
     /// Member read lowering (base/display/dot/null-cond forms).
@@ -284,7 +284,7 @@ impl Lower<'_> {
         name: Option<&ExprRef>,
     ) -> ast::Expr {
         let Some(base) = base else {
-            return names::name_expr(display).unwrap_or_else(|| Self::raw_text(display));
+            return names::name_expr(display).unwrap_or_else(|| Self::placeholder(display));
         };
         if !dot {
             if let Some(name_expr) = name {

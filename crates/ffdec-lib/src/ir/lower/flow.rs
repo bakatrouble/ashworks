@@ -240,11 +240,11 @@ impl Lower<'_> {
 /// none.
 fn expr_or_paren(items: Vec<ast::Expr>) -> ast::Expr {
     match items.len() {
-        0 => ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+        0 => ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
         1 => items
             .into_iter()
             .next()
-            .unwrap_or_else(|| ast::Expr::spanless(ast::ExprKind::RawText(String::new()))),
+            .unwrap_or_else(|| ast::Expr::spanless(ast::ExprKind::Placeholder(String::new()))),
         _ => ast::Expr::spanless(ast::ExprKind::Paren(items)),
     }
 }

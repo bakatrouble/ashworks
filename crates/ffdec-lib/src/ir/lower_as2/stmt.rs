@@ -132,7 +132,7 @@ impl Lower<'_> {
                 ast::Expr::ident(format!("_temp_{index}")),
                 value
                     .as_ref()
-                    .map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v)),
+                    .map_or_else(|| ast::Expr::placeholder(String::new()), |v| self.expr(v)),
             )),
             _ => self.stmt_rest(stmt),
         }
@@ -188,10 +188,10 @@ impl Lower<'_> {
                 } else {
                     format!("//{text}")
                 };
-                ast::Statement::raw_text(comment)
+                Spanned::new(Span::default(), ast::StatementKind::Comment(comment))
             }
             Stmt::Text(text, _) | Stmt::ScriptEnd(text) | Stmt::CapturedDecl { text, .. } => {
-                ast::Statement::raw_text(text.to_string())
+                ast::Statement::placeholder(text.to_string())
             }
             Stmt::Label(text) => Spanned::labeled(text.to_string(), error_stmt()),
             Stmt::Return(value) => {

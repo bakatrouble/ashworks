@@ -4,9 +4,28 @@
 //! the plain shapes into structured asc nodes and leaves the
 //! rest to raw-text fallbacks at the call site.
 
-use ash_ast::as3::ast::Selector;
-use ash_ast::as3::ast::{Expr, ExprKind, Qualified, SelectorKind, TypeRef};
+use ash_ast::as3::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, StmtKind, TypeRef};
 use ash_ids::Symbol;
+
+use crate::graph::item_tokens::as3_expr_text;
+
+/// Parse a rendered expression text into a structured
+/// node when it reparses and reprints byte-identically
+/// (the same guard `type_ref` applies to type texts).
+#[must_use]
+pub fn parsed_expr(text: &str) -> Option<Expr> {
+    let program = ash_asc_parser::parser::parse(&format!("{text};")).ok()?;
+    let stmt = program.statements.first()?;
+    let expr = match &stmt.kind {
+        StmtKind::Expr(expr) => expr.clone(),
+        _ => return None,
+    };
+    if as3_expr_text(expr.clone()) == text {
+        Some(expr)
+    } else {
+        None
+    }
+}
 
 /// Whether `text` is one plain identifier segment (`ident`, `*`).
 #[must_use]
@@ -28,8 +47,10 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
         if qualifier.is_empty() {
             return None;
         }
-        let qualifier_expr = name_expr(qualifier)
-            .unwrap_or_else(|| Expr::spanless(ExprKind::RawText(qualifier.to_string())));
+        let qualifier_expr = name_expr(qualifier).unwrap_or_else(|| {
+            parsed_expr(qualifier)
+                .unwrap_or_else(|| Expr::spanless(ExprKind::Placeholder(qualifier.to_string())))
+        });
         if let Some(computed) = computed_part(name) {
             return Some(Qualified {
                 qualifier: Some(Box::new(qualifier_expr)),
@@ -71,7 +92,10 @@ fn qualified_parse(text: &str) -> Option<Qualified> {
 /// the inner text parses as a name, raw text otherwise).
 fn computed_part(text: &str) -> Option<Expr> {
     let inner = text.strip_prefix('[')?.strip_suffix(']')?;
-    Some(name_expr(inner).unwrap_or_else(|| Expr::spanless(ExprKind::RawText(inner.to_string()))))
+    Some(name_expr(inner).unwrap_or_else(|| {
+        parsed_expr(inner)
+            .unwrap_or_else(|| Expr::spanless(ExprKind::Placeholder(inner.to_string())))
+    }))
 }
 
 /// A pre-rendered name text as a structured asc expression:
@@ -104,7 +128,7 @@ pub fn name_expr(text: &str) -> Option<Expr> {
             Some(expr)
         }
         _ if is_plain_segment(text) => Some(Expr::spanless(ExprKind::Ident(Symbol::intern(text)))),
-        _ => None,
+        _ => parsed_expr(text),
     }
 }
 

@@ -183,12 +183,12 @@ impl<'a> Lower<'a> {
 
     /// Raw-text expression holding the token-printer rendering.
     fn raw_expr(&self, expr: &ExprRef) -> ast::Expr {
-        ast::Expr::spanless(ast::ExprKind::RawText(self.expr_text(expr)))
+        ast::Expr::spanless(ast::ExprKind::Placeholder(self.expr_text(expr)))
     }
 
     /// Raw-text statement holding the token-printer rendering.
     fn raw_stmt(&self, stmt: &Stmt) -> ast::Stmt {
-        ast::Stmt::new(ast::StmtKind::RawText(self.stmt_text(stmt)))
+        ast::Stmt::new(ast::StmtKind::Placeholder(self.stmt_text(stmt)))
     }
 
     /// Top-level statement list to a program (see

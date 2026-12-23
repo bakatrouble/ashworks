@@ -72,13 +72,13 @@ impl Lower<'_> {
         if let Some(op) = compound {
             let op = assign_op(op)?;
             let value = value.map_or_else(
-                || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                || ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
                 |v| self.expr(v),
             );
             Some((op, value))
         } else {
             let value = value.map_or_else(
-                || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                || ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
                 |v| self.expr(set_value_inner(v, ty)),
             );
             Some((AssignOp::Eq, value))

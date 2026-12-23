@@ -144,7 +144,7 @@ impl Lower<'_> {
                         &format!("_temp_{index}"),
                     )))),
                     value: Box::new(value.as_ref().map_or_else(
-                        || ast::Expr::spanless(ast::ExprKind::RawText(String::new())),
+                        || ast::Expr::spanless(ast::ExprKind::Placeholder(String::new())),
                         |v| self.expr(v),
                     )),
                 }),
@@ -206,7 +206,7 @@ impl Lower<'_> {
                 ast::Stmt::new(ast::StmtKind::Comment(comment))
             }
             Stmt::Text(text, _) | Stmt::ScriptEnd(text) | Stmt::CapturedDecl { text, .. } => {
-                ast::Stmt::new(ast::StmtKind::RawText(text.to_string()))
+                ast::Stmt::new(ast::StmtKind::Placeholder(text.to_string()))
             }
             Stmt::Label(text) => ast::Stmt::new(ast::StmtKind::Labeled {
                 label: Symbol::intern(text),

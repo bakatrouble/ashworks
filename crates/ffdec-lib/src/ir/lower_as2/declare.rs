@@ -38,7 +38,7 @@ impl Lower<'_> {
         let name = self.ctx().reg_name(reg);
         let init = self.declared_init(&name, value, compound, ty).or_else(|| {
             self.declared_init_text(&name, value, compound, ty)
-                .map(ast::Expr::raw_text)
+                .map(ast::Expr::placeholder)
         });
         declare_expr(name, ty.map(|t| self.declared_type_text(t)), init)
     }
@@ -66,7 +66,7 @@ impl Lower<'_> {
         };
         let init = self.declared_init(&name, value, compound, ty).or_else(|| {
             self.declared_init_text(&name, value, compound, ty)
-                .map(ast::Expr::raw_text)
+                .map(ast::Expr::placeholder)
         });
         declare_expr(name, ty.map(|t| self.declared_type_text(t)), init)
     }
@@ -98,7 +98,7 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
         compound_value,
     } = *args;
     if temporary {
-        return value.map_or_else(|| ast::Expr::raw_text(String::new()), |v| lower.expr(v));
+        return value.map_or_else(|| ast::Expr::placeholder(String::new()), |v| lower.expr(v));
     }
     if define {
         if compound.is_some() {
@@ -119,7 +119,7 @@ pub(super) fn store_kind(args: &StoreKindArgs) -> ast::Expr {
                 op,
                 ast::Expr::ident(name),
                 compound_value
-                    .map_or_else(|| ast::Expr::raw_text(String::new()), |v| lower.expr(v)),
+                    .map_or_else(|| ast::Expr::placeholder(String::new()), |v| lower.expr(v)),
             ),
             None => lower.raw_expr(whole),
         },

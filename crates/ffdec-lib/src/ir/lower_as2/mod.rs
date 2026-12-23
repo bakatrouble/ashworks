@@ -114,13 +114,13 @@ impl<'a> Lower<'a> {
     /// Raw-text expression holding the composed fallback
     /// rendering for constructs with no AS2 AST node.
     fn raw_expr(&self, expr: &ExprRef) -> ast::Expr {
-        ast::Expr::raw_text(self.gap_expr_text(expr))
+        ast::Expr::placeholder(self.gap_expr_text(expr))
     }
 
     /// Raw-text statement holding the composed fallback
     /// rendering for constructs with no AS2 AST node.
     fn raw_stmt(&self, stmt: &Stmt) -> ast::Statement {
-        ast::Statement::raw_text(self.gap_stmt_text(stmt))
+        ast::Statement::placeholder(self.gap_stmt_text(stmt))
     }
 }
 

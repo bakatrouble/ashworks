@@ -130,10 +130,13 @@ impl Printer<'_> {
                 self.branch_doc(body, tail_semi),
             ]),
             StatementKind::StrictMode => Self::with_semi(Doc::text("#strict"), tail_semi),
-            StatementKind::Comment(comment) => Doc::text(text::line_comment(
-                comment,
-                self.options.insert_space_line_comment,
-            )),
+            StatementKind::Comment(comment) => {
+                if !tail_semi || comment.trim_end().ends_with(';') {
+                    Doc::text(comment.clone())
+                } else {
+                    Doc::concat([Doc::text(comment.clone()), Doc::text(";")])
+                }
+            }
             StatementKind::RawText(raw) | StatementKind::Placeholder(raw) => {
                 if !tail_semi || raw.trim_end().ends_with(';') {
                     Doc::text(raw.clone())

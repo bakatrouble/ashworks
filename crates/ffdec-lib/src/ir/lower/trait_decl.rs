@@ -187,7 +187,7 @@ impl Lower<'_> {
             return Some(Lower::new(&ictx).expr(v));
         }
         has_value.then(|| {
-            ast::Expr::spanless(ast::ExprKind::RawText(value_kind_as_string(
+            ast::Expr::spanless(ast::ExprKind::Placeholder(value_kind_as_string(
                 pool,
                 abc,
                 trait_.value,

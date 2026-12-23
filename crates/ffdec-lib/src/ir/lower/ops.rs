@@ -204,7 +204,7 @@ impl Lower<'_> {
     /// Comma expression in parenthesized form.
     pub(super) fn comma(&self, items: &[ExprRef]) -> ast::Expr {
         if items.is_empty() {
-            return ast::Expr::spanless(ast::ExprKind::RawText(String::new()));
+            return ast::Expr::spanless(ast::ExprKind::Placeholder(String::new()));
         }
         ast::Expr::spanless(ast::ExprKind::Paren(
             items.iter().map(|item| self.expr(item)).collect(),

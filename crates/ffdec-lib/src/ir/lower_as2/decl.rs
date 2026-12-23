@@ -52,7 +52,7 @@ impl Lower<'_> {
             ExprKind::As2StrictMode { mode } if *mode != 1 => {
                 ast::Expr::pseudo_call("§§strict", vec![ast::Expr::integer(*mode)])
             }
-            ExprKind::As2StrictMode { .. } => ast::Expr::raw_text("#strict"),
+            ExprKind::As2StrictMode { .. } => ast::Expr::placeholder("#strict"),
             _ => self.raw_expr(expr),
         }
     }

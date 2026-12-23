@@ -5,9 +5,45 @@
 //! raw-text fallbacks at the call site.
 
 use ash_as2::tokens::Keyword;
-use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind};
+use ash_ast::as2::ast::{ConstantKind, Expr, ExprKind, StatementKind};
+use ash_ast::as2::span::{Span, Spanned};
 
+use crate::graph::item_tokens::as2_expr_text;
 use crate::ir::lower::names::is_plain_segment;
+
+/// Parse a rendered expression text into a structured
+/// node when it reparses and reprints byte-identically.
+#[must_use]
+pub fn parsed_expr(text: &str) -> Option<Expr> {
+    let document =
+        ash_as2::parse_document(&format!("{text};"), ash_as2::FileId::new(0), None).ok()?;
+    let stmt = document.statements.first()?;
+    let expr = match &stmt.value {
+        StatementKind::Expr(expr) => expr.clone(),
+        _ => return None,
+    };
+    if as2_expr_text(expr.clone()) == text {
+        Some(expr)
+    } else {
+        None
+    }
+}
+
+/// Splice a parsed member-display expression onto `base`
+/// by replacing its leftmost identifier leaf.
+fn splice_onto(base: Expr, parsed: Expr) -> Option<Expr> {
+    match parsed.value {
+        ExprKind::Constant(ConstantKind::Identifier(_)) => Some(base),
+        ExprKind::Field(object, field) => {
+            let spliced = splice_onto(base, *object)?;
+            Some(Spanned::new(
+                Span::default(),
+                ExprKind::Field(Box::new(spliced), field),
+            ))
+        }
+        _ => None,
+    }
+}
 
 /// Whether `text` prints in dot form (`Field` with a string
 /// child): plain identifier shape and not an AS2 keyword (the
@@ -35,7 +71,7 @@ pub fn name_expr(text: &str) -> Option<Expr> {
         _ if text.contains('.') => {
             let segments: Vec<&str> = text.split('.').collect();
             if !segments.iter().all(|seg| is_dot_segment(seg)) {
-                return None;
+                return parsed_expr(text);
             }
             let mut iter = segments.into_iter();
             let first = iter.next()?;
@@ -46,7 +82,7 @@ pub fn name_expr(text: &str) -> Option<Expr> {
             Some(expr)
         }
         _ if is_plain_segment(text) && is_dot_segment(text) => Some(Expr::ident(text)),
-        _ => None,
+        _ => parsed_expr(text),
     }
 }
 
@@ -68,7 +104,7 @@ pub fn member_field(base: Expr, display: &str) -> Option<Expr> {
             return Some(expr);
         }
     }
-    None
+    splice_onto(base, parsed_expr(display)?)
 }
 
 /// Append a null-conditional display text to `base` (`?.name`

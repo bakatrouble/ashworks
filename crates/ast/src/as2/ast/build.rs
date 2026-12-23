@@ -149,6 +149,12 @@ impl Spanned<ExprKind> {
     pub fn raw_text(text: impl Into<String>) -> Self {
         Self::new(Span::default(), ExprKind::RawText(text.into()))
     }
+
+    /// Decompiler placeholder marker text; printer passthrough.
+    #[must_use]
+    pub fn placeholder(text: impl Into<String>) -> Self {
+        Self::new(Span::default(), ExprKind::Placeholder(text.into()))
+    }
 }
 
 impl Spanned<StatementKind> {
@@ -179,5 +185,11 @@ impl Spanned<StatementKind> {
     #[must_use]
     pub fn raw_text(text: impl Into<String>) -> Self {
         Self::new(Span::default(), StatementKind::RawText(text.into()))
+    }
+
+    /// Decompiler placeholder marker text; printer passthrough.
+    #[must_use]
+    pub fn placeholder(text: impl Into<String>) -> Self {
+        Self::new(Span::default(), StatementKind::Placeholder(text.into()))
     }
 }

@@ -86,11 +86,12 @@ impl Lower<'_> {
     ) -> Option<(BinaryOperator, ast::Expr)> {
         if let Some(op) = compound {
             let op = assign_op(op)?;
-            let value = value.map_or_else(|| ast::Expr::raw_text(String::new()), |v| self.expr(v));
+            let value =
+                value.map_or_else(|| ast::Expr::placeholder(String::new()), |v| self.expr(v));
             Some((op, value))
         } else {
             let value = value.map_or_else(
-                || ast::Expr::raw_text(String::new()),
+                || ast::Expr::placeholder(String::new()),
                 |v| self.expr(set_value_inner(v, ty)),
             );
             Some((BinaryOperator::Assign, value))
