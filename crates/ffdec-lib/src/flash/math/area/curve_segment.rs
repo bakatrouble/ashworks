@@ -3,9 +3,9 @@
 //! from `curve.rs` (Java `Curve`).
 
 use super::curve::{Curve, DECREASING, INCREASING};
+use crate::flash::math::path_area::PathSegment;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
-use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::numconv::{exact_eq, wrap_usize_i32};
 
 impl Curve {

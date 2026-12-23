@@ -4,8 +4,8 @@
 //! rectangle-crossing statics).
 use super::curve::{Curve, RECT_INTERSECTS};
 use super::curve_rect_crossings_cubic::RectCrossingsForCubicInputs;
+use crate::flash::math::path_area::PathSegment;
 use crate::flash::math::point2d::{Point2d, Rect2d};
-use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
 /// Read-only inputs of [`rect_crossings_for_quad`].
 pub struct RectCrossingsForQuadInputs {

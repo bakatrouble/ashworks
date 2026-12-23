@@ -10,8 +10,8 @@ use std::rc::Rc;
 use super::WindingRule;
 use super::area_op::{AreaOp, AreaOpKind};
 use super::curve::Curve;
+use crate::flash::math::path_area::PathSegment;
 use crate::flash::math::point2d::Point2d;
-use crate::flash::xfl::shapefixer::path_area::PathSegment;
 
 /// Flattens quad/cubic segments to lines at
 /// `flatness` (Java `FlatteningPathIterator`

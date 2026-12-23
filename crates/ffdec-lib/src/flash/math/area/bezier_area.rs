@@ -14,9 +14,9 @@ use super::WindingRule;
 use super::area_op::{AreaOp, AreaOpKind};
 use super::bezier_area_path::{flatten_segments, path_to_curves};
 use super::curve::Curve;
+use crate::flash::math::path_area::PathSegment;
 use crate::flash::math::point2d::Point2d;
 use crate::flash::math::point2d::Rect2d;
-use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::numconv::{exact_eq, sat_i32};
 
 /// 2x3 affine transform (Java

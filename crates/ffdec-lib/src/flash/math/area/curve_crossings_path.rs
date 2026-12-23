@@ -7,8 +7,8 @@
 //! ports as a panic).
 
 use super::curve::Curve;
+use crate::flash::math::path_area::PathSegment;
 use crate::flash::math::point2d::Point2d;
-use crate::flash::xfl::shapefixer::path_area::PathSegment;
 use crate::numconv::exact_eq;
 
 /// Read-only inputs of [`point_crossings_for_cubic`].
