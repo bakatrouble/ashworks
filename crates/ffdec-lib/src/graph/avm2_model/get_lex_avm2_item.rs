@@ -31,7 +31,7 @@ use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::format_property::get_lexical_package_property_name;
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;

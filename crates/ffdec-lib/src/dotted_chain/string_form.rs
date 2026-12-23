@@ -7,10 +7,10 @@
 
 use std::collections::HashSet;
 
-use crate::flash::identifiers_deobfuscation::escape::unescape_o_identifier;
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
-use crate::flash::swf::Swf;
+use crate::graph::identifiers::escape::unescape_o_identifier;
+use crate::graph::identifiers::print::print_identifier;
 use crate::helpers::file_name::make_file_name;
+use crate::swf::Swf;
 
 use super::{DottedChain, DottedChainSegment};
 

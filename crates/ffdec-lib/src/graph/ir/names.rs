@@ -12,7 +12,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::Dialect;

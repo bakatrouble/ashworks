@@ -9,15 +9,15 @@ use std::cell::RefCell;
 use crate::graph::graph_target_item::GraphTargetItem;
 use std::collections::{HashMap, HashSet};
 
-use crate::flash::action::as2::uninitialized_class_fields_detector::natural_compare;
-use crate::flash::action::model::random_number_action_item::java_random_next_int;
-use crate::flash::app_resources;
-use crate::flash::swf::Swf;
+use crate::app_resources;
+use crate::graph::action_model::random_number_action_item::java_random_next_int;
+use crate::swf::Swf;
 
 use crate::graph::model::doc_comment_item::DocCommentItem;
 use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::escape::escape_o_identifier;
+use super::natural_compare::natural_compare;
 use super::valid::{
     assign_deobfuscated_identifier, is_valid_name, suggest_embed_dollar_hyphen_replacement,
 };
@@ -26,7 +26,7 @@ use super::{
     SAFE_STRING_PREFIX, auto_deobfuscate_identifiers,
 };
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
+use crate::graph::avm2_instructions::asm_render::escape_pcode_string;
 use crate::graph::item_tokens::ItemTokens;
 
 thread_local! {

@@ -292,8 +292,8 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
         .is_some_and(|method| method.flags & 0x10 != 0)
 }
 
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::avm2_instructions::instruction_definition::InstructionDefinition;
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::with_item;
 use crate::graph::unit_arena::alloc_source_current;

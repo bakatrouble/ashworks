@@ -110,9 +110,9 @@ pub fn is_empty_string(target: &GraphItem) -> bool {
 /// `super`/`this` are commented out upstream and
 /// stay allowed here). Table lives in the
 /// IdentifiersDeobfuscation port (6e-93).
-pub use crate::flash::identifiers_deobfuscation::RESERVED_WORDS_AS2;
-use crate::flash::identifiers_deobfuscation::print::print_identifier as print_print_identifier;
-use crate::flash::identifiers_deobfuscation::valid::is_valid_name as valid_is_valid_name;
+pub use crate::graph::identifiers::RESERVED_WORDS_AS2;
+use crate::graph::identifiers::print::print_identifier as print_print_identifier;
+use crate::graph::identifiers::valid::is_valid_name as valid_is_valid_name;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::SourceId;
 use crate::graph::item_arena::with_item;

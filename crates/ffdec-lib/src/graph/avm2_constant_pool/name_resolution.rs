@@ -39,7 +39,7 @@ use ash_abc_core::structured::Trait;
 use crate::dotted_chain::DottedChain;
 
 use super::Avm2ConstantPool;
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::identifiers::print::print_identifier;
 
 /// Namespace kind: Namespace (Java `Namespace.KIND_NAMESPACE`).
 pub const KIND_NAMESPACE: i32 = 8;

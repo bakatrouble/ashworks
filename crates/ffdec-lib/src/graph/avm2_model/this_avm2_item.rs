@@ -20,9 +20,9 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase};
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::avm2_instructions::Avm2Instruction;
 use crate::graph::ecma::object_type::ObjectType;
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;

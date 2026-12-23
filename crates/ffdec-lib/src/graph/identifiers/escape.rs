@@ -5,8 +5,8 @@
 //! units; identical for the BMP text identifiers
 //! carry).
 
-use crate::flash::helpers::byte_to_hex;
-use crate::flash::swf::Swf;
+use crate::numconv::byte_hex::byte_to_hex;
+use crate::swf::Swf;
 
 use super::limit_same_chars;
 

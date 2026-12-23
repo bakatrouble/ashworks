@@ -47,7 +47,7 @@ use super::format_property_parts::empty_property_tokens;
 
 use super::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
 use crate::dotted_chain::DottedChain;
-use crate::flash::identifiers_deobfuscation::valid::is_valid_name;
+use crate::graph::identifiers::valid::is_valid_name;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::must_with_item;
 use crate::graph::item_arena::with_item;

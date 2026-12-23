@@ -17,11 +17,11 @@ use crate::graph::model::local_data::{RenderState, SharedContext};
 
 use super::FullMultinameAvm2Item;
 use super::qualifier::{NameForm, combined_qualifier, qualified_expr};
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::avm2_model::avm2_item::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
 use crate::graph::avm2_model::avm2_item::format_property::{
     get_lexical_package_property_name, is_valid_as3_name,
 };
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::item_arena::with_item;
 use crate::graph::type_item::TypeItem;
 

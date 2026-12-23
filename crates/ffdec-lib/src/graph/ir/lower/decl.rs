@@ -11,7 +11,7 @@ use ash_ids::Symbol;
 
 use super::Lower;
 use super::names;
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::ir::names::PrintCtx;
 use crate::graph::ir::{As3Metadata, As3MethodKind, As3Param, ConvertedAs3Method, Stmt};
 use ash_asc_parser::lexer::string::decode_string_escapes;

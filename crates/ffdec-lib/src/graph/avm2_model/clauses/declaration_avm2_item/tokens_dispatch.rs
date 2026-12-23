@@ -10,13 +10,13 @@ use ash_ids::Symbol;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::avm2_instructions::set_type_ins::handle_set_coerce;
 use crate::graph::avm2_model::avm2_item::local_reg_name;
 use crate::graph::avm2_model::full_multiname_avm2_item::FullMultinameAvm2Item;
 use crate::graph::avm2_model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::graph::avm2_model::set_property_avm2_item::SetPropertyAvm2Item;
 use crate::graph::avm2_model::set_slot_avm2_item::SetSlotAvm2Item;
+use crate::graph::identifiers::print::print_identifier;
 
 use crate::graph::item_arena::with_item;
 use crate::graph::item_tokens::ItemTokens;

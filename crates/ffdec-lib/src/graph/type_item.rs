@@ -20,8 +20,8 @@ use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
 use crate::dotted_chain::{DottedChain, java_string_hash};
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
 use crate::graph::graph_target_item::{NOPRECEDENCE, TargetBase};
+use crate::graph::identifiers::print::print_identifier;
 use crate::graph::item_arena::ItemArena;
 use crate::graph::item_arena::ItemId;
 use crate::graph::item_arena::ItemRc;
