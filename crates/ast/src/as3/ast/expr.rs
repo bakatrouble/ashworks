@@ -311,3 +311,22 @@ pub enum UnOp {
     PostInc,
     PostDec,
 }
+
+impl UnOp {
+    /// Canonical operator spelling. Prefix operators spell
+    /// their prefix text (`Typeof` includes the trailing
+    /// space); postfix operators spell their suffix text
+    /// (the caller places it after the operand).
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Neg => "-",
+            Self::Plus => "+",
+            Self::Not => "!",
+            Self::BitNot => "~",
+            Self::Typeof => "typeof ",
+            Self::PreInc | Self::PostInc => "++",
+            Self::PreDec | Self::PostDec => "--",
+        }
+    }
+}

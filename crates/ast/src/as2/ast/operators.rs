@@ -81,6 +81,65 @@ impl BinaryOperator {
             _ => return None,
         })
     }
+
+    /// Canonical source spelling of the operator (symbolic,
+    /// or the keyword spelling for word operators).
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        if let Some(keyword) = self.keyword_text() {
+            return keyword;
+        }
+        match self {
+            Self::Add => "+",
+            Self::Assign => "=",
+            Self::AddAssign => "+=",
+            Self::Sub => "-",
+            Self::SubAssign => "-=",
+            Self::Divide => "/",
+            Self::DivideAssign => "/=",
+            Self::Multiply => "*",
+            Self::MultiplyAssign => "*=",
+            Self::Modulo => "%",
+            Self::ModuloAssign => "%=",
+            Self::BitAnd => "&",
+            Self::BitAndAssign => "&=",
+            Self::BitOr => "|",
+            Self::BitOrAssign => "|=",
+            Self::BitXor => "^",
+            Self::BitXorAssign => "^=",
+            Self::BitShiftLeft => "<<",
+            Self::BitShiftLeftAssign => "<<=",
+            Self::BitShiftRight => ">>",
+            Self::BitShiftRightAssign => ">>=",
+            Self::BitShiftRightUnsigned => ">>>",
+            Self::BitShiftRightUnsignedAssign => ">>>=",
+            Self::Equal => "==",
+            Self::StrictEqual => "===",
+            Self::NotEqual => "!=",
+            Self::StrictNotEqual => "!==",
+            Self::LessThan => "<",
+            Self::LessThanEqual => "<=",
+            Self::GreaterThan => ">",
+            Self::GreaterThanEqual => ">=",
+            Self::LogicalAnd => "&&",
+            Self::LogicalOr => "||",
+            Self::NullCoalesce => "??",
+            // Word operators handled by `keyword_text` above.
+            Self::InstanceOf
+            | Self::StringEqual
+            | Self::StringGreaterThan
+            | Self::StringGreaterThanEqual
+            | Self::StringLessThan
+            | Self::StringLessThanEqual
+            | Self::StringNotEqual
+            | Self::BooleanAnd
+            | Self::BooleanOr
+            | Self::StringAdd
+            | Self::In
+            | Self::As
+            | Self::Is => "",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq)]
