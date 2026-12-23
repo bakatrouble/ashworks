@@ -9,9 +9,9 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use super::super::avm2_constant_pool::Avm2ConstantPool;
-use super::super::instructions::avm2_instruction::Avm2Instruction;
-use super::super::instructions::avm2_instructions;
 use super::{adr2pos_of, pos2adr_of};
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instructions;
 
 /// Debug file/line walk window (Java
 /// `DebugFileLineWindow`).

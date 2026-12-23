@@ -14,7 +14,7 @@ use std::collections::HashSet;
 
 use super::common::{modifiers_string, owned_parameters};
 use super::method::{FLAG_NATIVE, lookup_body_by_index, plain_name};
-use crate::flash::abc::avm2::avm2_code::method_asm::return_type_raw;
+use crate::graph::avm2_code::method_asm::return_type_raw;
 
 /// Read-only inputs of [`signature_parts`].
 pub(super) struct SignaturePartsInputs<'a> {

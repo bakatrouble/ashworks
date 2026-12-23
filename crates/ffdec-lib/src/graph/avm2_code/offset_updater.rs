@@ -34,8 +34,8 @@
 
 use ash_abc_core::structured::MethodBody;
 
-use crate::flash::abc::avm2::convert_exception::ConvertException;
-use crate::flash::abc::avm2::instructions::avm2_instructions;
+use crate::graph::avm2_instructions::avm2_instructions;
+use crate::graph::convert_exception::ConvertException;
 use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::Avm2Code;

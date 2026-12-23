@@ -9,13 +9,13 @@ use ash_abc_core::structured::{Abc, Method, MethodBody};
 
 use super::Avm2Code;
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
-use crate::flash::abc::types::traits::trait_convert::value_kind_as_string;
-use crate::flash::ecma::number_to_string;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_instructions::asm_render::escape_pcode_string;
+use crate::graph::ecma::number_to_string;
+use crate::graph::value_kind::value_kind_as_string;
 
-use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
-use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::graph::avm2_instructions::multiname_render::multiname_to_string;
+use crate::graph::identifiers::print::print_identifier;
 
 /// Java `ValueKind.toASMString` over an in-tree
 /// optional pair (value index, kind byte).

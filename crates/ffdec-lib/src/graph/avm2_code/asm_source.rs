@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Method, MethodBody};
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_instructions::multiname_render::multiname_to_string;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::print::print_state::format_address;
 

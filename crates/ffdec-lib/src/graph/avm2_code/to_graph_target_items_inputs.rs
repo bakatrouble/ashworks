@@ -9,8 +9,8 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::types::convert_data::ConvertData;
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::convert_data::ConvertData;
 use crate::graph::fast_hasher::FastHashMap;
 use crate::graph::scope_stack::ScopeStack;
 
@@ -48,7 +48,7 @@ pub struct ToGraphTargetItemsOutputs<'a> {
 
 /// Arguments for
 /// [`super::to_graph_target_items::inject_ir_declarations`].
-pub(super) struct InjectIrDeclarationsInputs<'a> {
+pub(crate) struct InjectIrDeclarationsInputs<'a> {
     pub stmts: &'a mut Vec<crate::ir::Stmt>,
     pub abc: &'a Rc<Abc>,
     pub body: &'a MethodBody,

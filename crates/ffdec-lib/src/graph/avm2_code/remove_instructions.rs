@@ -24,8 +24,8 @@
 
 use ash_abc_core::structured::MethodBody;
 
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::abc::avm2::instructions::avm2_instructions;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instructions;
 use crate::graph::graph_source_item::GraphSourceItem;
 
 use super::Avm2Code;

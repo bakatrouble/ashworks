@@ -21,10 +21,8 @@
 
 use ash_abc_core::structured::{Abc, Trait};
 
-use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use crate::flash::abc::avm2::instructions::multiname_render::{
-    multiname_to_string, namespace_to_string,
-};
+use crate::graph::avm2_constant_pool::Avm2ConstantPool;
+use crate::graph::avm2_instructions::multiname_render::{multiname_to_string, namespace_to_string};
 
 use super::method_asm::value_kind_to_asm_string;
 

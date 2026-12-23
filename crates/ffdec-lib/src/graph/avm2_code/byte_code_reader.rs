@@ -5,12 +5,12 @@
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::flash::abc::avm2::instructions::generated::definition_table::{
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instructions;
+use crate::graph::avm2_instructions::generated::definition_table::{
     OPT_S8, OPT_S16, OPT_S24, OPT_U8, OPT_U30,
 };
-use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::graph::avm2_instructions::instruction_definition::InstructionDefinition;
 use crate::graph::fast_hasher::FastBuildHasher;
 use crate::numconv::{wrap_u8_i32, wrap_u16_i32};
 

@@ -11,16 +11,16 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::MethodBody;
 
-use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-use crate::flash::abc::avm2::instructions::avm2_instructions;
-use crate::flash::abc::avm2::instructions::instruction_set_at;
+use crate::graph::avm2_instructions::avm2_instruction::Avm2Instruction;
+use crate::graph::avm2_instructions::avm2_instructions;
+use crate::graph::avm2_instructions::instruction_set_at;
 
 use super::Avm2Code;
 use super::byte_code_reader::{
     CodeReader, DecodeStoreOutcome, DecodeStoreWalk, LookupDecode, decode_lookup_operands,
     decode_materialize, decode_next_address, decode_regular_operands, decode_store,
 };
-use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::graph::avm2_instructions::instruction_definition::InstructionDefinition;
 use crate::graph::fast_hasher::{FastBuildHasher, fast_hash_map};
 
 impl Avm2Code {

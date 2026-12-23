@@ -7,9 +7,9 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, Trait};
 
 use crate::dotted_chain::DottedChain;
-use crate::flash::abc::avm2::avm2_code::method_asm::method_param_specs;
 use crate::flash::abc::types::traits::trait_convert::get_metadata_table;
 use crate::flash::abc::types::traits::trait_convert::value_kind::is_namespace_value_kind;
+use crate::graph::avm2_code::method_asm::method_param_specs;
 use crate::graph::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::avm2_constant_pool::namespace_kind_to_prefix;
 use crate::graph::avm2_model::string_avm2_item::escape_action_script_string;
