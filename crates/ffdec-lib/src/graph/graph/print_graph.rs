@@ -24,7 +24,8 @@ use std::rc::Rc;
 
 use super::print_loop_header::{IterationEntryArgs, IterationEntryOutcome, iteration_entry};
 use super::print_part_tail::{
-    LinearResetArgs, PhaseTailArgs, finish_loops, part_tail, reset_linear_window,
+    LinearResetArgs, PhaseTailInputs, PhaseTailOutputs, finish_loops, part_tail,
+    reset_linear_window,
 };
 use super::print_translate::{TranslateCheckArgs, TranslateOutcome, translate_and_check};
 use crate::graph::graph::loop_local_data::LoopLocalData;
@@ -41,6 +42,16 @@ use crate::ir::print_arena::{StmtList, stmt_list_new};
 
 use super::print_graph_args::PrintGraphInnerArgs;
 use super::print_graph_tail::PrintBudgetGuard;
+
+/// Recursion-level budget check (Java
+/// `Graph.java:4748` throw; panicking surfaces as
+/// a typed per-body failure in the batch seams).
+fn check_recursion_level(level: i32, all_parts_len: usize) {
+    assert!(
+        level <= i32::try_from(all_parts_len + 1).unwrap_or(i32::MAX),
+        "printGraph max recursion level reached."
+    );
+}
 
 pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
     let _budget_guard = PrintBudgetGuard;
@@ -71,11 +82,7 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
         // Panicking here surfaces as a typed
         // per-body failure in the batch seams
         // instead of aborting the process.
-        assert!(
-            session.recursion_level
-                <= i32::try_from(session.cx.inputs.all_parts.len() + 1).unwrap_or(i32::MAX),
-            "printGraph max recursion level reached."
-        );
+        check_recursion_level(session.recursion_level, session.cx.inputs.all_parts.len());
         let part = match iteration_entry(
             IterationEntryArgs {
                 graph: session.graph,
@@ -129,22 +136,25 @@ pub(crate) fn print_graph_inner(args: PrintGraphInnerArgs) -> StmtList {
             TranslateOutcome::Proceed(parse_next) => parse_next,
         };
 
-        if let Some((next_parent, next_part, next_ret)) = part_tail(PhaseTailArgs {
-            graph: session.graph,
-            cx: session.cx,
-            state: &mut state,
-            stack: stack_ref.as_mut(),
-            part: &part,
-            parent: &session.parent,
-            stop_part: &mut session.stop_part,
-            stop_part_kind: &mut session.stop_part_kind,
-            current_ret: &mut current_ret,
-            ret_local: &mut session.ret_local,
-            expression_stack_join: &mut expression_stack_join,
-            recursion_level: session.recursion_level,
-            loop_stack: &mut loop_stack,
-            parse_next,
-        }) {
+        if let Some((next_parent, next_part, next_ret)) = part_tail(
+            session.graph,
+            session.cx,
+            &mut state,
+            stack_ref.as_mut(),
+            &part,
+            &PhaseTailInputs {
+                recursion_level: session.recursion_level,
+                parse_next,
+            },
+            &mut PhaseTailOutputs {
+                stop_part: &mut session.stop_part,
+                stop_part_kind: &mut session.stop_part_kind,
+                current_ret: &mut current_ret,
+                ret_local: &mut session.ret_local,
+                expression_stack_join: &mut expression_stack_join,
+                loop_stack: &mut loop_stack,
+            },
+        ) {
             session.parent = Some(next_parent);
             session.part_in_loop = Some(next_part);
             session.ret_local = next_ret;

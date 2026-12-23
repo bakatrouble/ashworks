@@ -42,37 +42,36 @@ pub fn base_make_all_branch_commands_cmd(
     make_all_commands_cmd(graph, cx, list, stack);
 }
 
-/// Arguments for [`handle_part_branches`].
-pub struct HandlePartBranchesArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
+/// Read-only inputs of [`handle_part_branches`].
+pub struct PartBranchInputs<'a> {
     pub part: &'a GraphPartRef,
-    pub parent: &'a Option<GraphPartRef>,
+    pub recursion_level: i32,
+}
+
+/// Mutable outputs of [`handle_part_branches`].
+pub struct PartBranchOutputs<'a> {
     pub stop_part: &'a mut [GraphPartRef],
     pub stop_part_kind: &'a mut [StopPartKind],
     pub current_ret: &'a mut StmtList,
     pub ret_local: &'a mut StmtList,
     pub expression_stack_join: &'a mut Option<GraphPartRef>,
-    pub recursion_level: i32,
 }
 
-pub fn handle_part_branches(args: HandlePartBranchesArgs) {
-    let HandlePartBranchesArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        part,
-        parent: _parent,
-        stop_part,
-        stop_part_kind,
-        current_ret,
-        ret_local,
-        expression_stack_join,
-        recursion_level,
-    } = args;
+pub fn handle_part_branches(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    inputs: &PartBranchInputs<'_>,
+    outputs: &mut PartBranchOutputs<'_>,
+) {
+    let part = inputs.part;
+    let recursion_level = inputs.recursion_level;
+    let stop_part = &mut *outputs.stop_part;
+    let stop_part_kind = &mut *outputs.stop_part_kind;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
+    let expression_stack_join = &mut *outputs.expression_stack_join;
     let next_parts = get_next_parts(graph, &*cx.inputs.local_data.borrow(), part);
     if next_parts.len() > 2 || part_is_switch(graph, part) {
         handle_switch_branch(HandleSwitchBranchArgs {

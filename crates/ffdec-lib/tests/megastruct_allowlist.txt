@@ -48,14 +48,12 @@ borrowed-bundle|graph/graph/handle_switch.rs|1|pending dissolution in graph/grap
 borrowed-bundle|graph/graph/handle_switch_cases.rs|1|pending dissolution in graph/graph/handle_switch_cases.rs
 borrowed-bundle|graph/graph/handle_switch_parts.rs|1|pending dissolution in graph/graph/handle_switch_parts.rs
 borrowed-bundle|graph/graph/hooks_dispatch.rs|2|pending dissolution in graph/graph/hooks_dispatch.rs
-borrowed-bundle|graph/graph/print_branches.rs|1|pending dissolution in graph/graph/print_branches.rs
 borrowed-bundle|graph/graph/print_branches_detect.rs|1|pending dissolution in graph/graph/print_branches_detect.rs
 borrowed-bundle|graph/graph/print_helpers.rs|2|pending dissolution in graph/graph/print_helpers.rs
 borrowed-bundle|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/print_if_branch.rs
 borrowed-bundle|graph/graph/print_if_branch_helpers.rs|2|pending dissolution in graph/graph/print_if_branch_helpers.rs
 borrowed-bundle|graph/graph/print_loop_boundary.rs|1|pending dissolution in graph/graph/print_loop_boundary.rs
 borrowed-bundle|graph/graph/print_loop_header.rs|2|pending dissolution in graph/graph/print_loop_header.rs
-borrowed-bundle|graph/graph/print_part_tail.rs|1|pending dissolution in graph/graph/print_part_tail.rs
 borrowed-bundle|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
 borrowed-bundle|graph/graph/print_switch_branch.rs|1|pending dissolution in graph/graph/print_switch_branch.rs
 borrowed-bundle|graph/graph/print_translate.rs|1|pending dissolution in graph/graph/print_translate.rs
@@ -364,7 +362,7 @@ mech-name|graph/graph/make_graph.rs|1|pending dissolution in graph/graph/make_gr
 mech-name|graph/graph/mod.rs|14|pending dissolution in graph/graph/mod.rs
 mech-name|graph/graph/part_bitset.rs|2|pending dissolution in graph/graph/part_bitset.rs
 mech-name|graph/graph/populate.rs|1|pending dissolution in graph/graph/populate.rs
-mech-name|graph/graph/print_branches.rs|1|pending dissolution in graph/graph/print_branches.rs
+mech-name|graph/graph/print_branches.rs|2|pending dissolution in graph/graph/print_branches.rs
 mech-name|graph/graph/print_branches_detect.rs|2|pending dissolution in graph/graph/print_branches_detect.rs
 mech-name|graph/graph/print_graph.rs|1|pending dissolution in graph/graph/print_graph.rs
 mech-name|graph/graph/print_graph_args.rs|2|pending dissolution in graph/graph/print_graph_args.rs
@@ -374,7 +372,7 @@ mech-name|graph/graph/print_if_branch.rs|1|pending dissolution in graph/graph/pr
 mech-name|graph/graph/print_if_branch_helpers.rs|4|pending dissolution in graph/graph/print_if_branch_helpers.rs
 mech-name|graph/graph/print_loop_boundary.rs|2|pending dissolution in graph/graph/print_loop_boundary.rs
 mech-name|graph/graph/print_loop_header.rs|2|pending dissolution in graph/graph/print_loop_header.rs
-mech-name|graph/graph/print_part_tail.rs|4|pending dissolution in graph/graph/print_part_tail.rs
+mech-name|graph/graph/print_part_tail.rs|3|pending dissolution in graph/graph/print_part_tail.rs
 mech-name|graph/graph/print_stack_ref.rs|1|pending dissolution in graph/graph/print_stack_ref.rs
 mech-name|graph/graph/print_state.rs|1|pending dissolution in graph/graph/print_state.rs
 mech-name|graph/graph/print_stop_visited.rs|1|pending dissolution in graph/graph/print_stop_visited.rs
@@ -571,7 +569,6 @@ mega:Order2Curve|flash/math/area/order2.rs|1|pending dissolution in flash/math/a
 mega:Order3Curve|flash/math/area/order3.rs|1|pending dissolution in flash/math/area/order3.rs
 mega:PackedBinaryData|flash/tags/base/packed_binary_data.rs|1|pending dissolution in flash/tags/base/packed_binary_data.rs
 mega:ParseDependenciesFromNsArgs|flash/exporters/script/dependency_parser/namespace.rs|1|pending dissolution in flash/exporters/script/dependency_parser/namespace.rs
-mega:PhaseTailArgs|graph/graph/print_part_tail.rs|1|pending dissolution in graph/graph/print_part_tail.rs
 mega:PixlImage|flash/tags/profiles/pixl_image.rs|1|pending dissolution in flash/tags/profiles/pixl_image.rs
 mega:PlaceFields|flash/tags/place_object4_tag/mod.rs|1|pending dissolution in flash/tags/place_object4_tag/mod.rs
 mega:PlaceObject2Tag|flash/tags/place_object2_tag.rs|1|pending dissolution in flash/tags/place_object2_tag.rs

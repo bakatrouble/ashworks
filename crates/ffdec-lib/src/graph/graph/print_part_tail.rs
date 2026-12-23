@@ -12,13 +12,12 @@ use crate::graph::translate_stack::TranslateStack;
 use crate::ir::print_arena::{StmtList, sl_len};
 
 use super::handle_loop::handle_loop;
-use super::print_branches::{HandlePartBranchesArgs, handle_part_branches};
+use super::print_branches::{PartBranchInputs, PartBranchOutputs, handle_part_branches};
 use super::print_graph_tail::{advance_next, after_branches, linear_output_reset_needed};
 use super::print_stmt_connected::stack_set_connected_stmt;
 
 /// Mutable branch-phase locals of one iteration.
 pub(crate) struct BranchState<'a> {
-    pub parent: &'a Option<GraphPartRef>,
     pub stop_part: &'a mut Vec<GraphPartRef>,
     pub stop_part_kind: &'a mut Vec<StopPartKind>,
     pub current_ret: &'a mut StmtList,
@@ -36,64 +35,64 @@ pub(crate) fn finish_branches(
     part: &GraphPartRef,
     branch_state: &mut BranchState<'_>,
 ) {
-    handle_part_branches(HandlePartBranchesArgs {
+    handle_part_branches(
         graph,
         cx,
         state,
         stack,
-        part,
-        parent: branch_state.parent,
-        stop_part: branch_state.stop_part,
-        stop_part_kind: branch_state.stop_part_kind,
-        current_ret: branch_state.current_ret,
-        ret_local: branch_state.ret_local,
-        expression_stack_join: branch_state.expression_stack_join,
-        recursion_level: branch_state.recursion_level,
-    });
+        &PartBranchInputs {
+            part,
+            recursion_level: branch_state.recursion_level,
+        },
+        &mut PartBranchOutputs {
+            stop_part: branch_state.stop_part,
+            stop_part_kind: branch_state.stop_part_kind,
+            current_ret: branch_state.current_ret,
+            ret_local: branch_state.ret_local,
+            expression_stack_join: branch_state.expression_stack_join,
+        },
+    );
     after_branches(graph, cx, state, stack, part, branch_state.current_ret);
 }
 
-/// Arguments for [`part_tail`].
-pub(crate) struct PhaseTailArgs<'a, 'b> {
-    pub graph: &'a mut GraphContext,
-    pub cx: &'a mut PrintCx<'b>,
-    pub state: &'a mut PrintState,
-    pub stack: &'a mut TranslateStack,
-    pub part: &'a GraphPartRef,
-    pub parent: &'a Option<GraphPartRef>,
+/// Read-only inputs of [`part_tail`].
+pub(crate) struct PhaseTailInputs {
+    pub recursion_level: i32,
+    pub parse_next: bool,
+}
+
+/// Mutable outputs of [`part_tail`].
+pub(crate) struct PhaseTailOutputs<'a> {
     pub stop_part: &'a mut Vec<GraphPartRef>,
     pub stop_part_kind: &'a mut Vec<StopPartKind>,
     pub current_ret: &'a mut StmtList,
     pub ret_local: &'a mut StmtList,
     pub expression_stack_join: &'a mut Option<GraphPartRef>,
-    pub recursion_level: i32,
     pub loop_stack: &'a mut Vec<LoopLocalData>,
-    pub parse_next: bool,
 }
 
 /// Branch tail + advance of one iteration;
 /// yields the next `(parent, part, ret)` triple.
-pub(crate) fn part_tail(args: PhaseTailArgs) -> Option<(GraphPartRef, GraphPartRef, StmtList)> {
-    let PhaseTailArgs {
-        graph,
-        cx,
-        state,
-        stack,
-        part,
-        parent,
-        stop_part,
-        stop_part_kind,
-        current_ret,
-        ret_local,
-        expression_stack_join,
-        recursion_level,
-        loop_stack,
-        parse_next,
-    } = args;
+pub(crate) fn part_tail(
+    graph: &mut GraphContext,
+    cx: &mut PrintCx<'_>,
+    state: &mut PrintState,
+    stack: &mut TranslateStack,
+    part: &GraphPartRef,
+    inputs: &PhaseTailInputs,
+    outputs: &mut PhaseTailOutputs<'_>,
+) -> Option<(GraphPartRef, GraphPartRef, StmtList)> {
+    let recursion_level = inputs.recursion_level;
+    let parse_next = inputs.parse_next;
+    let stop_part = &mut *outputs.stop_part;
+    let stop_part_kind = &mut *outputs.stop_part_kind;
+    let current_ret = &mut *outputs.current_ret;
+    let ret_local = &mut *outputs.ret_local;
+    let expression_stack_join = &mut *outputs.expression_stack_join;
+    let loop_stack = &mut *outputs.loop_stack;
     if parse_next {
         stack_set_connected_stmt(graph, stack, current_ret, 0);
         let mut branch_state = BranchState {
-            parent,
             stop_part,
             stop_part_kind,
             current_ret,
