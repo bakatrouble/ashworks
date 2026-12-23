@@ -7,9 +7,11 @@
 //! - `mega:<Type>`: a struct type with more than 12
 //!   fields, or more than 25 inherent methods across
 //!   all impl blocks, or more than 800 lines of impl
-//!   blocks (aggregated workspace-wide by type name;
-//!   enums are not flagged here because each variant
-//!   payload type is scanned on its own).
+//!   blocks (impls bucketed onto the defining file by
+//!   directory prefix, so same-named types in
+//!   different modules stay separate; enums are not
+//!   flagged here because each variant payload type
+//!   is scanned on its own).
 //! - `borrowed-bundle`: a struct with more than 8
 //!   fields where at least half are lifetime
 //!   references (an argument bundle passed to one
@@ -109,7 +111,7 @@ fn is_mechanical_name(name: &str) -> bool {
 }
 
 /// Megastruct offenders permitted now.
-const EXPECTED_MEGA: usize = 130;
+const EXPECTED_MEGA: usize = 109;
 
 /// Borrowed-bundle offenders permitted now.
 const EXPECTED_BORROWED: usize = 94;
@@ -154,12 +156,13 @@ fn print_survey(found: &Survey) {
     let mut ranked: Vec<(&String, &census::TypeStats)> = found
         .types
         .iter()
-        .filter(|(_, s)| {
-            !s.defs.is_empty()
+        .filter(|((_, file), s)| {
+            !file.is_empty()
                 && (s.fields > MAX_FIELDS
                     || s.inherent_methods > MAX_METHODS
                     || s.impl_lines > MAX_IMPL_LINES)
         })
+        .map(|((name, _), s)| (name, s))
         .collect();
     ranked.sort_by_key(|(_, s)| {
         std::cmp::Reverse((

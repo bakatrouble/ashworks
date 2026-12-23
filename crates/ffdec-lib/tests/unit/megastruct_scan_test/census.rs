@@ -103,29 +103,17 @@ impl Collector {
         let span = node.span();
         let lines = span.end().line.saturating_sub(span.start().line) + 1;
         let stats = self.types.entry(name.clone()).or_default();
+        fn count<'a>(fs: impl Iterator<Item = &'a syn::Field>) -> (usize, usize, usize) {
+            let fs: Vec<&syn::Field> = fs.collect();
+            (
+                fs.len(),
+                fs.iter().filter(|f| type_is_reference(&f.ty)).count(),
+                fs.iter().filter(|f| type_has_owner(&f.ty)).count(),
+            )
+        }
         let (fields, refs, owners) = match &node.fields {
-            syn::Fields::Named(named) => (
-                named.named.len(),
-                named
-                    .named
-                    .iter()
-                    .filter(|f| type_is_reference(&f.ty))
-                    .count(),
-                named.named.iter().filter(|f| type_has_owner(&f.ty)).count(),
-            ),
-            syn::Fields::Unnamed(unnamed) => (
-                unnamed.unnamed.len(),
-                unnamed
-                    .unnamed
-                    .iter()
-                    .filter(|f| type_is_reference(&f.ty))
-                    .count(),
-                unnamed
-                    .unnamed
-                    .iter()
-                    .filter(|f| type_has_owner(&f.ty))
-                    .count(),
-            ),
+            syn::Fields::Named(named) => count(named.named.iter()),
+            syn::Fields::Unnamed(unnamed) => count(unnamed.unnamed.iter()),
             syn::Fields::Unit => (0, 0, 0),
         };
         stats.fields += fields;
@@ -254,9 +242,24 @@ fn rel(root: &Path, path: &Path) -> String {
 
 pub(super) struct Survey {
     pub(super) counts: BTreeMap<String, usize>,
-    pub(super) types: BTreeMap<String, TypeStats>,
+    /// Stats bucketed by `(type name, defining file)`;
+    /// unattributed impls (no struct def) use `""`.
+    pub(super) types: BTreeMap<(String, String), TypeStats>,
     pub(super) borrowed: Vec<(String, String, usize)>,
     pub(super) mech_names: Vec<(String, String)>,
+}
+
+/// Longest common directory-component prefix length
+/// between two `src`-relative file paths.
+fn common_dir_prefix(a: &str, b: &str) -> usize {
+    fn dir(p: &str) -> &str {
+        p.rsplit_once('/').map_or("", |(d, _)| d)
+    }
+    dir(a)
+        .split('/')
+        .zip(dir(b).split('/'))
+        .take_while(|(x, y)| x == y)
+        .count()
 }
 
 /// Per-pattern totals `(mega, borrowed, mech)`.
@@ -276,7 +279,9 @@ pub(super) fn totals(counts: &BTreeMap<String, usize>) -> (usize, usize, usize) 
 
 pub(super) fn survey() -> Survey {
     let root = lib_src();
-    let mut types: BTreeMap<String, TypeStats> = BTreeMap::new();
+    // `(name, def stats)` and `(name, file, methods, trait impls, lines)`.
+    let mut def_records: Vec<(String, TypeStats)> = Vec::new();
+    let mut impl_records: Vec<(String, String, usize, usize, usize)> = Vec::new();
     let mut borrowed: Vec<(String, String, usize)> = Vec::new();
     let mut mech_names: Vec<(String, String)> = Vec::new();
     let mut mech_counts: BTreeMap<String, usize> = BTreeMap::new();
@@ -299,14 +304,18 @@ pub(super) fn survey() -> Survey {
             collector.mech_names.push(stem.to_string());
         }
         for (name, stats) in collector.types {
-            let agg = types.entry(name).or_default();
-            agg.fields += stats.fields;
-            agg.ref_fields += stats.ref_fields;
-            agg.owner_fields += stats.owner_fields;
-            agg.defs.extend(stats.defs);
-            agg.inherent_methods += stats.inherent_methods;
-            agg.trait_impls += stats.trait_impls;
-            agg.impl_lines += stats.impl_lines;
+            if !stats.defs.is_empty() {
+                def_records.push((name.clone(), stats.clone()));
+            }
+            if stats.inherent_methods > 0 || stats.trait_impls > 0 || stats.impl_lines > 0 {
+                impl_records.push((
+                    name,
+                    file.clone(),
+                    stats.inherent_methods,
+                    stats.trait_impls,
+                    stats.impl_lines,
+                ));
+            }
         }
         for (label, line) in &collector.borrowed {
             *borrowed_counts.entry(file.clone()).or_default() += 1;
@@ -322,16 +331,49 @@ pub(super) fn survey() -> Survey {
                 .map(|n| (file.clone(), n.clone())),
         );
     }
+    // Bucket impls onto struct defs by longest common
+    // directory prefix (same-named types in different
+    // modules stay separate).
+    let mut types: BTreeMap<(String, String), TypeStats> = BTreeMap::new();
+    for (name, mut stats) in def_records {
+        let def_file = stats
+            .defs
+            .first()
+            .map_or_else(String::new, |(f, _, _)| f.clone());
+        stats.inherent_methods = 0;
+        stats.trait_impls = 0;
+        stats.impl_lines = 0;
+        types.insert((name, def_file), stats);
+    }
+    for (name, file, methods, trait_impls, impl_lines) in impl_records {
+        let mut best: Option<(&(String, String), usize)> = None;
+        for key in types.keys() {
+            if key.0 != name {
+                continue;
+            }
+            let score = common_dir_prefix(&file, &key.1);
+            if best.is_none_or(|(_, s)| score > s) {
+                best = Some((key, score));
+            }
+        }
+        let key = match best {
+            Some((key, _)) if types.keys().filter(|k| k.0 == name).count() == 1 => key.clone(),
+            Some((key, score)) if score > 0 => key.clone(),
+            _ => (name.clone(), String::new()),
+        };
+        let agg = types.entry(key).or_default();
+        agg.inherent_methods += methods;
+        agg.trait_impls += trait_impls;
+        agg.impl_lines += impl_lines;
+    }
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-    for (name, stats) in &types {
-        let flagged = !stats.defs.is_empty()
+    for ((name, file), stats) in &types {
+        let flagged = !file.is_empty()
             && (stats.fields > MAX_FIELDS
                 || stats.inherent_methods > MAX_METHODS
                 || stats.impl_lines > MAX_IMPL_LINES);
         if flagged {
-            for (file, _, _) in &stats.defs {
-                *counts.entry(format!("mega:{name}|{file}")).or_default() += 1;
-            }
+            *counts.entry(format!("mega:{name}|{file}")).or_default() += 1;
         }
     }
     for (file, n) in borrowed_counts {
