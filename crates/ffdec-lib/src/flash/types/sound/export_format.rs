@@ -23,10 +23,9 @@ pub enum SoundExportFormat {
 #[must_use]
 pub const fn native_export_format(format_id: i32) -> SoundExportFormat {
     match format_id {
-        sound_format::UNCOMPRESSED_NATIVE_ENDIAN | sound_format::UNCOMPRESSED_LITTLE_ENDIAN => {
-            SoundExportFormat::Wav
-        }
-        sound_format::MP3 => SoundExportFormat::Mp3,
+        sound_format::format::UNCOMPRESSED_NATIVE_ENDIAN
+        | sound_format::format::UNCOMPRESSED_LITTLE_ENDIAN => SoundExportFormat::Wav,
+        sound_format::format::MP3 => SoundExportFormat::Mp3,
         _ => SoundExportFormat::Flv,
     }
 }
