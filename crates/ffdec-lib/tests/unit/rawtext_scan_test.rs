@@ -33,7 +33,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 /// Total violations permitted by the current step.
-const EXPECTED_MAX: usize = 61;
+const EXPECTED_MAX: usize = 58;
 
 /// Directory prefixes (relative to `crates/ffdec-lib/src`)
 /// scanned for `text-helper` definitions.

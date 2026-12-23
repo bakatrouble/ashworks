@@ -15,7 +15,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as2_new_text};
+use crate::graph::item_tokens::{ItemTokens, as2_new_expr};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -211,7 +211,7 @@ impl GraphTargetItem for NewMethodActionItem {
                 with_item(*arg, |item| item.tokens(local_data).render_as2()).unwrap_or_default()
             })
             .collect();
-        ItemTokens::literal_as2(&as2_new_text(&head, &args_toks.join(",")))
+        ItemTokens::as2_expr(as2_new_expr(&head, &args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

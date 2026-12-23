@@ -14,7 +14,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as3_new_text};
+use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 
@@ -185,7 +185,7 @@ impl GraphTargetItem for ConstructAvm2Item {
                 with_item(*arg, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
             })
             .collect();
-        ItemTokens::literal_as3(&as3_new_text(&object_toks, &args_toks.join(",")))
+        ItemTokens::as3_expr(as3_new_expr(&object_toks, &args_toks.join(",")))
     }
 
     fn has_side_effect(&self) -> bool {

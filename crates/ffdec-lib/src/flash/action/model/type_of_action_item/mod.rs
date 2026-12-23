@@ -19,7 +19,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, PRECEDENCE_UNARY, TargetBase,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as2_typeof_text};
+use crate::graph::item_tokens::{ItemTokens, as2_typeof_expr};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -114,11 +114,10 @@ impl GraphTargetItem for TypeOfActionItem {
 
     fn tokens(&self, local_data: &LocalData) -> ItemTokens {
         let value_toks = self.value().tokens(local_data).render_as2();
-        let body = as2_typeof_text(
+        ItemTokens::as2_expr(as2_typeof_expr(
             &value_toks,
             self.value().get_precedence() > PRECEDENCE_UNARY,
-        );
-        ItemTokens::literal_as2(&body)
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

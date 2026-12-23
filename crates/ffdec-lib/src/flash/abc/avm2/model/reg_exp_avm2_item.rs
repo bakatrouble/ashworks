@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
-use crate::graph::item_tokens::{ItemTokens, as3_new_text};
+use crate::graph::item_tokens::{ItemTokens, as3_new_expr};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -171,7 +171,7 @@ impl GraphTargetItem for RegExpAvm2Item {
             Some(format!(",{modifier_text}"))
         })
         .unwrap_or_default();
-        ItemTokens::literal_as3(&as3_new_text(
+        ItemTokens::as3_expr(as3_new_expr(
             "RegExp",
             &format!("{pattern_text}{modifier_toks}"),
         ))

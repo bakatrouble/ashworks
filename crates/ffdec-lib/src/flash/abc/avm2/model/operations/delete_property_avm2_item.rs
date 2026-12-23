@@ -14,7 +14,7 @@ use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_UNARY, TargetBase, objects_value_equals,
 };
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
-use crate::graph::item_tokens::{ItemTokens, as3_delete_text};
+use crate::graph::item_tokens::{ItemTokens, as3_delete_expr};
 use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
@@ -163,7 +163,7 @@ impl GraphTargetItem for DeletePropertyAvm2Item {
         } else {
             with_item(self.object, |item| item.tokens(local_data).render_as3()).unwrap_or_default()
         };
-        ItemTokens::literal_as3(&as3_delete_text(&inner))
+        ItemTokens::as3_expr(as3_delete_expr(&inner))
     }
 
     fn has_return_value(&self) -> bool {

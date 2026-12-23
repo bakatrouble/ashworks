@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Structured fragments returned by graph target
-//! items.
+//! Structured fragments returned by graph target items.
 //!
 //! Every item prints by building `ash-ast` nodes
 //! (`tokens()`): AS3 items carry the AS3 fragment,
@@ -16,8 +15,7 @@
 //! The legacy plain-text variant rides along only
 //! for items not yet converted; rendering any
 //! fragment through `ash-print` (unwrapped) yields
-//! the same source text the legacy `format!`
-//! composition produced.
+//! the legacy `format!` text.
 
 use ash_ast::as2::ast::{
     Document as As2Document, Expr as As2Expr, ExprKind as As2ExprKind, Statement as As2Statement,
@@ -38,7 +36,7 @@ use crate::graph::token_render::{
 };
 
 pub use super::token_render::{
-    as2_delete_text, as2_new_text, as2_typeof_text, as3_delete_text, as3_new_text, braced_text,
+    as2_delete_expr, as2_new_expr, as2_typeof_expr, as3_delete_expr, as3_new_expr, braced_text,
     float_literal, indent_text, quoted_string,
 };
 
@@ -67,7 +65,7 @@ pub enum As3Fragment {
     /// One expression.
     Expr(As3Expr),
     /// One statement.
-    Stmt(As3Stmt),
+    Stmt(Box<As3Stmt>),
     /// A statement list (block/command fragments).
     Stmts(Vec<As3Stmt>),
 }
@@ -82,7 +80,7 @@ pub enum As2Fragment {
     /// One expression.
     Expr(As2Expr),
     /// One statement.
-    Stmt(As2Statement),
+    Stmt(Box<As2Statement>),
     /// A statement list (block/command fragments).
     Stmts(Vec<As2Statement>),
 }
@@ -103,11 +101,37 @@ pub enum ItemTokens {
     As2(As2Fragment),
 }
 
+fn as3_fragment_is_empty(fragment: &As3Fragment) -> bool {
+    match fragment {
+        As3Fragment::Text(text) => text.is_empty(),
+        As3Fragment::Stmts(stmts) => stmts.is_empty(),
+        As3Fragment::Expr(expr) => {
+            matches!(&expr.kind, As3ExprKind::Placeholder(text) if text.is_empty())
+        }
+        As3Fragment::Stmt(stmt) => {
+            matches!(&stmt.kind, As3StmtKind::Placeholder(text) if text.is_empty())
+        }
+    }
+}
+
+fn as2_fragment_is_empty(fragment: &As2Fragment) -> bool {
+    match fragment {
+        As2Fragment::Text(text) => text.is_empty(),
+        As2Fragment::Stmts(stmts) => stmts.is_empty(),
+        As2Fragment::Expr(expr) => {
+            matches!(&expr.value, As2ExprKind::Placeholder(text) if text.is_empty())
+        }
+        As2Fragment::Stmt(stmt) => {
+            matches!(&stmt.value, As2StatementKind::Placeholder(text) if text.is_empty())
+        }
+    }
+}
+
 fn render_as3_fragment(fragment: &As3Fragment) -> String {
     match fragment {
         As3Fragment::Text(text) => text.clone(),
         As3Fragment::Expr(expr) => as3_expr_text(expr.clone()),
-        As3Fragment::Stmt(stmt) => as3_stmt_text(stmt.clone()),
+        As3Fragment::Stmt(stmt) => as3_stmt_text((**stmt).clone()),
         As3Fragment::Stmts(stmts) => {
             let program = As3Program::new(Vec::new(), stmts.clone());
             let options = ash_print::as3::PrintOptions {
@@ -124,7 +148,7 @@ fn render_as2_fragment(fragment: &As2Fragment) -> String {
     match fragment {
         As2Fragment::Text(text) => text.clone(),
         As2Fragment::Expr(expr) => as2_expr_text(expr.clone()),
-        As2Fragment::Stmt(stmt) => as2_stmt_text(stmt.clone()),
+        As2Fragment::Stmt(stmt) => as2_stmt_text((**stmt).clone()),
         As2Fragment::Stmts(stmts) => {
             let document = As2Document {
                 statements: stmts.clone(),
@@ -194,13 +218,13 @@ impl ItemTokens {
     /// One AS3 statement fragment.
     #[must_use]
     pub fn as3_stmt(stmt: As3Stmt) -> Self {
-        Self::As3(As3Fragment::Stmt(stmt))
+        Self::As3(As3Fragment::Stmt(Box::new(stmt)))
     }
 
     /// One AS2 statement fragment.
     #[must_use]
     pub fn as2_stmt(stmt: As2Statement) -> Self {
-        Self::As2(As2Fragment::Stmt(stmt))
+        Self::As2(As2Fragment::Stmt(Box::new(stmt)))
     }
 
     /// An AS3 statement-list fragment.
@@ -219,22 +243,8 @@ impl ItemTokens {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         match self {
-            Self::As3(As3Fragment::Text(text)) => text.is_empty(),
-            Self::As3(As3Fragment::Expr(expr)) => {
-                matches!(&expr.kind, As3ExprKind::Placeholder(text) if text.is_empty())
-            }
-            Self::As3(As3Fragment::Stmt(stmt)) => {
-                matches!(&stmt.kind, As3StmtKind::Placeholder(text) if text.is_empty())
-            }
-            Self::As3(As3Fragment::Stmts(stmts)) => stmts.is_empty(),
-            Self::As2(As2Fragment::Text(text)) => text.is_empty(),
-            Self::As2(As2Fragment::Expr(expr)) => {
-                matches!(&expr.value, As2ExprKind::Placeholder(text) if text.is_empty())
-            }
-            Self::As2(As2Fragment::Stmt(stmt)) => {
-                matches!(&stmt.value, As2StatementKind::Placeholder(text) if text.is_empty())
-            }
-            Self::As2(As2Fragment::Stmts(stmts)) => stmts.is_empty(),
+            Self::As3(fragment) => as3_fragment_is_empty(fragment),
+            Self::As2(fragment) => as2_fragment_is_empty(fragment),
         }
     }
 
@@ -324,7 +334,7 @@ impl ItemTokens {
             Self::As3(As3Fragment::Text(text)) => as3_parsed_expr(&text)
                 .unwrap_or_else(|| As3Expr::spanless(As3ExprKind::Placeholder(text))),
             Self::As3(As3Fragment::Stmts(mut stmts)) if stmts.len() == 1 => {
-                match stmts.pop().unwrap().kind {
+                match stmts.remove(0).kind {
                     As3StmtKind::Expr(expr) => expr,
                     other => As3Expr::spanless(As3ExprKind::Placeholder(as3_stmt_text(
                         As3Stmt::new(other),
@@ -346,7 +356,7 @@ impl ItemTokens {
                 as2_parsed_expr(&text).unwrap_or_else(|| As2Expr::placeholder(text))
             }
             Self::As2(As2Fragment::Stmts(mut stmts)) if stmts.len() == 1 => {
-                match stmts.pop().unwrap().value {
+                match stmts.remove(0).value {
                     As2StatementKind::Expr(expr) => expr,
                     other => As2Expr::placeholder(as2_stmt_text(As2Spanned::new(
                         As2Span::default(),
@@ -362,7 +372,7 @@ impl ItemTokens {
     #[must_use]
     pub fn stmt_as3(self) -> As3Stmt {
         match self {
-            Self::As3(As3Fragment::Stmt(stmt)) => stmt,
+            Self::As3(As3Fragment::Stmt(stmt)) => *stmt,
             Self::As3(As3Fragment::Expr(expr)) => As3Stmt::new(As3StmtKind::Expr(expr)),
             Self::As3(As3Fragment::Text(text)) => as3_parsed_stmt(&text, true)
                 .unwrap_or_else(|| As3Stmt::new(As3StmtKind::Placeholder(text))),
@@ -376,7 +386,7 @@ impl ItemTokens {
     #[must_use]
     pub fn stmt_as2(self) -> As2Statement {
         match self {
-            Self::As2(As2Fragment::Stmt(stmt)) => stmt,
+            Self::As2(As2Fragment::Stmt(stmt)) => *stmt,
             Self::As2(As2Fragment::Expr(expr)) => As2Spanned::expr_stmt(expr),
             Self::As2(As2Fragment::Text(text)) => {
                 as2_parsed_stmt(&text, true).unwrap_or_else(|| As2Statement::placeholder(text))
