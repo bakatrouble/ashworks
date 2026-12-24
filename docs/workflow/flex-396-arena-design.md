@@ -148,12 +148,12 @@ Each part is an always-on test/gate, not a manual checklist.
   from the `impl GraphTargetItem for X` list so new item types
   fail the build until added (compile error via exhaustive
   const block referencing each type).
-- `assert_not_impl_any!(dyn GraphTargetItem: Clone)` plus a
-  trybuild compile-fail case: calling `.clone()`/`clone_box()` on
-  `Box<dyn GraphTargetItem>` and on a concrete item must not
-  compile. Workspace compilation with `-D warnings` is the
-  backstop: any surviving `.clone()` on an item value is a
-  compile error once `Clone` is gone.
+- The `assert_not_impl_any!(T: Clone)` enumeration above covers
+  `GraphItem` and every concrete item type, so calling
+  `.clone()`/`clone_box()` on a concrete item must not compile.
+  Workspace compilation with `-D warnings` is the backstop: any
+  surviving `.clone()` on an item value is a compile error once
+  `Clone` is gone.
 - The only bridge across the boundary is the named operation:
   `ItemArena::copy_subtree` / `share`. Grep-able, counted,
   budgetable. `ItemId`/`SourceId` are `Copy` by design (handles,

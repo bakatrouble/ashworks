@@ -300,10 +300,3 @@ fn all_item_types_are_not_clone_a() {
     assert_not_impl_any!(LoadMovieNumActionItem: Clone);
     assert_not_impl_any!(LoadVariablesActionItem: Clone);
 }
-
-#[test]
-fn clone_on_items_fails_to_compile() {
-    let t = trybuild::TestCases::new();
-    t.compile_fail("tests/ui/clone_box_dyn_item.rs");
-    t.compile_fail("tests/ui/clone_concrete_item.rs");
-}

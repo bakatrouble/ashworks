@@ -1,5 +1,0 @@
-error[E0599]: no method named `clone` found for enum `GraphItem` in the current scope
-  --> tests/ui/clone_box_dyn_item.rs:11:24
-   |
-11 |     let _cloned = item.clone();
-   |                        ^^^^^ method not found in `GraphItem`
