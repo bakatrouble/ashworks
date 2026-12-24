@@ -90,6 +90,7 @@ pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan
         let face = run.face.as_deref()?;
         let height = run_height(run)?;
         let leading_twips = run.line_spacing.map_or(40, |v| (v * 20.0).round() as i32);
+        let letter_spacing_twips = margin_twips(run, "letterSpacing")?;
         let left_margin = margin_twips(run, "leftMargin")?;
         let right_margin = margin_twips(run, "rightMargin")?;
         let indent_twips = margin_twips(run, "indent")?;
@@ -136,6 +137,7 @@ pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan
                     chars: segment.clone(),
                     align,
                     leading_twips,
+                    letter_spacing_twips,
                     left_margin,
                     right_margin,
                     indent_twips,
@@ -185,7 +187,10 @@ fn line_advances(
         let advance = ascent
             .checked_add(descent)?
             .checked_add(line.plans[0].leading_twips)?;
-        if advance <= 0 {
+        // Negative leading is legitimate (tight/overlapping
+        // lines, single-line elements); only a zero advance
+        // signals degenerate metrics.
+        if advance == 0 {
             return None;
         }
         advances.push(Some(advance));
@@ -222,7 +227,8 @@ fn plan_entries(
         let entry = fonts.get(&plan.key)?;
         for ch in &plan.chars {
             let (index, advance_tag) = entry.data.glyphs.get(ch)?;
-            let adv = (f64::from(*advance_tag) * f64::from(plan.height) / 1024.0).round() as i32;
+            let adv = (f64::from(*advance_tag) * f64::from(plan.height) / 1024.0).round() as i32
+                + plan.letter_spacing_twips;
             flat.push((
                 pi,
                 *ch,

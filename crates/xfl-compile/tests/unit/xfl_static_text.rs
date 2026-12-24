@@ -81,6 +81,30 @@ fn static_single_run_lowers_define_text2_with_glyphs() {
     );
 }
 
+#[test]
+fn static_negative_leading_lowers() {
+    // A large negative lineSpacing (tight title packing in
+    // authored XFL) makes the computed line advance negative;
+    // that is legitimate geometry, not degenerate metrics.
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let mut element = text_element(false, "Super", "_sans", 400.0, 140.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.size = Some(128.0);
+    run.line_spacing = Some(-1696.0);
+    let symbol = symbol_with_text("StaticLeading", element);
+    let symbols = vec![symbol];
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "negative-leading static text lowers"
+    );
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 1);
+}
+
 fn assert_hello_record(
     record: &swf::TextRecord,
     font: &swf::Font<'_>,

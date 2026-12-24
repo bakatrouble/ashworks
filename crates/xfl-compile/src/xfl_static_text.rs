@@ -7,10 +7,7 @@
 //! `DefineFont2` + `DefineText2` (per-run records; explicit
 //! newlines lay out lines in `xfl_static_layout`).
 //! Fonts resolve from project font files first, then system
-//! fonts (Flash generics via fontdb, named faces
-//! case-insensitively); unresolved faces, unknown alignments,
-//! and missing glyphs gate before emission with a diagnostic
-//! (see `static_text_char`).
+//! fonts; unresolved faces/glyphs gate with a diagnostic.
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
@@ -63,6 +60,8 @@ pub(crate) struct Plan<'a> {
     pub(crate) chars: Vec<char>,
     pub(crate) align: StaticAlign,
     pub(crate) leading_twips: i32,
+    /// Per-glyph tracking (`letterSpacing` attr, twips).
+    pub(crate) letter_spacing_twips: i32,
     pub(crate) left_margin: i32,
     pub(crate) right_margin: i32,
     pub(crate) indent_twips: i32,
@@ -337,8 +336,18 @@ impl<'a> Lowerer<'a> {
             max_descent = max_descent.max(descent);
         }
         let box_width = (data.width * 20.0).round() as i32;
-        let (records, x_min, x_max, y_extent) =
+        let (mut records, x_min, x_max, y_extent) =
             crate::xfl_static_layout::build_line_records(&lines, &fonts, max_ascent, box_width)?;
+        // Element `left` attr = source text-matrix translate-x:
+        // shift records/bounds by it (identity matrix emitted).
+        let left_twips = data
+            .raw_attrs
+            .get("left")
+            .and_then(|v| v.parse::<f64>().ok())
+            .map_or(0, |v| (v * 20.0).round() as i32);
+        shift_record_offsets(&mut records, left_twips)?;
+        let x_min = x_min.checked_add(left_twips)?;
+        let x_max = x_max.checked_add(left_twips)?;
         for key in &keys {
             if let Some(set) = fresh.get(key) {
                 let entry = fonts.get(key)?.clone();
@@ -373,4 +382,18 @@ impl<'a> Lowerer<'a> {
         })));
         Some(TextChar::Char(text_id))
     }
+}
+
+/// Shift every record's x offset by `shift` twips (the
+/// element `left` text-matrix translate; see call site).
+fn shift_record_offsets(records: &mut [swf::TextRecord], shift: i32) -> Option<()> {
+    if shift == 0 {
+        return Some(());
+    }
+    for record in records {
+        if let Some(x) = record.x_offset {
+            record.x_offset = Some(swf::Twips::new(x.get().checked_add(shift)?));
+        }
+    }
+    Some(())
 }

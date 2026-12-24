@@ -238,12 +238,18 @@ impl<'a> Lowerer<'a> {
         if let Some(id) = self.font_ids.get(&key) {
             return Some(*id);
         }
-        let (range_set, extra_set) = authored_embed_charset(item)?;
+        let Some((range_set, extra_set)) = authored_embed_charset(item) else {
+            self.note_font_gate(format!(
+                "library font '{display_name}' has no embeddable charset"
+            ));
+            return None;
+        };
         let mut charset_set = range_set.clone();
         charset_set.extend(&extra_set);
         let charset: Vec<char> = charset_set.into_iter().collect();
         let family = item.raw_attrs.get("font")?.trim();
         if family.is_empty() {
+            self.note_font_gate(format!("library font '{display_name}' has no family name"));
             return None;
         }
         let Some(bytes) = self.font_bytes_for(family, bold, italic) else {
@@ -252,21 +258,31 @@ impl<'a> Lowerer<'a> {
             ));
             return None;
         };
-        let transcode = ash_media::font::transcode_font(
+        let Ok(transcode) = ash_media::font::transcode_font(
             &bytes,
             &ash_media::font::FontOptions::default(),
             &charset,
-        )
-        .ok()?;
+        ) else {
+            self.note_font_gate(format!(
+                "font transcoding failed for library font '{display_name}'"
+            ));
+            return None;
+        };
         // Range glyphs intersect the family (the tables
         // contain points no font carries); a range set with
         // zero coverage, or any authored embeddedCharacter
         // the family lacks, gates before emission.
-        if transcode.set.missing.iter().any(|c| extra_set.contains(c)) {
+        if let Some(missing) = transcode.set.missing.iter().find(|c| extra_set.contains(c)) {
+            self.note_font_gate(format!(
+                "library font '{display_name}' lacks authored glyph '{missing}'"
+            ));
             return None;
         }
         let found: BTreeSet<char> = transcode.set.glyphs.iter().map(|g| g.character).collect();
         if !range_set.is_empty() && found.is_disjoint(&range_set) {
+            self.note_font_gate(format!(
+                "library font '{display_name}' covers none of its embed ranges"
+            ));
             return None;
         }
         let id = self.alloc()?;
