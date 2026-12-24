@@ -224,7 +224,9 @@ fn sound_info(frame: &Frame, rate_hz: u32) -> Option<swf::SoundInfo> {
         // Envelope points are authoritative when present.
         let mut points = Vec::with_capacity(frame.sound_envelope.len());
         for point in &frame.sound_envelope {
-            let mark44 = point.mark44?;
+            // FFDec's default envelope point has no
+            // mark44 (XFLConverter.java:2872-2874); missing = start.
+            let mark44 = point.mark44.unwrap_or(0.0);
             let level = |v: Option<f64>| -> Option<f32> {
                 let v = v.unwrap_or(0.0);
                 (v.is_finite() && (0.0..=32768.0).contains(&v)).then_some((v / 32768.0) as f32)
