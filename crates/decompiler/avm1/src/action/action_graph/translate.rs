@@ -17,6 +17,7 @@ use crate::action::action_graph::wait_actions::install_wait_hooks;
 use crate::action::action_local_data::NewWithAllInputs;
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use ffdec_graph::base_local_data::BaseLocalData;
@@ -231,7 +232,29 @@ fn translate_via_graph_once(
         .map(ActionSecondPassData::clone_payload);
     state.seed_max_temp_index(local_data.max_temp_index().get_val());
     let local_cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
-    init(&mut graph, &*local_cell.borrow());
+    // The graph engine signals malformed constructs (invalid
+    // jump/container targets whose `adr2pos` lookup misses)
+    // by panicking with a `ConvertException:` message — the
+    // same channel the AVM2 batch seams map to typed per-body
+    // failures. Map that panic here, at the AVM1 translate
+    // boundary, to this function's typed failure result:
+    // callers retry once with the failure payload, then fail
+    // just this script, so one malformed body cannot abort
+    // conversion of the rest of the file (Java reaches the
+    // equivalent outcome through the `actionsToSource` catch,
+    // `Action.java:1030`).
+    let initialized = catch_unwind(AssertUnwindSafe(|| {
+        init(&mut graph, &*local_cell.borrow());
+    }));
+    if initialized.is_err() {
+        let data = state
+            .take_prepared_second_pass()
+            .unwrap_or_else(ActionSecondPassData::new);
+        return Err(Box::new(ActionSecondPassFailure {
+            data,
+            first_pass_result: Vec::new(),
+        }));
+    }
     match action_translate(
         &mut graph,
         &state,

@@ -16,7 +16,12 @@
 //! - Decompilation timeout/error comments
 //!   (`Helper.appendErrorComment`) are not
 //!   emitted: a failed conversion returns `None`
-//!   and the script text is omitted instead.
+//!   and the script text is omitted instead. A
+//!   conversion failing by panic (the graph
+//!   engine's `ConvertException` signalling for
+//!   malformed constructs) takes the same `None`
+//!   channel, mirroring Java's per-script catch in
+//!   `actionsToSource` (`Action.java:1030`).
 //! - The warm-up `graphToString` pass into a null
 //!   writer (Java cache priming) is skipped; it
 //!   has no output effect.
@@ -33,6 +38,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 
 use ffdec_avm1::action::action_graph::translate::TranslateViaGraphParams;
@@ -130,10 +136,41 @@ pub fn actions_to_script(
 }
 
 /// Parses, cleans, translates and renders action
-/// bytes into an existing writer (Java
-/// `actionsToSource` render step); `false` on
-/// conversion failure.
+/// bytes to source text (Java `actionsToSource`
+/// render step); `None` on conversion failure.
+///
+/// Java catches every failure of the conversion
+/// callable per script (`Action.java:1030`), so one
+/// malformed body becomes that script's error
+/// comment and the rest of the file still converts.
+/// The graph engine's remaining panic paths (e.g.
+/// the wait-actions second-pass throw) map to the
+/// same `None` channel here instead of aborting
+/// the whole file conversion.
 fn append_actions(
+    bytes: &[u8],
+    version: i32,
+    inside_do_init_action: bool,
+    needs_detection: bool,
+    path: &str,
+    deobfuscation_mode: i32,
+) -> Option<String> {
+    catch_unwind(AssertUnwindSafe(|| {
+        append_actions_convert(
+            bytes,
+            version,
+            inside_do_init_action,
+            needs_detection,
+            path,
+            deobfuscation_mode,
+        )
+    }))
+    .ok()
+    .flatten()
+}
+
+/// Conversion proper for [`append_actions`].
+fn append_actions_convert(
     bytes: &[u8],
     version: i32,
     inside_do_init_action: bool,
