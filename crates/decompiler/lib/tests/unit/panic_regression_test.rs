@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use ffdec_avm1::action::action::Action;
 use ffdec_avm1::action::swf4::push::PushValue;
+use ffdec_avm2::abc::types::method_body::{install_panic_message_hook, panic_message};
 use ffdec_graph::item_arena::ItemId;
 use ffdec_graph::translate_stack::TranslateStack;
 use ffdec_swf::amf::amf3::amf3_input_stream::{Amf3InputStream, Amf3ReadError};
@@ -93,12 +94,12 @@ fn panic_translate_payload_maps_through_batch_panic_message() {
     // Production installs the capture hook at startup;
     // mirrored here so the thread-local capture path
     // (the working mechanism on this toolchain) runs.
-    ffdec_avm2::abc::types::method_body::install_panic_message_hook();
+    install_panic_message_hook();
     let result = std::panic::catch_unwind(|| {
         ffdec_graph::translate_exception::panic_translate("typed budget");
     });
     let payload = result.expect_err("panic_translate panics");
-    let message = ffdec_avm2::abc::types::method_body::panic_message(&payload);
+    let message = panic_message(&payload);
     assert_eq!(message, "typed budget");
 }
 
