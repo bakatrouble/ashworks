@@ -311,6 +311,53 @@ driver, 90 s timeout): baseline and fixed
 65 rows (0 diffs), including row 47's sibling
 `make_graph` panic (31 failures on both).
 
+### Residual panics after the fixes (32 files)
+
+Measured on the after-sweep binary (this audit's
+fixes on base `61f5a795a`, before the sibling
+lane's `make_graph` mapping landed on master).
+Of the 14,415 intersection rows, 32 files still
+produce at least one `panic:` failure, in three
+clusters:
+
+- **make_graph invalid jump (31 files first-panic
+  at `graph/src/structure/make_graph.rs:344`;
+  612 messages `panic: ConvertException: invalid
+  jump target position -1`).** The sibling lane's
+  site (Table B): the port's `adr2pos` miss
+  sentinel reaching a graph window. Their later
+  mapping converts container cases to typed
+  failures at the script seam; the raw
+  `make_graph` asserts measured here predate it.
+- **Typed per-body guards (95 messages).** First
+  panic at `translate_exception.rs` in 1 file;
+  the rest are secondary per-body panics in files
+  whose first panic is `make_graph`. These are
+  the `panic_translate` sites (missing-operand
+  initializer pops, print work-budget and
+  recursion guards): isolated per body by the
+  batch/check seams by design. In the sweep
+  binary they rendered as `unknown panic
+  (payload type: …)`; the payload representation
+  was subsequently switched to a string (see
+  `panic_translate_payload_maps_through_batch_panic_message`)
+  so they now read as their message text, e.g.
+  row 11155 (`d0a2b7c2-0111-448c-a941-a89297ce8173.swf`):
+  `Missing stack operands for ActionInitObject …`.
+- **Graph-source trait contracts (3 messages
+  `panic: graph source position -1 out of
+  range`).** The retained `GraphSource::get`
+  panics (Table A, `action_source_trait.rs:36` /
+  `avm2_graph_source.rs:146`): production callers
+  bound positions after this audit's caller-side
+  guards; the remaining hits arrive via paths
+  that still consume the `-1` sentinel directly.
+
+Row 11094 (`cf4444c0-…c.swf`), the one whole-file
+bit-shift panic at baseline, is not in the 32: it
+now surfaces as a typed `body-errors` ABC decode
+failure. No `range end index` panics remain.
+
 ## Verification
 
 Per batch (swf, graph, avm1/avm2, xfl): `cargo fmt
