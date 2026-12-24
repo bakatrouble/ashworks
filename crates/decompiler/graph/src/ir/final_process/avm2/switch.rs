@@ -9,7 +9,7 @@
 use crate::ir::final_process::breaks::fix_switch_end;
 use crate::ir::{Expr, ExprKind, Lit, Stmt, SwitchCase};
 
-use super::switch_helpers::{int_value_of, merge_switch_no_case, prev_loop_id_of, remove_value};
+use super::switch_merge::{int_value_of, merge_switch_no_case, prev_loop_id_of, remove_value};
 
 /// Flattened legacy view of a switch statement.
 pub(super) struct FlatSwitch {

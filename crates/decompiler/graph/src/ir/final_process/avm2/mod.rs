@@ -20,7 +20,7 @@ pub mod find;
 pub mod invert;
 pub mod switch;
 pub mod switch_fold;
-pub mod switch_helpers;
+pub mod switch_merge;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

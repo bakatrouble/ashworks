@@ -107,9 +107,11 @@ fn assert_avm1_only(json: &serde_json::Value, blocks: usize, bodies: usize) {
 }
 
 /// MBCharToAscii; PrevFrame; unknown 0x5D;
-/// SetTarget2. This malformed stream fails
-/// AS2 conversion; `check` must isolate it as
-/// one typed AVM1 body failure.
+/// SetTarget2. This stream used to panic in the
+/// telltarget fallback splice (inclusive range at
+/// the list end); the conversion now restructures
+/// it gracefully, so `check` reports no AVM1
+/// failure for it.
 fn broken_actions() -> Vec<u8> {
     vec![0x36, 0x05, 0x5D, 0x20]
 }
@@ -119,66 +121,52 @@ fn broken_actions() -> Vec<u8> {
     clippy::cognitive_complexity,
     reason = "one scenario: json+human assertions"
 )]
-fn check_avm1_body_failure_status_and_isolation() {
+fn check_avm1_telltarget_stream_restructures_gracefully() {
     let dir = temp_dir("check-avm1-broken");
     let bytes = swf_with_tags(&[do_action_tag(&broken_actions())]);
     let path = write_swf(&dir, "broken.swf", &bytes);
     let path_str = path.display().to_string();
     let (code, stdout, stderr) = run(&["check", &path_str, "--json"]);
-    assert_eq!(code, ExitCode::from(1), "stderr: {stderr}");
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     let json = json_line(&stdout);
-    assert_eq!(json["status"], "avm1-body-errors", "{json:?}");
+    assert_eq!(json["status"], "no-abc", "{json:?}");
     assert_eq!(json["code_kind"], "avm1-only", "{json:?}");
     assert_eq!(json["avm1_blocks"], 1, "{json:?}");
     assert_eq!(json["avm1_bodies"], 1, "{json:?}");
     assert_eq!(json["failures"], serde_json::json!([]), "{json:?}");
-    let failures = json["avm1_failures"].as_array().expect("avm1 failures");
-    assert_eq!(failures.len(), 1, "{json:?}");
-    assert_eq!(failures[0]["block"], 0, "{json:?}");
-    assert_eq!(failures[0]["body"], 0, "{json:?}");
-    assert_eq!(failures[0]["tag"], "DoAction", "{json:?}");
-    let error = failures[0]["error"].as_str().expect("failure error text");
-    assert!(
-        error.contains("AVM1 body 0 of DoAction failed to decompile"),
-        "{json:?}"
-    );
-    assert!(!error.starts_with("panic:"), "{json:?}");
+    assert_eq!(json["avm1_failures"], serde_json::json!([]), "{json:?}");
 
     let (code, stdout, _) = run(&["check", &path_str]);
-    assert_eq!(code, ExitCode::from(1));
-    assert!(stdout.contains("check: avm1-body-errors"), "{stdout:?}");
-    assert!(stdout.contains("avm1_failures=1"), "{stdout:?}");
-    assert!(
-        stdout.contains("first-error=avm1 0 (DoAction) body 0:"),
-        "{stdout:?}"
-    );
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert!(stdout.contains("check: no-abc"), "{stdout:?}");
+    assert!(stdout.contains("avm1_failures=0"), "{stdout:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_avm1_failure_with_ok_abc_is_avm1_body_errors() {
+fn check_avm1_stream_with_ok_abc_stays_ok() {
     let dir = temp_dir("check-avm1-broken-with-abc");
     let mut tags = vec![file_attributes_as3(), doabc_tag(&fixture_abc(false))];
     tags.push(do_action_tag(&broken_actions()));
     let bytes = swf_with_tags(&tags);
     let path = write_swf(&dir, "broken-with-abc.swf", &bytes);
     let (code, stdout, _) = run(&["check", &path.display().to_string(), "--json"]);
-    assert_eq!(code, ExitCode::from(1));
+    assert_eq!(code, ExitCode::SUCCESS);
     let json = json_line(&stdout);
-    assert_eq!(json["status"], "avm1-body-errors", "{json:?}");
+    assert_eq!(json["status"], "ok", "{json:?}");
     assert_eq!(json["code_kind"], "both", "{json:?}");
     assert_eq!(json["bodies"], 3, "{json:?}");
     assert_eq!(json["failures"], serde_json::json!([]), "{json:?}");
     assert_eq!(
         json["avm1_failures"].as_array().map_or(0, Vec::len),
-        1,
+        0,
         "{json:?}"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn check_both_failures_keep_body_errors_status() {
+fn check_abc_failure_with_avm1_stream_keeps_body_errors_status() {
     let dir = temp_dir("check-avm1-and-abc-broken");
     let mut tags = vec![file_attributes_as3(), doabc_tag(&fixture_abc(true))];
     tags.push(do_action_tag(&broken_actions()));
@@ -195,7 +183,7 @@ fn check_both_failures_keep_body_errors_status() {
     );
     assert_eq!(
         json["avm1_failures"].as_array().map_or(0, Vec::len),
-        1,
+        0,
         "{json:?}"
     );
     let _ = std::fs::remove_dir_all(&dir);

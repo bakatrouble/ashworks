@@ -88,10 +88,17 @@ fn budget_dag_trips_copy_budget_with_identical_error() {
     let rss_delta = peak_rss_kib() - rss_before;
     eprintln!("budget: wall={elapsed:?} rss_delta_kib={rss_delta}");
     let err = result.expect_err("budget DAG print must trip the copy budget");
-    let message = err.downcast_ref::<&str>().map_or_else(
-        || err.downcast_ref::<String>().map_or("", String::as_str),
-        |s| s,
-    );
+    let owned;
+    let message = if let Some(e) = err.downcast_ref::<Box<dyn std::error::Error + Send + Sync>>() {
+        owned = e.to_string();
+        &owned
+    } else if let Some(s) = err.downcast_ref::<&str>() {
+        s
+    } else if let Some(s) = err.downcast_ref::<String>() {
+        s
+    } else {
+        ""
+    };
     assert_eq!(message, "printGraph work budget exceeded.");
     assert!(elapsed.as_secs() < 10, "wall ceiling: {elapsed:?}");
     assert!(
