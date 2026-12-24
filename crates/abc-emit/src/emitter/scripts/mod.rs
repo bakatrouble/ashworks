@@ -350,21 +350,7 @@ impl super::Emitter<'_> {
             frame.dbg.file_dirty = true;
         }
         self.dbg_flush(frame);
-        // Non-strict: the doubled re-evaluation leaves the base name
-        // unresolved over the package definition's scope set
-        // (`CodeGenerator.java:4390-4393` pushes
-        // `node.pkgdef.used_namespaces` for the class evaluation);
-        // the first resolution above keeps its resolved `QName`.
-        let second_mn = if self.strict {
-            base_mn
-        } else {
-            let segment = c.base.as_ref().and_then(A::TypeRef::last_segment);
-            let short = match &c.base {
-                Some(t) if t.is_star() => "*",
-                _ => segment.map_or("Object", |s| s.as_str()),
-            };
-            self.package_scope_mn(pkg_uri, short)
-        };
+        let second_mn = self.doubled_base_mn(c, pkg_uri, base_mn);
         frame.op1(OP_FINDPROPSTRICT, second_mn, 1);
         frame.op1(OP_GETPROPERTY, second_mn, 0);
         frame.op1(OP_NEWCLASS, ci, 0);

@@ -11,6 +11,36 @@ use ash_abc_core::op::{
 use ash_asc_parser::ast as A;
 
 impl super::super::Emitter<'_> {
+    /// Multiname for the doubled direct-base resolution in the
+    /// script-init dance (`CodeGenerator.java:4366-4378`:
+    /// `baseclass.evaluate` then `NewClassObject`): a base the
+    /// joint compile resolved to a `QName` (explicit import,
+    /// dotted path, same-file or census row) re-evaluates as that
+    /// `QName`. Only an unresolved base name stays over the
+    /// package definition's scope set
+    /// (`CodeGenerator.java:4390-4393` pushes
+    /// `node.pkgdef.used_namespaces` for the class evaluation).
+    /// A scope-set `Multiname` for a resolved base can match a
+    /// same-named trait in the wrong namespace (e.g. the
+    /// not-yet-published top-level class trait) and fail the
+    /// lookup in strict players.
+    pub(super) fn doubled_base_mn(&mut self, c: &A::ClassDef, pkg_uri: &str, base_mn: u32) -> u32 {
+        if self.strict {
+            return base_mn;
+        }
+        match &c.base {
+            Some(t) if !t.is_star() && self.resolve_type_name_opt(&t.head()).is_some() => base_mn,
+            Some(t) if t.is_star() => self.package_scope_mn(pkg_uri, "*"),
+            Some(t) => {
+                let short = t
+                    .last_segment()
+                    .map_or_else(|| "Object".to_string(), |s| s.to_string());
+                self.package_scope_mn(pkg_uri, &short)
+            }
+            None => self.package_scope_mn(pkg_uri, "Object"),
+        }
+    }
+
     /// Pre-intern chain links (name-first) plus the direct base so the
     /// self-`Multiname` interns in reference pool order; placeholder
     /// classes intern their self lookup first.

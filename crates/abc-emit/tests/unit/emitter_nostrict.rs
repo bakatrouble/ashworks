@@ -173,6 +173,43 @@ fn nostrict_imported_base_and_bare_identifiers_carry_import_package() {
     );
 }
 
+const EXTENDS_ONLY_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Main extends Sprite {\n\
+}\n\
+}\n";
+
+const EXTENDS_DOTTED_SRC: &str = "package {\n\
+public class Top extends obj.Base {\n\
+}\n\
+}\n";
+
+#[test]
+fn nostrict_resolved_doubled_base_uses_qname() {
+    // The script-init doubled base re-evaluation
+    // (`CodeGenerator.java:4366-4378`) re-emits the base
+    // identifier: a base resolved to a `QName` (explicit
+    // import or dotted path) keeps that `QName`; a
+    // scope-set `Multiname` there can match a same-named
+    // trait in the wrong namespace and fail the lookup
+    // in strict players (#1065). The extends-only
+    // sources intern no other scope-set name, so any
+    // multiname for the base would come from the doubled
+    // resolution.
+    for (src, base) in [(EXTENDS_ONLY_SRC, "Sprite"), (EXTENDS_DOTTED_SRC, "Base")] {
+        let prog = ash_asc_parser::parser::parse(src).expect("fixture must parse");
+        let mut em = Emitter::new();
+        em.set_debug(true);
+        em.set_strict(false);
+        em.emit_program(&prog).expect("fixture must emit");
+        let bytes = em.finish();
+        assert!(
+            !has_scope_multiname(&bytes, base),
+            "resolved doubled base {base} uses QName, not a scope-set multiname"
+        );
+    }
+}
+
 #[test]
 fn nostrict_member_accesses_use_scope_set_multinames() {
     let strict_bytes = emit(true);
