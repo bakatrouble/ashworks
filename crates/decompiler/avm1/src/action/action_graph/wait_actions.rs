@@ -94,7 +94,7 @@ pub(crate) fn translate_wait_actions(
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
             translate_via_graph(&retry).map_or_else(
-                |_failure| panic!("SecondPassException"),
+                |failure| failure.first_pass_result,
                 |(body, _captured)| body,
             )
         }

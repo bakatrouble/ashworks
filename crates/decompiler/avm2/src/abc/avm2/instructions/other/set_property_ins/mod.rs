@@ -89,7 +89,7 @@ fn result_set_compound_value(result: &mut GraphItem, value: Option<ItemId>) {
         GraphItem::SetPropertyAvm2Item(b) => b.set_compound_value(value),
         GraphItem::SetSlotAvm2Item(b) => b.set_compound_value(value),
         GraphItem::SetSuperAvm2Item(b) => b.set_compound_value(value),
-        _ => panic!("Not supported."),
+        _ => {}
     }
 }
 
@@ -102,7 +102,7 @@ fn result_set_compound_operator(result: &mut GraphItem, operator: Option<BinaryO
         GraphItem::SetPropertyAvm2Item(b) => b.set_compound_operator(operator),
         GraphItem::SetSlotAvm2Item(b) => b.set_compound_operator(operator),
         GraphItem::SetSuperAvm2Item(b) => b.set_compound_operator(operator),
-        _ => panic!("Not supported."),
+        _ => {}
     }
 }
 

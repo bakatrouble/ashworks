@@ -144,18 +144,18 @@ fn hoist_block_defines<S: std::hash::BuildHasher>(
             let sub_list = &mut *subs[sub_index];
             for (j_index, item) in sub_list.iter_mut().enumerate() {
                 if let Stmt::Expr(expr) = item
-                    && matches!(&expr.kind, ExprKind::As2Store { define: true, .. })
+                    && let ExprKind::As2Store {
+                        name,
+                        value,
+                        define: true,
+                        ..
+                    } = &expr.kind
                 {
-                    let (name, remove) = match &expr.kind {
-                        ExprKind::As2Store { name, value, .. } => {
-                            let remove = matches!(
-                                value.as_ref().map(|v| &v.kind),
-                                Some(ExprKind::Lit(Lit::Undefined))
-                            );
-                            (name.clone(), remove)
-                        }
-                        _ => unreachable!("checked"),
-                    };
+                    let remove = matches!(
+                        value.as_ref().map(|v| &v.kind),
+                        Some(ExprKind::Lit(Lit::Undefined))
+                    );
+                    let name = name.clone();
                     *expr = with_define(expr, false);
                     insertions.push(name);
                     if remove {

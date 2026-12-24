@@ -18,39 +18,28 @@ pub(super) fn declare_value_type(
     is_get_slot: bool,
     value: Option<&ExprRef>,
 ) -> Option<TypeExpr> {
-    if matches!(assignment, DeclAssign::PostInc { .. }) {
-        match assignment {
-            DeclAssign::PostInc { expr } => {
-                // Legacy inc/dec return type is the object's
-                // type (param/local types from translate); the
-                // IR operand carries none, so fall back to the
-                // existing declaration instead of unbounded-ing
-                // it (elision regression guard).
-                let returned = return_ty(expr);
-                if returned.is_some() {
-                    returned
-                } else {
-                    declared_registers
-                        .get(&reg)
-                        .and_then(|decl| decl.ty.clone())
-                }
-            }
-            _ => unreachable!(),
+    if let DeclAssign::PostInc { expr } = assignment {
+        // Legacy inc/dec return type is the object's
+        // type (param/local types from translate); the
+        // IR operand carries none, so fall back to the
+        // existing declaration instead of unbounded-ing
+        // it (elision regression guard).
+        let returned = return_ty(expr);
+        if returned.is_some() {
+            returned
+        } else {
+            declared_registers
+                .get(&reg)
+                .and_then(|decl| decl.ty.clone())
         }
     } else if let Some(v) = value
         && let ExprKind::Convert { ty, .. } | ExprKind::Coerce { ty, .. } = &v.kind
     {
         Some(ty.clone())
-    } else if is_local_reg {
-        match assignment {
-            DeclAssign::LocalReg { ty, .. } => ty.clone(),
-            _ => unreachable!(),
-        }
-    } else if is_get_slot {
-        match assignment {
-            DeclAssign::GetSlot { ty } => ty.clone(),
-            _ => unreachable!(),
-        }
+    } else if is_local_reg && let DeclAssign::LocalReg { ty, .. } = assignment {
+        ty.clone()
+    } else if is_get_slot && let DeclAssign::GetSlot { ty } = assignment {
+        ty.clone()
     } else if let Some(value_item) = value {
         if query::is_simple(value_item)
             || matches!(value_item.kind, ExprKind::GetLex { .. })

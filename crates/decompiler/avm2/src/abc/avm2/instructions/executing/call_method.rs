@@ -158,7 +158,9 @@ pub mod call_ins {
             // return true (NCT unification).
             let arg_count = ins.get_param_as_long(constants, 0);
             for _ in 0..arg_count.max(0) {
-                lda.operand_stack.pop();
+                if lda.operand_stack.pop().is_none() {
+                    break;
+                }
             }
             lda.operand_stack.pop();
             lda.operand_stack.pop();
@@ -265,7 +267,9 @@ pub mod call_method_ins {
             // true (see CallIns.execute).
             let arg_count = ins.get_param_as_long(constants, 1);
             for _ in 0..arg_count.max(0) {
-                lda.operand_stack.pop();
+                if lda.operand_stack.pop().is_none() {
+                    break;
+                }
             }
             lda.operand_stack.pop();
             lda.operand_stack.push(NotCompileTime::value());

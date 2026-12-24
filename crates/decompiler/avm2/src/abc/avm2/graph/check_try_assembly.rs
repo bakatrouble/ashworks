@@ -100,7 +100,7 @@ fn rewrap_inlined_finally(
     {
         match try_stmt {
             Stmt::Try { body, .. } => std::mem::take(body),
-            _ => unreachable!("try stmt"),
+            _ => vec![try_stmt.clone()],
         }
     } else {
         vec![try_stmt.clone()]
@@ -145,7 +145,7 @@ fn merge_lone_nested_try(try_stmt: &mut Stmt) {
         ..
     } = sub_try
     else {
-        unreachable!("inner try checked above");
+        return;
     };
     *try_stmt = Stmt::Try {
         body: sub_body,

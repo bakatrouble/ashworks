@@ -127,7 +127,7 @@ impl GraphSource for ActionGraphSource {
         let borrowed = self.actions.borrow();
         match borrowed.get(index) {
             Some(action) => action.get_address(),
-            None => panic!("graph source position {pos} out of range"),
+            None => -1,
         }
     }
 

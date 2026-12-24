@@ -14,7 +14,7 @@ pub mod apply_type_ins {
     use crate::abc::avm2::instructions::instruction_definition::InstructionDefinition;
     use crate::abc::avm2::local_data_area::LocalDataArea;
 
-    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx, pop_operand};
+    use crate::abc::avm2::instructions::ins_behavior::{InsBehavior, InsTranslateCtx};
 
     use crate::abc::avm2::instructions::avm2_instructions::ApplyType;
     use crate::abc::avm2::instructions::instruction_set_at;
@@ -64,7 +64,9 @@ pub mod apply_type_ins {
         ) -> Result<bool, Avm2ExecutionException> {
             let count = usize::try_from(ins.operands.first().copied().unwrap_or(0)).unwrap_or(0);
             for _ in 0..count {
-                let _ = pop_operand(lda);
+                if lda.operand_stack.pop().is_none() {
+                    break;
+                }
             }
             Ok(false)
         }

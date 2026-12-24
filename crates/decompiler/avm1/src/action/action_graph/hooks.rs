@@ -209,7 +209,7 @@ impl GraphHooks for ActionGraph {
         let _ = graph;
         let code = &self.source;
         let code_size = code.size();
-        if ip >= code_size {
+        if ip < 0 || ip >= code_size {
             return ip;
         }
         let mut current = ip;
@@ -306,6 +306,9 @@ fn ip_after_jumps(
     mut nip: i32,
 ) -> i32 {
     use ffdec_graph::graph_source::GraphSource as _;
+    if nip < 0 {
+        return code.size();
+    }
     while nip < code.size() {
         let Some(jump) = must_source_rc(code.get(nip))
             .source_as_any()
@@ -315,6 +318,9 @@ fn ip_after_jumps(
             break;
         };
         let nip2 = code.adr2pos(jump.get_target_address());
+        if nip2 < 0 {
+            return code.size();
+        }
         if nip2 == nip {
             break;
         }

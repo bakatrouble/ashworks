@@ -76,7 +76,9 @@ pub mod call_super_ins {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             let arg_count = ins.get_param_as_long(constants, 1);
             for _ in 0..arg_count.max(0) {
-                lda.operand_stack.pop();
+                if lda.operand_stack.pop().is_none() {
+                    break;
+                }
             }
             resolve_multiname_lda(lda, constants, multiname_index);
             lda.operand_stack.pop();
@@ -174,7 +176,9 @@ pub mod call_super_void_ins {
             let multiname_index = ins.operands.first().copied().unwrap_or(0);
             let arg_count = ins.get_param_as_long(constants, 1);
             for _ in 0..arg_count.max(0) {
-                lda.operand_stack.pop();
+                if lda.operand_stack.pop().is_none() {
+                    break;
+                }
             }
             resolve_multiname_lda(lda, constants, multiname_index);
             lda.operand_stack.pop();

@@ -304,12 +304,10 @@ impl ActionGraph {
                 for size in &sizes {
                     let start_ip = adr2ip(&borrowed_complete, end_addr);
                     let end_ip = adr2ip(&borrowed_complete, end_addr + size);
-                    assert!(
-                        start_ip >= 0 && end_ip >= start_ip,
-                        "Invalid action container range {}-{}",
-                        end_addr,
-                        end_addr + size
-                    );
+                    if start_ip < 0 || end_ip < start_ip {
+                        end_addr += size;
+                        continue;
+                    }
                     let start_index = usize::try_from(start_ip).unwrap_or(borrowed_complete.len());
                     let end_index = usize::try_from(end_ip).unwrap_or(borrowed_complete.len());
                     // Segment-range slice instead of Java's

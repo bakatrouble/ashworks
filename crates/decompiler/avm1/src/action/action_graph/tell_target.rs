@@ -261,7 +261,8 @@ fn tell_target_scan_first(list: &mut Vec<Stmt>) -> bool {
             target: target_value,
             body: tell_items,
         };
-        list.splice(start..=end, [tell_stmt]);
+        let splice_end = (end + 1).min(list.len());
+        list.splice(start..splice_end, [tell_stmt]);
         return true;
     }
     false

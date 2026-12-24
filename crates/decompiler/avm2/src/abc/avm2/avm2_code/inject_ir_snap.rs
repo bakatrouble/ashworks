@@ -155,27 +155,21 @@ fn assign_parts(snap: &Snap) -> Option<(ExprRef, Option<ExprRef>, Option<Rc<str>
             compound,
             ..
         }) => Some((target.clone(), value.clone(), compound.clone())),
-        Snap::Expr(e)
-            if matches!(
-                e.kind,
-                ExprKind::Assign {
-                    init_property: false,
-                    ..
-                }
-            ) =>
-        {
-            let ExprKind::Assign {
+        Snap::Expr(e) => {
+            if let ExprKind::Assign {
                 target,
                 value,
                 compound,
+                init_property: false,
                 ..
             } = &e.kind
-            else {
-                unreachable!()
-            };
-            Some((target.clone(), value.clone(), compound.clone()))
+            {
+                Some((target.clone(), value.clone(), compound.clone()))
+            } else {
+                None
+            }
         }
-        _ => None,
+        Snap::Stmt(_) => None,
     }
 }
 
@@ -256,7 +250,7 @@ fn process_snap_set_local(
             DeclAssign::AssignLocalStmt { reg, .. } | DeclAssign::AssignLocalExpr { reg, .. } => {
                 *reg
             }
-            _ => unreachable!(),
+            _ => return false,
         };
         let (wrapped, declared_now) =
             handle_declare_reg_ir(minreg, assign, &mut state.declared_registers, reg);

@@ -269,3 +269,117 @@ fn as2_call_function_huge_count_truncates_fallback_args() {
     run_as2_action(&ActionCallFunction::new(), &mut stack, &mut output);
     assert!(stack.peek_ref_rc().is_some());
 }
+
+fn translate_as2_bytes(bytes: &[u8], version: i32) -> Vec<ffdec_graph::ir::Stmt> {
+    use std::cell::RefCell;
+    use std::collections::{HashMap, HashSet};
+    use std::rc::Rc;
+
+    use ffdec_avm1::action::action_graph::translate::{
+        TranslateViaGraphParams, translate_via_graph,
+    };
+    use ffdec_avm1::action::reader::read_action_list_from_bytes;
+
+    let list = read_action_list_from_bytes(bytes, version);
+    let params = TranslateViaGraphParams {
+        used_deobfuscations: HashSet::new(),
+        needs_uninitialized_class_fields_detection: false,
+        uninitialized_class_traits: HashMap::new(),
+        second_pass_data: None,
+        inside_do_init_action: false,
+        inside_function: false,
+        register_names: Rc::new(RefCell::new(HashMap::new())),
+        variables: Rc::new(RefCell::new(HashMap::new())),
+        functions: Rc::new(RefCell::new(HashMap::new())),
+        code: Rc::new(RefCell::new(list.actions)),
+        version,
+        static_operation: 0,
+        path: "test".to_string(),
+        charset: "UTF-8".to_string(),
+        start_ip: 0,
+        register_usage: None,
+        complete_code: None,
+    };
+    match translate_via_graph(&params) {
+        Ok((ret, _captured)) => ret,
+        Err(failure) => {
+            let mut retry = params.clone();
+            retry.second_pass_data = Some(failure.data);
+            translate_via_graph(&retry)
+                .ok()
+                .map_or_else(Vec::new, |(ret, _captured)| ret)
+        }
+    }
+}
+
+#[test]
+fn as2_telltarget_without_closing_settarget2_restructures() {
+    // Push "/mc"; SetTarget2; Push "x"; Trace; End.
+    // No closing empty SetTarget2: the fallback scan
+    // spliced start..=len, panicking on the inclusive
+    // range end at the list end.
+    let bytes: [u8; 18] = [
+        0x96, 0x05, 0x00, 0x00, b'/', b'm', b'c', 0x00, 0x20, 0x96, 0x03, 0x00, 0x00, b'x', 0x00,
+        0x26, 0x00, 0x00,
+    ];
+    let ret = translate_as2_bytes(&bytes, 4);
+    assert!(
+        ret.iter()
+            .any(|item| matches!(item, ffdec_graph::ir::Stmt::As2TellTarget { .. })),
+        "expected restructured telltarget, got {ret:?}"
+    );
+}
+
+#[test]
+fn as2_define_function_oversized_code_size_does_not_panic() {
+    // DefineFunction "f" with declared codeSize far past
+    // the available bytes, then a trace at top level.
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&[0x9B, 0x06, 0x00]);
+    bytes.extend_from_slice(b"f\0");
+    bytes.extend_from_slice(&[0x00, 0x00]);
+    bytes.extend_from_slice(&[0x60, 0xEA]);
+    bytes.extend_from_slice(&[0x96, 0x04, 0x00, 0x00, b'i', b'n', 0x00]);
+    bytes.push(0x3E);
+    bytes.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'o', 0x00]);
+    bytes.push(0x26);
+    bytes.push(0x00);
+    // Completion is the regression assertion (pre-fix
+    // asserted on the invalid container range).
+    let _ret = translate_as2_bytes(&bytes, 5);
+}
+
+#[test]
+fn avm2_execute_huge_arg_count_on_empty_stack_completes() {
+    use std::rc::Rc;
+
+    use ffdec_avm2::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use ffdec_avm2::abc::avm2::instructions::avm2_instructions;
+    use ffdec_avm2::abc::avm2::instructions::ins_behavior::behavior_for;
+    use ffdec_avm2::abc::avm2::local_data_area::LocalDataArea;
+
+    use crate::avm2_property_fixture::make_abc;
+
+    let abc_rc = Rc::new(make_abc());
+    let constants = Avm2ConstantPool::new(abc_rc);
+    let ins =
+        Avm2Instruction::new_with_code(0, avm2_instructions::CallSuper, vec![0, 1_000_000_000]);
+    let mut lda = LocalDataArea::new();
+    assert!(
+        behavior_for(avm2_instructions::CallSuper)
+            .expect("registered")
+            .execute(&mut lda, &constants, &ins)
+            .expect("execute ok")
+    );
+    assert_eq!(lda.operand_stack.len(), 1);
+
+    let ins = Avm2Instruction::new_with_code(0, avm2_instructions::ApplyType, vec![1_000_000_000]);
+    let mut lda = LocalDataArea::new();
+    assert!(
+        !behavior_for(avm2_instructions::ApplyType)
+            .expect("registered")
+            .execute(&mut lda, &constants, &ins)
+            .expect("execute ok")
+    );
+}
