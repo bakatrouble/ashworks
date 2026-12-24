@@ -24,9 +24,7 @@ use ffdec_avm2::abc::types::convert_data::ConvertData;
 use ffdec_avm2::abc::types::traits::trait_convert::decl_tokens::items::class_item_name;
 use ffdec_avm2::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 use ffdec_avm2::abc::types::traits::trait_convert::namespaces::GeneratedNamespaces;
-use ffdec_avm2::abc::types::traits::trait_convert::script_pack::{
-    ScriptPackExt, ScriptPackSourceExt,
-};
+use ffdec_avm2::abc::types::traits::trait_convert::script_pack::ScriptPackSourceExt;
 use ffdec_avm2::abc::types::traits::trait_convert::script_packs;
 use ffdec_avm2::identifiers_deobfuscation::print::{
     clear_cache, print_identifier_detached, print_type_text,
