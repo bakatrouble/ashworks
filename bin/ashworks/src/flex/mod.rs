@@ -2,7 +2,8 @@
 //!
 //! `ashworks build` / `ashworks check` / `ashworks dump-config` parse with clap
 //! here and build pipeline config groups directly ([`groups`]),
-//! compiled through `ash_compiler::compile_typed`;
+//! compiled through `ash_compiler::compile_typed` (under a
+//! TTY-only stderr progress display, see [`progress`]);
 //! `ashworks library` likewise. Compilation, diagnostics and exit
 //! codes are produced by the pipeline itself — single-file truth,
 //! no second implementation. [`translate`] remains as the
@@ -42,6 +43,7 @@ pub(crate) mod kit_bridge;
 pub(crate) mod legacy;
 pub mod library_config_defs;
 pub(crate) mod library_translate;
+pub mod progress;
 pub mod project;
 pub mod tool_asc;
 pub mod tool_debug;

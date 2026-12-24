@@ -35,6 +35,7 @@ ash-fdb = { workspace = true }
 ash-ids = { workspace = true }
 ash-inspect = { workspace = true }
 ash-verify = { workspace = true }
+indicatif = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }

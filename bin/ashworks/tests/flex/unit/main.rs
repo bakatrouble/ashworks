@@ -18,6 +18,7 @@
 mod air_and_json_parity;
 mod asc_parity;
 mod build_equivalence;
+mod build_progress;
 mod check_and_diagnostics;
 mod cli_tests;
 mod compiler_flags_equivalence;

@@ -793,6 +793,7 @@ dependencies = [
  "clap",
  "clap_complete",
  "golden-harness",
+ "indicatif",
  "serde",
  "serde_json",
  "swf",

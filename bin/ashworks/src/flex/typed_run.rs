@@ -51,13 +51,19 @@ fn materialize_artifacts(
 
 /// Run application groups through the typed compile API,
 /// re-emitting captured text verbatim with the numeric exit code.
+/// The compile runs under the progress display (TTY-only;
+/// see [`super::progress`]) — the ticker clears before the
+/// captured streams re-emit, so they stay byte-identical.
 pub(crate) fn run_typed_app(
     groups: MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
 ) -> ExitCode {
-    match ash_compiler::compile_typed(&ash_compiler::CompileRequest::application(groups)) {
+    let display = super::progress::ProgressDisplay::new();
+    let mut request = ash_compiler::CompileRequest::application(groups);
+    request.progress = display.sink();
+    match display.run(|| ash_compiler::compile_typed(&request)) {
         Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
@@ -75,7 +81,10 @@ pub(crate) fn run_typed_lib(
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
 ) -> ExitCode {
-    match ash_compiler::compile_typed(&ash_compiler::CompileRequest::library(args)) {
+    let display = super::progress::ProgressDisplay::new();
+    let mut request = ash_compiler::CompileRequest::library(args);
+    request.progress = display.sink();
+    match display.run(|| ash_compiler::compile_typed(&request)) {
         Ok(result) => materialize_artifacts(&result, stdout, stderr, diag),
         Err(diagnostics) => {
             let _ = write!(stdout, "{}", diagnostics.stdout());
