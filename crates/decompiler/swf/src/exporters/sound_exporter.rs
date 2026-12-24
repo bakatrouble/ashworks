@@ -9,17 +9,20 @@
 //!
 //! Java decodes non-native formats to WAV through
 //! `SoundFormat.createWav` decoders (`AdpcmDecoder`,
-//! `MP3Decoder` — JLayer-based — `NellyMoserDecoder`); those
-//! decoder ports are deferred (enum [`SoundExportError`]), so
-//! ADPCM/Nelly/MP3-to-WAV conversions report
-//! `UnsupportedDecoder` instead of guessing. MP3 passthrough
-//! writes the raw sound bytes verbatim (Java
-//! `getRawSoundData`, `SoundExporter.java:176-180`); FLV mode
+//! `MP3Decoder` — JLayer-based — `NellyMoserDecoder`);
+//! ports live in `types::sound::{adpcm,decode,nellymoser}`
+//! (MP3 through the workspace `nanomp3` decoder).
+//! Formats without a Java decoder (Speex/unknown)
+//! report `UnsupportedDecoder`. MP3 passthrough and
+//! FLV wrap write the raw sound ranges (Java
+//! `getRawSoundData`, `SoundExporter.java:168-179`,
+//! which strips the 2-byte MP3 seek header); FLV mode
 //! wraps one audio tag (`FLVOutputStream.writeHeader`/
 //! `writeTag`, `flash/flv/FLVOutputStream.java:157-186`, and
 //! `AUDIODATA.getBytes`, `flash/flv/AUDIODATA.java:153-166`).
 
 use crate::tags::define_sound_tag::DefineSoundTag;
+use crate::types::sound::decode::decode_sound_data;
 
 use super::modes::sound_export_mode::SoundExportMode;
 use crate::numconv::{wrap_u8_i32, wrap_u8_u32, wrap_u8_usize, wrap_u32, wrap_u32_usize};
@@ -142,16 +145,20 @@ fn wrap_flv(tag: &DefineSoundTag, data: &[u8]) -> Vec<u8> {
 }
 
 /// Export one sound (Java `exportSound`,
-/// `SoundExporter.java:163-212`): MP3 passthrough when the
-/// mode allows MP3, FLV wrap when it allows FLV (or `FLV`
-/// mode), else WAV — verbatim PCM for the uncompressed
-/// formats, [`SoundExportError::UnsupportedDecoder`] for the
-/// decoder-backed formats.
+/// `SoundExporter.java:163-212`): MP3 passthrough of
+/// the raw ranges when the mode allows MP3, FLV wrap
+/// when it allows FLV (or `FLV` mode), else WAV
+/// through `SoundFormat.createWav` (decoded PCM,
+/// initial latency skipped; rates/channels follow
+/// the decoder-mutated format).
 pub fn export_sound(
     tag: &DefineSoundTag,
     mode: SoundExportMode,
 ) -> Result<Vec<u8>, SoundExportError> {
-    let data = tag.sound_data.get_range_data();
+    let mut data = Vec::new();
+    for range in tag.get_raw_sound_data() {
+        data.extend_from_slice(&range.get_range_data());
+    }
     let native = native_export_format(tag.sound_format);
     if native == SoundExportFormat::Mp3 && mode.has_mp3() {
         return Ok(data);
@@ -159,17 +166,14 @@ pub fn export_sound(
     if (native == SoundExportFormat::Flv && mode.has_flv()) || mode == SoundExportMode::Flv {
         return Ok(wrap_flv(tag, &data));
     }
-    match tag.sound_format {
-        // NoDecoder identity path (SoundFormat.createWav with
-        // soundInfo == null writes decoded PCM verbatim).
-        sound_format::UNCOMPRESSED_NATIVE_ENDIAN | sound_format::UNCOMPRESSED_LITTLE_ENDIAN => {
-            Ok(create_wav_from_pcm(
-                sound_rate_hz(tag.sound_rate),
-                tag.sound_size,
-                tag.sound_type,
-                &data,
-            ))
-        }
-        other => Err(SoundExportError::UnsupportedDecoder(other)),
+    let fmt = tag.get_sound_format();
+    match decode_sound_data(&fmt, &data, tag.get_initial_latency()) {
+        Some(decoded) => Ok(create_wav_from_pcm(
+            decoded.sample_rate_hz,
+            fmt.is_decoded_16bit(),
+            decoded.stereo,
+            &decoded.pcm,
+        )),
+        None => Err(SoundExportError::UnsupportedDecoder(tag.sound_format)),
     }
 }

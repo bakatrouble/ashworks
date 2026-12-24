@@ -149,11 +149,13 @@ mod sound_exporter_tests {
     }
 
     #[test]
-    fn mp3_passthrough_is_verbatim() {
+    fn mp3_passthrough_strips_seek_prefix() {
+        // Java getRawSoundData drops the 2-byte
+        // seek header (DefineSoundTag.java:181-183).
         let t = tag(2, b"\x00\x00mp3bytes");
         assert_eq!(
             export_sound(&t, SoundExportMode::Mp3Wav).expect("mp3"),
-            b"\x00\x00mp3bytes"
+            b"mp3bytes"
         );
     }
 
@@ -173,13 +175,17 @@ mod sound_exporter_tests {
     }
 
     #[test]
-    fn adpcm_to_wav_is_named_unsupported() {
+    fn adpcm_to_wav_decodes_and_flv_wraps() {
         let t = tag(1, b"\x00");
         // FLV mode wraps it instead (native FLV + hasFlv).
         let flv = export_sound(&t, SoundExportMode::Mp3WavFlv).expect("flv");
         assert_eq!(&flv[0..3], b"FLV");
-        // WAV-only mode needs the ADPCM decoder port.
-        assert!(export_sound(&t, SoundExportMode::Wav).is_err());
+        // Truncated ADPCM decodes to header-only WAV
+        // (Java keeps the samples decoded so far);
+        // real payloads are pinned in
+        // sound_decode_test.
+        let wav = export_sound(&t, SoundExportMode::Wav).expect("wav");
+        assert_eq!(wav.len(), 44);
     }
 }
 

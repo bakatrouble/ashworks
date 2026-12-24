@@ -1608,6 +1608,7 @@ dependencies = [
  "font-types",
  "image",
  "lzma-rust2",
+ "nanomp3",
  "num-bigint",
  "rayon",
  "read-fonts",

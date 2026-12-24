@@ -15,6 +15,7 @@ path = "src/lib.rs"
 
 [dependencies]
 ash-abc-core = { workspace = true }
+nanomp3 = "0.2"
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 lzma-rust2 = "0.25"
 num-bigint = { workspace = true }

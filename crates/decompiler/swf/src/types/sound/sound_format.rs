@@ -3,14 +3,11 @@
 //! `com.jpexs.decompiler.flash.types.sound.SoundFormat`:
 //! format id constants plus the format registry
 //! struct (rate forcing, format names, native
-//! export format; tags2 slice 10).
-//! Documented deferrals: playback `play`, decoder
-//! dispatch `getDecoder` and the `decode`/
-//! `createWav` decoder paths stay OUT OF SCOPE
-//! (2026-12-18 — compressed-to-WAV decoding; the
-//! `UnsupportedDecoder` gate in the sound
-//! exporter stands); `createWavFromPcmData`
-//! lives in `exporters::sound_exporter`.
+//! export format; tags2 slice 10). Decoder
+//! dispatch lives in `types::sound::decode`;
+//! playback `play` stays out of scope;
+//! `createWavFromPcmData` lives in
+//! `exporters::sound_exporter`.
 
 /// Sound format ids (Java `SoundFormat.FORMAT_*`).
 use crate::types::sound::export_format::SoundExportFormat;
