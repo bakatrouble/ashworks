@@ -9,6 +9,8 @@
 //! family name is emitted.
 
 use ash_xfl::FontItem;
+use ffdec_swf::exporters::font_exporter::{FontTagRef, export_font_ttf, font_export_file_name};
+use ffdec_swf::tags::resolved_tag::ResolvedTag;
 
 use super::context::Converter;
 use super::text::{DEFAULT_FONT_NAME, font_info, glyph_to_char};
@@ -43,6 +45,17 @@ fn parse_ranges(text: &str) -> Vec<Vec<i32>> {
         languages.push(codes);
     }
     languages
+}
+
+/// Exportable font-tag reference for the classic
+/// font exporter (`DefineFont4` has its own exporter).
+fn font_tag_ref(tag: &ResolvedTag) -> Option<FontTagRef<'_>> {
+    match tag {
+        ResolvedTag::DefineFont(t) => Some(FontTagRef::DefineFont(t)),
+        ResolvedTag::DefineFont2(t) => Some(FontTagRef::DefineFont2(t)),
+        ResolvedTag::DefineFont3(t) => Some(FontTagRef::DefineFont3(t)),
+        _ => None,
+    }
 }
 
 /// Font characters string (Java
@@ -119,6 +132,20 @@ pub fn convert_fonts(converter: &mut Converter<'_>) -> Vec<FontItem> {
         raw_attrs.insert("embedRanges".to_string(), embed_ranges);
         if !embedded_characters.is_empty() {
             raw_attrs.insert("embeddedCharacters".to_string(), embedded_characters);
+        }
+        // Project font file: the tag's own glyph outlines as TTF
+        // (the `FontExporter` port), recorded as `fontFile` so the
+        // XFL compiler resolves this family from the project
+        // before any system font. The outlines are the only
+        // authoritative copy when the family is not installed.
+        if let Some(tag) = converter.swf.get_character(character_id)
+            && let Some(font_ref) = font_tag_ref(tag)
+            && let Some(bytes) = export_font_ttf(converter.swf, &font_ref)
+        {
+            let file_name = font_export_file_name(converter.swf, &font_ref);
+            let project_path = format!("Fonts/{file_name}");
+            converter.files.push((project_path.clone(), bytes));
+            raw_attrs.insert("fontFile".to_string(), format!("LIBRARY/{project_path}"));
         }
         let _ = DEFAULT_FONT_NAME;
         items.push(FontItem {

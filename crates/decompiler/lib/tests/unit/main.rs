@@ -254,6 +254,7 @@ mod xfl_component_params_test;
 mod xfl_component_test;
 mod xfl_determinism_test;
 mod xfl_export_test;
+mod xfl_font_roundtrip_test;
 mod xfl_morph_endings_test;
 mod xfl_morph_tween_test;
 mod xfl_motion_tween_test;
