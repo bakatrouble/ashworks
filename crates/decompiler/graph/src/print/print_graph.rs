@@ -73,10 +73,9 @@ fn translate_iteration(
 /// `Graph.java:4748` throw; panicking surfaces as
 /// a typed per-body failure in the batch seams).
 fn check_recursion_level(level: i32, all_parts_len: usize) {
-    assert!(
-        level <= i32::try_from(all_parts_len + 1).unwrap_or(i32::MAX),
-        "printGraph max recursion level reached."
-    );
+    if level > i32::try_from(all_parts_len + 1).unwrap_or(i32::MAX) {
+        crate::translate_exception::panic_translate("printGraph max recursion level reached.");
+    }
 }
 
 pub fn print_graph_with_cx<'a>(

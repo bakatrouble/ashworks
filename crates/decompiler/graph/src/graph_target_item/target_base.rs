@@ -201,11 +201,11 @@ pub fn check_print_budget() {
     if PRINT_DEPTH.with(std::cell::Cell::get) == 0 {
         return;
     }
-    assert!(
-        cloned_items() <= ARENA_COPY_BUDGET
-            && path_steps() <= PATH_BUDGET_LIMIT.with(std::cell::Cell::get),
-        "printGraph work budget exceeded."
-    );
+    if cloned_items() > ARENA_COPY_BUDGET
+        || path_steps() > PATH_BUDGET_LIMIT.with(std::cell::Cell::get)
+    {
+        crate::translate_exception::panic_translate("printGraph work budget exceeded.");
+    }
 }
 
 impl Clone for TargetBase {

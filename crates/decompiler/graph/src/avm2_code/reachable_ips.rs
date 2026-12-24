@@ -19,15 +19,18 @@ impl Avm2Code {
                 return;
             }
             reachable.push(ip);
-            let ins = code.get(ip);
+            let Ok(ins) = code.try_get(ip) else {
+                return;
+            };
             if ins.is_jump() || ins.is_branch() {
                 let branches = ins.get_branches(code);
                 for branch in branches.iter().skip(1) {
                     Self::get_reachable_ips(code, *branch, reachable);
                 }
-                // Java `branches.get(0)` (throws when
-                // empty; port indexing panics likewise).
-                ip = branches[0];
+                let Some(first) = branches.first().copied() else {
+                    return;
+                };
+                ip = first;
             } else {
                 ip += 1;
             }

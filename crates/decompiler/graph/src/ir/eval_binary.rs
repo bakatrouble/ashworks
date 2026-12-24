@@ -41,7 +41,7 @@ pub(super) fn eval_compare(op: BinOp, left_v: &EcmaValue, right_v: &EcmaValue) -
             None => EcmaValue::Undefined,
             Some(c) => EcmaValue::Bool(c != -1),
         },
-        _ => unreachable!("non-comparison op"),
+        _ => EcmaValue::Undefined,
     }
 }
 
@@ -106,12 +106,16 @@ pub(super) fn eval_binary(
         }
         BinOp::Mod => {
             let r = num(&right_v);
+            let rhs = sat_i64(r);
             if r.is_nan() || r == 0.0 {
                 EcmaValue::Number(f64::NAN)
+            } else if rhs == 0 {
+                // Fractional divisor in (0, 1) saturates
+                // to 0: decline constant folding instead
+                // of panicking in `wrapping_rem`.
+                return None;
             } else {
-                EcmaValue::Number(count_f64_i64(
-                    (sat_i64(num(&left_v))).wrapping_rem(sat_i64(r)),
-                ))
+                EcmaValue::Number(count_f64_i64(sat_i64(num(&left_v)).wrapping_rem(rhs)))
             }
         }
         BinOp::LShift => EcmaValue::Number(f64::from(
@@ -140,15 +144,6 @@ pub(super) fn eval_binary(
         | BinOp::Le
         | BinOp::Gt
         | BinOp::Ge => eval_compare(op, &left_v, &right_v),
-        BinOp::StringAdd
-        | BinOp::And
-        | BinOp::Or
-        | BinOp::As2And
-        | BinOp::As2Or
-        | BinOp::NullCoalesce
-        | BinOp::In
-        | BinOp::InstanceOf
-        | BinOp::As
-        | BinOp::Is => unreachable!("declined above"),
+        _ => return None,
     })
 }

@@ -28,8 +28,16 @@ use crate::unit_arena::must_rc;
 fn pop_argument_items(stack: &mut TranslateStack, count: i64) -> Vec<ItemId> {
     let mut args = Vec::new();
     let mut remaining = count;
+    let mut fallbacks: i64 = 0;
     while remaining > 0 {
-        args.push(pop_required(stack));
+        let (item, fallback) = stack.pop_required_fallback();
+        args.push(item);
+        if fallback {
+            fallbacks += 1;
+            if fallbacks > super::MAX_UNKNOWN_ARGUMENTS {
+                break;
+            }
+        }
         remaining -= 1;
     }
     args

@@ -69,10 +69,10 @@ impl OffsetUpdater for ByteCountUpdater {
 
     fn update_operand_offset(&self, ins_addr: i64, target_address: i64, offset: i32) -> i32 {
         if target_address > self.instruction_address && ins_addr <= self.instruction_address {
-            offset + self.byte_delta
+            offset.saturating_add(self.byte_delta)
         } else if target_address <= self.instruction_address && ins_addr > self.instruction_address
         {
-            offset - self.byte_delta
+            offset.saturating_sub(self.byte_delta)
         } else {
             offset
         }
@@ -140,8 +140,8 @@ impl Avm2Code {
         self.update_offsets(&updater, body);
     }
 
-    /// Java `updateInstructionByteCount` (panics out
-    /// of range, like Java's `IndexOutOfBoundsException`).
+    /// Java `updateInstructionByteCount`; out-of-range
+    /// positions are no-ops.
     pub fn update_instruction_byte_count(
         &mut self,
         pos: i32,
@@ -152,7 +152,7 @@ impl Avm2Code {
             .ok()
             .and_then(|index| self.code.get(index))
         else {
-            panic!("instruction position {pos} out of range");
+            return;
         };
         let address = ins.get_address();
         self.update_instruction_byte_count_by_addr(address, byte_delta, body);

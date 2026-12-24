@@ -214,7 +214,9 @@ fn flatten_true_ifs(list: &mut Vec<Stmt>) {
         if is_true_if {
             let removed = list.remove(i);
             let Stmt::If { then_, .. } = removed else {
-                unreachable!("checked above");
+                list.insert(i, removed);
+                i += 1;
+                continue;
             };
             let count = then_.len();
             for (offset, item) in then_.into_iter().enumerate() {
@@ -280,7 +282,7 @@ fn while_trailing_items(list: &mut [Stmt], i: usize, while_expr_line: i32) -> Ve
     let mut for_final: Vec<Stmt> = Vec::new();
     {
         let Stmt::While { body, .. } = &mut list[i] else {
-            unreachable!("checked above");
+            return Vec::new();
         };
         let mut k = body.len();
         while k > 0 {
@@ -341,7 +343,7 @@ fn convert_while_to_for(
                 ..
             } = &list[i]
             else {
-                unreachable!("checked above");
+                return;
             };
             (body.is_empty(), *label, *loop_id)
         };
@@ -352,7 +354,7 @@ fn convert_while_to_for(
         } else {
             // Convert while -> for.
             let Stmt::While { cond, body, .. } = &mut list[i] else {
-                unreachable!("checked above");
+                return;
             };
             let last_expr = cond
                 .pop()

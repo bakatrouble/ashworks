@@ -9,22 +9,15 @@
 use crate::ir::final_process::breaks::fix_switch_end;
 use crate::ir::{Expr, ExprKind, Lit, Stmt, SwitchCase};
 
-/// Integer value of a case/push expression (Java
-/// `intValue()` over integer items; IR literals).
-fn int_value_of(expr: &super::ExprRef) -> Option<i32> {
-    match &expr.kind {
-        ExprKind::Lit(Lit::Int(v, _, _)) => Some(*v),
-        _ => None,
-    }
-}
+use super::switch_helpers::{int_value_of, merge_switch_no_case, prev_loop_id_of, remove_value};
 
 /// Flattened legacy view of a switch statement.
-struct FlatSwitch {
-    values: Vec<super::ExprRef>,
-    mapping: Vec<i32>,
-    bodies: Vec<Vec<Stmt>>,
-    additional_position: i32,
-    additional_values: Vec<super::ExprRef>,
+pub(super) struct FlatSwitch {
+    pub(super) values: Vec<super::ExprRef>,
+    pub(super) mapping: Vec<i32>,
+    pub(super) bodies: Vec<Vec<Stmt>>,
+    pub(super) additional_position: i32,
+    pub(super) additional_values: Vec<super::ExprRef>,
 }
 
 impl FlatSwitch {
@@ -106,10 +99,7 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
             }
             (prev, this)
         };
-        let prev_loop_id = match &list[i - 1] {
-            Stmt::Switch { loop_id, .. } => *loop_id,
-            _ => unreachable!("checked above"),
-        };
+        let prev_loop_id = prev_loop_id_of(&list[i - 1]);
         // Expressions map from prev stub bodies.
         let Some(expressions_map) = merge_switch_expressions_map(&prev, &this.values, prev_loop_id)
         else {
@@ -139,10 +129,11 @@ pub fn merge_switches(list: &mut Vec<Stmt>) {
         // Install: this switch takes prev's scrutinee, prev
         // is removed, then fix the merged switch end.
         this.write_back(&mut list[i]);
-        let prev_scrutinee = match &list[i - 1] {
-            Stmt::Switch { scrutinee, .. } => scrutinee.clone(),
-            _ => unreachable!("checked above"),
+        let Stmt::Switch { scrutinee, .. } = &list[i - 1] else {
+            i += 1;
+            continue;
         };
+        let prev_scrutinee = scrutinee.clone();
         if let Stmt::Switch { scrutinee, .. } = &mut list[i] {
             *scrutinee = prev_scrutinee;
         }
@@ -222,25 +213,35 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
         }
     }
     if default_index > -1 && !this.additional_values.is_empty() && this.additional_position > -1 {
-        let default_pos =
-            usize::try_from(default_index).unwrap_or_else(|e| panic!("{}: {e:?}", "default index"));
+        let in_range = |pos: usize| pos < this.mapping.len() && pos < this.values.len();
+        let (Some(default_pos), Some(add_pos)) = (
+            usize::try_from(default_index).ok().filter(|p| in_range(*p)),
+            usize::try_from(this.additional_position)
+                .ok()
+                .filter(|p| in_range(*p)),
+        ) else {
+            return false;
+        };
         let mut default_body_index = this.mapping[default_pos];
         if this.additional_position != default_index {
-            let previous_body_index = this.mapping[usize::try_from(this.additional_position)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "additional default position"))];
-            let old_index = usize::try_from(default_body_index)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "default body index"));
-            let default_body = this.bodies.remove(old_index);
+            let previous_body_index = this.mapping[add_pos];
             let new_default_body_index = if previous_body_index > default_body_index {
                 previous_body_index - 1
             } else {
                 previous_body_index
             };
-            this.bodies.insert(
+            let (Some(old_index), Some(new_index)) = (
+                usize::try_from(default_body_index)
+                    .ok()
+                    .filter(|p| *p < this.bodies.len()),
                 usize::try_from(new_default_body_index)
-                    .unwrap_or_else(|e| panic!("{}: {e:?}", "new body index")),
-                default_body,
-            );
+                    .ok()
+                    .filter(|p| *p < this.bodies.len()),
+            ) else {
+                return false;
+            };
+            let default_body = this.bodies.remove(old_index);
+            this.bodies.insert(new_index, default_body);
             for mapped in &mut this.mapping {
                 let mut body_index = *mapped;
                 if body_index == default_body_index {
@@ -255,8 +256,6 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
                 }
                 *mapped = body_index;
             }
-            let new_index = usize::try_from(new_default_body_index)
-                .unwrap_or_else(|e| panic!("{}: {e:?}", "new body index"));
             let last_is_breakable = this
                 .bodies
                 .get(new_index)
@@ -265,8 +264,8 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
                     !super::super::after::is_exit_stmt(last_cmd)
                         && !matches!(last_cmd, Stmt::Break { .. } | Stmt::Continue { .. })
                 });
-            if last_is_breakable {
-                this.bodies[new_index].push(Stmt::Break {
+            if last_is_breakable && let Some(body) = this.bodies.get_mut(new_index) {
+                body.push(Stmt::Break {
                     label: None,
                     script_end_return: false,
                     loop_id: prev_loop_id_of(stmt),
@@ -276,8 +275,6 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
         }
         this.values.remove(default_pos);
         this.mapping.remove(default_pos);
-        let add_pos = usize::try_from(this.additional_position)
-            .unwrap_or_else(|e| panic!("{}: {e:?}", "additional default position"));
         this.values.insert(add_pos, Expr::new(ExprKind::Default));
         this.mapping.insert(add_pos, default_body_index);
         for value in this.additional_values.iter().rev() {
@@ -289,29 +286,6 @@ fn merge_switch_relocate_default(this: &mut FlatSwitch, stmt: &Stmt) -> bool {
         this.additional_position = -1;
     }
     true
-}
-
-/// No-case expressions of [`merge_switches`]; `None`
-/// skips the pair.
-fn merge_switch_no_case(
-    this: &FlatSwitch,
-    expressions_map: &[(i32, super::ExprRef)],
-) -> Option<Vec<i32>> {
-    let mut this_expressions: Vec<i32> = Vec::new();
-    for case_value in &this.values {
-        if matches!(case_value.kind, ExprKind::Default) {
-            continue;
-        }
-        let cv = int_value_of(case_value)?;
-        this_expressions.push(cv);
-    }
-    let mut no_case_expressions: Vec<i32> = expressions_map
-        .iter()
-        .map(|(key, _)| *key)
-        .filter(|key| !this_expressions.contains(key))
-        .collect();
-    no_case_expressions.sort_unstable();
-    Some(no_case_expressions)
 }
 
 /// Case rewrite of [`merge_switches`].
@@ -338,10 +312,11 @@ fn merge_switch_rewrite_cases(
             }
             k = k.saturating_sub(1);
             let found_elsewhere = this.mapping.contains(&m);
-            if !found_elsewhere {
-                this.bodies.remove(
-                    usize::try_from(m).unwrap_or_else(|e| panic!("{}: {e:?}", "case body index")),
-                );
+            if !found_elsewhere
+                && let Ok(old_index) = usize::try_from(m)
+                && old_index < this.bodies.len()
+            {
+                this.bodies.remove(old_index);
                 for mapped in &mut this.mapping {
                     if *mapped > m {
                         *mapped -= 1;
@@ -349,8 +324,10 @@ fn merge_switch_rewrite_cases(
                 }
             }
         } else {
-            let cv =
-                ffdec_swf::helpers::expect_some(int_value_of(&this.values[k]), "int case value");
+            let Some(cv) = int_value_of(&this.values[k]) else {
+                remove_value(this, k);
+                continue;
+            };
             let mapped_expr = expressions_map
                 .iter()
                 .find(|(key, _)| *key == cv)
@@ -363,30 +340,5 @@ fn merge_switch_rewrite_cases(
             }
         }
         k += 1;
-    }
-}
-
-fn prev_loop_id_of(stmt: &Stmt) -> i64 {
-    match stmt {
-        Stmt::Switch { loop_id, .. } => *loop_id,
-        _ => 0,
-    }
-}
-
-/// Java `SwitchItem.removeValue`.
-fn remove_value(flat: &mut FlatSwitch, index: usize) {
-    let m = flat.mapping[index];
-    flat.values.remove(index);
-    flat.mapping.remove(index);
-    if flat.mapping.contains(&m) {
-        return;
-    }
-    flat.bodies.remove(
-        usize::try_from(m).unwrap_or_else(|e| panic!("{}: {e:?}", "values mapping case index")),
-    );
-    for mapped in &mut flat.mapping {
-        if *mapped > m {
-            *mapped -= 1;
-        }
     }
 }

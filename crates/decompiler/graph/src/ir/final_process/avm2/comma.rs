@@ -124,7 +124,9 @@ fn lift_do_while_at(list: &mut [Stmt], index: usize) -> bool {
         return false;
     };
     let id = *loop_id;
-    let (final_item, prefix) = flat.split_last().unwrap_or_else(|| unreachable!("len > 1"));
+    let Some((final_item, prefix)) = flat.split_last() else {
+        return false;
+    };
     let mut new_body = std::mem::take(body);
     new_body.extend(
         prefix

@@ -7,8 +7,8 @@
 //! (module-level structs here).
 //!
 //! Documented deviations: out-of-range positions
-//! panic (Java `IndexOutOfBoundsException`, matching
-//! the port's graph-source precedent). The commented
+//! are no-ops instead of Java's
+//! `IndexOutOfBoundsException`. The commented
 //! `checkValidOffsets` calls at the end of the Java
 //! methods are not invoked upstream either.
 
@@ -43,11 +43,11 @@ impl OffsetUpdater for RemoveUpdater {
     ) -> i32 {
         // a:jump d: / b: / c:X / d:
         if jump_target_addr > self.rem_offset && jump_ins_addr < self.rem_offset {
-            return jump_offset - self.byte_count;
+            return jump_offset.saturating_sub(self.byte_count);
         }
         // a:X1 / b:X2 / c: / d:jump a:
         if jump_target_addr <= self.rem_offset && jump_ins_addr > self.rem_offset {
-            return jump_offset + self.byte_count;
+            return jump_offset.saturating_add(self.byte_count);
         }
         jump_offset
     }
@@ -70,9 +70,9 @@ impl OffsetUpdater for ReplaceUpdater {
 
     fn update_operand_offset(&self, ins_addr: i64, target_address: i64, offset: i32) -> i32 {
         if target_address > self.address && ins_addr <= self.address {
-            offset + self.byte_delta
+            offset.saturating_add(self.byte_delta)
         } else if target_address <= self.address && ins_addr > self.address {
-            offset - self.byte_delta
+            offset.saturating_sub(self.byte_delta)
         } else {
             offset
         }
@@ -98,30 +98,30 @@ impl OffsetUpdater for InsertUpdater {
     fn update_operand_offset(&self, j: i64, t: i64, offset_jt: i32) -> i32 {
         // j:jump t: / n: / n: / x:# / t:
         if ((t > self.x) || (self.map_offsets_after_ins && t == self.x)) && j < self.x {
-            return offset_jt + self.byte_count;
+            return offset_jt.saturating_add(self.byte_count);
         }
         // t: / x:# / n: / n: / j:jump t:
         if ((t < self.x) || (self.map_offsets_after_ins && t == self.x)) && j > self.x {
-            return offset_jt - self.byte_count;
+            return offset_jt.saturating_sub(self.byte_count);
         }
         // t: / n: / n: / j:x: (jump t:)
         if j == self.x && t < self.x {
-            return offset_jt - self.byte_count;
+            return offset_jt.saturating_sub(self.byte_count);
         }
         offset_jt
     }
 }
 
 impl Avm2Code {
-    /// Java `removeInstruction` (panics out of
-    /// range, like Java's `IndexOutOfBoundsException`).
+    /// Java `removeInstruction`; out-of-range
+    /// positions are no-ops.
     pub fn remove_instruction(&mut self, pos: i32, body: Option<&mut MethodBody>) {
-        let size = i32::try_from(self.code.len()).unwrap_or(i32::MAX);
-        assert!(
-            pos >= 0 && pos < size,
-            "instruction position {pos} out of range"
-        );
-        let index = usize::try_from(pos).unwrap_or(0);
+        let Some(index) = usize::try_from(pos)
+            .ok()
+            .filter(|index| *index < self.code.len())
+        else {
+            return;
+        };
         let rem_offset = self.code[index].get_address();
         let byte_count = self.code[index].get_bytes_length();
         let updater = RemoveUpdater {
@@ -145,7 +145,7 @@ impl Avm2Code {
             .ok()
             .filter(|index| *index < self.code.len());
         let Some(index) = index else {
-            panic!("instruction position {pos} out of range");
+            return;
         };
         let old_instruction = &self.code[index];
         let old_address = old_instruction.get_address();

@@ -88,7 +88,7 @@ fn walk_expr_bodies(expr: &mut ExprRef, level: i32, ctx: &mut As2FinalCtx<'_>) {
                         walk_expr_bodies(sup, level, ctx);
                     }
                 }
-                _ => unreachable!("checked above"),
+                _ => {}
             }
         }
         _ => {
@@ -270,11 +270,6 @@ fn walk_coerce_and_query_children(kind: &mut ExprKind, level: i32, ctx: &mut As2
         ExprKind::As2VarDecl { name, value } => {
             walk_expr_bodies(name, level, ctx);
             walk_opt_expr(value, level, ctx);
-        }
-        ExprKind::As2Function { .. }
-        | ExprKind::As2Class { .. }
-        | ExprKind::As2Interface { .. } => {
-            unreachable!("handled by caller")
         }
         _ => {}
     }

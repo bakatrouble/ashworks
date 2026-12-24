@@ -76,34 +76,27 @@ pub fn eliminate_redundant_labeled_breaks<S: std::hash::BuildHasher + Clone>(
         if matches!(commands[i], Stmt::Switch { .. }) {
             let switch_loop_id = loop_stmt_id(&commands[i]).unwrap_or(0);
             let switch_exit_targets = continuation_targets.clone();
-            let case_count = match &commands[i] {
-                Stmt::Switch { cases, .. } => cases.len(),
-                _ => unreachable!("checked above"),
-            };
-            for c in 0..case_count {
-                let mut case_end_targets: HashSet<i64, S> =
-                    HashSet::with_hasher(continuation_targets.hasher().clone());
-                if c + 1 == case_count {
-                    case_end_targets.insert(switch_loop_id);
-                    case_end_targets.extend(switch_exit_targets.iter().copied());
+            if let Stmt::Switch { cases, .. } = &mut commands[i] {
+                let case_count = cases.len();
+                for (c, case) in cases.iter_mut().enumerate() {
+                    let mut case_end_targets: HashSet<i64, S> =
+                        HashSet::with_hasher(continuation_targets.hasher().clone());
+                    if c + 1 == case_count {
+                        case_end_targets.insert(switch_loop_id);
+                        case_end_targets.extend(switch_exit_targets.iter().copied());
+                    }
+                    let mut case_commands = std::mem::take(&mut case.body);
+                    eliminate_redundant_labeled_breaks(
+                        &mut case_commands,
+                        &case_end_targets,
+                        Some(switch_loop_id),
+                        &switch_exit_targets,
+                    );
+                    case.body = case_commands;
                 }
-                let Stmt::Switch { cases, .. } = &mut commands[i] else {
-                    unreachable!("checked above");
-                };
-                let mut case_commands = std::mem::take(&mut cases[c].body);
-                eliminate_redundant_labeled_breaks(
-                    &mut case_commands,
-                    &case_end_targets,
-                    Some(switch_loop_id),
-                    &switch_exit_targets,
-                );
-                cases[c].body = case_commands;
             }
             fix_switch_end(&mut commands[i]);
-        } else if matches!(commands[i], Stmt::If { .. }) {
-            let Stmt::If { then_, els, .. } = &mut commands[i] else {
-                unreachable!("checked above");
-            };
+        } else if let Stmt::If { then_, els, .. } = &mut commands[i] {
             let mut on_true = std::mem::take(then_);
             let mut on_false = std::mem::take(els);
             eliminate_redundant_labeled_breaks(
@@ -118,9 +111,6 @@ pub fn eliminate_redundant_labeled_breaks<S: std::hash::BuildHasher + Clone>(
                 loop_id,
                 exit_targets,
             );
-            let Stmt::If { then_, els, .. } = &mut commands[i] else {
-                unreachable!("checked above");
-            };
             *then_ = on_true;
             *els = on_false;
         } else if is_block_stmt(&commands[i]) {

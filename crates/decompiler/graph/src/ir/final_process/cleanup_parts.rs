@@ -9,16 +9,10 @@ use crate::ir::{ExprKind, ExprRef, Stmt};
 /// With-scope rewrite phase of
 /// `avm2::cleanup::final_process_cleanup`.
 pub(super) fn cleanup_with_scope(list: &mut [Stmt], i: usize, ctx: &mut Avm2FinalCtx<'_>) {
-    if matches!(&list[i], Stmt::With { .. })
-        && let ExprKind::AssignLocal { value, .. } = &match &list[i] {
-            Stmt::With { target, .. } => target.kind.clone(),
-            _ => unreachable!("checked above"),
-        }
+    if let Stmt::With { target, .. } = &list[i]
+        && let ExprKind::AssignLocal { value, .. } = &target.kind
     {
-        let target_addr = match &list[i] {
-            Stmt::With { target, .. } => ctx.expr_addr(target),
-            _ => unreachable!("checked above"),
-        };
+        let target_addr = ctx.expr_addr(target);
         let set_local_ip = ctx.adr2pos(target_addr);
         if ctx.usages_of(set_local_ip).is_empty()
             && let Some(scope_value) = value.clone()

@@ -95,10 +95,13 @@ pub fn adr2pos_no_ex_of(code: &[Avm2Instruction], address: i64) -> i32 {
 /// Position-to-address on a slice (Java `pos2adr` core).
 pub fn pos2adr_of(code: &[Avm2Instruction], pos: i32) -> i64 {
     let size = i32::try_from(code.len()).unwrap_or(i32::MAX);
-    if pos == size {
+    if pos >= size {
         return end_offset_of(code);
     }
-    code[usize::try_from(pos).unwrap_or(0)].get_address()
+    match code.get(usize::try_from(pos).unwrap_or(0)) {
+        Some(ins) => ins.get_address(),
+        None => 0,
+    }
 }
 
 /// Address-to-position on a slice (Java `adr2pos` core).

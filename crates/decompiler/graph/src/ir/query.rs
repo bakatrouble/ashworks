@@ -348,7 +348,13 @@ pub fn invert(expr: &ExprRef) -> ExprRef {
                 BinOp::Le => BinOp::Gt,
                 BinOp::Gt => BinOp::Le,
                 BinOp::Ge => BinOp::Lt,
-                _ => unreachable!(),
+                _ => {
+                    return Expr::new(ExprKind::Unary {
+                        op: UnOp::Not,
+                        operand: expr.clone(),
+                        ty: None,
+                    });
+                }
             };
             Expr::new(ExprKind::Binary {
                 op: inverted,

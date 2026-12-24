@@ -219,7 +219,7 @@ fn walk_restore_chain(
             ..
         } = current
         else {
-            unreachable!("checked above")
+            return None;
         };
         let restore_true = is_restored_comparison(on_true);
         let restore_false = is_restored_comparison(on_false);

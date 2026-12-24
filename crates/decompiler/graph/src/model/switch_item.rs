@@ -140,10 +140,15 @@ impl SwitchItem {
         self.label_used.get()
     }
 
-    /// Removes the value at `index` (Java `removeValue`, ported as
-    /// written; indexes panic out of bounds as in Java).
+    /// Removes the value at `index` (Java `removeValue`);
+    /// out-of-range indexes and case indexes are no-ops.
     pub fn remove_value(&mut self, index: usize) {
-        let m = self.values_mapping[index];
+        let Some(&m) = self.values_mapping.get(index) else {
+            return;
+        };
+        if index >= self.case_values.len() {
+            return;
+        }
         self.case_values.remove(index);
         self.values_mapping.remove(index);
         for value in &self.values_mapping {
@@ -151,12 +156,14 @@ impl SwitchItem {
                 return;
             }
         }
-        let m_usize =
-            usize::try_from(m).unwrap_or_else(|e| panic!("{}: {e:?}", "values mapping case index"));
-        self.case_commands.remove(m_usize);
-        for value in &mut self.values_mapping {
-            if *value > m {
-                *value -= 1;
+        if let Ok(m_usize) = usize::try_from(m)
+            && m_usize < self.case_commands.len()
+        {
+            self.case_commands.remove(m_usize);
+            for value in &mut self.values_mapping {
+                if *value > m {
+                    *value -= 1;
+                }
             }
         }
     }

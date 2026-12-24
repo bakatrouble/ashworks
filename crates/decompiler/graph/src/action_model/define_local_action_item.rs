@@ -288,21 +288,19 @@ impl SetTypeActionItem for DefineLocalActionItem {
         self.action_item.base.value = Some(value);
     }
 
-    // Java throws UnsupportedOperationException here.
+    // No compound form (Java throws
+    // UnsupportedOperationException; the port's
+    // dispatch treats missing compound as None).
     fn get_compound_value(&self) -> Option<ItemRc> {
-        panic!("Not supported.");
+        None
     }
 
-    fn set_compound_value(&mut self, _value: Option<ItemId>) {
-        panic!("Not supported.");
-    }
+    fn set_compound_value(&mut self, _value: Option<ItemId>) {}
 
-    fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {
-        panic!("Not supported.");
-    }
+    fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {}
 
     fn get_compound_operator(&self) -> Option<BinaryOperator> {
-        panic!("Not supported.");
+        None
     }
 }
 

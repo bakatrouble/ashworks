@@ -10,8 +10,9 @@
 //!   (pool installation is the reader's job) stay
 //!   deferred with the ActionGraph/reader slices.
 //! - `popInitializerArgument`'s `TranslateException`
-//!   becomes a panic with the same message (port
-//!   translate hooks are infallible).
+//!   becomes a typed boxed-payload panic with the
+//!   same message (port translate hooks are
+//!   infallible); batch seams map it per body.
 //! - Identity (`==`) branches in set-member detection
 //!   are skipped (clone limitation, as in SWF4).
 
@@ -57,12 +58,12 @@ pub fn pop_initializer_argument(
     argument_count: i64,
     action_name: &str,
 ) -> ItemId {
-    let empty_pops = stack.empty_pop_count;
-    let result = pop_required(stack);
-    assert!(
-        argument_count <= MAX_UNKNOWN_ARGUMENTS || stack.empty_pop_count == empty_pops,
-        "Missing stack operands for {action_name} with {argument_count} arguments"
-    );
+    let (result, fallback) = stack.pop_required_fallback();
+    if argument_count > MAX_UNKNOWN_ARGUMENTS && fallback {
+        crate::translate_exception::panic_translate(format!(
+            "Missing stack operands for {action_name} with {argument_count} arguments"
+        ));
+    }
     result
 }
 

@@ -164,8 +164,6 @@ pub fn set_type_set_value(item_id: ItemId, value: ItemId) -> bool {
 
 fn set_value_on_item(item: &mut GraphItem, value: ItemId) -> bool {
     use super::define_local_action_item::DefineLocalActionItem;
-    use super::post_increment_action_item::PostDecrementActionItem;
-    use super::post_increment_action_item::PostIncrementActionItem;
     use super::set_member_action_item::SetMemberActionItem;
     use super::set_property_action_item::SetPropertyActionItem;
     use super::set_variable_action_item::SetVariableActionItem;
@@ -183,7 +181,8 @@ fn set_value_on_item(item: &mut GraphItem, value: ItemId) -> bool {
     try_set!(SetMemberActionItem);
     try_set!(SetPropertyActionItem);
     try_set!(DefineLocalActionItem);
-    try_set!(PostIncrementActionItem);
-    try_set!(PostDecrementActionItem);
+    // PostIncrement/PostDecrement excluded: their
+    // `set_value` is unsupported (Java throws), so the
+    // dispatch reports not-set instead of panicking.
     false
 }

@@ -20,6 +20,7 @@ pub mod find;
 pub mod invert;
 pub mod switch;
 pub mod switch_fold;
+pub mod switch_helpers;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -310,11 +311,8 @@ fn has_next_ifs(list: &mut Vec<Stmt>) {
             operand,
             ..
         } = &cond.kind
-            && matches!(operand.kind, ExprKind::HasNext { .. })
+            && let ExprKind::HasNext { obj, .. } = &operand.kind
         {
-            let ExprKind::HasNext { obj, .. } = &operand.kind else {
-                unreachable!("checked above");
-            };
             (obj.clone(), true)
         } else {
             i += 1;
@@ -341,10 +339,20 @@ fn has_next_ifs(list: &mut Vec<Stmt>) {
             continue;
         }
         // Replacement applies: perform the Java mutations.
+        let body_nonempty = if negated {
+            !els.is_empty() || list.len() > i + 1
+        } else {
+            !then_.is_empty()
+        };
+        if !body_nonempty {
+            i += 1;
+            continue;
+        }
         let (mut body, nextbody): (Vec<Stmt>, Vec<Stmt>) = if negated {
             let (mut body, nextbody) = {
                 let Stmt::If { then_, els, .. } = &mut list[i] else {
-                    unreachable!("checked above");
+                    i += 1;
+                    continue;
                 };
                 (std::mem::take(els), std::mem::take(then_))
             };
@@ -354,7 +362,8 @@ fn has_next_ifs(list: &mut Vec<Stmt>) {
             (body, nextbody)
         } else {
             let Stmt::If { then_, els, .. } = &mut list[i] else {
-                unreachable!("checked above");
+                i += 1;
+                continue;
             };
             (std::mem::take(then_), std::mem::take(els))
         };

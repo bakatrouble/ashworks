@@ -201,19 +201,15 @@ macro_rules! post_op_item {
             }
 
             fn get_compound_value(&self) -> Option<crate::item_arena::ItemRc> {
-                panic!("Not supported.");
+                None
             }
 
-            fn set_compound_value(&mut self, _value: Option<crate::item_arena::ItemId>) {
-                panic!("Not supported.");
-            }
+            fn set_compound_value(&mut self, _value: Option<crate::item_arena::ItemId>) {}
 
-            fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {
-                panic!("Not supported.");
-            }
+            fn set_compound_operator(&mut self, _operator: Option<BinaryOperator>) {}
 
             fn get_compound_operator(&self) -> Option<BinaryOperator> {
-                panic!("Not supported.");
+                None
             }
         }
 

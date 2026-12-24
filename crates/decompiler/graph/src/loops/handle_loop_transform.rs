@@ -82,7 +82,7 @@ fn while_branch_choice(commands: &[Stmt], current_id: i64) -> Option<(bool, bool
             ..
         } = &commands[0]
         else {
-            unreachable!("checked");
+            return None;
         };
         if single_break_id(then_) == Some(current_id) {
             branch_is_true = Some(false);
@@ -104,7 +104,7 @@ fn while_branch_choice(commands: &[Stmt], current_id: i64) -> Option<(bool, bool
 /// Condition expression of the while transform head if.
 fn while_cond_expr(commands: &[Stmt], inverted: bool) -> ExprRef {
     let Stmt::If { cond, .. } = &commands[0] else {
-        unreachable!("checked");
+        return Expr::new(ExprKind::Empty);
     };
     if inverted {
         if is_logical_op_expr(cond) {
@@ -135,7 +135,7 @@ fn take_branch_commands(
     let mut add_break_item: Option<Stmt> = None;
     let mut branch_commands: Vec<Stmt> = {
         let Stmt::If { then_, els, .. } = &mut commands[0] else {
-            unreachable!("checked");
+            return (std::mem::take(commands), None);
         };
         if breakpos2 {
             if inverted {
@@ -153,7 +153,7 @@ fn take_branch_commands(
         let bi = commands[1].clone();
         let bi_id = match &bi {
             Stmt::Break { loop_id, .. } => *loop_id,
-            _ => unreachable!("checked"),
+            _ => current_id,
         };
         if bi_id != current_id {
             add_break_item = Some(bi);
@@ -254,14 +254,14 @@ pub fn handle_loop_dowhile_transform(
         let mut branch_is_true: Option<bool> = None;
         let mut inverted = false;
         {
-            let Stmt::If {
+            let Some(Stmt::If {
                 cond: _,
                 then_,
                 els,
                 ..
-            } = ffdec_swf::helpers::expect_last(commands)
+            }) = commands.last()
             else {
-                unreachable!("checked");
+                return (false, false);
             };
             if single_break_id(then_) == Some(current_id) {
                 branch_is_true = Some(false);
@@ -274,27 +274,25 @@ pub fn handle_loop_dowhile_transform(
             && let Some(index) = find_loop_item_index(&data.ret)
         {
             data.ret.borrow_mut().remove_at(index);
-            let expr = {
-                let Stmt::If { cond, .. } = ffdec_swf::helpers::expect_last(commands) else {
-                    unreachable!("checked");
-                };
-                if inverted {
-                    invert_cond(cond)
-                } else {
-                    cond.clone()
+            let expr = match commands.last() {
+                Some(Stmt::If { cond, .. }) => {
+                    if inverted {
+                        invert_cond(cond)
+                    } else {
+                        cond.clone()
+                    }
                 }
+                _ => Expr::new(ExprKind::Empty),
             };
-            let mut branch_commands: Vec<Stmt> = {
-                let Stmt::If { then_, els, .. } =
-                    ffdec_swf::helpers::expect_some(commands.last_mut(), "checked")
-                else {
-                    unreachable!("checked");
-                };
-                if branch_is_true {
-                    std::mem::take(then_)
-                } else {
-                    std::mem::take(els)
+            let mut branch_commands: Vec<Stmt> = match commands.last_mut() {
+                Some(Stmt::If { then_, els, .. }) => {
+                    if branch_is_true {
+                        std::mem::take(then_)
+                    } else {
+                        std::mem::take(els)
+                    }
                 }
+                _ => Vec::new(),
             };
             check_continue_at_the_end(&mut branch_commands, current_id);
             let expr_line = expr.line;

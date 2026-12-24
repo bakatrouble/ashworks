@@ -86,6 +86,21 @@ impl TranslateStack {
         Some((id, ir))
     }
 
+    /// Pops a required operand plus whether the pop
+    /// underflowed to a fallback pop item (empty stack:
+    /// either the path-set counter moved or `pop`
+    /// returned `None`). Callers expanding a
+    /// file-controlled argument count use the flag to
+    /// stop after a bounded number of fallbacks instead
+    /// of looping on missing operands.
+    pub fn pop_required_fallback(&mut self) -> (ItemId, bool) {
+        let empty_pops = self.empty_pop_count;
+        match self.pop() {
+            Some(id) => (id, self.empty_pop_count != empty_pops),
+            None => (alloc_current(Box::new(PopItem::fresh_for_stack())), true),
+        }
+    }
+
     /// Java `moveToStack(List)`: pushes the trailing push
     /// segment's values (bottom-to-top) onto the stack.
     pub fn move_to_stack(&mut self, output: &mut Vec<ItemId>) {
