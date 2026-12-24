@@ -168,6 +168,7 @@ pub fn finalize_asset_tags<'a>(
         &frame_of_asset,
         1,
         frame,
+        1,
     )?;
     Ok(frames.pop().unwrap_or_default())
 }
@@ -211,6 +212,7 @@ pub fn finalize_asset_tags_partitioned<'a>(
     frame_of_asset: &[usize],
     num_frames: usize,
     frame: &str,
+    first_id: u16,
 ) -> Result<(Vec<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>)>, Vec<usize>), LinkError> {
     let frame_err = |message: String| {
         LinkError::Asset(AssetError::Transcode {
@@ -240,11 +242,12 @@ pub fn finalize_asset_tags_partitioned<'a>(
             rect.y_max.get(),
         ]);
     }
-    let (final_frames, temp2final) = crate::define_dedup::dedup_defines_by_frame(
+    let (final_frames, temp2final) = crate::define_dedup::dedup_defines_by_frame_from(
         temp_tags,
         &frame_tops,
         exempt_tops,
         &grid_keys,
+        first_id,
     )
     .map_err(frame_err)?;
     for (id, _) in bindings.iter_mut() {

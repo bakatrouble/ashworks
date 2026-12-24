@@ -1,7 +1,9 @@
 //! Content-dedup walk tests.
 use std::collections::HashMap;
 
-use ash_linker::{dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids};
+use ash_linker::{
+    dedup_defines, dedup_defines_by_frame, dedup_defines_by_frame_from, dedup_defines_with_grids,
+};
 
 fn red_shape(id: u16) -> swf::Tag<'static> {
     swf::Tag::DefineShape(Box::new(swf::Shape {
@@ -140,6 +142,35 @@ fn partitioned_dedup_defines_shared_content_on_first_frame() {
     assert_eq!(map[&1u16], 1);
     assert_eq!(map[&2u16], 1, "frame-2 copy binds the frame-1 id");
     assert_eq!(map[&3u16], 2);
+}
+
+#[test]
+fn seeded_dedup_starts_final_ids_at_seed() {
+    // Pre-staged frame defines (XFL `defs()`) already own low ids;
+    // the seeded walk must not reissue them to asset defines.
+    let mut other = red_shape(2);
+    if let swf::Tag::DefineShape(s) = &mut other {
+        s.shape_bounds.x_max = swf::Twips::new(40);
+        s.edge_bounds.x_max = swf::Twips::new(40);
+    }
+    let (frames, map) = dedup_defines_by_frame_from(
+        &[red_shape(1), other],
+        &[vec![1, 2]],
+        &[],
+        &HashMap::new(),
+        101,
+    )
+    .expect("seeded dedup");
+    assert_eq!(map[&1u16], 101);
+    assert_eq!(map[&2u16], 102);
+    let ids: Vec<u16> = frames[0]
+        .iter()
+        .filter_map(|tag| match tag {
+            swf::Tag::DefineShape(s) => Some(s.id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids, vec![101, 102]);
 }
 
 #[test]

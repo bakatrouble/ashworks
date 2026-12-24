@@ -52,15 +52,34 @@ impl AssetBlock<'_> {
 /// `ash_linker::finalize_asset_tags_partitioned`). `frame_slots[i]`
 /// is asset `i`'s owning slot. Empty for asset-less targets (layouts
 /// unchanged) and hermetic runs.
-pub(crate) fn prepare_asset_block<'a>(
-    prepared: &'a [ash_linker::PreparedAsset],
-    staged_assets: &'a [ash_linker::EmbedAsset],
-    frame_slots: &[usize],
-    num_frames: usize,
-    font_names: &'a [String],
-    bootstrap: &ash_linker::FlexBootstrap,
-    jobs: usize,
-) -> Result<AssetBlock<'a>, ash_linker::LinkError> {
+/// Inputs of [`prepare_asset_block`].
+#[derive(Clone, Copy)]
+pub(crate) struct PrepareAssetBlockInputs<'a> {
+    pub prepared: &'a [ash_linker::PreparedAsset],
+    pub staged_assets: &'a [ash_linker::EmbedAsset],
+    pub frame_slots: &'a [usize],
+    pub num_frames: usize,
+    pub font_names: &'a [String],
+    pub bootstrap: &'a ash_linker::FlexBootstrap,
+    pub jobs: usize,
+    /// First final character id for staged asset defines (above
+    /// any pre-staged frame defines sharing the frame).
+    pub first_id: u16,
+}
+
+pub(crate) fn prepare_asset_block(
+    inputs: PrepareAssetBlockInputs<'_>,
+) -> Result<AssetBlock<'_>, ash_linker::LinkError> {
+    let PrepareAssetBlockInputs {
+        prepared,
+        staged_assets,
+        frame_slots,
+        num_frames,
+        font_names,
+        bootstrap,
+        jobs,
+        first_id,
+    } = inputs;
     let num_frames = num_frames.max(1);
     let app_slot = usize::from(bootstrap.loader_class.is_some()).min(num_frames - 1);
     let slot_of = |asset_index: usize| frame_slots.get(asset_index).copied().unwrap_or(app_slot);
@@ -70,6 +89,9 @@ pub(crate) fn prepare_asset_block<'a>(
     let mut grids = Vec::new();
     let mut licenses = Vec::new();
     let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
+    // Temp ids stay local to the dedup walk; `first_id` seeds the
+    // FINAL id assignment in finalize (see below), above any
+    // pre-staged frame defines sharing the frame.
     let mut next_id: u16 = 1;
     ash_linker::emit_asset_tags_with_jobs(
         prepared,
@@ -126,6 +148,7 @@ pub(crate) fn prepare_asset_block<'a>(
         frame_slots,
         num_frames,
         &asset_frame_tag,
+        first_id.max(1),
     )?;
     let frames_exports =
         partition_exports(export_list, export_owners, define_export_frames, num_frames);

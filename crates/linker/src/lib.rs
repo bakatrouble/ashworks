@@ -24,7 +24,8 @@ pub mod postlink;
 pub mod resource_bundles;
 
 pub use define_dedup::{
-    dedup_defines, dedup_defines_by_frame, dedup_defines_with_grids, define_content_keys,
+    dedup_defines, dedup_defines_by_frame, dedup_defines_by_frame_from, dedup_defines_with_grids,
+    define_content_keys,
 };
 pub use framework::movie_keep_metadata;
 pub use framework::{

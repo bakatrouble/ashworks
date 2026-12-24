@@ -73,6 +73,29 @@ pub(crate) fn renumber_tags(tags: &mut [Tag<'_>]) -> Option<HashMap<CharacterId,
     Some(map)
 }
 
+/// Highest character id defined in `tags`, recursing into sprite
+/// timelines; `0` for a define-free stream. Link-time asset
+/// emission seeds its allocator above this so staged `[Embed]`
+/// defines (allocated from 1 by the linker) cannot collide with
+/// pre-staged XFL `defs()` characters in the same frame.
+pub(crate) fn max_define_id(tags: &[Tag<'_>]) -> CharacterId {
+    fn visit(tag: &Tag<'_>, max: &mut CharacterId) {
+        if let Some((id, _)) = define_info(tag) {
+            *max = (*max).max(id);
+        }
+        if let Tag::DefineSprite(sprite) = tag {
+            for nested in &sprite.tags {
+                visit(nested, max);
+            }
+        }
+    }
+    let mut max = 0;
+    for tag in tags {
+        visit(tag, &mut max);
+    }
+    max
+}
+
 /// Character-defining tags: `(id, is_sprite)`. Auxiliary font
 /// tags (info/name/zones), scaling grids and CSM settings carry
 /// references, not definitions, and never appear here.

@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use super::MovieSettings;
 use super::assets::stage_movie_assets;
+use super::link_optimize::{OptimizeStage, run_optimize_stage, seeded_asset_first_id};
 use crate::mxmlc::staging::FrameEntry;
 
 /// Shared link inputs for [`link_movie`] (mirrors the `LinkerAPI.link`
@@ -134,15 +135,17 @@ pub fn link_movie_reported(
         .map(|frame| frame.slot(has_loader))
         .collect();
     let (prepared, font_names) = ash_linker::prepare_assets_with_jobs(&staged_assets, jobs)?;
-    let assets = super::asset_block::prepare_asset_block(
-        &prepared,
-        &staged_assets,
-        &frame_slots,
-        num_frames,
-        &font_names,
-        bootstrap,
-        jobs,
-    )?;
+    let assets =
+        super::asset_block::prepare_asset_block(super::asset_block::PrepareAssetBlockInputs {
+            prepared: &prepared,
+            staged_assets: &staged_assets,
+            frame_slots: &frame_slots,
+            num_frames,
+            font_names: &font_names,
+            bootstrap,
+            jobs,
+            first_id: seeded_asset_first_id(&defs_tags),
+        })?;
     let assets = super::asset_block::AssetBlock {
         defs_tags,
         ..assets
@@ -158,29 +161,18 @@ pub fn link_movie_reported(
     // (single merged ABC unit, no loader/RSL/registration/
     // extra-frame shapes); otherwise every unit records the
     // bounded `NotClosed` reason and tree shaking does not run.
-    let shake_roots = movie_shake_roots(
+    let optimize_reports = run_optimize_stage(&mut OptimizeStage {
+        loader_merged: &mut loader_merged,
+        merged: &mut merged,
+        extra_abcs: &mut extra_abcs,
         bootstrap,
-        &assets,
+        assets: &assets,
         extra_frames,
-        &registration,
-        !rsl_links.is_empty(),
-        bootstrap.loader_class.is_some() || loader_merged.is_some(),
-        loader_merged.is_some()
-            || !merged.extra.is_empty()
-            || extra_abcs.iter().any(Option::is_some),
-    );
-    let mut optimize_reports: Vec<ash_abc_core::OptimizeReport> = Vec::new();
-    if let Some(config) = optimizer {
-        optimize_frames(
-            &mut loader_merged,
-            &mut merged,
-            &mut extra_abcs,
-            config,
-            jobs,
-            &shake_roots,
-            &mut optimize_reports,
-        );
-    }
+        registration: &registration,
+        has_rsl: !rsl_links.is_empty(),
+        optimizer: optimizer.as_ref(),
+        jobs,
+    });
 
     let app_label = app_frame_label(bootstrap);
     // The loader frame carries the claimed SystemManager closure (plus
@@ -246,7 +238,7 @@ fn app_frame_label(bootstrap: &ash_linker::FlexBootstrap) -> String {
 /// Stage 5b root supply for this movie: extract the SWF
 /// reachability roots from the staged asset block/bookkeeping
 /// and apply the closed-world gate (see `super::optroots`).
-fn movie_shake_roots(
+pub(super) fn movie_shake_roots(
     bootstrap: &ash_linker::FlexBootstrap,
     assets: &super::asset_block::AssetBlock<'_>,
     extra_frames: &[FrameEntry],
@@ -285,7 +277,7 @@ fn movie_shake_roots(
 /// for the debug/unmerged shape, the unit-level fan-out
 /// (slice 21, in `frame_abcs`); frame order and reports are
 /// unchanged at every jobs value.
-fn optimize_frames(
+pub(super) fn optimize_frames(
     loader: &mut Option<super::frame_abcs::FrameAbcs>,
     merged: &mut super::frame_abcs::FrameAbcs,
     extras: &mut [Option<super::frame_abcs::FrameAbcs>],

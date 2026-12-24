@@ -138,6 +138,7 @@ pub mod frame_abcs;
 pub mod frame_claims;
 pub mod frames;
 pub mod link;
+pub mod link_optimize;
 pub mod meta;
 pub mod metadata;
 pub mod optroots;

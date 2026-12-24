@@ -85,6 +85,24 @@ pub fn dedup_defines_by_frame<'a, S: std::hash::BuildHasher>(
     exempt_tops: &[u16],
     grids: &HashMap<u16, [i32; 4], S>,
 ) -> Result<(Vec<Vec<swf::Tag<'a>>>, HashMap<u16, u16>), String> {
+    dedup_defines_by_frame_from(temp_tags, frame_tops, exempt_tops, grids, 1)
+}
+
+/// Per-frame dedup output: one tag vec per frame plus the
+/// temp→final map.
+pub type DedupByFrameResult<'a> = Result<(Vec<Vec<swf::Tag<'a>>>, HashMap<u16, u16>), String>;
+
+/// [`dedup_defines_by_frame`] with final ids assigned from
+/// `first_id` instead of 1: callers that stage pre-numbered
+/// defines in the same frame (XFL `defs()` characters) seed above
+/// their maximum so the asset defines cannot collide with them.
+pub fn dedup_defines_by_frame_from<'a, S: std::hash::BuildHasher>(
+    temp_tags: &[swf::Tag<'a>],
+    frame_tops: &[Vec<u16>],
+    exempt_tops: &[u16],
+    grids: &HashMap<u16, [i32; 4], S>,
+    first_id: u16,
+) -> DedupByFrameResult<'a> {
     let lookup: HashMap<u16, &swf::Tag<'a>> = temp_tags
         .iter()
         .filter_map(|t| tag_id(t).map(|id| (id, t)))
@@ -114,14 +132,16 @@ pub fn dedup_defines_by_frame<'a, S: std::hash::BuildHasher>(
                 &mut templates,
                 &exempt,
                 frame,
+                first_id,
             )?;
         }
     }
     // Emit per frame in final-id order, references rewritten.
     let mut out: Vec<Vec<swf::Tag<'a>>> = (0..frame_tops.len()).map(|_| Vec::new()).collect();
-    for (final_id, (temp_id, frame)) in templates.iter().enumerate() {
-        let final_id = u16::try_from(final_id + 1)
-            .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
+    for (offset, (temp_id, frame)) in templates.iter().enumerate() {
+        let final_id =
+            u16::try_from(u32::from(first_id) + u32::try_from(offset).unwrap_or(u32::MAX))
+                .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
         let template = lookup
             .get(temp_id)
             .ok_or_else(|| format!("missing template {temp_id}"))?;

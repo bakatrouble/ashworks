@@ -34,6 +34,7 @@ pub(super) fn define_subtree(
     templates: &mut Vec<(u16, usize)>,
     exempt: &std::collections::HashSet<u16>,
     frame: usize,
+    first_id: u16,
 ) -> Result<u16, String> {
     if let Some(&f) = temp2final.get(&id) {
         return Ok(f);
@@ -41,7 +42,7 @@ pub(super) fn define_subtree(
     let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
     for child in child_ids(tag) {
         define_subtree(
-            child, lookup, key_memo, key2final, temp2final, templates, exempt, frame,
+            child, lookup, key_memo, key2final, temp2final, templates, exempt, frame, first_id,
         )?;
     }
     // Exempt subtrees (compiler-generated FXG art; see `dedup_defines`)
@@ -55,14 +56,15 @@ pub(super) fn define_subtree(
             temp2final.insert(id, f);
             return Ok(f);
         }
-        let f = u16::try_from(templates.len() + 1)
-            .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
+        let f =
+            u16::try_from(u32::from(first_id) + u32::try_from(templates.len()).unwrap_or(u32::MAX))
+                .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
         key2final.insert(key, f);
         temp2final.insert(id, f);
         templates.push((id, frame));
         return Ok(f);
     }
-    let f = u16::try_from(templates.len() + 1)
+    let f = u16::try_from(u32::from(first_id) + u32::try_from(templates.len()).unwrap_or(u32::MAX))
         .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
     temp2final.insert(id, f);
     templates.push((id, frame));
