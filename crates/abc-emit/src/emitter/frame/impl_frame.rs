@@ -39,6 +39,7 @@ impl Frame {
             labeled: Vec::new(),
             finally_stack: Vec::new(),
             catch_temps: Vec::new(),
+            with_temps: Vec::new(),
             exceptions: Vec::new(),
             cur_depth: 0,
             max_depth: 0,

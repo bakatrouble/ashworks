@@ -100,12 +100,12 @@ impl super::super::Emitter<'_> {
 
     /// `break` (labeled or innermost loop).
     fn gen_break(fr: &mut Frame, l: Option<&str>, span: ash_asc_parser::lexer::Span) -> Result<()> {
-        let (t, depth) = match l {
+        let (t, depth, catch_depth, with_depth) = match l {
             Some(name) => fr
                 .labeled
                 .iter()
-                .find(|(n, _, _, _)| n.as_str() == name)
-                .map(|(_, b, _, d)| (*b, *d))
+                .find(|(n, _, _, _, _, _)| n.as_str() == name)
+                .map(|(_, b, _, d, cd, wd)| (*b, *d, *cd, *wd))
                 .ok_or_else(|| EmitError::BreakUnknownLabel {
                     name: name.to_string(),
                     span,
@@ -115,7 +115,7 @@ impl super::super::Emitter<'_> {
                 .last()
                 .ok_or(EmitError::BreakOutsideLoop { span })?,
         };
-        Self::gen_jump_through_finallys(fr, t, depth);
+        Self::gen_jump_through_finallys(fr, t, depth, catch_depth, with_depth);
         Ok(())
     }
 
@@ -125,16 +125,16 @@ impl super::super::Emitter<'_> {
         l: Option<&str>,
         span: ash_asc_parser::lexer::Span,
     ) -> Result<()> {
-        let (t, depth) = match l {
+        let (t, depth, catch_depth, with_depth) = match l {
             Some(name) => {
-                let (_, _, cdepth, _) = fr
+                let (_, _, cdepth, _, _, _) = fr
                     .labeled
                     .iter()
-                    .find(|(n, _, _, _)| n.as_str() == name)
+                    .find(|(n, _, _, _, _, _)| n.as_str() == name)
                     .ok_or_else(|| EmitError::ContinueUnknownLabel {
-                    name: name.to_string(),
-                    span,
-                })?;
+                        name: name.to_string(),
+                        span,
+                    })?;
                 // `continue L` targets the first loop entered after
                 // the label (L must label an iteration statement).
                 *fr.continue_stack
@@ -149,7 +149,7 @@ impl super::super::Emitter<'_> {
                 .last()
                 .ok_or(EmitError::ContinueOutsideLoop { span })?,
         };
-        Self::gen_jump_through_finallys(fr, t, depth);
+        Self::gen_jump_through_finallys(fr, t, depth, catch_depth, with_depth);
         Ok(())
     }
 
@@ -157,24 +157,43 @@ impl super::super::Emitter<'_> {
     /// between the site and the target loop when any is crossed
     /// (reference shape: catch handlers kill their temp around the
     /// scope pop first). Plain jump when nothing is crossed.
+    ///
+    /// Crossed catch-handler and `with` scopes are torn down first
+    /// (reference `CodeGenerator` scope exits: `kill temp; popscope;
+    /// kill temp` per crossed scope, innermost out) even when no
+    /// finally is crossed: the handler/`with` pushes are live at the
+    /// jump, so without the pops the target join sees a deeper scope
+    /// stack than its other predecessors (VerifyError #1031).
     fn gen_jump_through_finallys(
         fr: &mut Frame,
         target: super::super::frame::Label,
         finally_depth: usize,
+        catch_depth: u32,
+        with_depth: u32,
     ) {
-        if fr.finally_stack.len() <= finally_depth {
-            fr.jump(target);
-            return;
+        let crossed_catch = fr.catch_depth.saturating_sub(catch_depth);
+        for i in 0..crossed_catch {
+            let idx = fr.catch_temps.len().saturating_sub(i as usize + 1);
+            if let Some(&t) = fr.catch_temps.get(idx) {
+                fr.op1(OP_KILL, t, 0);
+                fr.op0(OP_POPSCOPE, 0);
+                fr.pop_scope_extra(1);
+                fr.op1(OP_KILL, t, 0);
+            }
         }
-        if let Some(t) = fr.catch_temps.last().copied() {
-            fr.op1(OP_KILL, t, 0);
-            fr.op0(OP_POPSCOPE, 0);
-            fr.pop_scope_extra(1);
-            fr.op1(OP_KILL, t, 0);
-            let l = fr.asm.label();
-            fr.asm.bind_emit(l);
+        let crossed_with = fr.with_depth.saturating_sub(with_depth);
+        for i in 0..crossed_with {
+            let idx = fr.with_temps.len().saturating_sub(i as usize + 1);
+            if let Some(&t) = fr.with_temps.get(idx) {
+                fr.op1(OP_KILL, t, 0);
+                fr.op0(OP_POPSCOPE, 0);
+                fr.pop_scope_extra(1);
+                fr.op1(OP_KILL, t, 0);
+            }
         }
-        Self::gen_finally_chain(fr, finally_depth);
+        if fr.finally_stack.len() > finally_depth {
+            Self::gen_finally_chain(fr, finally_depth);
+        }
         fr.jump(target);
     }
 
@@ -193,6 +212,8 @@ impl super::super::Emitter<'_> {
             l_end,
             fr.continue_stack.len(),
             fr.finally_stack.len(),
+            fr.catch_depth,
+            fr.with_depth,
         ));
         self.gen_stmt(fr, body)?;
         fr.labeled.pop();
@@ -222,7 +243,9 @@ impl super::super::Emitter<'_> {
         fr.op0(OP_PUSHWITH, -1);
         fr.push_scope_extra(1);
         fr.with_depth += 1;
+        fr.with_temps.push(obj);
         let r = self.gen_stmt(fr, body);
+        fr.with_temps.pop();
         fr.with_depth -= 1;
         r?;
         fr.op0(OP_POPSCOPE, 0);

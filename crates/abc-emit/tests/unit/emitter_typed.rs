@@ -325,6 +325,35 @@ fn return_in_plain_try_catch_has_no_finally_dispatch() {
     );
 }
 
+/// `break`/`continue` out of a catch handler (no `finally`): the
+/// handler scope pops and its temp dies before the jump (reference
+/// shape), so the target join sees the loop-entry scope depth.
+#[test]
+fn break_in_catch_pops_handler_scope_before_jump() {
+    let bytes = emit_f_body(
+        "public function f():void { var i:int = 0; while (i < 3) { i++; try { i = i + 10; } catch (e:Error) { break; } } }",
+    );
+    let ops = op_sequence(&bytes, "Main/f");
+    assert_subsequence(
+        &ops,
+        &["kill 2", "popscope", "kill 2"],
+        "catch teardown before break jump",
+    );
+}
+
+#[test]
+fn continue_in_catch_pops_handler_scope_before_jump() {
+    let bytes = emit_f_body(
+        "public function f():void { var i:int = 0; while (i < 3) { try { i++; } catch (e:Error) { continue; } } }",
+    );
+    let ops = op_sequence(&bytes, "Main/f");
+    assert_subsequence(
+        &ops,
+        &["kill 2", "popscope", "kill 2"],
+        "catch teardown before continue jump",
+    );
+}
+
 /// Explicitly imported top-level functions resolve to their declaring
 /// package at call sites (`getTimer` → `QName(Package("flash.utils"))`),
 /// matching the reference — not the current-package public shape.

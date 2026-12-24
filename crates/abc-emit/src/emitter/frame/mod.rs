@@ -243,13 +243,20 @@ pub(super) struct Frame {
     /// Whether this frame emitted the `getlocal0;pushscope` prologue
     /// (nested closures do not — they run on the captured scope).
     pub(super) has_prologue: bool,
-    /// `(target, finally_stack_depth_at_loop_entry)`: abrupt exits
-    /// cross only the finallys pushed inside the loop.
-    pub(super) break_stack: Vec<(Label, usize)>,
-    pub(super) continue_stack: Vec<(Label, usize)>,
+    /// `(target, finally_stack_depth_at_loop_entry,
+    /// catch_depth_at_loop_entry, with_depth_at_loop_entry)`: abrupt
+    /// exits cross (and tear down) only the scopes pushed inside the
+    /// loop.
+    pub(super) break_stack: Vec<(Label, usize, u32, u32)>,
+    pub(super) continue_stack: Vec<(Label, usize, u32, u32)>,
     /// `(name, break_label, continue_stack_depth_at_label,
-    /// finally_stack_depth_at_label)`.
-    pub(super) labeled: Vec<(String, Label, usize, usize)>,
+    /// finally_stack_depth_at_label, catch_depth_at_label,
+    /// with_depth_at_label)`.
+    pub(super) labeled: Vec<(String, Label, usize, usize, u32, u32)>,
+    /// `with`-target temp registers of enclosing `with` bodies
+    /// (innermost last): abrupt exits out of a `with` pop its scope
+    /// and kill the temp before spilling.
+    pub(super) with_temps: Vec<u32>,
     /// Enclosing `try/finally` contexts (innermost last): abrupt exits
     /// (`return`/`break`/`continue`) spill through each crossed
     /// finally's dispatch in marker order.
