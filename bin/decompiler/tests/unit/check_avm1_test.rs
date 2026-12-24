@@ -107,9 +107,9 @@ fn assert_avm1_only(json: &serde_json::Value, blocks: usize, bodies: usize) {
 }
 
 /// MBCharToAscii; PrevFrame; unknown 0x5D;
-/// SetTarget2. The AS2 conversion panics on
-/// this stream today; `check` must isolate
-/// that panic as one AVM1 body failure.
+/// SetTarget2. This malformed stream fails
+/// AS2 conversion; `check` must isolate it as
+/// one typed AVM1 body failure.
 fn broken_actions() -> Vec<u8> {
     vec![0x36, 0x05, 0x5D, 0x20]
 }
@@ -137,12 +137,12 @@ fn check_avm1_body_failure_status_and_isolation() {
     assert_eq!(failures[0]["block"], 0, "{json:?}");
     assert_eq!(failures[0]["body"], 0, "{json:?}");
     assert_eq!(failures[0]["tag"], "DoAction", "{json:?}");
+    let error = failures[0]["error"].as_str().expect("failure error text");
     assert!(
-        failures[0]["error"]
-            .as_str()
-            .is_some_and(|e| e.starts_with("panic:")),
+        error.contains("AVM1 body 0 of DoAction failed to decompile"),
         "{json:?}"
     );
+    assert!(!error.starts_with("panic:"), "{json:?}");
 
     let (code, stdout, _) = run(&["check", &path_str]);
     assert_eq!(code, ExitCode::from(1));
