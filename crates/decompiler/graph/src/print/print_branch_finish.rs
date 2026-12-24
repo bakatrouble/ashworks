@@ -14,7 +14,7 @@ use crate::translate_stack::TranslateStack;
 use super::print_branches::{GraphPartBranchInputs, GraphPartBranchOutputs, handle_part_branches};
 use crate::loops::handle_loop::handle_loop;
 use crate::loops::loop_precontinue::{advance_next, after_branches, linear_output_reset_needed};
-use crate::print::print_stmt_connected::stack_set_connected_stmt;
+use crate::print::print_stmt_connected::{stack_restore_connected_stmt, stack_set_connected_stmt};
 
 /// Mutable branch-phase locals of one iteration.
 pub struct BranchState<'a> {
@@ -101,6 +101,14 @@ pub fn advance_print_cursor(
             recursion_level,
         };
         finish_branches(graph, cx, state, stack, part, &mut branch_state);
+    } else {
+        // The part was handled by the check hook (e.g. a try
+        // assembled by `checkTry`): its setup checkout is still
+        // pending on the stack, and `finish_branches` (which
+        // restores it via `after_branches`) is skipped — restore
+        // here so the checked-out items precede the handled
+        // part's output in the list.
+        stack_restore_connected_stmt(graph, stack, current_ret);
     }
     advance_next(
         state,

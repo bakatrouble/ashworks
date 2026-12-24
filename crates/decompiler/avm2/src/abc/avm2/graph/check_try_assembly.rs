@@ -204,9 +204,10 @@ fn try_blocks_all_exit(blocks: &[&mut Vec<Stmt>]) -> bool {
     true
 }
 
-/// Pops the most common trailing continue from every block
-/// and pushes it after the try statement.
-fn pop_max_continue(mut blocks: Vec<&mut Vec<Stmt>>, current_ret: &StmtList) {
+/// Pops the most common trailing continue from every block;
+/// the caller pushes it after the try statement (Java adds
+/// the try item first, then the merged continue).
+fn pop_max_continue(mut blocks: Vec<&mut Vec<Stmt>>) -> Option<Stmt> {
     let mut loop_id_to_cnt_count: HashMap<i64, i32> = HashMap::new();
     let mut max_count_cnt: Option<Stmt> = None;
     let mut max_count: i32 = 0;
@@ -233,8 +234,9 @@ fn pop_max_continue(mut blocks: Vec<&mut Vec<Stmt>>, current_ret: &StmtList) {
                 block.pop();
             }
         }
-        sl_push(current_ret, max_item);
+        return Some(max_item);
     }
+    None
 }
 
 /// Assembles the try item and prints the
@@ -282,12 +284,17 @@ pub(super) fn assemble_try_item(args: AssembleTryItemInputs) -> bool {
     //----- Merge continues from catches/try BEGIN
     process_try_branches(&mut try_stmt, graph.do_not_process_ifs);
     let blocks = try_block_refs(&mut try_stmt);
-    if try_blocks_all_exit(&blocks) {
-        pop_max_continue(blocks, current_ret);
-    }
+    let merged_continue = if try_blocks_all_exit(&blocks) {
+        pop_max_continue(blocks)
+    } else {
+        None
+    };
     //----- Merge continues from catches/try END
 
     sl_push(current_ret, try_stmt);
+    if let Some(cont) = merged_continue {
+        sl_push(current_ret, cont);
+    }
 
     if let Some(after) = &after_part {
         let double_push = {

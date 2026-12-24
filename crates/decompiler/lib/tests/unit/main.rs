@@ -78,6 +78,7 @@ mod avm2_subpackages_test;
 mod avm2_to_graph_items_test;
 mod avm2_trait_asm_test;
 mod avm2_traits_test;
+mod avm2_try_loop_test;
 mod avm2_types_localregs_test;
 mod avm2_value_items_test;
 mod batch_decompile_test;
