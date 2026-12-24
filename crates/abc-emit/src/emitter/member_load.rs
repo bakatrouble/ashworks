@@ -32,6 +32,27 @@ impl super::Emitter<'_> {
     /// evaluated): private/own-class, interface, builtin and
     /// dynamic shapes, else the public QName; non-strict stays
     /// unresolved over the enclosing class scope set.
+    /// Constructprop operand for `new base.Name(…)`: resolves
+    /// like a member load on the same receiver (`this.x` via the
+    /// own-member multiname, other receivers via the load
+    /// resolution) — a plain public QName here cannot reach a
+    /// private own-class trait (`new this.PrivateFactory()`
+    /// failed with #1069).
+    pub(super) fn construct_member_mn(
+        &mut self,
+        fr: &Frame,
+        base: &A::Expr,
+        selector: &A::Selector,
+    ) -> super::Result<u32> {
+        match &selector.kind {
+            A::SelectorKind::Name(fname) if matches!(base.kind, A::ExprKind::This) => {
+                Ok(self.this_member_mn(fname))
+            }
+            A::SelectorKind::Name(fname) => Ok(self.other_load_mn(fr, base, fname)),
+            _ => self.selector_mn(fr, selector),
+        }
+    }
+
     pub(super) fn other_load_mn(&mut self, fr: &Frame, base: &A::Expr, n: &str) -> u32 {
         if n == "*" {
             return self.any_name_scope_mn();

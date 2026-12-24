@@ -370,7 +370,7 @@ impl super::Emitter<'_> {
                     for a in args {
                         self.gen_value(fr, a)?;
                     }
-                    let mn = self.selector_mn(fr, selector)?;
+                    let mn = self.construct_member_mn(fr, base, selector)?;
                     fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
                 }
             }
