@@ -42,6 +42,7 @@ mod movie_assets;
 mod movie_broken_image;
 mod movie_cursors;
 mod movie_link;
+mod movie_merge_order;
 mod movie_meta;
 mod movie_metadata;
 mod movie_optroots;
