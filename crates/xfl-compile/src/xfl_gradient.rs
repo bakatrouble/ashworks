@@ -101,13 +101,14 @@ fn focal_quantized(ratio: f64) -> swf::Fixed8 {
 
 /// Convert one XFL paint (fill or stroke) to a SWF fill style
 /// with bitmap-fill resolution: the resolver maps a
-/// `BitmapFill` `bitmapPath` to a bitmap character id
-/// (`None` gates that fill, as do paints outside the
-/// modeled forms).
+/// `BitmapFill` `bitmapPath` to a bitmap character id plus
+/// its library `allowSmoothing` flag (`None` gates that fill,
+/// as do paints outside the modeled forms). Clipping comes
+/// from the per-fill `bitmapIsClipped` attribute.
 #[must_use]
 pub fn paint_fill_with_bitmap(
     kind: &FillKind,
-    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<(u16, bool)>,
 ) -> Option<swf::FillStyle> {
     match kind {
         FillKind::Solid { color, alpha } => {
@@ -159,11 +160,11 @@ pub fn paint_fill_with_bitmap(
             bitmap_is_clipped,
             matrix,
         } => {
-            let id = resolve_bitmap(bitmap_path.as_deref()?)?;
+            let (id, is_smoothed) = resolve_bitmap(bitmap_path.as_deref()?)?;
             Some(swf::FillStyle::Bitmap {
                 id,
                 matrix: gradient_matrix(*matrix),
-                is_smoothed: true,
+                is_smoothed,
                 is_repeating: !bitmap_is_clipped,
             })
         }

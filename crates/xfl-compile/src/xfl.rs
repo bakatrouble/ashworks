@@ -77,7 +77,7 @@ struct StyleSets {
 
 fn build_styles(
     interior: &ShapeInterior,
-    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<(u16, bool)>,
 ) -> Option<StyleSets> {
     let mut fill_map: HashMap<u16, u32> = HashMap::new();
     let mut fill_styles = Vec::new();
@@ -328,7 +328,7 @@ pub fn lower_shape(interior: &ShapeInterior) -> Option<swf::Shape> {
 pub(crate) fn lower_shape_with(
     interior: &ShapeInterior,
     bake: bool,
-    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<(u16, bool)>,
 ) -> Option<swf::Shape> {
     let styles = build_styles(interior, resolve_bitmap)?;
     let matrix = if bake {

@@ -91,7 +91,16 @@ impl<'a> Lowerer<'a> {
 
     /// Shape lowering with bitmap-fill resolution via this lowerer's chars.
     fn lower_shape_resolved(&mut self, interior: &ShapeInterior, bake: bool) -> Option<swf::Shape> {
-        crate::xfl::lower_shape_with(interior, bake, &mut |path: &str| self.bitmap_char(path))
+        crate::xfl::lower_shape_with(interior, bake, &mut |path: &str| {
+            // Smoothing is the library item's `allowSmoothing`
+            // (absent item/attr = non-smoothed); the char itself
+            // resolves through the file resolver as before.
+            let is_smoothed = self
+                .bitmap_media
+                .get(path)
+                .is_some_and(|choice| choice.allow_smoothing);
+            self.bitmap_char(path).map(|id| (id, is_smoothed))
+        })
     }
 
     pub(crate) fn shape_char(&mut self, interior: &ShapeInterior, bake: bool) -> Option<u16> {

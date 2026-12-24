@@ -12,6 +12,7 @@ mod xfl_adjust;
 mod xfl_auto_morph;
 mod xfl_bevel;
 mod xfl_bitmap;
+mod xfl_bitmap_fills;
 mod xfl_bitmap_pkg;
 mod xfl_blend_pkg;
 mod xfl_button;

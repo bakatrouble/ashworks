@@ -16,6 +16,10 @@ pub(crate) struct BitmapChoice {
     /// Imported-JPEG item (`isJPEG="true"`): bytes
     /// are already JPEG, publish verbatim.
     pub imported_jpeg: bool,
+    /// Library smoothing (`DOMBitmapItem allowSmoothing`,
+    /// FFDec `XFLConverter.java:2553-2555`): absent or
+    /// not `"true"` publishes non-smoothed bitmap fills.
+    pub allow_smoothing: bool,
 }
 
 impl BitmapChoice {
@@ -39,10 +43,15 @@ impl BitmapChoice {
             // clamp first for the normal range.
             q.round().clamp(0.0, 100.0) as u8
         });
+        let allow_smoothing = item
+            .raw_attrs
+            .get("allowSmoothing")
+            .is_some_and(|v| v == "true");
         Self {
             jpeg,
             quality,
             imported_jpeg,
+            allow_smoothing,
         }
     }
 
