@@ -89,4 +89,18 @@ impl Resolver {
         }
         None
     }
+
+    /// First wildcard candidate the catalog-less external-prefix
+    /// fallback accepts (`resolve_bare` step 2 fallback): the
+    /// unverified guess catalog-less harvests record as before.
+    pub(crate) fn unverified_wildcard_guess(
+        &self,
+        wildcards: &[String],
+        name: &str,
+    ) -> Option<String> {
+        wildcards.iter().find_map(|pkg| {
+            let candidate = format!("{pkg}.{name}");
+            self.candidate_known(&candidate, None).then_some(candidate)
+        })
+    }
 }

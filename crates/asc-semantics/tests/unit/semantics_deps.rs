@@ -96,6 +96,40 @@ fn wildcard_import_resolves_per_use_no_spec_emitted() {
     );
 }
 
+/// A supplied catalog that verifies no wildcard candidate must not mint an
+/// unverified dep in the first wildcard package (`flash.display.Event`);
+/// catalog-less harvests keep the fallback.
+#[test]
+fn wildcard_with_catalog_mints_no_unverified_external_dep() {
+    let src = r"
+            package {
+                import flash.display.*;
+                import flash.events.*;
+                import flash.geom.*;
+                public class T {
+                    public function f(e:Event, p:Point):void {}
+                }
+            }
+    ";
+    let empty: HashSet<String> = HashSet::new();
+    let deps = referenced(src, Some(&empty));
+    assert!(qnames(&deps).is_empty(), "no unverified deps: {deps:?}");
+    let mut catalog = HashSet::new();
+    catalog.insert("flash.events.Event".to_string());
+    catalog.insert("flash.geom.Point".to_string());
+    let deps = referenced(src, Some(&catalog));
+    assert_eq!(
+        qnames(&deps),
+        vec!["flash.events.Event", "flash.geom.Point"],
+        "{deps:?}"
+    );
+    let deps = referenced(src, None);
+    assert!(
+        qnames(&deps).contains(&"flash.display.Event"),
+        "catalog-less harvest keeps the external fallback: {deps:?}"
+    );
+}
+
 #[test]
 fn unused_imports_emit_no_deps() {
     let deps = referenced(

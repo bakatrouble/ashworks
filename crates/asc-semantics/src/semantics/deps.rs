@@ -230,15 +230,16 @@ impl Resolver {
                 break;
             }
         }
-        // 2. Wildcards, innermost first — candidates verified against
-        // the local package table or the catalog across *every*
-        // wildcard first, so a name lands in the package that actually
-        // defines it instead of the first implicit wildcard whose
-        // external prefix auto-accepts the candidate
-        // (`flash.accessibility.*` heads the MXML implicit imports, so
-        // bare `Binding`/`CSSCondition` junk-resolved there). The
-        // unverified external-prefix fallback below keeps catalog-less
-        // harvests resolving as before.
+        // 2. Wildcards, innermost first — candidates verified against the
+        // local package table or the catalog across *every* wildcard first,
+        // so a name lands in the package that actually defines it instead of
+        // the first implicit wildcard whose external prefix auto-accepts the
+        // candidate (`flash.accessibility.*` heads the MXML implicit imports,
+        // so bare `Binding`/`CSSCondition` junk-resolved there). The unverified
+        // fallback below is catalog-less only: with a catalog, no verified
+        // candidate means no dep guess in the first wildcard package
+        // (`flash.display.*` + `flash.events.*` + bare `Event` recorded the
+        // nonexistent `flash.display.Event`, poisoning downstream resolution).
         for pkg in &wildcards {
             let candidate = format!("{pkg}.{name}");
             if self.qualified_definition(&candidate, catalog) {
@@ -268,11 +269,10 @@ impl Resolver {
                 }
             }
         }
-        for pkg in &wildcards {
-            let candidate = format!("{pkg}.{name}");
-            if self.candidate_known(&candidate, catalog) {
-                return Some(candidate);
-            }
+        if catalog.is_none()
+            && let Some(candidate) = self.unverified_wildcard_guess(&wildcards, name)
+        {
+            return Some(candidate);
         }
         // 3. Same-package sibling (another file): only when known — a
         // same-file sibling would have been a scope binding above. The
