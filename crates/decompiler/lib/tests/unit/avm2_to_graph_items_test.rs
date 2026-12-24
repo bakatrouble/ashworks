@@ -96,6 +96,84 @@ fn to_graph_target_items_straight_line() {
     );
 }
 
+/// A register reused with a conflicting type after its first
+/// declaration widens the printed declaration to `*` (Java's shared
+/// `DeclarationAVM2Item` mutates to `UNBOUNDED`,
+/// `AVM2Code.java:2363-2365`): `var _loc1_: String = …` followed by
+/// a `Number` assignment must not keep the `String` declaration,
+/// which recompiles into a coercion of the number to `String`.
+#[test]
+fn register_reuse_with_conflicting_type_widens_declaration() {
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushString, vec![4]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code.push(ins(avm2_instructions::PushDouble, vec![0]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::GetLocal1, Vec::new()));
+    code.code.push(ins(avm2_instructions::Pop, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let mut convert_data = ConvertData::new();
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let body_ir = code.to_graph_target_items(
+        &ToGraphTargetItemsInputs {
+            used_deobfuscations: HashSet::new(),
+            swf_version: 10,
+            call_stack: Vec::new(),
+            abc_index: None,
+            this_has_default_to_primitive: false,
+            path: "test",
+            method_index: 0,
+            is_static: false,
+            script_index: 0,
+            class_index: -1,
+            abc: Rc::new(make_abc()),
+            body: Some(body()),
+            local_reg_names: HashMap::new(),
+            scope_stack: Rc::new(RefCell::new(ScopeStack::new(true))),
+            initializer_type: 0,
+            fully_qualified_names: Vec::new(),
+            init_traits: None,
+            static_operation: 0,
+            local_reg_assignment_ips: Rc::new(RefCell::new(fast_hash_map())),
+            init_trait_classes: Vec::new(),
+        },
+        &mut ToGraphTargetItemsOutputs {
+            convert_data: &mut convert_data,
+            seen_methods: &mut seen_methods,
+        },
+    );
+    let declared_ty = body_ir.stmts.iter().find_map(|stmt| match stmt {
+        ffdec_graph::ir::Stmt::AssignLocal {
+            reg: 1,
+            ty,
+            declared: true,
+            ..
+        } => Some(ty.as_ref().map(|t| t.as_str().to_string())),
+        ffdec_graph::ir::Stmt::Expr(e) => match &e.kind {
+            ffdec_graph::ir::ExprKind::AssignLocal {
+                reg: 1,
+                declared_ty,
+                ..
+            } if declared_ty.is_some() => {
+                Some(declared_ty.as_ref().map(|t| t.as_str().to_string()))
+            }
+            _ => None,
+        },
+        _ => None,
+    });
+    assert_eq!(
+        declared_ty,
+        Some(Some("*".to_string())),
+        "conflicting register reuse must widen the declaration: {:?}",
+        body_ir.stmts
+    );
+}
+
 #[test]
 fn to_graph_target_items_with_init_traits_no_match() {
     let mut code = straight_code();

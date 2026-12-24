@@ -203,7 +203,15 @@ fn registered_ty(declared_registers: &DeclaredRegisters, reg: i32) -> (bool, Opt
 /// Unites declared local types onto bare set-local/local
 /// items (Java `uniteLocalsDeclarationTypes`; list
 /// elements and loop init/step elements only, mirroring
-/// the legacy walk; declaration-wrapped forms untouched).
+/// the legacy walk). Declaration-wrapped forms take the
+/// final registered type too: Java's `DeclarationAVM2Item`
+/// is one shared mutable object per register, so a later
+/// conflicting assignment widens the printed declaration
+/// itself (`AVM2Code.java:2363-2365`); the IR snapshot
+/// froze the first-seen type into the wrapped statement,
+/// printing e.g. `var _loc9_: Her = this;` for a register
+/// later reused as a `Number`, which recompiled into a
+/// coercion of the number to `Her`.
 pub fn unite_locals_declaration_types_ir(
     items: &mut [Stmt],
     declared_registers: &DeclaredRegisters,
@@ -214,8 +222,12 @@ pub fn unite_locals_declaration_types_ir(
                 reg, ty, declared, ..
             } => {
                 let (present, dty) = registered_ty(declared_registers, *reg);
-                if !*declared && present {
-                    *ty = dty;
+                if present {
+                    *ty = if *declared {
+                        Some(declared_ty(dty.as_ref()))
+                    } else {
+                        dty
+                    };
                 }
             }
             Stmt::Expr(e) => {
@@ -242,22 +254,28 @@ fn unite_expr_top(expr: &ExprRef, declared_registers: &DeclaredRegisters) -> Exp
         ExprKind::Local {
             reg,
             computed,
-            declared_ty,
+            ty,
+            declared_ty: declared,
             ..
         } => {
-            if declared_ty.is_some() {
-                return expr.clone();
-            }
             let (present, dty) = registered_ty(declared_registers, *reg);
             if !present {
                 return expr.clone();
             }
+            // Declaration copies carry the shared final type
+            // (see `unite_locals_declaration_types_ir`); plain
+            // reads keep the united expression type.
+            let (ty, declared_ty) = if declared.is_some() {
+                (ty.clone(), Some(declared_ty(dty.as_ref())))
+            } else {
+                (dty, declared.clone())
+            };
             Expr::at(
                 ExprKind::Local {
                     reg: *reg,
                     computed: computed.clone(),
-                    ty: dty,
-                    declared_ty: declared_ty.clone(),
+                    ty,
+                    declared_ty,
                 },
                 expr.line,
             )
@@ -267,26 +285,32 @@ fn unite_expr_top(expr: &ExprRef, declared_registers: &DeclaredRegisters) -> Exp
             value,
             compound_op,
             compound_value,
+            ty,
             hide_value,
-            declared_ty,
+            declared_ty: declared,
             ..
         } => {
-            if declared_ty.is_some() {
-                return expr.clone();
-            }
             let (present, dty) = registered_ty(declared_registers, *reg);
             if !present {
                 return expr.clone();
             }
+            // Declaration copies carry the shared final type
+            // (see `unite_locals_declaration_types_ir`); plain
+            // assignments keep the united expression type.
+            let (ty, declared_ty) = if declared.is_some() {
+                (ty.clone(), Some(declared_ty(dty.as_ref())))
+            } else {
+                (dty, declared.clone())
+            };
             Expr::at(
                 ExprKind::AssignLocal {
                     reg: *reg,
                     value: value.clone(),
                     compound_op: compound_op.clone(),
                     compound_value: compound_value.clone(),
-                    ty: dty,
+                    ty,
                     hide_value: *hide_value,
-                    declared_ty: declared_ty.clone(),
+                    declared_ty,
                 },
                 expr.line,
             )
