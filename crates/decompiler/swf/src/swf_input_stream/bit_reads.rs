@@ -38,7 +38,12 @@ impl SwfInputStream<'_> {
         }
         for bit in 0..n_bits {
             let nb = i64::from((self.temp_byte >> (7 - self.bit_pos)) & 1);
-            ret += nb << (n_bits - 1 - bit);
+            // `wrapping_shl`: malformed tags can declare
+            // bit widths past 64 (e.g. a raw-u8 glyph-bits
+            // field); Java `int` shifts mask instead of
+            // throwing, and valid widths (<= 32) are
+            // unaffected.
+            ret += nb.wrapping_shl(u32::try_from(n_bits - 1 - bit).unwrap_or(u32::MAX));
             self.bit_pos += 1;
             if self.bit_pos == 8 {
                 self.bit_pos = 0;

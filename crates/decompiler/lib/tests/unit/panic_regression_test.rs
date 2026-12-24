@@ -89,6 +89,18 @@ fn swf_stream_available_after_skip_past_end_is_zero() {
 }
 
 #[test]
+fn bit_read_wide_widths_do_not_shift_panic() {
+    // Malformed DefineText glyphBits is a raw u8: widths
+    // past 64 shifted with overflow pre-fix.
+    let mut stream = SwfInputStream::new(&[0xff; 40]);
+    assert!(stream.read_ub(200).is_ok());
+    let mut stream = SwfInputStream::new(&[0xff; 40]);
+    assert!(stream.read_sb(200).is_ok());
+    let mut stream = SwfInputStream::new(&[0xff; 4]);
+    assert!(stream.read_ub(200).is_err());
+}
+
+#[test]
 fn byte_array_range_windows_clamp_to_backing_array() {
     let array: Arc<[u8]> = Arc::from(vec![1, 2, 3]);
     let range = ByteArrayRange::range(array.clone(), 10, 5);
