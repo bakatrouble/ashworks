@@ -40,6 +40,8 @@ mod morph;
 mod morph_records;
 mod scene;
 mod scene_depth;
+mod scene_depth_trim;
+mod scene_depth_work;
 mod scene_layers;
 
 use depth::sprite_rect_wh;

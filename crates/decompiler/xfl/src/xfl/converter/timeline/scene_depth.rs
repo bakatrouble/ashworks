@@ -7,19 +7,19 @@
 //! merge assigns outline colors / uniqueIDs / imported
 //! numbering in the original call order.
 
-use ash_xfl::{Frame as XflFrame, Layer, LayerType, RawAttrs};
+use ash_xfl::{Layer, LayerType, RawAttrs};
 
 use crate::xfl::converter::context::Converter;
+use crate::xfl::converter::symbols_par::rewrite_frames;
 use ffdec_swf::timeline::builder::Timeline;
 
-use super::depth::collapse_depth_frames;
 use super::scene::empty_frame;
-use crate::xfl::converter::symbols_par::rewrite_frames;
+use super::scene_depth_work::{DepthWork, phase_run_depth_work};
 
 /// Depth/mask/ordinary layer assembly (Java
 /// `maxDepth..0` loop body of `convertTimelines`).
 #[derive(Clone, Copy)]
-enum DepthItem {
+pub(super) enum DepthItem {
     Mask {
         depth: i32,
         start: usize,
@@ -38,7 +38,7 @@ enum DepthItem {
     },
 }
 impl DepthItem {
-    fn work_depth(&self) -> i32 {
+    pub(super) fn work_depth(&self) -> i32 {
         match self {
             Self::Mask { depth, .. } | Self::Masked { depth, .. } | Self::Ordinary { depth } => {
                 *depth
@@ -46,7 +46,11 @@ impl DepthItem {
             Self::Fallback { .. } => 0,
         }
     }
-    fn work_range(&self, scene_start: usize, scene_end: usize) -> std::ops::RangeInclusive<usize> {
+    pub(super) fn work_range(
+        &self,
+        scene_start: usize,
+        scene_end: usize,
+    ) -> std::ops::RangeInclusive<usize> {
         match self {
             Self::Mask { start, end, .. } | Self::Masked { start, end, .. } => *start..=*end,
             Self::Fallback { .. } => 0..=0,
@@ -54,17 +58,15 @@ impl DepthItem {
         }
     }
 }
-struct DepthPlan {
+pub(super) struct DepthPlan {
     spans_empty: bool,
-    covered_by_mask: bool,
-}
-struct DepthWork {
-    frames: Vec<XflFrame>,
-    uids: u32,
-    imported: Vec<(i32, String)>,
-    names_inserted: Vec<(i32, String)>,
-    files_diff: Vec<(String, Vec<u8>)>,
-    dat_diff: Vec<(String, Vec<u8>)>,
+    /// Frame ranges this depth is inside a mask span for
+    /// (mask depth itself included, Java's
+    /// `depthToFrames.clear` coverage): ordinary work for
+    /// these frames was already emitted as mask/masked
+    /// layers, so ordinary frames are trimmed to the
+    /// uncovered remainder (`XFLConverter.java:5373-5403`).
+    pub(super) covered: Vec<(usize, usize)>,
 }
 
 pub(super) fn convert_depth_layers(
@@ -77,7 +79,7 @@ pub(super) fn convert_depth_layers(
     index: &mut i32,
 ) {
     let (items, plans) = phase_discover_depth_spans(timeline, scene_start, scene_end, frame_count);
-    let results = phase_run_depth_work(converter, timeline, &items, scene_start, scene_end);
+    let results = phase_run_depth_work(converter, timeline, &items, scene_start, scene_end, &plans);
     // Deterministic merge in the original loop order:
     // outline colors, uniqueIDs and imported numbering are
     // assigned here exactly as the sequential loop did.
@@ -223,8 +225,13 @@ fn merge_depth_item(
             let Some(plan) = plans.get(&depth) else {
                 return;
             };
-            if (work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()))
-                && plan.spans_empty
+            // Fully mask-covered depths trim to no frames
+            // (Java's cleared `depthToFrames` bitsets make
+            // `writeLayer` report empty): skip the layer.
+            // A depth with no elements at all and no mask
+            // spans of its own also emits nothing.
+            if work.frames.is_empty()
+                || (plan.spans_empty && work.frames.iter().all(|f| f.elements.is_empty()))
             {
                 return;
             }
@@ -233,9 +240,6 @@ fn merge_depth_item(
             if depth == 1 {
                 raw.insert("current".to_string(), "true".to_string());
                 raw.insert("isSelected".to_string(), "true".to_string());
-            }
-            if plan.covered_by_mask && !plan.spans_empty {
-                return;
             }
             layers.push(Layer {
                 name: Some(format!("Layer {}", *index + 1)),
@@ -319,69 +323,34 @@ fn phase_discover_depth_spans(
             }
             items.push(DepthItem::Fallback { end: *end });
         }
-        // Depths inside a mask span whose layer was already
-        // emitted as masked are skipped by Java's
-        // depthToFrames clearing; detect via handled spans
-        // (state after this depth's spans, as in the
-        // original sequential loop).
-        let covered_by_mask = handled_mask_spans.iter().any(|(mask_depth, start, end)| {
+        plans.insert(
+            depth,
+            DepthPlan {
+                spans_empty: spans.is_empty(),
+                covered: Vec::new(),
+            },
+        );
+        items.push(DepthItem::Ordinary { depth });
+    }
+    // Mask coverage per depth (Java's `depthToFrames.clear`
+    // ranges, `XFLConverter.java:5373-5403`): a depth inside
+    // a handled span `[mask_depth, clip)` — the mask depth
+    // itself included — has its span frames already emitted
+    // as mask/masked layers. Computed after the loop so
+    // spans discovered at lower depths (processed later in
+    // the descending loop) cover correctly.
+    for (depth, plan) in &mut plans {
+        for (mask_depth, start, end) in &handled_mask_spans {
             let clip = timeline
                 .frames
                 .get(*start)
                 .and_then(|f| f.layer(*mask_depth))
                 .map_or(*mask_depth, |s| s.clip_depth);
-            depth > *mask_depth && depth < clip && *start <= scene_end && *end >= scene_start
-        });
-        plans.insert(
-            depth,
-            DepthPlan {
-                spans_empty: spans.is_empty(),
-                covered_by_mask,
-            },
-        );
-        items.push(DepthItem::Ordinary { depth });
+            if *depth >= *mask_depth && *depth < clip && *start <= scene_end && *end >= scene_start
+            {
+                plan.covered.push((*start, *end));
+            }
+        }
     }
     (items, plans)
-}
-
-fn phase_run_depth_work(
-    converter: &mut Converter<'_>,
-    timeline: &Timeline,
-    items: &[DepthItem],
-    scene_start: usize,
-    scene_end: usize,
-) -> Vec<DepthWork> {
-    let pool = converter.scene_pool_shared();
-    let template = converter.worker_clone();
-    let base_files_len = template.files.len();
-    let base_dat_len = template.dat_files.len();
-    let results: Vec<DepthWork> = {
-        use rayon::prelude::*;
-        pool.install(|| {
-            items
-                .par_iter()
-                .map(|item| {
-                    let mut conv = template.worker_clone();
-                    let frames = match item {
-                        DepthItem::Fallback { .. } => Vec::new(),
-                        _ => collapse_depth_frames(
-                            &mut conv,
-                            timeline,
-                            item.work_depth(),
-                            item.work_range(scene_start, scene_end),
-                        ),
-                    };
-                    DepthWork {
-                        frames,
-                        uids: conv.uid_sentinel.unwrap_or(0),
-                        imported: std::mem::take(&mut conv.imported_events),
-                        names_inserted: std::mem::take(&mut conv.names_inserted),
-                        files_diff: conv.files.split_off(base_files_len),
-                        dat_diff: conv.dat_files.split_off(base_dat_len),
-                    }
-                })
-                .collect()
-        })
-    };
-    results
 }
