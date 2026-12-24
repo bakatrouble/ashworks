@@ -23,6 +23,7 @@ use crate::xfl::progress::XflPhase;
 use ffdec_avm2::abc::types::method_body::batch::build_decompile_pool;
 use ffdec_avm2::abc::types::method_body::install_panic_message_hook;
 
+#[derive(Default)]
 struct SymbolWork {
     symbol: Option<(String, SymbolItem)>,
     colors: u32,
@@ -115,7 +116,7 @@ fn merge(
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take()
-            .unwrap_or_else(|| panic!("every symbol processed"));
+            .unwrap_or_default();
         // Real counter assignment in character order — the
         // exact sequence the sequential loop produced.
         let colors: Vec<String> = (0..work.colors)

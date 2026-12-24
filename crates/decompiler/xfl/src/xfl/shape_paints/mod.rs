@@ -162,8 +162,8 @@ fn records_from_segments(
                 result.push(ShapeRecord::StyleChange(move_record));
             }
             PathSegment::LineTo(pt) => {
-                let delta_x = java_round_i32(pt.x) - x;
-                let delta_y = java_round_i32(pt.y) - y;
+                let delta_x = java_round_i32(pt.x).wrapping_sub(x);
+                let delta_y = java_round_i32(pt.y).wrapping_sub(y);
                 if delta_x != 0 || delta_y != 0 {
                     result.push(ShapeRecord::Straight(StraightEdgeRecord {
                         general_line_flag: true,
@@ -172,8 +172,8 @@ fn records_from_segments(
                         ..StraightEdgeRecord::default()
                     }));
                 }
-                x += delta_x;
-                y += delta_y;
+                x = x.wrapping_add(delta_x);
+                y = y.wrapping_add(delta_y);
             }
             PathSegment::QuadTo(ctrl, end) => {
                 let cx = java_round_i32(ctrl.x);
@@ -181,10 +181,10 @@ fn records_from_segments(
                 let end_x = java_round_i32(end.x);
                 let end_y = java_round_i32(end.y);
                 let edge = CurvedEdgeRecord {
-                    control_delta_x: cx - x,
-                    control_delta_y: cy - y,
-                    anchor_delta_x: end_x - cx,
-                    anchor_delta_y: end_y - cy,
+                    control_delta_x: cx.wrapping_sub(x),
+                    control_delta_y: cy.wrapping_sub(y),
+                    anchor_delta_x: end_x.wrapping_sub(cx),
+                    anchor_delta_y: end_y.wrapping_sub(cy),
                     ..CurvedEdgeRecord::default()
                 };
                 x = end_x;

@@ -348,38 +348,3 @@ fn as2_define_function_oversized_code_size_does_not_panic() {
     // asserted on the invalid container range).
     let _ret = translate_as2_bytes(&bytes, 5);
 }
-
-#[test]
-fn avm2_execute_huge_arg_count_on_empty_stack_completes() {
-    use std::rc::Rc;
-
-    use ffdec_avm2::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-    use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
-    use ffdec_avm2::abc::avm2::instructions::avm2_instructions;
-    use ffdec_avm2::abc::avm2::instructions::ins_behavior::behavior_for;
-    use ffdec_avm2::abc::avm2::local_data_area::LocalDataArea;
-
-    use crate::avm2_property_fixture::make_abc;
-
-    let abc_rc = Rc::new(make_abc());
-    let constants = Avm2ConstantPool::new(abc_rc);
-    let ins =
-        Avm2Instruction::new_with_code(0, avm2_instructions::CallSuper, vec![0, 1_000_000_000]);
-    let mut lda = LocalDataArea::new();
-    assert!(
-        behavior_for(avm2_instructions::CallSuper)
-            .expect("registered")
-            .execute(&mut lda, &constants, &ins)
-            .expect("execute ok")
-    );
-    assert_eq!(lda.operand_stack.len(), 1);
-
-    let ins = Avm2Instruction::new_with_code(0, avm2_instructions::ApplyType, vec![1_000_000_000]);
-    let mut lda = LocalDataArea::new();
-    assert!(
-        !behavior_for(avm2_instructions::ApplyType)
-            .expect("registered")
-            .execute(&mut lda, &constants, &ins)
-            .expect("execute ok")
-    );
-}

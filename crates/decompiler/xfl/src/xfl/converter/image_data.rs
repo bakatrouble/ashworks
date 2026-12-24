@@ -116,6 +116,9 @@ fn png_chunk(out: &mut Vec<u8>, kind: [u8; 4], data: &[u8]) {
 #[must_use]
 pub fn encode_png_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     use std::io::Write as _;
+    if width == 0 || height == 0 {
+        return Vec::new();
+    }
     let mut raw = Vec::with_capacity((rgba.len()) + wrap_usize_u32(height));
     let row_len = wrap_usize_u32(width) * 4;
     for row in rgba.chunks(row_len) {
@@ -148,7 +151,12 @@ fn lossless_to_rgba(
     let data = zlib_decompress(zlib_data)?;
     let pixel_width = usize::try_from(width).ok()?;
     let pixel_height = usize::try_from(height).ok()?;
-    let mut rgba = Vec::with_capacity(pixel_width * pixel_height * 4);
+    let pixel_count = pixel_width.checked_mul(pixel_height)?;
+    let pixel_bytes = pixel_count.checked_mul(4)?;
+    if pixel_count == 0 {
+        return None;
+    }
+    let mut rgba = Vec::with_capacity(pixel_bytes.min(data.len().saturating_mul(4)));
     match format {
         3 => {
             // 8-bit colormapped (Lossless2: ARGB
@@ -157,7 +165,7 @@ fn lossless_to_rgba(
             let entry_len = palette_entry_len;
             let palette = &data.get(..entries * entry_len)?;
             let indices = &data[entries * entry_len..];
-            for index in indices.iter().take(pixel_width * pixel_height) {
+            for index in indices.iter().take(pixel_count) {
                 let base = usize::from(*index) * entry_len;
                 let entry = palette.get(base..base + entry_len)?;
                 if entry_len == 4 {
@@ -168,12 +176,7 @@ fn lossless_to_rgba(
             }
         }
         4 => {
-            for chunk in data
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .take(pixel_width * pixel_height)
-            {
+            for chunk in data.as_chunks::<2>().0.iter().take(pixel_count) {
                 let value = u16::from_be_bytes([chunk[0], chunk[1]]);
                 let r = wrap_u8_u16((value >> 10) & 0x1F);
                 let g = wrap_u8_u16((value >> 5) & 0x1F);
@@ -187,18 +190,13 @@ fn lossless_to_rgba(
             }
         }
         5 => {
-            for chunk in data
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .take(pixel_width * pixel_height)
-            {
+            for chunk in data.as_chunks::<4>().0.iter().take(pixel_count) {
                 rgba.extend_from_slice(&[chunk[1], chunk[2], chunk[3], chunk[0]]);
             }
         }
         _ => return None,
     }
-    if rgba.len() != pixel_width * pixel_height * 4 {
+    if rgba.len() != pixel_bytes {
         return None;
     }
     Some((width.cast_unsigned(), height.cast_unsigned(), rgba))

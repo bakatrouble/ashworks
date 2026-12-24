@@ -220,9 +220,9 @@ fn merge_depth_item(
             }
         }
         DepthItem::Ordinary { depth } => {
-            let plan = plans
-                .get(&depth)
-                .unwrap_or_else(|| panic!("depth plan recorded for {depth}"));
+            let Some(plan) = plans.get(&depth) else {
+                return;
+            };
             if (work.frames.is_empty() || work.frames.iter().all(|f| f.elements.is_empty()))
                 && plan.spans_empty
             {

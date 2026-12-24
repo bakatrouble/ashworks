@@ -166,6 +166,7 @@ mod morph_shape_fixer_test;
 mod name_scan_test;
 mod pack_render_test;
 mod packer_bitmap_test;
+mod panic_regression2_test;
 mod panic_regression_test;
 mod pcode_container_test;
 mod pcode_lexer_test;
