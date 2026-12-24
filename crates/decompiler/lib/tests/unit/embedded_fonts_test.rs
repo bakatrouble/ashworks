@@ -236,6 +236,35 @@ fn duplicate_codes_remap_to_pua() {
 }
 
 #[test]
+fn font_glyph0_real_char_shifts_behind_notdef() {
+    // Fonts without a `.notdef` at glyph 0 (e.g. a CJK subset
+    // starting at U+30A4): the exported cmap must still map
+    // glyph 0's character (readers treat gid-0 as missing).
+    let swf = minimal_swf();
+    let mut tag = DefineFont2Tag::new();
+    tag.font_id = 12;
+    tag.font_name = "NoNotdef".to_string();
+    tag.font_flags_has_layout = true;
+    tag.font_flags_wide_codes = true;
+    tag.font_ascent = 800;
+    tag.font_descent = 200;
+    tag.glyph_shape_table = vec![rect_glyph(1), curve_glyph(1)];
+    tag.code_table = vec![0x30A4, 65];
+    tag.font_advance_table = vec![700, 650];
+
+    let font_ref = FontTagRef::DefineFont2(&tag);
+    let bytes = export_font_ttf(&swf, &font_ref).expect("ttf bytes");
+    let face = ttf_parser::Face::parse(&bytes, 0).expect("ttf parses");
+    assert_eq!(face.number_of_glyphs(), 3, "synthetic .notdef prepended");
+    assert_eq!(
+        face.glyph_index('\u{30A4}').map(|g| g.0),
+        Some(1),
+        "glyph-0 char maps behind .notdef"
+    );
+    assert_eq!(face.glyph_index('A').map(|g| g.0), Some(2));
+}
+
+#[test]
 fn font_without_glyphs_produces_no_file() {
     let swf = minimal_swf();
     let tag = DefineFont2Tag::new();
