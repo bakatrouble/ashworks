@@ -353,7 +353,7 @@ impl<'a> Lowerer<'a> {
                         parent_frame,
                     )?
                 } else {
-                    sprite_id
+                    self.graphic_sprite_char(symbol, sprite_id)
                 };
                 let own = element.matrix.unwrap_or_default();
                 let color_transform = element.color.as_ref().and_then(cxform);

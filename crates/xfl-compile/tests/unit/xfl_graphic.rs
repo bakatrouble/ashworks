@@ -321,16 +321,19 @@ pub(super) fn root_sequence(tags: &[swf::Tag<'_>]) -> Vec<u16> {
 }
 
 /// (sound id, sync event, loops) of one sprite's StartSounds.
+/// A silent single-shape variant flattens to its shape character
+/// (`single_shape_in_snapshot`), which carries no sounds.
 pub(super) fn sprite_sounds(
     tags: &[swf::Tag<'_>],
     sprite_id: u16,
 ) -> Vec<(u16, swf::SoundEvent, u16)> {
-    tags.iter()
-        .find_map(|t| match t {
-            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
-            _ => None,
-        })
-        .expect("variant sprite")
+    let Some(sprite) = tags.iter().find_map(|t| match t {
+        swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+        _ => None,
+    }) else {
+        return Vec::new();
+    };
+    sprite
         .tags
         .iter()
         .filter_map(|t| match t {

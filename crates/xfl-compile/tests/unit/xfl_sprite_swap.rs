@@ -44,14 +44,18 @@ fn sprite_tokens(lowerer: &ash_xfl_compile::Lowerer<'_>, sprite_id: u16) -> Vec<
 }
 
 fn inner(name: &str) -> ash_xfl::SymbolItem {
-    symbol_with(
+    // Genuine sprite (MovieClip) symbols: single-shape graphics
+    // flatten to shape characters and no longer swap as sprites.
+    let mut symbol = symbol_with(
         name,
         timeline_with(vec![layer_with(
             "L",
             ash_xfl::LayerType::Normal,
             vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
         )]),
-    )
+    );
+    symbol.symbol_type = ash_xfl::SymbolType::MovieClip;
+    symbol
 }
 
 #[test]

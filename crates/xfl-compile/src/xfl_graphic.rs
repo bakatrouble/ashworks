@@ -119,6 +119,78 @@ fn frame_snapshots<'t>(tags: &[swf::Tag<'t>]) -> Vec<Vec<swf::Tag<'t>>> {
     snapshots
 }
 
+impl Lowerer<'_> {
+    /// A snapshot that is exactly one plain placement of a shape
+    /// character at identity with no other placement state: the
+    /// instance can place the shape character directly (a Graphic
+    /// display object, as Flash authoring emits for single-shape
+    /// graphics) instead of a single-frame wrapper sprite.
+    /// Wrapper sprites are MovieClips: timeline rewinds that swap
+    /// characters at a depth then keep the wrong character, since
+    /// player rewind survival checks the character id for Graphic
+    /// children but not for MovieClip children (Ruffle
+    /// `survives_rewind`). Direct shape placement needs no variant
+    /// sprite in the first place.
+    fn single_shape_in_snapshot(&self, snapshot: &[swf::Tag<'_>]) -> Option<u16> {
+        let [swf::Tag::PlaceObject(place)] = snapshot else {
+            return None;
+        };
+        let (swf::PlaceObjectAction::Place(id) | swf::PlaceObjectAction::Replace(id)) =
+            place.action
+        else {
+            return None;
+        };
+        if place.matrix.is_some_and(|m| m != swf::Matrix::IDENTITY)
+            || place.color_transform.is_some()
+            || place.ratio.is_some()
+            || place.name.is_some()
+            || place.clip_depth.is_some()
+            || place.class_name.is_some()
+            || place.filters.as_ref().is_some_and(|f| !f.is_empty())
+            || place.background_color.is_some()
+            || place.blend_mode.is_some()
+            || place.clip_actions.is_some()
+            || place.has_image
+            || place.is_bitmap_cached == Some(true)
+            || place.is_visible == Some(false)
+            || place.amf_data.is_some()
+        {
+            return None;
+        }
+        self.defs
+            .iter()
+            .any(|t| matches!(t, swf::Tag::DefineShape(shape) if shape.id == id))
+            .then_some(id)
+    }
+
+    /// Single-frame sprite (by character id) whose only frame is a
+    /// [`single_shape_in_snapshot`] snapshot: its shape character.
+    pub(crate) fn single_shape_sprite_char(&self, sprite_id: u16) -> Option<u16> {
+        let sprite = self.defs.iter().find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id && s.num_frames == 1 => Some(s),
+            _ => None,
+        })?;
+        let snapshots = frame_snapshots(&sprite.tags);
+        let [snapshot] = snapshots.as_slice() else {
+            return None;
+        };
+        self.single_shape_in_snapshot(snapshot)
+    }
+
+    /// Plain (non-baked) graphic placement character: single-shape
+    /// graphic symbols place their shape directly (see
+    /// [`Self::single_shape_in_snapshot`]); everything else keeps
+    /// the symbol sprite.
+    pub(crate) fn graphic_sprite_char(&self, symbol: &SymbolItem, sprite_id: u16) -> u16 {
+        if symbol.symbol_type == ash_xfl::SymbolType::Graphic {
+            self.single_shape_sprite_char(sprite_id)
+                .unwrap_or(sprite_id)
+        } else {
+            sprite_id
+        }
+    }
+}
+
 impl<'a> Lowerer<'a> {
     /// Single-frame variant sprite of `symbol` showing
     /// graphic frame for the given loop spec at this parent
@@ -201,6 +273,10 @@ impl<'a> Lowerer<'a> {
             && let Some(head) = head_tag
         {
             snapshot.insert(at, head);
+        }
+        if let Some(shape_id) = self.single_shape_in_snapshot(&snapshot) {
+            self.graphic_variants.insert(key, shape_id);
+            return Some(shape_id);
         }
         let id = self.alloc()?;
         let mut tags: Vec<swf::Tag<'a>> = snapshot;

@@ -294,14 +294,15 @@ fn mp3_stream_trim_drops_whole_frames_before_in_point() {
 }
 
 /// (head index, block indexes) of stream tags in one sprite def.
+/// A dry single-shape variant flattens to its shape character,
+/// which carries no stream tags.
 fn sprite_stream_tags(tags: &[swf::Tag<'_>], sprite_id: u16) -> (Vec<usize>, Vec<usize>) {
-    let sprite = tags
-        .iter()
-        .find_map(|t| match t {
-            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
-            _ => None,
-        })
-        .expect("variant sprite");
+    let Some(sprite) = tags.iter().find_map(|t| match t {
+        swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+        _ => None,
+    }) else {
+        return (Vec::new(), Vec::new());
+    };
     let mut heads = Vec::new();
     let mut blocks = Vec::new();
     for (i, tag) in sprite.tags.iter().enumerate() {

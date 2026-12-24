@@ -30,6 +30,7 @@ mod xfl_grad_filters;
 mod xfl_gradient;
 mod xfl_gradient_morph;
 mod xfl_graphic;
+mod xfl_graphic_flatten;
 mod xfl_graphic_tween;
 mod xfl_hint_group;
 mod xfl_hint_morph;
