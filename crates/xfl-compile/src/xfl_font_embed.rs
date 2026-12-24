@@ -225,8 +225,10 @@ impl<'a> Lowerer<'a> {
     /// Embedded font character for a library-font dynamic
     /// face: system bytes by the item's `font` family +
     /// run style, glyphs for the authored subset, tag
-    /// named by the library item name. Deduped by
-    /// (name, bold, italic) alongside device fonts.
+    /// named by the library item name. Shares the one
+    /// embedded font per (name, bold, italic) with
+    /// static text: a fuller charset appends missing
+    /// glyphs in place instead of shadowing by name.
     pub(crate) fn library_font_char(
         &mut self,
         item: &'a ash_xfl::FontItem,
@@ -234,10 +236,7 @@ impl<'a> Lowerer<'a> {
         bold: bool,
         italic: bool,
     ) -> Option<u16> {
-        let key = (display_name.to_string(), bold, italic);
-        if let Some(id) = self.font_ids.get(&key) {
-            return Some(*id);
-        }
+        let key: crate::xfl_static_text::SharedFontKey = (display_name.to_string(), bold, italic);
         let Some((range_set, extra_set)) = authored_embed_charset(item) else {
             self.note_font_gate(format!(
                 "library font '{display_name}' has no embeddable charset"
@@ -258,6 +257,39 @@ impl<'a> Lowerer<'a> {
             ));
             return None;
         };
+        if let Some(shared_id) = self.shared_fonts.get(&key).map(|f| f.id) {
+            let missing: Vec<char> = charset
+                .iter()
+                .copied()
+                .filter(|c| {
+                    !self
+                        .shared_fonts
+                        .get(&key)
+                        .is_some_and(|f| f.data.glyphs.contains_key(c))
+                })
+                .collect();
+            if missing.is_empty() {
+                return Some(shared_id);
+            }
+            let Ok(transcode) = ash_media::font::transcode_font(
+                &bytes,
+                &ash_media::font::FontOptions::default(),
+                &missing,
+            ) else {
+                self.note_font_gate(format!(
+                    "font transcoding failed for library font '{display_name}'"
+                ));
+                return None;
+            };
+            if let Some(missing_ch) = transcode.set.missing.iter().find(|c| extra_set.contains(c)) {
+                self.note_font_gate(format!(
+                    "library font '{display_name}' lacks authored glyph '{missing_ch}'"
+                ));
+                return None;
+            }
+            self.append_shared_font(&key, &transcode.set)?;
+            return Some(shared_id);
+        }
         let Ok(transcode) = ash_media::font::transcode_font(
             &bytes,
             &ash_media::font::FontOptions::default(),
@@ -286,14 +318,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let id = self.alloc()?;
-        let mut font = ash_media::font::to_swf_font(
-            &transcode.set,
-            swf::SwfStr::from_utf8_str(display_name),
-            2,
-        );
-        font.id = id;
-        self.font_ids.insert(key, id);
-        self.defs.push(swf::Tag::DefineFont2(Box::new(font)));
+        self.create_shared_font(&key, id, &transcode.set);
         Some(id)
     }
 }

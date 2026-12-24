@@ -286,6 +286,30 @@ fn genco_xml_escaping_diffs_are_benign_and_parse_equal() {
 }
 
 #[test]
+fn text_element_width_height_come_from_raw_attrs_when_present() {
+    // Decompiler export carries width/height in the
+    // element raw attrs (and the model TextData):
+    // the writer must emit them (dropping them made
+    // recompiled dynamic fields 80 twips wide).
+    let mut document = roundtrip_document();
+    let element = &mut document.timelines[0].layers[0].frames[0].elements[1];
+    element.raw_attrs = raw(&[("width", "78"), ("height", "15")]);
+    let xml = document_to_xml(&document);
+    assert!(xml.contains("width=\"78\""), "xml: {xml}");
+    assert!(xml.contains("height=\"15\""), "xml: {xml}");
+    assert!(!xml.contains("width=\"100\""), "raw wins: {xml}");
+
+    // A raw "0" (empty static text) stays 0 even
+    // though the model width is nonzero.
+    let mut document = roundtrip_document();
+    let element = &mut document.timelines[0].layers[0].frames[0].elements[1];
+    element.raw_attrs = raw(&[("width", "0"), ("height", "0")]);
+    let xml = document_to_xml(&document);
+    assert!(xml.contains("width=\"0\""), "xml: {xml}");
+    assert!(xml.contains("height=\"0\""), "xml: {xml}");
+}
+
+#[test]
 fn document_and_symbol_round_trip_through_writer() {
     let document = roundtrip_document();
     let xml = document_to_xml(&document);

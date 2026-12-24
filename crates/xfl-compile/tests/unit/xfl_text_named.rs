@@ -37,6 +37,10 @@ fn named_device_face_dynamic_lowers_empty_device_font() {
     assert_eq!(font.flags, swf::FontFlag::HAS_WIDE_CODES);
     let edit = edit_text(&lowerer);
     assert_eq!(edit.font_id(), Some(font.id));
+    assert!(
+        !edit.use_outlines(),
+        "device fonts substitute in the player"
+    );
     let initial_sw = edit.initial_text().expect("initial text");
     let initial = String::from_utf8_lossy(initial_sw.as_bytes()).into_owned();
     assert!(

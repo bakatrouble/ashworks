@@ -69,6 +69,14 @@ impl<'a> Lowerer<'a> {
         if let Some(id) = self.font_ids.get(&key) {
             return Some(*id);
         }
+        // An embedded shared font already carries this
+        // face (static/dynamic union); reuse it instead
+        // of emitting an empty same-name device font.
+        if let Some(shared) = self.shared_fonts.get(&key) {
+            let id = shared.id;
+            self.font_ids.insert(key, id);
+            return Some(id);
+        }
         let id = self.alloc()?;
         self.font_ids.insert(key, id);
         let mut flags = swf::FontFlag::HAS_WIDE_CODES;
@@ -118,19 +126,37 @@ impl<'a> Lowerer<'a> {
         let run = &data.runs[0];
         let align = crate::xfl_static_text::dynamic_align(run)?;
         let textformat = crate::xfl_static_text::textformat_attrs(run)?;
-        let (font_id, display_face) = self.resolve_field_font(run)?;
+        let (font_id, display_face, embedded) = self.resolve_field_font(run)?;
         let initial = initial_text(align, &textformat, run, display_face);
-        self.emit_edit_text(data, run, font_id, initial)
+        self.emit_edit_text(data, run, font_id, initial, embedded)
             .map(crate::xfl_static_text::TextChar::Char)
     }
 
+    /// Library font item for a run face: exact item name
+    /// first, then the item `font` family (FFDec runs
+    /// carry the family, items are keyed by name — the
+    /// same order `font_bytes_for` uses for static text).
+    fn library_font_item(&self, face: &str) -> Option<&'a ash_xfl::FontItem> {
+        let stripped = face.strip_suffix('*').unwrap_or(face);
+        if let Some(item) = self.library_fonts.get(stripped) {
+            return Some(item);
+        }
+        self.library_fonts.values().copied().find(|item| {
+            item.raw_attrs
+                .get("font")
+                .is_some_and(|f| f.trim() == stripped)
+        })
+    }
+
     /// Field font for one run: library faces (exact name,
-    /// or FFDec `*` marker by stripped name) embed; unknown
-    /// `*` markers and empty faces gate; device faces
-    /// publish empty fonts keyed by name+style, generics
-    /// keep their landed style-ignoring shape. Returns the
-    /// font id and the display face for initial HTML.
-    fn resolve_field_font(&mut self, run: &'a ash_xfl::TextRun) -> Option<(u16, &'a str)> {
+    /// family, or FFDec `*` marker by stripped name)
+    /// embed; unknown `*` markers and empty faces gate;
+    /// device faces publish empty fonts keyed by
+    /// name+style, generics keep their landed
+    /// style-ignoring shape. Returns the font id, the
+    /// display face for initial HTML, and whether the
+    /// font carries embedded glyphs.
+    fn resolve_field_font(&mut self, run: &'a ash_xfl::TextRun) -> Option<(u16, &'a str, bool)> {
         let face = run.face.as_deref()?;
         if face.is_empty() {
             return None;
@@ -139,11 +165,12 @@ impl<'a> Lowerer<'a> {
         let italic = crate::xfl_static_text::run_flag(run, "italic");
         let generic = matches!(face, "_sans" | "_serif" | "_typewriter");
         let stripped = face.strip_suffix('*').unwrap_or(face);
-        let library_item = self.library_fonts.get(stripped).copied();
+        let library_item = self.library_font_item(face);
         if let Some(item) = library_item {
             return Some((
                 self.library_font_char(item, stripped, bold, italic)?,
                 stripped,
+                true,
             ));
         }
         if face.ends_with('*') {
@@ -154,7 +181,7 @@ impl<'a> Lowerer<'a> {
         } else {
             (bold, italic)
         };
-        Some((self.font_char(face, style_bold, style_italic)?, face))
+        Some((self.font_char(face, style_bold, style_italic)?, face, false))
     }
 
     /// Multi-run dynamic text: field format and font come
@@ -190,7 +217,7 @@ impl<'a> Lowerer<'a> {
                 return None;
             }
             let stripped = face.strip_suffix('*').unwrap_or(face);
-            let is_library = self.library_fonts.contains_key(stripped);
+            let is_library = self.library_font_item(face).is_some();
             if face.ends_with('*') && !is_library {
                 return None;
             }
@@ -199,20 +226,20 @@ impl<'a> Lowerer<'a> {
             displays.push(if is_library { stripped } else { face });
         }
         let html = multi_run_html(data, &displays, &wraps);
-        let (font_id, _) = self.resolve_field_font(first)?;
+        let (font_id, _, embedded) = self.resolve_field_font(first)?;
         // Emit embedded chars for library runs beyond the
         // field run (deduped by item+style) so HTML faces
         // resolve against glyphs present in the SWF.
         for run in &data.runs[1..] {
             let face = run.face.as_deref()?;
             let stripped = face.strip_suffix('*').unwrap_or(face);
-            if let Some(item) = self.library_fonts.get(stripped).copied() {
+            if let Some(item) = self.library_font_item(face) {
                 let (bold, italic) = effective_style(run, face);
                 self.library_font_char(item, stripped, bold, italic)?;
             }
         }
         let html: &'a str = Box::leak(html.into_boxed_str());
-        self.emit_edit_text(data, first, font_id, html)
+        self.emit_edit_text(data, first, font_id, html, embedded)
     }
 
     /// Emit the `DefineEditText` tail shared by the
@@ -224,6 +251,7 @@ impl<'a> Lowerer<'a> {
         run: &'a ash_xfl::TextRun,
         font_id: u16,
         initial: &'a str,
+        embedded: bool,
     ) -> Option<u16> {
         // Field attrs (FFDec classic export vocabulary):
         // malformed maxCharacters gates before allocation.
@@ -291,6 +319,10 @@ impl<'a> Lowerer<'a> {
             .with_is_selectable(!not_selectable)
             .with_is_multiline(multiline)
             .with_is_word_wrap(multiline)
+            // Embedded library fonts publish with glyph
+            // outlines (Flash `useOutlines`); device faces
+            // substitute by name in the player.
+            .with_use_outlines(embedded)
             .with_is_html(true);
         self.defs.push(swf::Tag::DefineEditText(Box::new(edit)));
         Some(id)

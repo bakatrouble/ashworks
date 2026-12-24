@@ -11,11 +11,17 @@
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
+pub(crate) use crate::xfl_static_font::{
+    dynamic_align, fmt_points, resolve_font_bytes, run_flag, textformat_attrs,
+};
 use std::collections::{BTreeSet, HashMap};
-use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
 
 /// Cache key: authored face, style flags, exact charset.
 pub(crate) type StaticFontKey = (String, bool, bool, Vec<char>);
+
+/// Shared embedded-font key: authored face + style
+/// flags (charset grows append-only in place).
+pub(crate) type SharedFontKey = (String, bool, bool);
 
 /// Per-char (glyph index, advance in 1024-EM tag units).
 type GlyphMap = HashMap<char, (u32, u16)>;
@@ -28,11 +34,13 @@ pub(crate) struct FontData {
     pub(crate) descent: u16,
 }
 
-/// One embedded static font as cached on the `Lowerer`.
+/// One embedded shared font as cached on the
+/// `Lowerer`: one per (face, style) across static
+/// and dynamic text, glyphs appended in place.
 #[derive(Clone)]
 pub(crate) struct EmbeddedFont {
     pub(crate) id: u16,
-    data: FontData,
+    pub(crate) data: FontData,
 }
 
 /// A font planned for emission: allocated id + layout data.
@@ -52,8 +60,7 @@ pub(crate) enum StaticAlign {
 }
 
 /// One validated static run segment awaiting its records.
-pub(crate) struct Plan<'a> {
-    pub(crate) face: &'a str,
+pub(crate) struct Plan {
     pub(crate) key: StaticFontKey,
     pub(crate) height: i32,
     pub(crate) color: swf::Color,
@@ -74,131 +81,8 @@ fn scaled_tag(value: i16, units_per_em: u16) -> u16 {
     (f32::from(value) * scale).round().clamp(0.0, 65535.0) as u16
 }
 
-/// Raw font bytes: Flash generics resolve via fontdb generic
-/// families (`FLEX_SYSTEM_FONT_DIRS` honored) with common family
-/// names as fallback; named faces match case-insensitively.
-pub(crate) fn resolve_font_bytes(face: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
-    if !matches!(face, "_sans" | "_serif" | "_typewriter") {
-        return ash_media::font::find_system_font(face, bold, italic).map(|hit| hit.bytes);
-    }
-    let dirs: Vec<std::path::PathBuf> = match std::env::var("FLEX_SYSTEM_FONT_DIRS") {
-        Ok(dirs) if !dirs.is_empty() => dirs
-            .split(':')
-            .filter(|d| !d.is_empty())
-            .map(std::path::PathBuf::from)
-            .collect(),
-        _ => Vec::new(),
-    };
-    let mut db = usvg::fontdb::Database::new();
-    if dirs.is_empty() {
-        db.load_system_fonts();
-    } else {
-        for dir in &dirs {
-            db.load_fonts_dir(dir);
-        }
-    }
-    let family = match face {
-        "_serif" => Family::Serif,
-        "_typewriter" => Family::Monospace,
-        _ => Family::SansSerif,
-    };
-    let id = db.query(&Query {
-        families: &[family],
-        weight: if bold { Weight::BOLD } else { Weight::NORMAL },
-        stretch: Stretch::Normal,
-        style: if italic { Style::Italic } else { Style::Normal },
-    });
-    if let Some(bytes) = id.and_then(|id| face_bytes(&db, id)) {
-        return Some(bytes);
-    }
-    let candidates: &[&str] = match face {
-        "_serif" => &[
-            "Times New Roman",
-            "DejaVu Serif",
-            "Liberation Serif",
-            "Noto Serif",
-        ],
-        "_typewriter" => &[
-            "Courier New",
-            "DejaVu Sans Mono",
-            "Liberation Mono",
-            "Noto Sans Mono",
-        ],
-        _ => &[
-            "Arial",
-            "DejaVu Sans",
-            "Liberation Sans",
-            "Noto Sans",
-            "Helvetica",
-        ],
-    };
-    candidates
-        .iter()
-        .find_map(|c| ash_media::font::find_system_font_in(&dirs, c, bold, italic).map(|h| h.bytes))
-}
-
-/// Font file bytes for one face in `db` (mirrors `find_system_font_in`).
-fn face_bytes(db: &usvg::fontdb::Database, id: usvg::fontdb::ID) -> Option<Vec<u8>> {
-    match &db.face(id)?.source {
-        usvg::fontdb::Source::Binary(data) | usvg::fontdb::Source::SharedFile(_, data) => {
-            Some(data.as_ref().as_ref().to_vec())
-        }
-        usvg::fontdb::Source::File(path) => std::fs::read(path).ok(),
-    }
-}
-
-pub(crate) fn run_flag(run: &ash_xfl::TextRun, name: &str) -> bool {
-    run.raw_attrs.get(name).is_some_and(|v| v == "true")
-}
-
-/// Validated dynamic-text paragraph alignment (XSD enum;
-/// absent = left; unknown values gate, as static).
-pub(crate) fn dynamic_align(run: &ash_xfl::TextRun) -> Option<&'static str> {
-    match run.alignment.as_deref() {
-        None | Some("left") => Some("left"),
-        Some("center") => Some("center"),
-        Some("right") => Some("right"),
-        Some("justify") => Some("justify"),
-        _ => None,
-    }
-}
-
-/// Points formatting for HTML attrs (integers bare).
-pub(crate) fn fmt_points(value: f64) -> String {
-    match value.fract() {
-        0.0 => format!("{}", value as i32),
-        _ => format!("{value}"),
-    }
-}
-
-/// `<textformat>` attributes for a run's nonzero
-/// indent/leftMargin/rightMargin raw attrs (points;
-/// TLF TextFieldHtmlExporter form, LTR mapping:
-/// leftmargin/rightmargin/indent). Empty when all
-/// zero/absent; malformed or non-finite gates.
-pub(crate) fn textformat_attrs(run: &ash_xfl::TextRun) -> Option<Vec<(String, String)>> {
-    let margin = |name: &str| -> Option<f64> {
-        match run.raw_attrs.get(name) {
-            None => Some(0.0),
-            Some(raw) => raw.trim().parse::<f64>().ok().filter(|v| v.is_finite()),
-        }
-    };
-    let margins = [
-        ("leftmargin", margin("leftMargin")?),
-        ("rightmargin", margin("rightMargin")?),
-        ("indent", margin("indent")?),
-    ];
-    Some(
-        margins
-            .into_iter()
-            .filter(|(_, value)| *value != 0.0)
-            .map(|(name, value)| (name.to_string(), fmt_points(value)))
-            .collect(),
-    )
-}
-
 /// Merge run charsets per (face, style) into embed keys.
-fn merged_keys(lines: &[crate::xfl_static_layout::LinePlan<'_>]) -> Vec<StaticFontKey> {
+fn merged_keys(lines: &[crate::xfl_static_layout::LinePlan]) -> Vec<StaticFontKey> {
     let mut keys: Vec<StaticFontKey> = Vec::new();
     for plan in lines.iter().flat_map(|l| &l.plans) {
         let found = keys
@@ -217,7 +101,7 @@ fn merged_keys(lines: &[crate::xfl_static_layout::LinePlan<'_>]) -> Vec<StaticFo
 
 /// Rewrite each run's key to its merged-charset key.
 fn remap_keys(
-    lines: &mut [crate::xfl_static_layout::LinePlan<'_>],
+    lines: &mut [crate::xfl_static_layout::LinePlan],
     keys: &[StaticFontKey],
 ) -> Option<()> {
     for plan in lines.iter_mut().flat_map(|l| &mut l.plans) {
@@ -230,16 +114,9 @@ fn remap_keys(
     Some(())
 }
 
-/// Layout data for one key (cached clone or fresh build).
-fn font_data(
-    key: &StaticFontKey,
-    fresh: &HashMap<StaticFontKey, ash_media::FontGlyphSet>,
-    cache: &HashMap<StaticFontKey, EmbeddedFont>,
-) -> Option<FontData> {
-    if let Some(font) = cache.get(key) {
-        return Some(font.data.clone());
-    }
-    let set = fresh.get(key)?;
+/// Layout data for one transcoded set (glyph indices
+/// in set order).
+pub(crate) fn font_data_from_set(set: &ash_media::FontGlyphSet) -> FontData {
     let glyphs = set
         .glyphs
         .iter()
@@ -254,11 +131,84 @@ fn font_data(
             )
         })
         .collect();
-    Some(FontData {
+    FontData {
         glyphs,
         ascent: scaled_tag(set.ascender, set.units_per_em),
         descent: scaled_tag(set.descender.abs(), set.units_per_em),
-    })
+    }
+}
+
+impl<'a> Lowerer<'a> {
+    /// Create the shared embedded font for one
+    /// (face, style): emit its tag, register it in the
+    /// shared cache and the device dedupe map.
+    pub(crate) fn create_shared_font(
+        &mut self,
+        skey: &SharedFontKey,
+        id: u16,
+        set: &ash_media::FontGlyphSet,
+    ) -> FontEntry {
+        // Tag name must outlive the Lowerer (`'a`):
+        // leaked once per shared font (bounded).
+        let name: &'a str = Box::leak(skey.0.clone().into_boxed_str());
+        let mut font = ash_media::font::to_swf_font(set, swf::SwfStr::from_utf8_str(name), 2);
+        font.id = id;
+        self.defs.push(swf::Tag::DefineFont2(Box::new(font)));
+        let data = font_data_from_set(set);
+        self.shared_fonts.insert(
+            skey.clone(),
+            EmbeddedFont {
+                id,
+                data: data.clone(),
+            },
+        );
+        self.font_ids.insert(skey.clone(), id);
+        FontEntry { id, data }
+    }
+
+    /// Append a transcoded set's new glyphs to the
+    /// shared font in place (existing indices stable),
+    /// updating the cached layout data. Chars already
+    /// present (the always-space) are skipped.
+    pub(crate) fn append_shared_font(
+        &mut self,
+        skey: &SharedFontKey,
+        set: &ash_media::FontGlyphSet,
+    ) -> Option<FontEntry> {
+        let id = self.shared_fonts.get(skey)?.id;
+        // Only the packed glyphs survive; the name is
+        // discarded with the temporary font.
+        let packed = ash_media::font::to_swf_font(set, swf::SwfStr::from_utf8_str(""), 2);
+        let mut appended: Vec<swf::Glyph> = Vec::new();
+        {
+            let entry = self.shared_fonts.get_mut(skey)?;
+            let mut next_index = entry.data.glyphs.len() as u32;
+            for glyph in packed.glyphs {
+                let ch = char::from_u32(u32::from(glyph.code))?;
+                if entry.data.glyphs.contains_key(&ch) {
+                    continue;
+                }
+                entry.data.glyphs.insert(ch, (next_index, glyph.advance));
+                next_index += 1;
+                appended.push(glyph);
+            }
+        }
+        if !appended.is_empty() {
+            for tag in &mut self.defs {
+                if let swf::Tag::DefineFont2(font) = tag
+                    && font.id == id
+                {
+                    font.glyphs.extend(appended);
+                    break;
+                }
+            }
+        }
+        let shared = self.shared_fonts.get(skey)?;
+        Some(FontEntry {
+            id,
+            data: shared.data.clone(),
+        })
+    }
 }
 
 /// Scaled (ascent, descent) for bounds at one run's height.
@@ -276,6 +226,101 @@ pub(crate) enum TextChar {
 }
 
 impl<'a> Lowerer<'a> {
+    fn prepare_static_fonts(
+        &mut self,
+        keys: &[StaticFontKey],
+    ) -> Option<HashMap<StaticFontKey, FontEntry>> {
+        let project_fonts = self.project_font_map();
+        let (synthetic, fresh) = self.transcode_static_fonts(keys, &project_fonts)?;
+        self.publish_static_fonts(&synthetic, &fresh)?;
+        keys.iter()
+            .map(|key| {
+                let skey: SharedFontKey = (key.0.clone(), key.1, key.2);
+                let shared = self.shared_fonts.get(&skey)?;
+                Some((
+                    key.clone(),
+                    FontEntry {
+                        id: shared.id,
+                        data: shared.data.clone(),
+                    },
+                ))
+            })
+            .collect()
+    }
+
+    fn transcode_static_fonts(
+        &mut self,
+        keys: &[StaticFontKey],
+        project_fonts: &HashMap<String, Vec<u8>>,
+    ) -> Option<(
+        Vec<StaticFontKey>,
+        HashMap<StaticFontKey, ash_media::FontGlyphSet>,
+    )> {
+        let mut planned: HashMap<SharedFontKey, BTreeSet<char>> = HashMap::new();
+        let mut synthetic: Vec<StaticFontKey> = Vec::new();
+        for key in keys {
+            let skey: SharedFontKey = (key.0.clone(), key.1, key.2);
+            let have = planned.entry(skey.clone()).or_insert_with(|| {
+                self.shared_fonts
+                    .get(&skey)
+                    .map_or_else(BTreeSet::new, |font| {
+                        font.data.glyphs.keys().copied().collect()
+                    })
+            });
+            let missing: Vec<char> = key
+                .3
+                .iter()
+                .copied()
+                .filter(|character| !have.contains(character))
+                .collect();
+            have.extend(key.3.iter().copied());
+            if !missing.is_empty() {
+                synthetic.push((key.0.clone(), key.1, key.2, missing));
+            }
+        }
+        let fresh = match crate::xfl_static_fresh::transcode_fresh(&synthetic, project_fonts) {
+            crate::xfl_static_fresh::FreshFonts::Ready(fresh) => fresh,
+            crate::xfl_static_fresh::FreshFonts::Gate(face) => {
+                self.note_font_gate(format!("unresolved font family '{face}' for static text"));
+                return None;
+            }
+        };
+        Some((synthetic, fresh))
+    }
+
+    fn publish_static_fonts(
+        &mut self,
+        synthetic: &[StaticFontKey],
+        fresh: &HashMap<StaticFontKey, ash_media::FontGlyphSet>,
+    ) -> Option<()> {
+        let mut creation_ids: HashMap<SharedFontKey, u16> = HashMap::new();
+        let mut next_id = self.next_id;
+        for key in synthetic {
+            let skey: SharedFontKey = (key.0.clone(), key.1, key.2);
+            if !self.shared_fonts.contains_key(&skey) && !creation_ids.contains_key(&skey) {
+                creation_ids.insert(skey, next_id);
+                next_id = next_id.checked_add(1)?;
+            }
+        }
+        let text_id = next_id;
+        self.next_id = next_id.checked_add(1)?;
+        let mut created: std::collections::HashSet<SharedFontKey> =
+            std::collections::HashSet::new();
+        for key in synthetic {
+            let set = fresh.get(key)?;
+            let skey: SharedFontKey = (key.0.clone(), key.1, key.2);
+            if created.contains(&skey) || !creation_ids.contains_key(&skey) {
+                self.append_shared_font(&skey, set)?;
+            } else {
+                let id = creation_ids.get(&skey).copied()?;
+                self.create_shared_font(&skey, id, set);
+                created.insert(skey);
+            }
+        }
+        self.next_id = text_id;
+        Some(())
+    }
+
     /// Lower static text to `DefineText2` over embedded
     /// `DefineFont2` glyphs (see module doc). Fonts embed before
     /// the text tag; every gate fires before any tag is emitted.
@@ -291,84 +336,20 @@ impl<'a> Lowerer<'a> {
         let mut lines = crate::xfl_static_layout::plan_lines(data)?;
         let keys = merged_keys(&lines);
         remap_keys(&mut lines, &keys)?;
-        // Project-exported outlines by item name and family.
-        let project_fonts = self.project_font_map();
-        let fresh = match crate::xfl_static_fresh::transcode_fresh(
-            &keys,
-            &self.static_fonts,
-            &project_fonts,
-        ) {
-            crate::xfl_static_fresh::FreshFonts::Ready(fresh) => fresh,
-            crate::xfl_static_fresh::FreshFonts::Gate(face) => {
-                self.note_font_gate(format!("unresolved font family '{face}' for static text"));
-                return None;
-            }
-        };
-        let mut fonts: HashMap<StaticFontKey, FontEntry> = keys
-            .iter()
-            .map(|key| {
-                Some((
-                    key.clone(),
-                    FontEntry {
-                        id: self.static_fonts.get(key).map_or(0, |f| f.id),
-                        data: font_data(key, &fresh, &self.static_fonts)?,
-                    },
-                ))
-            })
-            .collect::<Option<HashMap<_, _>>>()?;
-        // Allocate ids: fresh fonts first, then the text char.
-        let base = self.next_id;
-        let total = u16::try_from(fresh.len() + 1).ok()?;
-        self.next_id = base.checked_add(total)?;
-        let mut next_fresh = base;
-        for key in &keys {
-            if fresh.contains_key(key) {
-                fonts.get_mut(key)?.id = next_fresh;
-                next_fresh = next_fresh.checked_add(1)?;
-            }
-        }
-        let text_id = base.checked_add(total - 1)?;
-        let mut max_ascent: i32 = 0;
-        let mut max_descent: i32 = 0;
-        for plan in lines.iter().flat_map(|l| &l.plans) {
-            let (ascent, descent) = scaled_metrics(&fonts.get(&plan.key)?.data, plan.height);
-            max_ascent = max_ascent.max(ascent);
-            max_descent = max_descent.max(descent);
-        }
+        let fonts = self.prepare_static_fonts(&keys)?;
+        let (max_ascent, max_descent) = Self::static_text_metrics(&lines, &fonts)?;
         let box_width = (data.width * 20.0).round() as i32;
         let (mut records, x_min, x_max, y_extent) =
             crate::xfl_static_layout::build_line_records(&lines, &fonts, max_ascent, box_width)?;
-        // Element `left` attr = source text-matrix translate-x:
-        // shift records/bounds by it (identity matrix emitted).
         let left_twips = data
             .raw_attrs
             .get("left")
-            .and_then(|v| v.parse::<f64>().ok())
-            .map_or(0, |v| (v * 20.0).round() as i32);
+            .and_then(|value| value.parse::<f64>().ok())
+            .map_or(0, |value| (value * 20.0).round() as i32);
         shift_record_offsets(&mut records, left_twips)?;
         let x_min = x_min.checked_add(left_twips)?;
         let x_max = x_max.checked_add(left_twips)?;
-        for key in &keys {
-            if let Some(set) = fresh.get(key) {
-                let entry = fonts.get(key)?.clone();
-                let name = lines
-                    .iter()
-                    .flat_map(|l| &l.plans)
-                    .find(|p| p.key == *key)
-                    .map(|p| p.face)?;
-                let mut font =
-                    ash_media::font::to_swf_font(set, swf::SwfStr::from_utf8_str(name), 2);
-                font.id = entry.id;
-                self.defs.push(swf::Tag::DefineFont2(Box::new(font)));
-                self.static_fonts.insert(
-                    key.clone(),
-                    EmbeddedFont {
-                        id: entry.id,
-                        data: entry.data,
-                    },
-                );
-            }
-        }
+        let text_id = self.alloc()?;
         self.defs.push(swf::Tag::DefineText2(Box::new(swf::Text {
             id: text_id,
             bounds: swf::Rectangle {
@@ -381,6 +362,20 @@ impl<'a> Lowerer<'a> {
             records,
         })));
         Some(TextChar::Char(text_id))
+    }
+
+    fn static_text_metrics(
+        lines: &[crate::xfl_static_layout::LinePlan],
+        fonts: &HashMap<StaticFontKey, FontEntry>,
+    ) -> Option<(i32, i32)> {
+        let mut max_ascent = 0;
+        let mut max_descent = 0;
+        for plan in lines.iter().flat_map(|line| &line.plans) {
+            let (ascent, descent) = scaled_metrics(&fonts.get(&plan.key)?.data, plan.height);
+            max_ascent = max_ascent.max(ascent);
+            max_descent = max_descent.max(descent);
+        }
+        Some((max_ascent, max_descent))
     }
 }
 

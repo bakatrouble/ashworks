@@ -22,8 +22,8 @@ pub struct Lowerer<'a> {
     pub(crate) next_id: u16,
     pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
     pub(crate) font_ids: HashMap<(String, bool, bool), u16>,
-    pub(crate) static_fonts:
-        HashMap<crate::xfl_static_text::StaticFontKey, crate::xfl_static_text::EmbeddedFont>,
+    pub(crate) shared_fonts:
+        HashMap<crate::xfl_static_text::SharedFontKey, crate::xfl_static_text::EmbeddedFont>,
     pub(crate) sprite_ids: HashMap<String, u16>,
     pub(crate) graphic_variants: HashMap<(String, u32), u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
@@ -81,12 +81,6 @@ impl<'a> Lowerer<'a> {
     #[must_use]
     pub fn defs(&self) -> &[swf::Tag<'a>] {
         &self.defs
-    }
-
-    pub(crate) fn alloc(&mut self) -> Option<u16> {
-        let id = self.next_id;
-        self.next_id = self.next_id.checked_add(1)?;
-        Some(id)
     }
 
     /// Shape lowering with bitmap-fill resolution via this lowerer's chars.

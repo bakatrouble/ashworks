@@ -110,11 +110,24 @@ fn element_open_attrs(element: &TimelineElement) -> Vec<Attr> {
         element.bitmap_item_ref.as_deref(),
     );
     if let Some(text) = &element.text {
-        if text.width != 0.0 && !element.raw_attrs.contains_key("width") {
-            attrs.push(pair("width", &fmt_num(text.width)));
+        // Raw width/height (decompiler export and authored
+        // reads) win over the model numbers: raw carries
+        // formatted values the exclusions above dropped, and
+        // a raw "0" (empty static text) must stay 0 even when
+        // the model width is nonzero.
+        match element.raw_attrs.get("width") {
+            Some(width) => attrs.push(pair("width", width)),
+            None if text.width != 0.0 => {
+                attrs.push(pair("width", &fmt_num(text.width)));
+            }
+            None => {}
         }
-        if text.height != 0.0 && !element.raw_attrs.contains_key("height") {
-            attrs.push(pair("height", &fmt_num(text.height)));
+        match element.raw_attrs.get("height") {
+            Some(height) => attrs.push(pair("height", height)),
+            None if text.height != 0.0 => {
+                attrs.push(pair("height", &fmt_num(text.height)));
+            }
+            None => {}
         }
     }
     attrs

@@ -2,7 +2,7 @@
 //! split from `xfl_static_text` for the file-size cap):
 //! ready / gate-document (named face).
 
-use crate::xfl_static_text::{EmbeddedFont, StaticFontKey, resolve_font_bytes};
+use crate::xfl_static_text::{StaticFontKey, resolve_font_bytes};
 use std::collections::HashMap;
 
 /// Outcome of resolving one static element's font keys:
@@ -15,21 +15,19 @@ pub(crate) enum FreshFonts {
     Gate(String),
 }
 
-/// Resolve + transcode every uncached font. Resolution
-/// order per key: project-exported outlines for the face
-/// (`project_fonts`, by stripped face / item name), then
-/// system fonts by family. Any failure gates with the face
-/// named (no silent drop or substitution).
+/// Resolve + transcode every given font key (callers
+/// pass only the charsets still missing from the
+/// shared fonts). Resolution order per key:
+/// project-exported outlines for the face
+/// (`project_fonts`, by stripped face / item name),
+/// then system fonts by family. Any failure gates
+/// with the face named (no silent drop or substitution).
 pub(crate) fn transcode_fresh(
     keys: &[StaticFontKey],
-    cache: &HashMap<StaticFontKey, EmbeddedFont>,
     project_fonts: &HashMap<String, Vec<u8>>,
 ) -> FreshFonts {
     let mut fresh = HashMap::new();
     for key in keys {
-        if cache.contains_key(key) {
-            continue;
-        }
         let stripped = key.0.strip_suffix('*').unwrap_or(&key.0);
         let Some(bytes) = project_fonts
             .get(stripped)

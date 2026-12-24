@@ -252,12 +252,14 @@ pub fn convert_edit_text(
     };
     let (mut run_raw, alignment, line_spacing) = edit_text_run_attrs(&det);
     let (face, size, bitmap_size) = edit_text_face(converter, &det, font_id, &info, &mut run_raw);
-    element.text = Some(TextData {
-        dynamic,
-        input,
-        width,
-        height,
-        runs: vec![TextRun {
+    // HTML fields export their initial markup as
+    // plain-text runs (Java `convertHTMLText`,
+    // `XFLConverter.java:5815`); plain fields keep the
+    // single run over the raw initial text.
+    let runs = if det.html {
+        super::text_html::html_text_runs(converter, &det, font_id, face.clone(), &txt)
+    } else {
+        vec![TextRun {
             characters: txt,
             face,
             size,
@@ -267,7 +269,14 @@ pub fn convert_edit_text(
             line_spacing: (line_spacing > -1).then(|| twip_to_pixel(f64::from(line_spacing))),
             paragraph_start: false,
             raw_attrs: run_raw,
-        }],
+        }]
+    };
+    element.text = Some(TextData {
+        dynamic,
+        input,
+        width,
+        height,
+        runs,
         raw_attrs: RawAttrs::new(),
     });
     Some(element)

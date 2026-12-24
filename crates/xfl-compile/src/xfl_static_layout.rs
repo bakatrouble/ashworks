@@ -21,8 +21,8 @@ use std::collections::{BTreeSet, HashMap};
 /// Paragraph flags are structural records stamped by
 /// `plan_lines` (blank-line derivation today; explicit
 /// break boundaries later) and consumed as data below.
-pub(crate) struct LinePlan<'a> {
-    pub(crate) plans: Vec<Plan<'a>>,
+pub(crate) struct LinePlan {
+    pub(crate) plans: Vec<Plan>,
     pub(crate) para_first: bool,
     pub(crate) para_last: bool,
 }
@@ -46,7 +46,7 @@ fn run_color(run: &ash_xfl::TextRun) -> swf::Color {
         })
 }
 
-fn blank_line<'a>() -> LinePlan<'a> {
+fn blank_line() -> LinePlan {
     LinePlan {
         plans: Vec::new(),
         para_first: false,
@@ -55,7 +55,7 @@ fn blank_line<'a>() -> LinePlan<'a> {
 }
 
 /// Explicit paragraph boundary: close previous line, open fresh when mid-line.
-fn stamp_boundary(lines: &mut Vec<LinePlan<'_>>, prev: Option<usize>) {
+fn stamp_boundary(lines: &mut Vec<LinePlan>, prev: Option<usize>) {
     if let Some(prev) = prev {
         lines[prev].para_last = true;
     }
@@ -71,8 +71,8 @@ fn stamp_boundary(lines: &mut Vec<LinePlan<'_>>, prev: Option<usize>) {
     clippy::cognitive_complexity,
     reason = "single planning loop over runs/segments; boundary stamping is inseparable state"
 )]
-pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
-    let mut lines: Vec<LinePlan<'a>> = vec![blank_line()];
+pub(crate) fn plan_lines(data: &ash_xfl::TextData) -> Option<Vec<LinePlan>> {
+    let mut lines: Vec<LinePlan> = vec![blank_line()];
     let mut any_plan = false;
     let explicit = data.runs.iter().any(|run| run.paragraph_start);
     let mut pending_first = true;
@@ -125,7 +125,6 @@ pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan
                     pending_first = false;
                 }
                 line.plans.push(Plan {
-                    face,
                     key: (
                         face.to_string(),
                         run_flag(run, "bold"),
@@ -167,7 +166,7 @@ pub(crate) fn plan_lines<'a>(data: &'a ash_xfl::TextData) -> Option<Vec<LinePlan
 /// ascent+descent maxima plus the first run's leading;
 /// blank lines inherit the nearest content advance.
 fn line_advances(
-    lines: &[LinePlan<'_>],
+    lines: &[LinePlan],
     fonts: &HashMap<StaticFontKey, FontEntry>,
 ) -> Option<Vec<i32>> {
     let mut advances: Vec<Option<i32>> = Vec::with_capacity(lines.len());
@@ -218,7 +217,7 @@ type FlatEntry = (usize, char, swf::GlyphEntry);
 
 /// Flat glyph entries for one line plus the line width.
 fn plan_entries(
-    line: &LinePlan<'_>,
+    line: &LinePlan,
     fonts: &HashMap<StaticFontKey, FontEntry>,
 ) -> Option<(Vec<FlatEntry>, i32)> {
     let mut flat: Vec<FlatEntry> = Vec::new();
@@ -310,7 +309,7 @@ fn distribute_extra(flat: &mut [FlatEntry], extra: i32) -> Option<()> {
 /// x_max, y extent past the first baseline). `baseline0` is
 /// the first line's record y offset.
 pub(crate) fn build_line_records(
-    lines: &[LinePlan<'_>],
+    lines: &[LinePlan],
     fonts: &HashMap<StaticFontKey, FontEntry>,
     baseline0: i32,
     box_width: i32,
@@ -350,7 +349,7 @@ pub(crate) fn build_line_records(
 /// distribution, alignment offset, and chunked records.
 /// Returns (records, line offset, final line width).
 fn emit_line(
-    line: &LinePlan<'_>,
+    line: &LinePlan,
     fonts: &HashMap<StaticFontKey, FontEntry>,
     baseline: i32,
     box_width: i32,

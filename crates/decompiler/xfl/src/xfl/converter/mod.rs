@@ -47,6 +47,10 @@ mod shape_walk;
 pub mod symbols_par;
 pub mod text;
 pub mod text_edit;
+pub mod text_html;
+mod text_html_emit;
+mod text_html_entities;
+
 pub mod text_layout;
 pub mod timeline;
 

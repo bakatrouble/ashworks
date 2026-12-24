@@ -45,10 +45,14 @@ pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
 pub(crate) mod xfl_sound;
 pub mod xfl_sprite;
+mod xfl_sprite_alloc;
+
+mod xfl_static_font;
 pub(crate) mod xfl_static_fresh;
 pub(crate) mod xfl_static_layout;
 pub(crate) mod xfl_static_runs;
 pub(crate) mod xfl_static_text;
+
 pub(crate) mod xfl_stream;
 pub(crate) mod xfl_stream_loop;
 pub(crate) mod xfl_stream_mp3;
