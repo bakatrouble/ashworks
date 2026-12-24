@@ -103,7 +103,12 @@ pub(crate) fn compile_scripts(
         dirs.clone(),
         config.compiler.allow_source_path_overlap.value,
     );
-    let source_path_dirs: Vec<PathBuf> = dirs.iter().map(PathBuf::from).collect();
+    // Link-time embed resolution reads the same directory list the
+    // driver searched (parent included, as in the plain `.as`
+    // drive): leading-slash `[Embed]` sources resolve under the
+    // scripts dir through it.
+    let source_path_dirs: Vec<PathBuf> =
+        source_path.directories.iter().map(PathBuf::from).collect();
 
     let (manifests, ns_errors) = match &request.shared {
         Some(shared) => shared_loads::lock_shared(shared).manifests(|| {
