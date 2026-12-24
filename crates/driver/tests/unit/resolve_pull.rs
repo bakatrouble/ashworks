@@ -137,6 +137,39 @@ fn unbound_names_skip_bindings() {
     }
 }
 
+#[test]
+fn hints_bare_heads_of_member_chains_probe() {
+    // A bare class head of a member chain (`ModElements.BACKGROUND`
+    // behind `import SDTMods.*`, `JSONTokenType.X` in its own
+    // package) is an unbound bare name: the staging pull qualifies
+    // it through wildcard/enclosing packages to find the sibling
+    // file the resolver's dep harvest cannot know yet.
+    let hints = as_source_hints(
+        "package obj { import SDTMods.*; public class CustomElementLoader { public function f():void { this.map[ModElements.BACKGROUND] = 1; this.map[ModTypes.HAIR] = 2; } } }",
+    );
+    for want in ["ModElements", "ModTypes"] {
+        assert!(
+            hints.bare_names.iter().any(|n| n == want),
+            "{want} probes: {:?}",
+            hints.bare_names
+        );
+    }
+    assert!(hints.wildcard_packages.iter().any(|p| p == "SDTMods"));
+    let hints = as_source_hints(
+        "package com.adobe.serialization.json { public class JSONDecoder { public function f(t:Object):void { if (t.type == JSONTokenType.RIGHT_BRACKET) {} } } }",
+    );
+    assert!(
+        hints.bare_names.iter().any(|n| n == "JSONTokenType"),
+        "same-package head probes: {:?}",
+        hints.bare_names
+    );
+    assert!(
+        !hints.bare_names.iter().any(|n| n == "t"),
+        "bound param head never probes: {:?}",
+        hints.bare_names
+    );
+}
+
 /// `SourceHints` is re-exported at the crate root (staging consumes it
 /// without reaching into `resolve::` paths).
 #[test]

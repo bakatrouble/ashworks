@@ -261,6 +261,11 @@ impl Resolver {
                 if self.candidate_known(&candidate, catalog) {
                     return Some(candidate);
                 }
+                // Default-package sibling, catalog-verified, beats
+                // the unverified external wildcard fallback below.
+                if self.candidate_known(name, catalog) {
+                    return Some(name.to_string());
+                }
             }
         }
         for pkg in &wildcards {
@@ -362,10 +367,8 @@ impl Resolver {
         catalog.is_some_and(|known| known.has_definition(candidate))
     }
 
-    /// Bare single-segment names with no visible binding in their scope
-    /// (locals, params, imports, builtins, same-file declarations all bind;
-    /// `with`/filter bodies bind nothing). The staging layer probes these
-    /// against the source path: an unbound `NSHelp` may be a sibling file.
+    /// Bare names (or dotted-chain heads) with no visible binding in
+    /// scope; the staging layer probes these against the source path.
     #[must_use]
     pub fn unbound_bare_names(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -381,13 +384,15 @@ impl Resolver {
                 // sibling source file.
                 continue;
             }
-            if use_.path.contains('.') || use_.path.contains(':') {
-                continue;
-            }
-            if self.binding_scope_of(use_.scope, &use_.path).is_none()
-                && !out.iter().any(|name| name == &use_.path)
+            // Dotted chains probe by head segment (`ModElements.
+            // BACKGROUND` may name a sibling via wildcard/package);
+            // bound heads (locals, params, imports) never probe.
+            let head = use_.path.split(['.', ':']).next().unwrap_or(&use_.path);
+            if !head.is_empty()
+                && self.binding_scope_of(use_.scope, head).is_none()
+                && !out.iter().any(|name| name == head)
             {
-                out.push(use_.path.clone());
+                out.push(head.to_string());
             }
         }
         out
