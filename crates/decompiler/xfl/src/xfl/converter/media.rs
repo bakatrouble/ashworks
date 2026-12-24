@@ -4,16 +4,16 @@
 //! `convertSoundUsage`,
 //! `XFLConverter.java:2288-2773,2779-2877`).
 //!
-//! Deviations (documented): compressed-codec
-//! sound decode (ADPCM/Nellymoser/Speex/MP3
-//! PCM decode) is unported — WAV export then
-//! carries the header with empty PCM and no
-//! `soundDataHRef` dat file; FLV movie export
-//! (`MovieExporter`) is unported, so video
-//! items take the zero-length special path;
-//! the BitmapData-subclass linkage check
-//! (`AbcIndexing.isInstanceOf`, indexing)
-//! is not consulted for bitmaps.
+//! Deviations (documented): Speex sound
+//! decode is unported (Java `getDecoder`
+//! returns null for Speex too) — WAV export
+//! then carries the header with empty PCM and
+//! no `soundDataHRef` dat file; FLV movie
+//! export (`MovieExporter`) is unported, so
+//! video items take the zero-length special
+//! path; the BitmapData-subclass linkage
+//! check (`AbcIndexing.isInstanceOf`,
+//! indexing) is not consulted for bitmaps.
 
 use ash_xfl::{MediaItem, MediaKind, RawAttrs};
 
@@ -23,7 +23,7 @@ use ffdec_swf::types::sound_info::SoundInfo;
 
 use super::context::Converter;
 use super::image_data::{ConvertedImage, convert_image};
-use super::media_sound::first_mp3_frame_bitrate;
+use super::media_sound::{first_mp3_frame_bitrate, sound_format_bits};
 
 pub use super::media_sound::{
     RATE_MAP, SoundMediaSource, convert_sound_media, define_sound_source,
@@ -240,11 +240,14 @@ pub fn sound_usage_attrs(
     info: &SoundInfo,
 ) -> (RawAttrs, Vec<ash_xfl::SoundEnvelopePoint>) {
     let mut attrs = RawAttrs::new();
+    // Java uses `sound.getExportFormat()` here
+    // (`XFLConverter.java:2780`): seeked/high-bitrate
+    // MP3 placements reference the WAV file, not MP3.
     let export_format = converter
         .swf
         .get_character(sound_id)
         .and_then(define_sound_source)
-        .map_or("wav", |src| if src.format == 2 { "mp3" } else { "wav" });
+        .map_or("wav", |src| sound_format_bits(&src).0);
     let sound_name = format!(
         "{}.{}",
         converter.symbol_name(sound_id, "Sound"),

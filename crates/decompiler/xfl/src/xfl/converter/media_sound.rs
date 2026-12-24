@@ -7,6 +7,8 @@
 use ash_xfl::{MediaItem, MediaKind, RawAttrs};
 
 use ffdec_swf::tags::resolved_tag::ResolvedTag;
+use ffdec_swf::types::sound::decode::{DecodedSound, decode_sound_data};
+use ffdec_swf::types::sound::sound_format::SoundFormat;
 
 use super::context::Converter;
 
@@ -88,20 +90,25 @@ pub(crate) fn first_mp3_frame_bitrate(data: &[u8]) -> Option<i32> {
     None
 }
 
-fn mp3_bits_for_bitrate(bitrate_kbps: i32) -> i32 {
+/// MP3 `exportBits` per bitrate (Java
+/// `XFLConverter.java:2386-2428` switch): returns
+/// `(bits, known)`; unknown bitrates map to 17
+/// and force WAV export (Java default arm).
+fn mp3_bits_for_bitrate(bitrate_kbps: i32) -> (i32, bool) {
     match bitrate_kbps {
-        8 => 6,
-        16 => 7,
-        20 => 8,
-        24 => 9,
-        32 => 10,
-        40 => 11,
-        48 => 12,
-        56 => 13,
-        64 => 14,
-        80 => 15,
-        112 => 16,
-        _ => 17,
+        8 => (6, true),
+        16 => (7, true),
+        20 => (8, true),
+        24 => (9, true),
+        32 => (10, true),
+        48 => (11, true),
+        56 => (12, true),
+        64 => (13, true),
+        80 => (14, true),
+        112 => (15, true),
+        128 => (16, true),
+        160 => (17, true),
+        _ => (17, false),
     }
 }
 
@@ -131,16 +138,30 @@ fn wav_wrap(pcm: &[u8], rate_hz: i32, size16: bool, stereo: bool) -> Vec<u8> {
     out
 }
 
-/// PCM decode subset: uncompressed formats
-/// pass through (native-endian treated as
-/// little-endian, the port's host order for
-/// authored SWFs); compressed codecs yield
-/// `None` (documented deviation).
-pub(crate) fn decode_pcm(source: &SoundMediaSource) -> Option<Vec<u8>> {
+/// PCM decode (Java `SoundFormat.decode(null,
+/// ranges, seekSamples)`, `XFLConverter.java:2444`):
+/// uncompressed formats pass through
+/// (native-endian treated as little-endian, the
+/// port's host order for authored SWFs);
+/// ADPCM/MP3/Nellymoser decode through the
+/// ffdec-swf decoder ports with the MP3 seek
+/// prefix stripped and seek samples skipped
+/// (stream MP3 skips samples never:
+/// `MP3SOUNDDATA` raw mode, seek stays 0).
+/// Speex/unknown formats yield `None`.
+pub(crate) fn decode_pcm(source: &SoundMediaSource) -> Option<DecodedSound> {
+    let rate_hz = RATE_MAP
+        .get(usize::try_from(source.rate_code).unwrap_or(usize::MAX))
+        .copied()
+        .unwrap_or(44100);
     match source.format {
-        3 => Some(source.data.clone()),
+        3 => Some(DecodedSound {
+            pcm: source.data.clone(),
+            sample_rate_hz: rate_hz,
+            stereo: source.stereo,
+        }),
         0 => {
-            if source.size16 {
+            let pcm = if source.size16 {
                 // Big-endian native samples:
                 // swap to little-endian WAV.
                 let mut swapped: Vec<u8> = source
@@ -153,10 +174,41 @@ pub(crate) fn decode_pcm(source: &SoundMediaSource) -> Option<Vec<u8>> {
                 if source.data.len() % 2 == 1 {
                     swapped.push(*source.data.last().unwrap_or(&0));
                 }
-                Some(swapped)
+                swapped
             } else {
-                Some(source.data.clone())
-            }
+                source.data.clone()
+            };
+            Some(DecodedSound {
+                pcm,
+                sample_rate_hz: rate_hz,
+                stereo: source.stereo,
+            })
+        }
+        1 | 2 | 4 | 5 | 6 => {
+            let (raw, skip_samples) = if source.format == 2 {
+                if source.is_stream {
+                    (source.data.get(4..).unwrap_or(&[]), 0)
+                } else {
+                    let seek = if source.data.len() >= 2 {
+                        i32::from(i16::from_le_bytes([source.data[0], source.data[1]]))
+                    } else {
+                        0
+                    };
+                    (
+                        source.data.get(2..).unwrap_or(&[]),
+                        if seek > 0 { seek } else { 0 },
+                    )
+                }
+            } else {
+                (source.data.as_slice(), 0)
+            };
+            let fmt = SoundFormat::with_params_16bit(
+                source.format,
+                rate_hz,
+                source.stereo,
+                source.size16,
+            );
+            decode_sound_data(&fmt, raw, skip_samples)
         }
         _ => None,
     }
@@ -196,18 +248,13 @@ pub(crate) fn sound_format_bits(source: &SoundMediaSource) -> (&'static str, i32
             convert_to_wav = true;
         }
         if let Some(bitrate) = probe.bitrate_kbps {
-            bits = mp3_bits_for_bitrate(bitrate);
-            if bits == 17 && !matches!(bitrate, 128 | 160) {
+            let (mapped_bits, known) = mp3_bits_for_bitrate(bitrate);
+            bits = mapped_bits;
+            if !known {
                 // Java default arm: unknown bitrate
-                // exports as WAV (128/160 map to 17
-                // through the table without WAV flag).
-                if !matches!(
-                    bitrate,
-                    8 | 16 | 20 | 24 | 32 | 40 | 48 | 56 | 64 | 80 | 112 | 128 | 160
-                ) {
-                    export_format = "wav";
-                    convert_to_wav = true;
-                }
+                // exports as WAV.
+                export_format = "wav";
+                convert_to_wav = true;
             }
         } else {
             bits = 17;
@@ -232,7 +279,16 @@ pub fn convert_sound_media(
         .get(usize::try_from(source.rate_code).unwrap_or(usize::MAX))
         .copied()
         .unwrap_or(44100);
-    let mut pcm: Option<Vec<u8>> = None;
+    // Java always decodes for the dat file +
+    // sampleCount (`XFLConverter.java:2442-2459`),
+    // even when the exported file itself is the
+    // raw MP3 passthrough.
+    let decoded = decode_pcm(source);
+    // WAV header follows `SoundFormat.createWav`
+    // (`SoundFormat.java:333-414`): decoder-mutated
+    // rate/channels, 16-bit whenever the decoded
+    // stream is 16-bit (compressed codecs always).
+    let wav_size16 = source.size16 || !matches!(source.format, 0 | 3);
     let data: Vec<u8> = if source.format == 2 && !convert_to_wav {
         if source.is_stream {
             source.data.iter().skip(4).copied().collect()
@@ -240,12 +296,14 @@ pub fn convert_sound_media(
             source.data.iter().skip(2).copied().collect()
         }
     } else {
-        pcm = decode_pcm(source);
+        let (header_rate, header_stereo) = decoded
+            .as_ref()
+            .map_or((rate_hz, source.stereo), |d| (d.sample_rate_hz, d.stereo));
         wav_wrap(
-            pcm.as_deref().unwrap_or(&[]),
-            rate_hz,
-            source.size16,
-            source.stereo,
+            decoded.as_ref().map_or(&[], |d| d.pcm.as_slice()),
+            header_rate,
+            wav_size16,
+            header_stereo,
         )
     };
     let symbol_name = match symbol_name_override {
@@ -259,13 +317,18 @@ pub fn convert_sound_media(
     raw_attrs.insert("sourceLastImported".to_string(), timestamp.to_string());
     raw_attrs.insert("externalFileSize".to_string(), data.len().to_string());
     let mut sample_count = source.sample_count;
-    if let Some(decoded) = &pcm {
+    // Java recomputes `soundSize` from the decoded
+    // stream (`XFLConverter.java:2446-2449`) and the
+    // format attr reflects the recomputed value.
+    let mut effective_size16 = source.size16;
+    if let Some(decoded) = &decoded {
         let dat_name = converter.dat_file_name(timestamp);
         raw_attrs.insert("soundDataHRef".to_string(), dat_name.clone());
-        converter.dat_files.push((dat_name, decoded.clone()));
-        let size16 = source.size16 || !matches!(source.format, 0 | 3);
+        converter.dat_files.push((dat_name, decoded.pcm.clone()));
+        effective_size16 = wav_size16;
         sample_count = i64::try_from(
-            decoded.len() / ((if size16 { 2 } else { 1 }) * (if source.stereo { 2 } else { 1 })),
+            decoded.pcm.len()
+                / ((if effective_size16 { 2 } else { 1 }) * (if source.stereo { 2 } else { 1 })),
         )
         .unwrap_or(i64::MAX);
     }
@@ -277,7 +340,7 @@ pub fn convert_sound_media(
         "format".to_string(),
         format!(
             "{rate_display}kHz {} {}",
-            if source.size16 { "16bit" } else { "8bit" },
+            if effective_size16 { "16bit" } else { "8bit" },
             if source.stereo { "Stereo" } else { "Mono" }
         ),
     );
