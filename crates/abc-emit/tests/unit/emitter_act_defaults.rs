@@ -6,7 +6,8 @@
 //! references not counting as reads. Probe-verified against the
 //! reference compiler.
 
-use super::emitter_fixtures::{op_sequence, ruffle_abc};
+use super::emitter_fixtures::{emit_src, op_sequence, ruffle_abc};
+use ash_abc_core::UnifiedAbc;
 use ash_abc_emit::Emitter;
 use swf::avm2::types::Multiname;
 use swf::avm2::types::Namespace;
@@ -290,4 +291,34 @@ public function Main() {{}}
     // Slots: p1=1, probe=2, flt=3. With no prior activator, the flip
     // defaults the pre-declared probe retroactively and the result var.
     assert_eq!(entry_default_slots(&bytes, "Main/f", 1), vec![2, 3]);
+}
+
+#[test]
+fn unary_minus_param_defaults_fold_to_double() {
+    // A negative literal default (`p:int = -1`) is a unary
+    // expression, not a number literal: it must still fold
+    // to a constant-pool double default. Encoding it as
+    // undefined makes omitted-arg calls receive 0 after
+    // int coercion instead of the authored default.
+    let (bytes, _) = emit_src(
+        "package { public class Main {
+public function f(p:int = -1, q:Number = -1.5, r:int = -(1 + 2), s:int = 1 + -2):int { return p; }
+public function Main() {}
+} }",
+    );
+    let file = UnifiedAbc::decode(&bytes).expect("decodes");
+    let m = file
+        .methods
+        .iter()
+        .find(|m| m.optional.len() == 4)
+        .expect("f method with four defaults");
+    let vals: Vec<f64> = m
+        .optional
+        .iter()
+        .map(|v| {
+            assert_eq!(v.kind, 0x06, "double kind");
+            f64::from_bits(file.pool.doubles[v.index as usize])
+        })
+        .collect();
+    assert_eq!(vals, vec![-1.0, -1.5, -3.0, -1.0]);
 }
