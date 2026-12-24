@@ -6,6 +6,17 @@ use super::{EmitStats, Result};
 use ash_asc_parser::ast as A;
 use std::collections::{HashMap, HashSet};
 
+/// Package an outside-`package` definition indexes under: the
+/// single package of the program when it has exactly one (the
+/// absorb case in `emit_indexed`), else the empty package.
+fn unit_package(prog: &A::Program) -> &str {
+    if prog.packages.len() == 1 {
+        prog.packages[0].name.as_deref().unwrap_or_default()
+    } else {
+        ""
+    }
+}
+
 impl super::Emitter<'_> {
     /// Index one more program into the shared same-file tables without
     /// clearing (for multi-file units: index all inputs, then
@@ -13,16 +24,19 @@ impl super::Emitter<'_> {
     /// its own tag with cross-file inheritance resolved).
     pub fn index_program(&mut self, prog: &A::Program) {
         // Definitions outside any `package` block (`prog.statements`)
-        // are file-internal definitions of this unit: they emit into
-        // the statements script under the empty package, so index
-        // them under `""` exactly like packaged definitions — bare
-        // references from packaged classes in the same file then
-        // resolve here instead of falling through to a same-named
-        // library type. (The reference names them in the file-private
-        // namespace; the statements script keeps the empty-package
-        // shape, so resolution only has to agree with it.)
+        // are file-internal definitions of this unit: index them
+        // under the unit package a single-package program absorbs
+        // them into at emission (`emit_indexed`), else under the
+        // empty package of the statements script — bare references
+        // from packaged classes in the same file then resolve to
+        // the emitted trait's namespace instead of falling through
+        // to a same-named library type or the empty package. (The
+        // reference names them in the file-private namespace; the
+        // absorbed script keeps the unit-package shape, so
+        // resolution only has to agree with it.)
+        let unit_pkg = unit_package(prog);
         for stmt in &prog.statements {
-            self.index_definition(stmt, "");
+            self.index_definition(stmt, unit_pkg);
         }
         for pkg in &prog.packages {
             let uri = pkg.name.unwrap_or_default();
@@ -204,8 +218,9 @@ impl super::Emitter<'_> {
     /// Namespace side tables over a whole program (statements
     /// first, then packages — `index_program`'s walk order).
     fn index_namespace_tables(&mut self, prog: &A::Program) {
+        let unit_pkg = unit_package(prog);
         for stmt in &prog.statements {
-            self.index_namespace_definition(stmt, "");
+            self.index_namespace_definition(stmt, unit_pkg);
         }
         for pkg in &prog.packages {
             let uri = pkg.name.unwrap_or_default();

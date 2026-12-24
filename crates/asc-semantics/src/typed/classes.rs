@@ -61,7 +61,9 @@ pub struct ClassFact {
     /// Short (local) name.
     pub short: String,
     /// Defining package uri (`""` for the default package and for
-    /// outside-`package` definitions).
+    /// outside-`package` definitions in multi-package files;
+    /// single-package files absorb outside definitions into that
+    /// package, matching the emitter's script assembly).
     pub package: String,
     /// Printed direct base head (`None` = implicit `Object` base;
     /// always `None` for interfaces).
@@ -189,12 +191,18 @@ impl Resolver {
             if !is_top(rec.file, rec.node) {
                 continue;
             }
-            let dotted = if rec.package.is_empty() {
+            let packaged = is_packaged(rec.file, rec.node);
+            let package = if packaged {
+                rec.package.clone()
+            } else {
+                absorbed_unit_package(&self.programs, rec.file)
+                    .unwrap_or_else(|| rec.package.clone())
+            };
+            let dotted = if package.is_empty() {
                 rec.name.clone()
             } else {
-                format!("{}.{}", rec.package, rec.name)
+                format!("{package}.{}", rec.name)
             };
-            let packaged = is_packaged(rec.file, rec.node);
             rows.push((
                 rec.file,
                 packaged,
@@ -202,7 +210,7 @@ impl Resolver {
                     file: self.files[rec.file].clone(),
                     dotted,
                     short: rec.name.clone(),
-                    package: rec.package.clone(),
+                    package,
                     base: rec.base.as_ref().map(ash_asc_parser::ast::TypeRef::head),
                     iface_bases: rec
                         .bases
@@ -232,4 +240,23 @@ impl Resolver {
         });
         rows.into_iter().map(|(_, _, fact)| fact).collect()
     }
+}
+
+/// Single-package files absorb outside-`package` definitions
+/// into that package's script at emission (the reference
+/// evaluates every class definition of the program into the
+/// single `$init`), so their facts carry the unit package:
+/// same-file references then resolve to the emitted trait's
+/// namespace instead of the empty package. Multi-package
+/// files keep the empty package for outside definitions
+/// (they emit into the statements script).
+fn absorbed_unit_package(programs: &[ash_asc_parser::ast::Program], file: usize) -> Option<String> {
+    let prog = programs.get(file)?;
+    (prog.packages.len() == 1).then(|| {
+        prog.packages[0]
+            .name
+            .as_deref()
+            .unwrap_or_default()
+            .to_string()
+    })
 }

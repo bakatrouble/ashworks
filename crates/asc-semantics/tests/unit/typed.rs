@@ -290,6 +290,31 @@ fn lowering_classes_index_top_level_definitions() {
 }
 
 #[test]
+fn lowering_classes_single_package_absorbs_outside_definitions() {
+    // A single-package file absorbs outside-`package` definitions
+    // into that package's script at emission, so their facts carry
+    // the unit package (same-file references resolve to the emitted
+    // trait's namespace); `outside_package` stays set so the
+    // cross-unit census still excludes them.
+    let lowering = lowering_of(
+        r"
+        package p {
+            public class T {}
+        }
+        class Helper {}
+        ",
+    );
+    let helper = lowering
+        .classes
+        .iter()
+        .find(|c| c.short == "Helper")
+        .expect("helper fact");
+    assert!(helper.outside_package);
+    assert_eq!(helper.package, "p");
+    assert_eq!(helper.dotted, "p.Helper");
+}
+
+#[test]
 fn shared_tables_merge_and_resolve() {
     let mut r1 = Resolver::new();
     r1.add_source(
