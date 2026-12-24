@@ -5,7 +5,6 @@
 //! Shared placement helpers for XFL sprite/button lowering,
 //! plus multi-shape merge construction.
 
-use crate::xfl::shape_payload;
 use crate::xfl_sprite::Lowerer;
 use ash_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
 use std::collections::{HashMap, HashSet};
@@ -281,9 +280,9 @@ pub(crate) fn emit_transition<'a>(
     }
 }
 
-pub(crate) use crate::xfl_merge::{FrameShape, merge_shapes};
+pub(crate) use crate::xfl_merge::FrameShape;
 
-impl<'a> Lowerer<'a> {
+impl Lowerer<'_> {
     /// Character ids lowered as sprites (symbol sprites, graphic
     /// variants, buttons): character swaps involving these cannot
     /// use Move (Replace) placements (see `emit_transition`).
@@ -293,107 +292,5 @@ impl<'a> Lowerer<'a> {
             .chain(self.graphic_variants.values())
             .copied()
             .collect()
-    }
-
-    /// Register a lowered shape (dedup by payload), honoring a
-    /// reserved id/def slot when present; returns its char id.
-    fn register_shape(
-        &mut self,
-        mut shape: swf::Shape,
-        payload: Vec<u8>,
-        reserved: Option<(u16, usize)>,
-    ) -> Option<u16> {
-        if let Some(id) = self.shape_ids.get(&payload).copied() {
-            return Some(id);
-        }
-        let (id, at) = match reserved {
-            Some((id, at)) => (id, Some(at)),
-            None => (self.alloc()?, None),
-        };
-        shape.id = id;
-        self.shape_ids.insert(payload, id);
-        let tag = swf::Tag::DefineShape(Box::new(shape));
-        match at {
-            Some(at) => self.defs.insert(at, tag),
-            None => self.defs.push(tag),
-        }
-        Some(id)
-    }
-
-    /// Finish one frame's held shapes: 2+ filterless, unblended,
-    /// uncached shapes merge into one char at the last shape's
-    /// depth; else separate (each placement carries its own
-    /// filters/blend/cache flag).
-    pub(crate) fn finish_frame_shapes(
-        &mut self,
-        shapes: &mut Vec<FrameShape>,
-        active: &mut HashMap<u16, Placement<'a>>,
-    ) -> Option<()> {
-        if shapes.is_empty() {
-            return Some(());
-        }
-        let mergeable = shapes.len() > 1
-            && shapes.iter().all(|s| {
-                s.filters.is_none()
-                    && s.blend_mode.is_none()
-                    && s.is_bitmap_cached.is_none()
-                    && !s.no_merge
-            });
-        let reserved = shapes.first().and_then(|s| s.reserved);
-        if mergeable {
-            let Some(last) = shapes.last() else {
-                return Some(());
-            };
-            let (depth, matrix) = (last.depth, last.matrix);
-            let mut parts = shapes.drain(..).map(|s| s.lowered);
-            let Some(first) = parts.next() else {
-                return Some(());
-            };
-            let merged = merge_shapes(first, parts.collect());
-            let payload = shape_payload(&merged)?;
-            let character = self.register_shape(merged, payload, reserved)?;
-            active.insert(
-                depth,
-                Placement {
-                    character,
-                    matrix,
-                    color_transform: None,
-                    name: None,
-                    filters: None,
-                    clip_depth: None,
-                    blend_mode: None,
-                    is_bitmap_cached: None,
-                },
-            );
-            return Some(());
-        }
-        for entry in shapes.drain(..) {
-            let FrameShape {
-                depth,
-                matrix,
-                filters,
-                blend_mode,
-                is_bitmap_cached,
-                lowered,
-                payload,
-                reserved,
-                no_merge: _,
-            } = entry;
-            let character = self.register_shape(lowered, payload, reserved)?;
-            active.insert(
-                depth,
-                Placement {
-                    character,
-                    matrix,
-                    color_transform: None,
-                    name: None,
-                    filters,
-                    clip_depth: None,
-                    blend_mode,
-                    is_bitmap_cached,
-                },
-            );
-        }
-        Some(())
     }
 }
