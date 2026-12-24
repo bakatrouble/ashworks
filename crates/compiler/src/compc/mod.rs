@@ -73,7 +73,7 @@ pub fn run(
         args.diagnostics_output.as_deref().map(std::path::Path::new),
         stdout,
         stderr,
-        |out, err| run_parsed(&args, None, out, err),
+        |out, err| run_parsed(&args, None, None, out, err),
     )
 }
 
@@ -85,6 +85,7 @@ pub fn run(
 pub(crate) fn run_parsed_typed(
     args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -97,7 +98,7 @@ pub(crate) fn run_parsed_typed(
         args.diagnostics_output.as_deref().map(std::path::Path::new),
         stdout,
         stderr,
-        |out, err| run_parsed(args, sink, out, err),
+        |out, err| run_parsed(args, sink, progress, out, err),
     )
 }
 
@@ -106,6 +107,7 @@ pub(crate) fn run_parsed_typed(
 fn run_parsed(
     args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -192,7 +194,14 @@ fn run_parsed(
         return watch::run_watch_loop(args, &config, stdout, stderr);
     }
     // Library compile/export (SWC directory or archive).
-    match library::build_with_sink(args, &config, &resolved, sink, stdout, stderr) {
+    match library::build_with_sink(
+        args,
+        &config,
+        &resolved,
+        library::BuildSeams { sink, progress },
+        stdout,
+        stderr,
+    ) {
         Ok(()) => ExitCode::SUCCESS,
         // `\u{1}`-marked messages are preformatted compiler
         // error text (bundle directive validation), written

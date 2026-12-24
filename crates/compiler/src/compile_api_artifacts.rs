@@ -169,6 +169,109 @@ pub(crate) fn app_primary_paths(args: &MxmlcArgs) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Optional progress-sink slot on a
+/// `CompileRequest`: the wrapper keeps the request
+/// `Default`/`Debug`/`Clone` (a bare `Arc<dyn>` is
+/// none of those) while attaching stays a plain
+/// assignment at the CLI.
+#[derive(Clone, Default)]
+pub struct ProgressSink(Option<std::sync::Arc<dyn ash_driver::BuildProgressSink>>);
+
+impl ProgressSink {
+    /// Attach `sink` (reporting on).
+    #[must_use]
+    pub fn new(sink: std::sync::Arc<dyn ash_driver::BuildProgressSink>) -> Self {
+        Self(Some(sink))
+    }
+
+    /// The attached sink, if any.
+    #[must_use]
+    pub fn as_option(&self) -> Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>> {
+        self.0.as_ref()
+    }
+
+    /// Whether a sink is attached.
+    #[must_use]
+    pub fn is_attached(&self) -> bool {
+        self.0.is_some()
+    }
+}
+
+impl std::fmt::Debug for ProgressSink {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("ProgressSink")
+            .field(&self.0.is_some())
+            .finish()
+    }
+}
+
+/// Read back the outputs a successful run wrote. The first
+/// primary artifact must be readable (the facade's
+/// `OUTPUT_UNREADABLE` rule); later multi-target entries that
+/// vanished are skipped rather than failing the compile.
+pub(crate) fn collect_artifacts(
+    config: &CompileConfig,
+    check_only: bool,
+) -> Result<Vec<Artifact>, (String, Option<PathBuf>)> {
+    match config {
+        CompileConfig::Application(args) => {
+            let mut artifacts = Vec::new();
+            for (index, path) in app_primary_paths(args).into_iter().enumerate() {
+                if check_only {
+                    artifacts.push(Artifact {
+                        path: Some(path),
+                        bytes: Vec::new(),
+                        kind: ArtifactKind::Swf,
+                    });
+                    continue;
+                }
+                match crate::compile::read_output_bytes(&path) {
+                    Ok(bytes) => artifacts.push(Artifact {
+                        path: Some(path),
+                        bytes,
+                        kind: ArtifactKind::Swf,
+                    }),
+                    Err(message) => {
+                        if index == 0 {
+                            return Err((message, Some(path)));
+                        }
+                    }
+                }
+            }
+            if let Some(dump) = &args.output_extras.dump_config
+                && let Ok(bytes) = std::fs::read(dump)
+            {
+                artifacts.push(Artifact {
+                    path: Some(dump.clone()),
+                    bytes,
+                    kind: ArtifactKind::DumpConfig,
+                });
+            }
+            Ok(artifacts)
+        }
+        CompileConfig::Library(args) => {
+            let Some((path, kind)) = lib_primary(args) else {
+                return Ok(Vec::new());
+            };
+            if check_only {
+                return Ok(vec![Artifact {
+                    path: Some(path),
+                    bytes: Vec::new(),
+                    kind,
+                }]);
+            }
+            match crate::compile::read_output_bytes(&path) {
+                Ok(bytes) => Ok(vec![Artifact {
+                    path: Some(path),
+                    bytes,
+                    kind,
+                }]),
+                Err(message) => Err((message, Some(path))),
+            }
+        }
+    }
+}
+
 /// Library primary output (`library.swf` payload in directory mode).
 pub(crate) fn lib_primary(args: &CompcInvocation) -> Option<(PathBuf, ArtifactKind)> {
     let out = args.output.as_deref()?;

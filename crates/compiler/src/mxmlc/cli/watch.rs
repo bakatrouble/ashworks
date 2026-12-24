@@ -171,6 +171,7 @@ fn make_request<'a>(
         shared: None,
         sink: None,
         overlays: None,
+        progress: None,
     }
 }
 

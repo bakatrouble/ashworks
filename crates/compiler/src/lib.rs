@@ -31,9 +31,11 @@ mod project;
 /// `crate::resolve_threads`).
 pub(crate) use ash_cli_kit::pool::{build_pool, resolve_threads};
 
+pub use ash_driver::{BuildPhase, BuildProgressSink};
 pub use compile::{CompileOutput, compile, compile_argv};
 pub use compile_api::{
-    Artifact, ArtifactKind, CompileConfig, CompileRequest, CompileResult, compile_typed,
+    Artifact, ArtifactKind, CompileConfig, CompileRequest, CompileResult, ProgressSink,
+    compile_typed,
 };
 pub use diagnostics::{
     Diagnostic, Diagnostics, INVALID_PROJECT_CODE, INVALID_REQUEST_CODE, OUTPUT_UNREADABLE_CODE,

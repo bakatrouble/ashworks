@@ -87,6 +87,7 @@ pub mod validate;
 pub mod validate_stage;
 mod validate_versions;
 pub mod watch;
+pub(crate) mod xfl_publish;
 pub(crate) mod xfl_renumber;
 pub(crate) mod xfl_script_files;
 pub(crate) mod xfl_sources;

@@ -172,22 +172,41 @@ pub fn build(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
-    build_with_sink(args, config, roots, None, stdout, stderr)
+    build_with_sink(
+        args,
+        config,
+        roots,
+        BuildSeams {
+            sink: None,
+            progress: None,
+        },
+        stdout,
+        stderr,
+    )
 }
 
 /// [`build`] with the typed-entry artifact sink:
 /// `Some` captures the primary output in memory instead of
 /// writing it; `None` is the legacy disk path.
+/// Typed-entry seams for one library build: in-memory
+/// artifact capture and the opt-in progress sink (both
+/// `None` on the argv path).
+#[derive(Clone, Copy)]
+pub(crate) struct BuildSeams<'a> {
+    pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
+    pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+}
+
 pub(crate) fn build_with_sink(
     args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
-    sink: Option<&crate::compile_api::ArtifactSink>,
+    seams: BuildSeams<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
     let mut session = bench_wire::BenchSession::new(config.benchmark);
-    let result = build_library(args, config, roots, sink, stdout, stderr, session.bench());
+    let result = build_library(args, config, roots, seams, stdout, stderr, session.bench());
     if result.is_err() && !args.is_check_mode() {
         bench_wire::finish_benchmark_on_error(session.bench(), stdout);
     }
@@ -203,11 +222,12 @@ fn build_library(
     args: &CompcInvocation,
     config: &Config,
     roots: &Roots,
-    sink: Option<&crate::compile_api::ArtifactSink>,
+    seams: BuildSeams<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn ash_driver::Benchmark,
 ) -> Result<(), String> {
+    let (sink, progress) = (seams.sink, seams.progress);
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
@@ -259,6 +279,7 @@ fn build_library(
         &root_class,
         &root_text,
         &mut units,
+        progress,
         stdout,
         stderr,
         bench,
@@ -310,6 +331,9 @@ fn build_library(
     // payloads, catalog assembly); the SWC/archive and report
     // writes are the only skipped tail.
     if !args.is_check_mode() {
+        if let Some(sink) = progress {
+            sink.phase(ash_driver::BuildPhase::Writing);
+        }
         let output = args.output.as_deref().unwrap_or_default();
         // Java `benchmark("Exporting " + location + "...")` inside
         // `SwcAPI.exportSwc` (`SwcAPI.java:350`); printed before the

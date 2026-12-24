@@ -177,6 +177,7 @@ pub(crate) fn link_and_write(
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn ash_driver::Benchmark,
 ) -> ExitCode {
+    super::compile::report_phase(request, ash_driver::BuildPhase::Linking);
     let target = request.target;
     let args: &MxmlcArgs = request.args;
     let config: &FlexConfig = request.config;
@@ -300,6 +301,7 @@ fn write_outputs(
         traversed,
         extern_first,
     } = outputs;
+    super::compile::report_phase(request, ash_driver::BuildPhase::Writing);
     // Per-target output resolution (explicit `-output`/config/derived,
     // with multi-target overrides): the single owner is `derived_output`.
     let output = super::compile::derived_output(request);

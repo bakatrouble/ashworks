@@ -226,6 +226,7 @@ pub(crate) fn run_targets(
     args: &MxmlcArgs,
     sink: Option<&crate::compile_api::ArtifactSink>,
     overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -245,6 +246,7 @@ pub(crate) fn run_targets(
             &shared,
             sink,
             overlays,
+            progress,
             specs.len() > 1,
         )
     };
@@ -343,6 +345,7 @@ fn compile_spec(
     shared: &Mutex<super::shared_loads::SharedLoads>,
     sink: Option<&crate::compile_api::ArtifactSink>,
     overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     multi: bool,
 ) -> (String, String, u32) {
     if spec.kind == TargetKind::Library {
@@ -371,6 +374,7 @@ fn compile_spec(
             shared: Some(shared),
             sink,
             overlays,
+            progress,
         },
         &mut out_buf,
         &mut err_buf,

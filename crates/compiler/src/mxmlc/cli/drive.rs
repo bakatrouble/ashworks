@@ -157,7 +157,8 @@ pub(crate) fn run_driver(
             &fxg,
         ],
         bench,
-    );
+    )
+    .with_progress_opt(request.progress.cloned());
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {

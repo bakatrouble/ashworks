@@ -222,26 +222,36 @@ pub(crate) fn run_after_prescan(
         parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
-        |out, err| run_after_parse(&parsed, raw, &tokens, None, None, None, out, err),
+        |out, err| {
+            run_after_parse(
+                &parsed,
+                raw,
+                &tokens,
+                None,
+                super::driver_typed::TypedSeams {
+                    sink: None,
+                    overlays: None,
+                    progress: None,
+                },
+                out,
+                err,
+            )
+        },
     )
 }
 
 /// Post-parse driver body (config load → compile), split out of
 /// [`run_inner`] so structured mode can wrap `stderr` once.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "post-parse body threads parsed groups + typed-entry seams (sink, overlays); grouping churns both call sites"
-)]
 pub(crate) fn run_after_parse(
     parsed: &MxmlcArgs,
     raw: &[String],
     tokens: &TokenContext,
     locale_override: Option<&[LocaleOccurrence]>,
-    sink: Option<&crate::compile_api::ArtifactSink>,
-    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
+    seams: super::driver_typed::TypedSeams<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    let (sink, overlays, progress) = (seams.sink, seams.overlays, seams.progress);
     // Watch composition is a usage error: reject before any config
     // load or compile, exactly like other command-line errors.
     if parsed.is_watch_mode()
@@ -317,6 +327,7 @@ pub(crate) fn run_after_parse(
             parsed,
             sink,
             overlays,
+            progress,
             stdout,
             stderr,
         );
@@ -336,6 +347,7 @@ pub(crate) fn run_after_parse(
             shared: None,
             sink,
             overlays,
+            progress,
         },
         stdout,
         stderr,

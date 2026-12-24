@@ -173,7 +173,7 @@ pub(crate) fn compile_xfl_target(
     // emitter strict default when authored (malformed
     // authored text gates loudly here as in tag lowering).
     let Some(strict_override) =
-        super::xfl_sources::publish_strict_override(&package, target, stderr)
+        super::xfl_publish::publish_strict_override(&package, target, stderr)
     else {
         return ExitCode::from(1);
     };
@@ -183,7 +183,7 @@ pub(crate) fn compile_xfl_target(
     // malformed authored text gates loudly here as in tag
     // lowering. Absent leaves today's emission untouched.
     let Some(omit_trace_override) =
-        super::xfl_sources::publish_omit_trace_override(&package, target, stderr)
+        super::xfl_publish::publish_omit_trace_override(&package, target, stderr)
     else {
         return ExitCode::from(1);
     };

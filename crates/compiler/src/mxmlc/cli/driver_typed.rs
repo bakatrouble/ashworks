@@ -25,6 +25,17 @@ pub(crate) fn scanned_locale_for<'a>(
     storage
 }
 
+/// Typed-entry seams threaded through the post-parse
+/// body: in-memory artifact capture, source overlays,
+/// and the opt-in progress sink (all `None` on the
+/// argv paths).
+#[derive(Clone, Copy)]
+pub(crate) struct TypedSeams<'a> {
+    pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
+    pub(crate) overlays: Option<&'a std::collections::BTreeMap<std::path::PathBuf, String>>,
+    pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+}
+
 /// Typed-entry driver body: same post-parse path as
 /// `driver::run_inner` minus argv parsing and the version/help
 /// early exits (the facade validates/rejects those before
@@ -34,8 +45,7 @@ pub(crate) fn run_parsed_typed(
     parsed: &MxmlcArgs,
     custom_tokens: &[(String, String)],
     locale_occurrences: Option<&[LocaleOccurrence]>,
-    sink: Option<&crate::compile_api::ArtifactSink>,
-    overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
+    seams: TypedSeams<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -50,18 +60,7 @@ pub(crate) fn run_parsed_typed(
         parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
-        |out, err| {
-            run_after_parse(
-                parsed,
-                &[],
-                &tokens,
-                locale_occurrences,
-                sink,
-                overlays,
-                out,
-                err,
-            )
-        },
+        |out, err| run_after_parse(parsed, &[], &tokens, locale_occurrences, seams, out, err),
     )
 }
 

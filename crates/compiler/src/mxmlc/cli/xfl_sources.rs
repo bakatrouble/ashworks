@@ -213,7 +213,8 @@ pub(crate) fn compile_scripts(
             &fxg,
         ],
         &mut bench,
-    );
+    )
+    .with_progress_opt(request.progress.cloned());
     let root_target = if doc_qname.is_some() {
         sources.root_target.clone()
     } else {
@@ -332,69 +333,5 @@ fn doc_file_text(
         std::fs::read_to_string(Path::new(request.target).join(&rel)).unwrap_or_default()
     } else {
         package.read_text(&rel).unwrap_or_default()
-    }
-}
-
-/// Authored AS3Strict override from the publish profile:
-/// outer `None` = already-reported gate; inner `None` =
-/// unauthored (caller keeps its strict setting).
-#[expect(
-    clippy::option_option,
-    reason = "outer None = reported gate; inner None = unauthored"
-)]
-pub(crate) fn publish_strict_override(
-    package: &ash_xfl::XflPackage,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<Option<bool>> {
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            if let Some(strict) = ash_xfl_compile::publish_as3_strict(&settings) {
-                Some(strict)
-            } else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: unsupported publish header settings"
-                );
-                None
-            }
-        }
-        Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
-            None
-        }
-    }
-}
-
-/// Authored OmitTraceActions override from the publish
-/// profile: outer `None` = already-reported gate; inner
-/// `None` = unauthored (caller keeps today's omission).
-#[expect(
-    clippy::option_option,
-    reason = "outer None = reported gate; inner None = unauthored"
-)]
-pub(crate) fn publish_omit_trace_override(
-    package: &ash_xfl::XflPackage,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<Option<bool>> {
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            if let Some(omit) = ash_xfl_compile::publish_omit_trace(&settings) {
-                Some(omit)
-            } else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: unsupported publish header settings"
-                );
-                None
-            }
-        }
-        Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
-            None
-        }
     }
 }

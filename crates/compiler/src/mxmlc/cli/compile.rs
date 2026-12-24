@@ -44,6 +44,17 @@ pub(crate) struct CompileRequest<'a> {
     /// Unsaved-buffer overlays by path;
     /// `None` = every source reads from disk (argv/watch paths).
     pub(crate) overlays: Option<&'a std::collections::BTreeMap<std::path::PathBuf, String>>,
+    /// Opt-in build-progress sink (typed entry only;
+    /// `None` on argv/watch paths keeps those silent).
+    pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+}
+
+/// Report one orchestration phase to the progress
+/// sink (no-op without one).
+pub(crate) fn report_phase(request: &CompileRequest<'_>, phase: ash_driver::BuildPhase) {
+    if let Some(sink) = request.progress {
+        sink.phase(phase);
+    }
 }
 
 pub(crate) fn compile_target(
@@ -54,6 +65,11 @@ pub(crate) fn compile_target(
     // The loading line is printed by `run()` (it owns config resolution, so
     // it also covers the missing-spec shape); printing it here too would
     // duplicate it.
+
+    // Progress: source discovery/staging opens every target
+    // (the XFL branch included; its script closure re-enters
+    // the driver, which advances the later phases).
+    report_phase(request, ash_driver::BuildPhase::Discovering);
 
     if super::xfl_target::is_xfl_target(request.target) {
         return super::xfl_target::compile_xfl_target(request, stdout, stderr);

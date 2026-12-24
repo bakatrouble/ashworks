@@ -8,12 +8,13 @@ use std::path::PathBuf;
 use ash_config::LocaleOccurrence;
 
 use crate::compc::args::CompcInvocation;
-use crate::compile_api_artifacts::{app_primary_paths, collect_artifacts_memory, lib_primary};
+use crate::compile_api_artifacts::collect_artifacts_memory;
 use crate::diagnostics::{Diagnostic, Diagnostics, OUTPUT_UNREADABLE_CODE, Severity};
 use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use crate::project::{Project, TargetKind};
 
-pub(crate) use crate::compile_api_artifacts::{ArtifactSink, write_primary};
+pub use crate::compile_api_artifacts::ProgressSink;
+pub(crate) use crate::compile_api_artifacts::{ArtifactSink, collect_artifacts, write_primary};
 use crate::mxmlc::cli::driver_typed::run_parsed_typed;
 use crate::mxmlc::cli::help::HELP_SUFFIX;
 use crate::mxmlc::cli::help::start_message;
@@ -77,6 +78,11 @@ pub struct CompileRequest {
     /// Application compiles only — library requests with overlays
     /// are rejected (the compc pipeline has no source seam).
     pub source_overlays: Vec<(PathBuf, String)>,
+    /// Opt-in build-progress reporting (see
+    /// [`ash_driver::BuildProgressSink`]); the empty
+    /// default leaves the compile untouched — no phase,
+    /// count, or output changes.
+    pub progress: ProgressSink,
 }
 
 impl CompileRequest {
@@ -309,81 +315,21 @@ fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, 
             args,
             &req.custom_tokens,
             req.locale_occurrences.as_deref(),
-            sink,
-            Some(&overlays),
+            crate::mxmlc::cli::driver_typed::TypedSeams {
+                sink,
+                overlays: Some(&overlays),
+                progress: req.progress.as_option(),
+            },
             &mut stdout,
             &mut stderr,
         ),
-        CompileConfig::Library(args) => {
-            crate::compc::run_parsed_typed(args, sink, &mut stdout, &mut stderr)
-        }
+        CompileConfig::Library(args) => crate::compc::run_parsed_typed(
+            args,
+            sink,
+            req.progress.as_option(),
+            &mut stdout,
+            &mut stderr,
+        ),
     };
     (crate::compile::exit_code_of(code), stdout, stderr)
-}
-
-/// Read back the outputs a successful run wrote. The first
-/// primary artifact must be readable (the facade's
-/// `OUTPUT_UNREADABLE` rule); later multi-target entries that
-/// vanished are skipped rather than failing the compile.
-fn collect_artifacts(
-    config: &CompileConfig,
-    check_only: bool,
-) -> Result<Vec<Artifact>, (String, Option<PathBuf>)> {
-    match config {
-        CompileConfig::Application(args) => {
-            let mut artifacts = Vec::new();
-            for (index, path) in app_primary_paths(args).into_iter().enumerate() {
-                if check_only {
-                    artifacts.push(Artifact {
-                        path: Some(path),
-                        bytes: Vec::new(),
-                        kind: ArtifactKind::Swf,
-                    });
-                    continue;
-                }
-                match crate::compile::read_output_bytes(&path) {
-                    Ok(bytes) => artifacts.push(Artifact {
-                        path: Some(path),
-                        bytes,
-                        kind: ArtifactKind::Swf,
-                    }),
-                    Err(message) => {
-                        if index == 0 {
-                            return Err((message, Some(path)));
-                        }
-                    }
-                }
-            }
-            if let Some(dump) = &args.output_extras.dump_config
-                && let Ok(bytes) = std::fs::read(dump)
-            {
-                artifacts.push(Artifact {
-                    path: Some(dump.clone()),
-                    bytes,
-                    kind: ArtifactKind::DumpConfig,
-                });
-            }
-            Ok(artifacts)
-        }
-        CompileConfig::Library(args) => {
-            let Some((path, kind)) = lib_primary(args) else {
-                return Ok(Vec::new());
-            };
-            if check_only {
-                return Ok(vec![Artifact {
-                    path: Some(path),
-                    bytes: Vec::new(),
-                    kind,
-                }]);
-            }
-            match crate::compile::read_output_bytes(&path) {
-                Ok(bytes) => Ok(vec![Artifact {
-                    path: Some(path),
-                    bytes,
-                    kind,
-                }]),
-                Err(message) => Err((message, Some(path))),
-            }
-        }
-    }
 }

@@ -14,6 +14,23 @@ fn norm_defs(unit: &ash_resolve::CompilationUnit) -> Vec<String> {
     unit.defs.definitions().map(|q| q.to_string()).collect()
 }
 
+/// The payload driver over the configured ASC adapter
+/// (progress sink attached when supplied).
+fn payload_driver<'a>(
+    args: &CompcInvocation,
+    config: &Config,
+    asc: &'a ash_as3::adapters::AscAdapter,
+    bench: &'a mut dyn ash_driver::Benchmark,
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+) -> ash_driver::Driver<'a> {
+    ash_driver::Driver::new(
+        super::cache_wire::driver_config(args, config),
+        vec![asc as &dyn ash_resolve::SubCompiler],
+        bench,
+    )
+    .with_progress_opt(progress.cloned())
+}
+
 /// Compile the root sources (plus the generated root class) through
 /// the real driver and attach each unit's ABC payload, matched by
 /// definition overlap. Any failure leaves payloads unset (the export
@@ -30,15 +47,15 @@ pub(super) fn compile_payloads(
     root_class: &str,
     root_text: &str,
     units: &mut [Unit],
+    progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn ash_driver::Benchmark,
 ) {
     use ash_as3::adapters::AscAdapter;
-    use ash_driver::Driver;
     use ash_prelink::codegen::PreLinkConfig;
     use ash_prelink::prelink::DependencyPreLink;
-    use ash_resolve::{Source, SourcePath, SubCompiler, SwcLibpath, SymbolTable};
+    use ash_resolve::{Source, SourcePath, SwcLibpath, SymbolTable};
     let libs = Path::new(&config.flexlib).join("libs");
     let player_dir = libs.join("player").join(&config.target_player);
     let mut dirs = vec![libs];
@@ -80,11 +97,7 @@ pub(super) fn compile_payloads(
     asc.omit_trace_statements = config.omit_trace_statements;
     asc.optimize = config.optimize;
     asc.strict = config.strict;
-    let mut driver = Driver::new(
-        super::cache_wire::driver_config(args, config),
-        vec![&asc as &dyn SubCompiler],
-        bench,
-    );
+    let mut driver = payload_driver(args, config, &asc, bench, progress);
     let mut sources: Vec<Source> = roots
         .sources
         .iter()
