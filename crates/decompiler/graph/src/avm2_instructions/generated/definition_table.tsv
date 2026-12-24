@@ -1,0 +1,263 @@
+# Vendored AVM2 instruction definition data (Java `AVM2Code.allInstructionSet`
+# + per-opcode `*Ins` constructor data), one row per table index.
+# `-` = null slot. Columns: code, name, operands (; separated DAT_/OPT_ consts),
+# can_throw, flags (; separated Avm2InstructionFlag variants), stack_pop,
+# stack_push, dynamic_stack, is_exit_instruction, if_type.
+# Generated into ALL_INSTRUCTION_SET by build.rs; edit this file, not the table.
+-
+1	"bkpt"		false		0	0	false	false	false
+2	"nop"		false		0	0	false	false	false
+3	"throw"		true		1	0	false	true	false
+4	"getsuper"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+5	"setsuper"	DAT_MULTINAME_INDEX	true		0	0	true	false	false
+6	"dxns"	DAT_STRING_INDEX	true		0	0	false	false	false
+7	"dxnslate"		true		1	0	false	false	false
+8	"kill"	DAT_LOCAL_REG_INDEX	false		0	0	false	false	false
+9	"label"		false		0	0	false	false	false
+10	"lf32x4"		true	NoFlashPlayer;DomainMemory;Float4Support	1	1	false	false	false
+11	"sf32x4"		true	NoFlashPlayer;DomainMemory;Float4Support	0	0	false	false	false
+12	"ifnlt"	DAT_OFFSET	true		2	0	false	false	true
+13	"ifnle"	DAT_OFFSET	true		2	0	false	false	true
+14	"ifngt"	DAT_OFFSET	true		2	0	false	false	true
+15	"ifnge"	DAT_OFFSET	true		2	0	false	false	true
+16	"jump"	DAT_OFFSET	false		0	0	false	false	true
+17	"iftrue"	DAT_OFFSET	false		1	0	false	false	true
+18	"iffalse"	DAT_OFFSET	false		1	0	false	false	true
+19	"ifeq"	DAT_OFFSET	true		2	0	false	false	true
+20	"ifne"	DAT_OFFSET	true		2	0	false	false	true
+21	"iflt"	DAT_OFFSET	true		2	0	false	false	true
+22	"ifle"	DAT_OFFSET	true		2	0	false	false	true
+23	"ifgt"	DAT_OFFSET	true		2	0	false	false	true
+24	"ifge"	DAT_OFFSET	true		2	0	false	false	true
+25	"ifstricteq"	DAT_OFFSET	false		2	0	false	false	true
+26	"ifstrictne"	DAT_OFFSET	false		2	0	false	false	true
+27	"lookupswitch"	DAT_CASE_BASEOFFSET;OPT_CASE_OFFSETS	false		1	0	false	false	false
+28	"pushwith"		false		1	0	false	false	false
+29	"popscope"		false		0	0	false	false	false
+30	"nextname"		true		2	1	false	false	false
+31	"hasnext"		true		2	1	false	false	false
+32	"pushnull"		false		0	0	false	false	false
+33	"pushundefined"		false		0	0	false	false	false
+34	"pushfloat"	DAT_FLOAT_INDEX	false	NoFlashPlayer;FloatMajor	0	1	false	false	false
+35	"nextvalue"		true		2	1	false	false	false
+36	"pushbyte"	OPT_S8	false		0	0	false	false	false
+37	"pushshort"	OPT_S16	false		0	0	false	false	false
+38	"pushtrue"		false		0	0	false	false	false
+39	"pushfalse"		false		0	0	false	false	false
+40	"pushnan"		false		0	0	false	false	false
+41	"pop"		false		1	0	false	false	false
+42	"dup"		false		1	2	false	false	false
+43	"swap"		false		2	2	false	false	false
+44	"pushstring"	DAT_STRING_INDEX	false		0	0	false	false	false
+45	"pushint"	DAT_INT_INDEX	false		0	0	false	false	false
+46	"pushuint"	DAT_UINT_INDEX	false		0	0	false	false	false
+47	"pushdouble"	DAT_DOUBLE_INDEX	false		0	0	false	false	false
+48	"pushscope"		false		1	0	false	false	false
+49	"pushnamespace"	DAT_NAMESPACE_INDEX	false		0	0	false	false	false
+50	"hasnext2"	DAT_LOCAL_REG_INDEX;DAT_LOCAL_REG_INDEX	true		0	0	false	false	false
+51	"pushdecimal"	DAT_DECIMAL_INDEX	true	NoFlashPlayer;Es4NumericsMinor	0	1	false	false	false
+52	"pushdnan"		true	NoFlashPlayer;Es4NumericsMinor	0	1	false	false	false
+53	"li8"		true	DomainMemory	1	1	false	false	false
+54	"li16"		true	DomainMemory	1	1	false	false	false
+55	"li32"		true	DomainMemory	1	1	false	false	false
+56	"lf32"		true	DomainMemory	1	1	false	false	false
+57	"lf64"		true	DomainMemory	1	1	false	false	false
+58	"si8"		true	DomainMemory	2	0	false	false	false
+59	"si16"		true	DomainMemory	2	0	false	false	false
+60	"si32"		true	DomainMemory	2	0	false	false	false
+61	"sf32"		true	DomainMemory	2	0	false	false	false
+62	"sf64"		true	DomainMemory	2	0	false	false	false
+-
+64	"newfunction"	DAT_METHOD_INDEX	true		0	0	false	false	false
+65	"call"	DAT_ARG_COUNT	true		0	1	true	false	false
+66	"construct"	DAT_ARG_COUNT	true		0	1	true	false	false
+67	"callmethod"	DAT_DISPATCH_ID;DAT_ARG_COUNT	true		0	1	true	false	false
+68	"callstatic"	DAT_METHOD_INDEX;DAT_ARG_COUNT	true		0	1	true	false	false
+69	"callsuper"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	1	true	false	false
+70	"callproperty"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	1	true	false	false
+71	"returnvoid"		false		0	0	false	true	false
+72	"returnvalue"		true		1	0	false	true	false
+73	"constructsuper"	DAT_ARG_COUNT	true		0	0	true	false	false
+74	"constructprop"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	1	true	false	false
+75	"callsuperid"		true	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	false	false	false
+76	"callproplex"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	1	true	false	false
+77	"callinterface"	DAT_CLASS_INDEX	true	NoFlashPlayer;UnknownStack;Undocumented	0	0	false	false	false
+78	"callsupervoid"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	0	true	false	false
+79	"callpropvoid"	DAT_MULTINAME_INDEX;DAT_ARG_COUNT	true		0	0	true	false	false
+80	"sxi1"		false	DomainMemory	1	1	false	false	false
+81	"sxi8"		false	DomainMemory	1	1	false	false	false
+82	"sxi16"		false	DomainMemory	1	1	false	false	false
+83	"applytype"	DAT_ARG_COUNT	true		0	1	true	false	false
+84	"pushfloat4"	DAT_FLOAT4_INDEX	false	NoFlashPlayer;Float4Support	0	1	false	false	false
+85	"newobject"	DAT_ARG_COUNT	true		0	1	true	false	false
+86	"newarray"	DAT_ARG_COUNT	true		0	1	true	false	false
+87	"newactivation"		true		0	0	false	false	false
+88	"newclass"	DAT_CLASS_INDEX	true		1	1	false	false	false
+89	"getdescendants"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+90	"newcatch"	DAT_EXCEPTION_INDEX	true		0	0	false	false	false
+91	"deldescendants"	DAT_MULTINAME_INDEX	true	NoFlashPlayer;UnknownStack;Undocumented	0	0	true	false	false
+93	"findpropstrict"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+94	"findproperty"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+95	"finddef"	DAT_MULTINAME_INDEX	true		0	0	false	false	false
+96	"getlex"	DAT_MULTINAME_INDEX	true		0	0	false	false	false
+97	"setproperty"	DAT_MULTINAME_INDEX	true		0	0	true	false	false
+98	"getlocal"	DAT_LOCAL_REG_INDEX	false		0	0	false	false	false
+99	"setlocal"	DAT_LOCAL_REG_INDEX	false		0	0	false	false	false
+100	"getglobalscope"		false		0	0	false	false	false
+101	"getscopeobject"	DAT_SCOPE_INDEX	false		0	0	false	false	false
+102	"getproperty"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+103	"getouterscope"	DAT_SCOPE_INDEX	false		0	1	false	false	false
+104	"initproperty"	DAT_MULTINAME_INDEX	true		0	0	true	false	false
+105	"setpropertylate"		true	NoFlashPlayer;UnknownOperands;UnknownStack;Undocumented	0	0	true	false	false
+106	"deleteproperty"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+107	"deletepropertylate"		true	NoFlashPlayer;Undocumented;UnknownStack	0	0	true	false	false
+108	"getslot"	DAT_SLOT_INDEX	true		1	1	false	false	false
+109	"setslot"	DAT_SLOT_INDEX	true		2	0	false	false	false
+110	"getglobalslot"	DAT_SLOT_INDEX	false		0	0	false	false	false
+111	"setglobalslot"	DAT_SLOT_INDEX	false		1	0	false	false	false
+112	"convert_s"		true		1	1	false	false	false
+113	"esc_xelem"		true		1	1	false	false	false
+114	"esc_xattr"		true		1	1	false	false	false
+115	"convert_i"		true		1	1	false	false	false
+116	"convert_u"		true		1	1	false	false	false
+117	"convert_d"		true		1	1	false	false	false
+118	"convert_b"		true		1	1	false	false	false
+119	"convert_o"		true		1	1	false	false	false
+120	"checkfilter"		true		1	1	false	false	false
+121	"convert_m"		true	Es4NumericsMinor;NoFlashPlayer	1	1	false	false	false
+121	"convert_f"		true	FloatMajor;NoFlashPlayer	1	1	false	false	false
+122	"convert_m_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	1	1	false	false	false
+122	"unplus"		true	FloatMajor;NoFlashPlayer	1	1	false	false	false
+123	"convert_f4"		true	Float4Support;NoFlashPlayer	1	1	false	false	false
+-
+-
+-
+-
+128	"coerce"	DAT_MULTINAME_INDEX	true		1	1	false	false	false
+129	"coerce_b"		true	Deprecated	1	1	false	false	false
+130	"coerce_a"		true		1	1	false	false	false
+131	"coerce_i"		true	Deprecated	1	1	false	false	false
+132	"coerce_d"		true	Deprecated	1	1	false	false	false
+133	"coerce_s"		true		1	1	false	false	false
+134	"astype"	DAT_MULTINAME_INDEX	true		1	1	false	false	false
+135	"astypelate"		true		2	1	false	false	false
+136	"coerce_u"		true	Deprecated	1	1	false	false	false
+137	"coerce_o"		true		1	1	false	false	false
+-
+-
+-
+-
+-
+143	"negate_p"	DAT_NUMBER_CONTEXT	true	NoFlashPlayer;Es4NumericsMinor	1	1	false	false	false
+144	"negate"		true		1	1	false	false	false
+145	"increment"		true		1	1	false	false	false
+146	"inclocal"	DAT_LOCAL_REG_INDEX	true		0	0	false	false	false
+147	"decrement"		true		1	1	false	false	false
+148	"declocal"	DAT_LOCAL_REG_INDEX	true		0	0	false	false	false
+149	"typeof"		false		1	1	false	false	false
+150	"not"		false		1	1	false	false	false
+151	"bitnot"		true		1	1	false	false	false
+-
+-
+154	"concat"		true	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
+155	"add_d"		true	NoFlashPlayer;UnknownOperands;UnknownStack;Undocumented	0	0	true	false	false
+156	"increment_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	1	1	false	false	false
+157	"inclocal_p"	DAT_NUMBER_CONTEXT;DAT_LOCAL_REG_INDEX	true	Es4NumericsMinor;NoFlashPlayer	0	0	false	false	false
+158	"decrement_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	1	1	false	false	false
+159	"declocal_p"	DAT_NUMBER_CONTEXT;DAT_LOCAL_REG_INDEX	false	Es4NumericsMinor;NoFlashPlayer	0	0	false	false	false
+160	"add"		true		2	1	false	false	false
+161	"subtract"		true		2	1	false	false	false
+162	"multiply"		true		2	1	false	false	false
+163	"divide"		true		2	1	false	false	false
+164	"modulo"		true		2	1	false	false	false
+165	"lshift"		true		2	1	false	false	false
+166	"rshift"		true		2	1	false	false	false
+167	"urshift"		true		2	1	false	false	false
+168	"bitand"		true		2	1	false	false	false
+169	"bitor"		true		2	1	false	false	false
+170	"bitxor"		true		2	1	false	false	false
+171	"equals"		true		2	1	false	false	false
+172	"strictequals"		true		2	1	false	false	false
+173	"lessthan"		true		2	1	false	false	false
+174	"lessequals"		true		2	1	false	false	false
+175	"greaterthan"		true		2	1	false	false	false
+176	"greaterequals"		true		2	1	false	false	false
+177	"instanceof"		true		2	1	false	false	false
+178	"istype"	DAT_MULTINAME_INDEX	true		0	1	true	false	false
+179	"istypelate"		true		2	1	false	false	false
+180	"in"		true		2	1	false	false	false
+181	"add_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	0	0	false	false	false
+182	"subtract_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	2	1	false	false	false
+183	"multiply_p"	DAT_NUMBER_CONTEXT	true	NoFlashPlayer;Es4NumericsMinor	2	1	false	false	false
+184	"divide_p"	DAT_NUMBER_CONTEXT	true	Es4NumericsMinor;NoFlashPlayer	2	1	false	false	false
+185	"modulo_p"	DAT_NUMBER_CONTEXT	true	NoFlashPlayer;Es4NumericsMinor	2	1	false	false	false
+-
+-
+-
+-
+-
+-
+192	"increment_i"		true		1	1	false	false	false
+193	"decrement_i"		true		1	1	false	false	false
+194	"inclocal_i"	DAT_LOCAL_REG_INDEX	true		0	0	false	false	false
+195	"declocal_i"	DAT_LOCAL_REG_INDEX	true		0	0	false	false	false
+196	"negate_i"		true		1	1	false	false	false
+197	"add_i"		true		2	1	false	false	false
+198	"subtract_i"		true		2	1	false	false	false
+199	"multiply_i"		true		2	1	false	false	false
+-
+-
+-
+-
+-
+-
+-
+-
+208	"getlocal0"		false		0	0	false	false	false
+209	"getlocal1"		false		0	0	false	false	false
+210	"getlocal2"		false		0	0	false	false	false
+211	"getlocal3"		false		0	0	false	false	false
+212	"setlocal0"		false		0	0	false	false	false
+213	"setlocal1"		false		0	0	false	false	false
+214	"setlocal2"		false		0	0	false	false	false
+215	"setlocal3"		false		0	0	false	false	false
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+237	"invalid"		false	NoFlashPlayer;UnknownOperands;UnknownStack;Undocumented	0	0	false	false	false
+238	"abs_jump"		false	Undocumented;UnknownOperands;NoFlashPlayer;UnknownStack	0	0	true	false	false
+239	"debug"	DAT_DEBUG_TYPE;DAT_STRING_INDEX;DAT_REGISTER_INDEX;OPT_U30	false		0	0	false	false	false
+240	"debugline"	DAT_LINENUM	false		0	0	false	false	false
+241	"debugfile"	DAT_STRING_INDEX	false		0	0	false	false	false
+242	"bkptline"	DAT_LINENUM	false		0	0	false	false	false
+243	"timestamp"		false	Undocumented	0	0	false	false	false
+-
+245	"verifypass"		false	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
+246	"alloc"		true	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
+247	"mark"		false	NoFlashPlayer;Undocumented;UnknownStack;UnknownOperands	0	0	true	false	false
+248	"wb"		false	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
+249	"prologue"		false	NoFlashPlayer;UnknownStack;UnknownOperands;Undocumented	0	0	true	false	false
+250	"sendenter"		false	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
+251	"doubletoatom"		true	Undocumented;UnknownOperands;UnknownStack;NoFlashPlayer	0	0	true	false	false
+252	"sweep"		false	NoFlashPlayer;UnknownOperands;UnknownStack;Undocumented	0	0	true	false	false
+253	"codegenop"		false	Undocumented;UnknownOperands;UnknownStack;NoFlashPlayer	0	0	true	false	false
+254	"verifyop"		false	NoFlashPlayer;UnknownOperands;UnknownStack;Undocumented	0	0	true	false	false
+255	"decode"		false	NoFlashPlayer;Undocumented;UnknownOperands;UnknownStack	0	0	true	false	false
