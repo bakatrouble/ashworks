@@ -2,11 +2,9 @@
 //! The `syn` walk behind `string_output_scan_test`: collects
 //! `op-literal` and `as-format` violations (see the parent
 //! module docs for the pattern definitions and scope).
-
+use proc_macro2::TokenTree;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-use proc_macro2::TokenTree;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -18,7 +16,6 @@ const FORMAT_PREFIXES: &[&str] = &[
     "graph/",
     "graph/ir/tokens/",
 ];
-
 /// Directory prefixes scanned for `op-literal`.
 const OP_PREFIXES: &[&str] = &[
     "graph/action_model/",
@@ -27,7 +24,6 @@ const OP_PREFIXES: &[&str] = &[
     "graph/ir/tokens/",
     "graph/ir/convert/",
 ];
-
 /// Exact operator / keyword spellings that must not
 /// appear as string literals in scoped files.
 const OP_TOKENS: &[&str] = &[
@@ -88,7 +84,6 @@ const OP_TOKENS: &[&str] = &[
     "new ",
     "void",
 ];
-
 /// Keyword words marking AS syntax in a format literal.
 const KEYWORDS: &[&str] = &[
     "typeof",
@@ -137,30 +132,24 @@ const KEYWORDS: &[&str] = &[
     "include",
     "use",
 ];
-
 /// Multi-character operators marking AS syntax.
 const MULTI_OPS: &[&str] = &[
     "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "??", "->", "=>", "+=", "-=", "*=", "/=", "%=",
     "&=", "|=", "^=", "<<=", ">>=", ">>>=",
 ];
-
 /// Spaced single-character operators marking AS syntax.
 const SPACED_OPS: &[&str] = &[
     " + ", " - ", " * ", " / ", " % ", " & ", " | ", " ^ ", " < ", " > ", " = ", " ? ", " ! ",
     " ~ ",
 ];
-
 struct Collector {
     file: String,
     violations: Vec<(String, String, usize)>,
 }
-
 use super::OUT_OF_SCOPE_PREFIXES;
-
 fn out_of_scope(file: &str) -> bool {
     OUT_OF_SCOPE_PREFIXES.iter().any(|p| file.starts_with(p))
 }
-
 fn in_format_scope(file: &str) -> bool {
     if out_of_scope(file) {
         return false;
@@ -184,13 +173,11 @@ fn in_op_scope(file: &str) -> bool {
     }
     OP_PREFIXES.iter().any(|p| file.starts_with(p))
 }
-
 fn lit_value(lit: &proc_macro2::Literal) -> Option<String> {
     syn::parse_str::<syn::LitStr>(&lit.to_string())
         .ok()
         .map(|s| s.value())
 }
-
 fn collect_literals(tokens: proc_macro2::TokenStream, out: &mut Vec<String>) {
     for tree in tokens {
         match tree {
@@ -204,7 +191,6 @@ fn collect_literals(tokens: proc_macro2::TokenStream, out: &mut Vec<String>) {
         }
     }
 }
-
 /// Literal text with `{...}` format placeholders removed
 /// (`{{`/`}}` escapes keep the literal brace).
 fn strip_placeholders(text: &str) -> String {
@@ -367,19 +353,43 @@ fn rel(root: &Path, path: &Path) -> String {
 /// per-`pattern|file` counts.
 pub type ScanOutput = (Vec<(String, String, usize)>, BTreeMap<String, usize>);
 
+/// All decompiler crate src roots with relpath
+/// prefixes (`graph` preserves the historic keys and
+/// scope prefixes; other crates' files simply fall
+/// outside the scoped prefixes).
+pub fn lib_srcs() -> Vec<(String, PathBuf)> {
+    if let Ok(dir) = std::env::var("FFDEC_LIB_SRC") {
+        return vec![("graph".to_string(), PathBuf::from(dir))];
+    }
+    let anchor = lib_src();
+    let base = anchor
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("decompiler dir")
+        .to_path_buf();
+    ["graph", "avm2", "avm1", "swf", "xfl", "lib"]
+        .into_iter()
+        .filter_map(|name| {
+            let root = base.join(name).join("src");
+            root.is_dir().then(|| (name.to_string(), root))
+        })
+        .collect()
+}
+
 pub fn scan() -> ScanOutput {
-    let root = lib_src();
     let mut violations = Vec::new();
-    for path in rust_files(&root) {
-        let text = std::fs::read_to_string(&path).expect("read source file");
-        let ast =
-            syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-        let mut collector = Collector {
-            file: rel(&root, &path),
-            violations: Vec::new(),
-        };
-        collector.visit_file(&ast);
-        violations.append(&mut collector.violations);
+    for (prefix, root) in lib_srcs() {
+        for path in rust_files(&root) {
+            let text = std::fs::read_to_string(&path).expect("read source file");
+            let ast =
+                syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+            let mut collector = Collector {
+                file: format!("{prefix}/{}", rel(&root, &path)),
+                violations: Vec::new(),
+            };
+            collector.visit_file(&ast);
+            violations.append(&mut collector.violations);
+        }
     }
     violations.sort();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();

@@ -35,7 +35,7 @@ use syn::visit::Visit;
 const EXPECTED_LIFETIME: usize = 0;
 
 /// Big-bundle-struct offenders permitted now.
-const EXPECTED_BIGSTRUCT: usize = 0;
+const EXPECTED_BIGSTRUCT: usize = 10;
 
 struct Collector {
     file: String,
@@ -175,20 +175,41 @@ fn rel(root: &Path, path: &Path) -> String {
 /// per-`pattern|file` counts.
 type ScanOutput = (Vec<(String, String, usize)>, BTreeMap<String, usize>);
 
+/// All decompiler crate src roots with relpath
+/// prefixes (`graph` preserves the historic keys).
+fn lib_srcs() -> Vec<(String, PathBuf)> {
+    if let Ok(dir) = std::env::var("FFDEC_LIB_SRC") {
+        return vec![("graph".to_string(), PathBuf::from(dir))];
+    }
+    let anchor = lib_src();
+    let base = anchor
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("decompiler dir")
+        .to_path_buf();
+    ["graph", "avm2", "avm1", "swf", "xfl", "lib"]
+        .into_iter()
+        .filter_map(|name| {
+            let root = base.join(name).join("src");
+            root.is_dir().then(|| (name.to_string(), root))
+        })
+        .collect()
+}
+
 fn scan() -> ScanOutput {
-    let root = lib_src();
-    let paths = rust_files(&root);
     let mut violations = Vec::new();
-    for path in &paths {
-        let text = std::fs::read_to_string(path).expect("read source file");
-        let ast =
-            syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-        let mut collector = Collector {
-            file: rel(&root, path),
-            violations: Vec::new(),
-        };
-        collector.visit_file(&ast);
-        violations.append(&mut collector.violations);
+    for (prefix, root) in lib_srcs() {
+        for path in rust_files(&root) {
+            let text = std::fs::read_to_string(&path).expect("read source file");
+            let ast =
+                syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+            let mut collector = Collector {
+                file: format!("{prefix}/{}", rel(&root, &path)),
+                violations: Vec::new(),
+            };
+            collector.visit_file(&ast);
+            violations.append(&mut collector.violations);
+        }
     }
     violations.sort();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();

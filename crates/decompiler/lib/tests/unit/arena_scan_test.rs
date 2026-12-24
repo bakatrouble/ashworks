@@ -240,15 +240,36 @@ fn rel(root: &Path, path: &Path) -> String {
 /// per-`pattern|file` counts.
 type ScanOutput = (Vec<(String, String, usize)>, BTreeMap<String, usize>);
 
+/// All decompiler crate src roots with relpath
+/// prefixes (`graph` preserves the historic keys).
+fn lib_srcs() -> Vec<(String, PathBuf)> {
+    if let Ok(dir) = std::env::var("FFDEC_LIB_SRC") {
+        return vec![("graph".to_string(), PathBuf::from(dir))];
+    }
+    let anchor = lib_src();
+    let base = anchor
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("decompiler dir")
+        .to_path_buf();
+    ["graph", "avm2", "avm1", "swf", "xfl", "lib"]
+        .into_iter()
+        .filter_map(|name| {
+            let root = base.join(name).join("src");
+            root.is_dir().then(|| (name.to_string(), root))
+        })
+        .collect()
+}
+
 fn scan() -> ScanOutput {
-    let root = lib_src();
-    let paths = rust_files(&root);
-    let mut parsed = Vec::with_capacity(paths.len());
-    for path in &paths {
-        let text = std::fs::read_to_string(path).expect("read source file");
-        let file =
-            syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-        parsed.push((rel(&root, path), file));
+    let mut parsed = Vec::new();
+    for (prefix, root) in lib_srcs() {
+        for path in rust_files(&root) {
+            let text = std::fs::read_to_string(&path).expect("read source file");
+            let file =
+                syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+            parsed.push((format!("{prefix}/{}", rel(&root, &path)), file));
+        }
     }
     let item_types = collect_item_types(
         &parsed

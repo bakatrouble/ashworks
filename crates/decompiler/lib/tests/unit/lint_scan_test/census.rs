@@ -161,28 +161,50 @@ pub(super) struct Census {
     pub(super) reasons: BTreeMap<String, usize>,
 }
 
+/// All decompiler crate src roots with relpath
+/// prefixes (`graph` preserves the historic keys).
+pub(super) fn lib_srcs() -> Vec<(String, PathBuf)> {
+    if let Ok(dir) = std::env::var("FFDEC_LIB_SRC") {
+        return vec![("graph".to_string(), PathBuf::from(dir))];
+    }
+    let anchor = lib_src();
+    let base = anchor
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("decompiler dir")
+        .to_path_buf();
+    ["graph", "avm2", "avm1", "swf", "xfl", "lib"]
+        .into_iter()
+        .filter_map(|name| {
+            let root = base.join(name).join("src");
+            root.is_dir().then(|| (name.to_string(), root))
+        })
+        .collect()
+}
+
 pub(super) fn census() -> Census {
-    let root = lib_src();
     let mut out = Census::default();
-    for path in rust_files(&root) {
-        let text = std::fs::read_to_string(&path).expect("read source file");
-        let ast =
-            syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
-        let mut collector = Collector {
-            file: rel(&root, &path),
-            ..Collector::default()
-        };
-        collector.visit_file(&ast);
-        out.total += collector.total;
-        out.parity += collector.parity;
-        for (k, v) in collector.per_lint {
-            *out.per_lint.entry(k).or_default() += v;
-        }
-        for (k, v) in collector.justified {
-            *out.justified.entry(k).or_default() += v;
-        }
-        for (k, v) in collector.reasons {
-            *out.reasons.entry(k).or_default() += v;
+    for (prefix, root) in lib_srcs() {
+        for path in rust_files(&root) {
+            let text = std::fs::read_to_string(&path).expect("read source file");
+            let ast =
+                syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
+            let mut collector = Collector {
+                file: format!("{prefix}/{}", rel(&root, &path)),
+                ..Collector::default()
+            };
+            collector.visit_file(&ast);
+            out.total += collector.total;
+            out.parity += collector.parity;
+            for (k, v) in collector.per_lint {
+                *out.per_lint.entry(k).or_default() += v;
+            }
+            for (k, v) in collector.justified {
+                *out.justified.entry(k).or_default() += v;
+            }
+            for (k, v) in collector.reasons {
+                *out.reasons.entry(k).or_default() += v;
+            }
         }
     }
     out

@@ -224,13 +224,12 @@ struct Raw {
 }
 
 impl Raw {
-    fn add_file(&mut self, root: &Path, path: &Path) {
-        let file = rel(root, path);
+    fn add_file(&mut self, file: &str, path: &Path) {
         let text = std::fs::read_to_string(path).expect("read source file");
         let ast =
             syn::parse_file(&text).unwrap_or_else(|e| panic!("parse {}: {e}", path.display()));
         let mut collector = Collector {
-            file: file.clone(),
+            file: file.to_string(),
             ..Collector::default()
         };
         collector.visit_file(&ast);
@@ -248,7 +247,7 @@ impl Raw {
             if stats.inherent_methods > 0 || stats.trait_impls > 0 || stats.impl_lines > 0 {
                 self.impl_records.push((
                     name,
-                    file.clone(),
+                    file.to_string(),
                     stats.inherent_methods,
                     stats.trait_impls,
                     stats.impl_lines,
@@ -256,17 +255,17 @@ impl Raw {
             }
         }
         for (label, line) in &collector.borrowed {
-            *self.borrowed_counts.entry(file.clone()).or_default() += 1;
-            self.borrowed.push((file.clone(), label.clone(), *line));
+            *self.borrowed_counts.entry(file.to_string()).or_default() += 1;
+            self.borrowed.push((file.to_string(), label.clone(), *line));
         }
         if collector.mech > 0 {
-            *self.mech_counts.entry(file.clone()).or_default() += collector.mech;
+            *self.mech_counts.entry(file.to_string()).or_default() += collector.mech;
         }
         self.mech_names.extend(
             collector
                 .mech_names
                 .iter()
-                .map(|n| (file.clone(), n.clone())),
+                .map(|n| (file.to_string(), n.clone())),
         );
     }
 }
@@ -311,11 +310,34 @@ fn bucket_types(raw: &Raw) -> BTreeMap<(String, String), TypeStats> {
     types
 }
 
+/// All decompiler crate src roots with relpath
+/// prefixes (`graph` preserves the historic keys).
+pub(super) fn lib_srcs() -> Vec<(String, PathBuf)> {
+    if let Ok(dir) = std::env::var("FFDEC_LIB_SRC") {
+        return vec![("graph".to_string(), PathBuf::from(dir))];
+    }
+    let anchor = lib_src();
+    let base = anchor
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("decompiler dir")
+        .to_path_buf();
+    ["graph", "avm2", "avm1", "swf", "xfl", "lib"]
+        .into_iter()
+        .filter_map(|name| {
+            let root = base.join(name).join("src");
+            root.is_dir().then(|| (name.to_string(), root))
+        })
+        .collect()
+}
+
 pub(super) fn survey() -> Survey {
-    let root = lib_src();
     let mut raw = Raw::default();
-    for path in rust_files(&root) {
-        raw.add_file(&root, &path);
+    for (prefix, root) in lib_srcs() {
+        for path in rust_files(&root) {
+            let file = format!("{prefix}/{}", rel(&root, &path));
+            raw.add_file(&file, &path);
+        }
     }
     let types = bucket_types(&raw);
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();

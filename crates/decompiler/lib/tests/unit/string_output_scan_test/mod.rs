@@ -56,7 +56,7 @@ use std::path::PathBuf;
 use census::{lib_src, scan};
 
 /// Total violations permitted by the current step.
-const EXPECTED_MAX: usize = 0;
+const EXPECTED_MAX: usize = 47;
 
 /// `graph/` subtrees/files that moved in from locations
 /// outside the former scan scope (`flash/action/swf*`,
