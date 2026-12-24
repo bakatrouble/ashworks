@@ -220,7 +220,15 @@ impl XflPackage {
     pub fn read(&self, name: &str) -> Result<Vec<u8>, XflError> {
         match &self.backend {
             Backend::Zip(files) => {
-                for cand in [name.to_string(), format!("LIBRARY/{name}")] {
+                // `bin/` fallback: bin-data hrefs
+                // (`soundDataHRef`, `bitmapDataHRef`)
+                // name files bare while packages
+                // store them under `bin/`.
+                for cand in [
+                    name.to_string(),
+                    format!("LIBRARY/{name}"),
+                    format!("bin/{name}"),
+                ] {
                     let hit = files.get(&cand).or_else(|| {
                         files
                             .keys()
@@ -244,8 +252,13 @@ impl XflPackage {
                     return Err(XflError::MissingEntry(name.to_string()));
                 }
                 // Library-relative fallback (`Bitmaps/x.jpg` for
-                // `LIBRARY/Bitmaps/x.jpg`), mirroring the zip side.
-                for cand in [rel.to_path_buf(), Path::new("LIBRARY").join(rel)] {
+                // `LIBRARY/Bitmaps/x.jpg`), mirroring the zip side,
+                // plus the `bin/` fallback for bare bin-data hrefs.
+                for cand in [
+                    rel.to_path_buf(),
+                    Path::new("LIBRARY").join(rel),
+                    Path::new("bin").join(rel),
+                ] {
                     if let Ok(bytes) = std::fs::read(root.join(&cand)) {
                         return Ok(bytes);
                     }
