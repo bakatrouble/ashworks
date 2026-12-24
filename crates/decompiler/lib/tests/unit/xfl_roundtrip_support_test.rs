@@ -335,11 +335,14 @@ pub(crate) fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::Sym
 }
 
 pub(crate) fn main_total_frames(document: &ash_xfl::DomDocument) -> usize {
+    // Sum per-scene spans (an empty scene still emits one ShowFrame).
     let mut total = 0usize;
-    if let Some(main) = document.timelines.first() {
-        walk_frames(main, &mut |fr| {
-            total = total.max(fr.index + fr.duration as usize);
+    for timeline in &document.timelines {
+        let mut scene = 0usize;
+        walk_frames(timeline, &mut |fr| {
+            scene = scene.max(fr.index + fr.duration as usize);
         });
+        total += scene.max(1);
     }
     total
 }
