@@ -153,7 +153,7 @@ fn filtered_shape_blocks_merge() {
     assert_eq!(defined_shapes(&lowerer).len(), 2);
 }
 
-fn sprite_places(
+pub(super) fn sprite_places(
     lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<(u16, u8, Option<swf::BlendMode>)> {
@@ -257,7 +257,7 @@ fn breath_boundary_segments_at_new_threshold() {
     ));
 }
 
-fn clip_placements(
+pub(super) fn clip_placements(
     lowerer: &ash_xfl_compile::Lowerer<'_>,
     sprite_id: u16,
 ) -> Vec<(u16, Option<u16>)> {
@@ -279,7 +279,11 @@ fn clip_placements(
         .collect()
 }
 
-fn masked_layer(name: &str, parent: i32, element: ash_xfl::TimelineElement) -> ash_xfl::Layer {
+pub(super) fn masked_layer(
+    name: &str,
+    parent: i32,
+    element: ash_xfl::TimelineElement,
+) -> ash_xfl::Layer {
     let mut layer = layer_with(
         name,
         ash_xfl::LayerType::Normal,

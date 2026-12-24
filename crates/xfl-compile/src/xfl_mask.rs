@@ -1,14 +1,19 @@
 //! XFL mask-layer depth planning.
 //!
-//! The mask shape places at depth 1 with `clip_depth` set to the
-//! last masked depth + 2 (4 for one masked layer, 6 for two);
-//! masked layers consume two depths per element slot (2, 4, …);
-//! remaining layers continue bottom-up after the clip slot.
-//! Without mask layers this reduces to the plain bottom-up
-//! sequential scan. The clip shift is applied per mask group
-//! in doc order.
+//! Depths follow the bottom-up layer stack (doc order is
+//! top-first): a mask group occupies a contiguous block at
+//! its stack position — the mask shape first, then its
+//! masked layers bottom-up consuming two depths per element
+//! slot — with `clip_depth` set to the last masked depth + 2
+//! and the clip depth itself left unused. Layers below the
+//! group stay below it; layers above continue after the
+//! clip slot. Element slots are assigned per layer in
+//! bottom-up order (not by first-appearance frame), so a
+//! layer whose first element lands on a later frame keeps
+//! its stack position. Without mask layers this reduces to
+//! the plain bottom-up sequential scan.
 
-use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
+use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys};
 use ash_xfl::{Layer, LayerType};
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
@@ -76,6 +81,11 @@ pub(crate) struct DepthPlan {
     pub(crate) bottom_up: Vec<usize>,
 }
 
+/// Assign depths to every element slot of one layer, in
+/// frame order. Slots are keyed by bottom-up layer position
+/// and element index; assigning per layer (rather than by
+/// first-appearance frame across the timeline) keeps each
+/// layer's slots at its stack position.
 #[expect(
     clippy::too_many_arguments,
     reason = "depth scan carries flat layers, slot map and cursor"
@@ -84,7 +94,6 @@ fn assign_layer_depths(
     flat: &[FlatLayer<'_>],
     li_of_flat: &HashMap<usize, usize>,
     fi: usize,
-    frame_index: usize,
     depths: &mut HashMap<String, u16>,
     next: &mut u16,
     stride: u16,
@@ -92,27 +101,29 @@ fn assign_layer_depths(
     track_first: bool,
 ) -> Option<()> {
     let li = *li_of_flat.get(&fi)?;
-    let Some(frame) = covering_frame(flat[fi].layer, frame_index) else {
-        return Some(());
-    };
-    for (ei, element) in frame.elements.iter().enumerate() {
-        let mut slots = Vec::new();
-        collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots, 0)?;
-        for slot in slots {
-            if let Entry::Vacant(entry) = depths.entry(slot) {
-                let depth = *next;
-                entry.insert(depth);
-                match track {
-                    _ if track_first && track.is_none() => *track = Some(depth),
-                    _ if !track_first => {
-                        *track = Some(match *track {
-                            Some(t) => t.max(depth),
-                            None => depth,
-                        });
+    let layer = flat[fi].layer;
+    let mut frames: Vec<&ash_xfl::Frame> = layer.frames.iter().collect();
+    frames.sort_by_key(|f| f.index);
+    for frame in frames {
+        for (ei, element) in frame.elements.iter().enumerate() {
+            let mut slots = Vec::new();
+            collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots, 0)?;
+            for slot in slots {
+                if let Entry::Vacant(entry) = depths.entry(slot) {
+                    let depth = *next;
+                    entry.insert(depth);
+                    match track {
+                        _ if track_first && track.is_none() => *track = Some(depth),
+                        _ if !track_first => {
+                            *track = Some(match *track {
+                                Some(t) => t.max(depth),
+                                None => depth,
+                            });
+                        }
+                        _ => {}
                     }
-                    _ => {}
+                    *next = next.checked_add(stride)?;
                 }
-                *next = next.checked_add(stride)?;
             }
         }
     }
@@ -143,7 +154,7 @@ fn mask_groups(
 /// Plan element depths for a flattened timeline (see module
 /// docs). Slot keys use bottom-up layer positions, matching
 /// the frame walk in `xfl_sprite`.
-pub(crate) fn plan_depths(flat: &[FlatLayer<'_>], total_frames: usize) -> Option<DepthPlan> {
+pub(crate) fn plan_depths(flat: &[FlatLayer<'_>], _total_frames: usize) -> Option<DepthPlan> {
     let bottom_up: Vec<usize> = (0..flat.len()).rev().collect();
     let li_of_flat: HashMap<usize, usize> = bottom_up
         .iter()
@@ -171,62 +182,67 @@ pub(crate) fn plan_depths(flat: &[FlatLayer<'_>], total_frames: usize) -> Option
         .collect();
     let mut depths: HashMap<String, u16> = HashMap::new();
     let mut mask_clips: HashMap<u16, u16> = HashMap::new();
-    let mut group_first: Vec<Option<u16>> = vec![None; groups.len()];
-    let mut group_masked_max: Vec<Option<u16>> = vec![None; groups.len()];
+    // Flat index -> mask group, for the mask layer and its
+    // masked layers. A group is assigned when the bottom-up
+    // walk first reaches any member, at that stack position.
+    let mut group_of: HashMap<usize, usize> = HashMap::new();
+    for (gi, (mfi, masked)) in groups.iter().enumerate() {
+        group_of.insert(*mfi, gi);
+        for mi in masked {
+            group_of.entry(*mi).or_insert(gi);
+        }
+    }
+    let mut group_started = vec![false; groups.len()];
     let mut next_depth: u16 = 1;
-    for f in 0..total_frames {
-        for (gi, (mfi, masked)) in groups.iter().enumerate() {
+    for &fi in &bottom_up {
+        let Some(&gi) = group_of.get(&fi) else {
             assign_layer_depths(
                 flat,
                 &li_of_flat,
-                *mfi,
-                f,
+                fi,
                 &mut depths,
                 &mut next_depth,
                 1,
-                &mut group_first[gi],
+                &mut None,
                 true,
             )?;
-            for &mi in masked {
-                assign_layer_depths(
-                    flat,
-                    &li_of_flat,
-                    mi,
-                    f,
-                    &mut depths,
-                    &mut next_depth,
-                    2,
-                    &mut group_masked_max[gi],
-                    false,
-                )?;
-            }
+            continue;
+        };
+        if group_started[gi] {
+            continue;
         }
-        for &fi in &bottom_up {
-            if !in_group.contains(&fi) {
-                assign_layer_depths(
-                    flat,
-                    &li_of_flat,
-                    fi,
-                    f,
-                    &mut depths,
-                    &mut next_depth,
-                    1,
-                    &mut None,
-                    true,
-                )?;
-            }
+        group_started[gi] = true;
+        let (mfi, masked) = &groups[gi];
+        let mut first: Option<u16> = None;
+        let mut masked_max: Option<u16> = None;
+        assign_layer_depths(
+            flat,
+            &li_of_flat,
+            *mfi,
+            &mut depths,
+            &mut next_depth,
+            1,
+            &mut first,
+            true,
+        )?;
+        for &mi in masked {
+            assign_layer_depths(
+                flat,
+                &li_of_flat,
+                mi,
+                &mut depths,
+                &mut next_depth,
+                2,
+                &mut masked_max,
+                false,
+            )?;
         }
-    }
-    for (gi, _) in groups.iter().enumerate() {
-        if let (Some(fd), Some(md)) = (group_first[gi], group_masked_max[gi])
-            && let Some(clip) = md.checked_add(2)
-        {
+        if let (Some(fd), Some(md)) = (first, masked_max) {
+            let clip = md.checked_add(2)?;
             mask_clips.insert(fd, clip);
-            for d in depths.values_mut() {
-                if *d >= clip {
-                    *d = d.checked_add(1)?;
-                }
-            }
+            // Leave the clip depth itself unused; the next
+            // layer above the group starts past it.
+            next_depth = next_depth.max(clip.checked_add(1)?);
         }
     }
     Some(DepthPlan {
