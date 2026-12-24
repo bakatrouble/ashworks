@@ -13,6 +13,7 @@ mod emit;
 mod helpers;
 
 pub use helpers::check_compat;
+mod class_level;
 mod skin;
 
 /// SWF tag family an embedded source maps to.
@@ -172,6 +173,7 @@ impl Extension for EmbedExtension {
         let mut diags = vec![];
         let chains = skin::class_chains(program);
         for class in &mut program.classes {
+            class_level::collect_class_embed(self, class, &mut diags);
             let pkg = class.package.clone();
             let ref_name = class.name.clone();
             for member in &mut class.members {
@@ -340,19 +342,8 @@ impl Extension for EmbedExtension {
             if asset.kind == DefineKind::Unknown {
                 diags.push(Diag::error(format!("unable to transcode {}", asset.source)));
             }
-            let base = program
-                .classes
-                .iter()
-                .find(|c| {
-                    let full = if c.package.is_empty() {
-                        c.name.clone()
-                    } else {
-                        format!("{}.{}", c.package, c.name)
-                    };
-                    full == asset.asset_class
-                })
-                .and_then(|c| c.super_class.as_deref());
-            if let Err(need) = check_compat(asset.kind, base) {
+            let chain = helpers::superclass_chain(&program.classes, &asset.asset_class);
+            if let Err(need) = helpers::check_compat_chain(asset.kind, &chain) {
                 diags.push(Diag::warn(format!(
                     "asset class {} incompatible: {need}",
                     asset.asset_class

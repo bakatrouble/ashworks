@@ -13,6 +13,7 @@ mod codegen;
 mod databinding;
 mod dependencies;
 mod embed;
+mod embed_class_level;
 mod fixtures;
 mod helpers;
 mod host_skin;
