@@ -73,7 +73,8 @@ impl GlyphType {
         }
         let num_contours = sis.read_ui15()?;
         let num_contours = usize::try_from(num_contours).unwrap_or(0);
-        let mut contours: Vec<ContourType> = Vec::with_capacity(num_contours);
+        let mut contours: Vec<ContourType> =
+            Vec::with_capacity(num_contours.min(usize::try_from(sis.available()).unwrap_or(0)));
         for _ in 0..num_contours {
             contours.push(ContourType::from_data(sis, font_offset)?);
         }

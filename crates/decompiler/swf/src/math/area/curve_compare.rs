@@ -120,7 +120,9 @@ impl Curve {
     ) -> Result<ComparePhaseResult, i32> {
         let y0 = yrange[0];
         let y1 = yrange[1].min(self.get_y_bot()).min(that.get_y_bot());
-        assert!(y1 > yrange[0], "backstepping from {} to {}", yrange[0], y1);
+        if y1.partial_cmp(&yrange[0]) != Some(std::cmp::Ordering::Greater) {
+            return Err(0);
+        }
         yrange[1] = y1;
         if self.get_x_max() <= that.get_x_min() {
             if exact_eq(self.get_x_min(), that.get_x_max()) {

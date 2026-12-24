@@ -170,12 +170,12 @@ impl EdgeWalk {
         let from_x = self.x_pos;
         let from_y = self.y_pos;
         if se.general_line_flag {
-            self.x_pos += se.delta_x;
-            self.y_pos += se.delta_y;
+            self.x_pos = self.x_pos.wrapping_add(se.delta_x);
+            self.y_pos = self.y_pos.wrapping_add(se.delta_y);
         } else if se.vert_line_flag {
-            self.y_pos += se.delta_y;
+            self.y_pos = self.y_pos.wrapping_add(se.delta_y);
         } else {
-            self.x_pos += se.delta_x;
+            self.x_pos = self.x_pos.wrapping_add(se.delta_x);
         }
         self.sub_path.push(IEdge::Straight {
             from_x,
@@ -191,10 +191,10 @@ impl EdgeWalk {
     fn curved(&mut self, ce: &CurvedEdgeRecord) {
         let from_x = self.x_pos;
         let from_y = self.y_pos;
-        let control_x = self.x_pos + ce.control_delta_x;
-        let control_y = self.y_pos + ce.control_delta_y;
-        self.x_pos = control_x + ce.anchor_delta_x;
-        self.y_pos = control_y + ce.anchor_delta_y;
+        let control_x = self.x_pos.wrapping_add(ce.control_delta_x);
+        let control_y = self.y_pos.wrapping_add(ce.control_delta_y);
+        self.x_pos = control_x.wrapping_add(ce.anchor_delta_x);
+        self.y_pos = control_y.wrapping_add(ce.anchor_delta_y);
         self.sub_path.push(IEdge::Curved {
             from_x,
             from_y,

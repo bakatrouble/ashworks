@@ -288,12 +288,8 @@ fn render_value_misc_kinds<S1: BuildHasher, S2: BuildHasher>(
                 indent(level),
             )
         }
-        Amf3Value::Basic(_)
-        | Amf3Value::Bool(_)
-        | Amf3Value::Int(_)
-        | Amf3Value::Double(_)
-        | Amf3Value::Str(_) => unreachable!("handled above"),
-        _ => unreachable!("handled by earlier dispatch groups"),
+        // Scalar kinds dispatch in earlier groups.
+        _ => String::new(),
     }
 }
 

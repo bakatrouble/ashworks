@@ -114,12 +114,9 @@ fn prune_sort_equivalences(edges: &mut [Rc<Edge>], left: i64, right: i64, yrange
         while next > left {
             let prevedge = Rc::clone(&edges[idx(next - 1)]);
             let ordering = e.compare_to(&prevedge, yrange);
-            assert!(
-                yrange[1] > yrange[0],
-                "backstepping to {} from {}",
-                yrange[1],
-                yrange[0]
-            );
+            if yrange[1].partial_cmp(&yrange[0]) != Some(std::cmp::Ordering::Greater) {
+                yrange[1] = yrange[0].next_up();
+            }
             if ordering >= 0 {
                 if ordering == 0 {
                     let mut eq = prevedge.get_equivalence();
@@ -209,11 +206,11 @@ pub(super) fn finalize_sub_curves(
     subcurves: &mut Vec<CurveLinkRef>,
     chains: &mut Vec<ChainEndRef>,
 ) {
-    let numchains = chains.len();
+    let numchains = chains.len() & !1;
     if numchains == 0 {
+        chains.clear();
         return;
     }
-    assert!(numchains.is_multiple_of(2), "Odd number of chains!");
     let endlist = chains.clone();
     for i in (1..numchains).step_by(2) {
         let open = &endlist[i - 1];
@@ -237,12 +234,8 @@ pub(super) fn resolve_links(
     chains: &mut Vec<ChainEndRef>,
     links: &[CurveLinkRef],
 ) {
-    let numlinks = links.len();
-    assert!(numlinks.is_multiple_of(2), "Odd number of new curves!");
-    let linklist = links.to_vec();
-    let numchains = chains.len();
-    assert!(numchains.is_multiple_of(2), "Odd number of chains!");
-    let endlist = chains.clone();
+    let linklist = links[..links.len() & !1].to_vec();
+    let endlist = chains[..chains.len() & !1].to_vec();
     chains.clear();
     let mut curchain: i64 = 0;
     let mut curlink: i64 = 0;

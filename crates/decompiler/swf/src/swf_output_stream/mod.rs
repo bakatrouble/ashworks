@@ -192,9 +192,7 @@ impl SwfOutputStream {
     /// Writes a byte range, aligning first (Java
     /// `write(ByteArrayRange)`, line 226).
     pub fn write_range(&mut self, range: &ByteArrayRange) {
-        let start = usize::try_from(range.get_pos()).unwrap_or(0);
-        let end = start + usize::try_from(range.get_length()).unwrap_or(0);
-        let bytes: Vec<u8> = range.get_array()[start..end].to_vec();
+        let bytes = range.get_range_data();
         self.write_bytes(&bytes);
     }
 

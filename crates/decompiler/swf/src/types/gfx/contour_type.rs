@@ -102,7 +102,8 @@ impl ContourType {
         } else {
             usize::try_from(num_edges_ref).unwrap_or(0)
         };
-        let mut edges: Vec<EdgeType> = Vec::with_capacity(num_edges);
+        let mut edges: Vec<EdgeType> =
+            Vec::with_capacity(num_edges.min(usize::try_from(sis.available()).unwrap_or(0)));
         for _ in 0..num_edges {
             edges.push(EdgeType::from_data(sis)?);
         }

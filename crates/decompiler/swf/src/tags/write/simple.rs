@@ -33,6 +33,8 @@ use crate::tags::set_background_color_tag::SetBackgroundColorTag;
 use crate::tags::set_tab_index_tag::SetTabIndexTag;
 use crate::tags::show_frame_tag::ShowFrameTag;
 use crate::tags::sync_frame_tag::SyncFrameTag;
+use crate::tags::tag_stub::TagStub;
+use crate::tags::unknown_tag::UnknownTag;
 use crate::tags::video_frame_tag::VideoFrameTag;
 
 /// EndTag.getData (EndTag.java:69, empty).
@@ -321,4 +323,20 @@ pub(crate) fn hex_to_bytes(hex: &str) -> Vec<u8> {
         index += 2;
     }
     ret
+}
+
+/// TagStub.getData (TagStub.java:63).
+pub fn write_error_stub(stub: &TagStub, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
+    if let Some(original) = stub.tag.get_original_data() {
+        sos.write_bytes(&original);
+    }
+    Ok(())
+}
+
+/// UnknownTag.getData (UnknownTag.java:58).
+pub fn write_unknown(tag: &UnknownTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
+    if let Some(data) = &tag.unknown_data {
+        sos.write_range(data);
+    }
+    Ok(())
 }

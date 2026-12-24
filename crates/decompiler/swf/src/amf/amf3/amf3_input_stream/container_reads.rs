@@ -29,7 +29,7 @@ pub(crate) fn read_array(
 ) -> Amf3ReadResult<Amf3Value> {
     let u = input.read_u29()?;
     if (u & 1) != 1 {
-        return Ok(object_ref(object_table, u));
+        return object_ref(object_table, u);
     }
     let dense_count = usize::try_from(u >> 1).unwrap_or(0);
     let ret_array = Rc::new(RefCell::new(ArrayType::new(Vec::new(), ListMap::new())));
@@ -94,7 +94,7 @@ pub(crate) fn read_object(
 ) -> Amf3ReadResult<Amf3Value> {
     let u = input.read_u29()?;
     if (u & 1) != 1 {
-        return Ok(object_ref(object_table, u));
+        return object_ref(object_table, u);
     }
     let traits: Traits = if ((u >> 1) & 1) == 1 {
         if ((u >> 2) & 1) == 1 {
@@ -112,7 +112,9 @@ pub(crate) fn read_object(
         traits
     } else {
         let index = usize::try_from(u >> 2).unwrap_or(usize::MAX);
-        traits_table[index].clone()
+        traits_table.get(index).cloned().ok_or_else(|| {
+            Amf3ReadError::from(crate::end_of_stream_exception::EndOfStreamException::new())
+        })?
     };
 
     let ret_object = Rc::new(RefCell::new(ObjectType::new(traits.clone())));
@@ -221,7 +223,7 @@ pub(crate) fn read_vector_object(
 ) -> Amf3ReadResult<Amf3Value> {
     let u = input.read_u29()?;
     if (u & 1) != 1 {
-        return Ok(object_ref(object_table, u));
+        return object_ref(object_table, u);
     }
     let count = usize::try_from(u >> 1).unwrap_or(0);
     let fixed = input.read_u8()? == 1;
@@ -266,7 +268,7 @@ pub(crate) fn read_dictionary(
 ) -> Amf3ReadResult<Amf3Value> {
     let u = input.read_u29()?;
     if (u & 1) != 1 {
-        return Ok(object_ref(object_table, u));
+        return object_ref(object_table, u);
     }
     let num_entries = usize::try_from(u >> 1).unwrap_or(0);
     let weak_keys = input.read_u8()? == 1;

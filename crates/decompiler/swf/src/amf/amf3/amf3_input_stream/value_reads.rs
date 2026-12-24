@@ -41,9 +41,11 @@ pub(crate) fn rethrow_no_serializer(error: &Amf3ReadError, incomplete: Amf3Value
     }
 }
 
-pub(crate) fn object_ref(object_table: &[Amf3Value], u29: i64) -> Amf3Value {
+pub(crate) fn object_ref(object_table: &[Amf3Value], u29: i64) -> Amf3ReadResult<Amf3Value> {
     let index = usize::try_from(u29 >> 1).unwrap_or(usize::MAX);
-    object_table[index].clone()
+    object_table.get(index).cloned().ok_or_else(|| {
+        Amf3ReadError::from(crate::end_of_stream_exception::EndOfStreamException::new())
+    })
 }
 
 /// Reads one AMF3 value (Java `readValue` body).
@@ -71,7 +73,7 @@ pub fn read_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         marker::DATE => {
@@ -82,7 +84,7 @@ pub fn read_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         other => read_array_object_value(
@@ -128,7 +130,7 @@ fn read_array_object_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         marker::BYTE_ARRAY => {
@@ -140,7 +142,7 @@ fn read_array_object_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         other => read_vector_value(
@@ -169,7 +171,7 @@ fn read_vector_value(
             if (u & 1) == 1 {
                 let count = usize::try_from(u >> 1).unwrap_or(0);
                 let fixed = input.read_u8()? == 1;
-                let mut values: Vec<i64> = Vec::with_capacity(count);
+                let mut values: Vec<i64> = Vec::with_capacity(count.min(input.available()));
                 for _ in 0..count {
                     values.push(input.read_s32()?);
                 }
@@ -178,7 +180,7 @@ fn read_vector_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         marker::VECTOR_UINT => {
@@ -186,7 +188,7 @@ fn read_vector_value(
             if (u & 1) == 1 {
                 let count = usize::try_from(u >> 1).unwrap_or(0);
                 let fixed = input.read_u8()? == 1;
-                let mut values: Vec<i64> = Vec::with_capacity(count);
+                let mut values: Vec<i64> = Vec::with_capacity(count.min(input.available()));
                 for _ in 0..count {
                     values.push(input.read_u32()?);
                 }
@@ -196,7 +198,7 @@ fn read_vector_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         marker::VECTOR_DOUBLE => {
@@ -204,7 +206,7 @@ fn read_vector_value(
             if (u & 1) == 1 {
                 let count = usize::try_from(u >> 1).unwrap_or(0);
                 let fixed = input.read_u8()? == 1;
-                let mut values: Vec<f64> = Vec::with_capacity(count);
+                let mut values: Vec<f64> = Vec::with_capacity(count.min(input.available()));
                 for _ in 0..count {
                     values.push(input.read_double()?);
                 }
@@ -214,7 +216,7 @@ fn read_vector_value(
                 object_table.push(ret.clone());
                 Ok(ret)
             } else {
-                Ok(object_ref(object_table, u))
+                object_ref(object_table, u)
             }
         }
         marker::VECTOR_OBJECT => super::container_reads::read_vector_object(

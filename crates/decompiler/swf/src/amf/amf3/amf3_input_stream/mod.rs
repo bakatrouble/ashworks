@@ -11,8 +11,9 @@
 //! - The stream wraps an in-memory slice (Java
 //!   `MemoryInputStream`); `readFully` short-read looping
 //!   collapses to one slice copy.
-//! - Out-of-range table references panic, mirroring Java
-//!   `IndexOutOfBoundsException` runtime throws.
+//! - Out-of-range table references surface as
+//!   `EndOfStream` read errors instead of Java's
+//!   `IndexOutOfBoundsException` panic.
 
 pub mod container_reads;
 pub mod value_reads;
@@ -255,7 +256,7 @@ impl<'a> Amf3InputStream<'a> {
     /// externalized payloads).
     #[must_use]
     pub fn read_bytes_range(&self, start: usize, end: usize) -> Vec<u8> {
-        self.data[start..end].to_vec()
+        self.data.get(start..end).unwrap_or(&[]).to_vec()
     }
 
     /// Reads a UTF-8 variable-length string with string-table
@@ -272,7 +273,10 @@ impl<'a> Amf3InputStream<'a> {
             Ok(ret_string)
         } else {
             let index = usize::try_from(u >> 1).unwrap_or(usize::MAX);
-            Ok(string_table[index].clone())
+            string_table
+                .get(index)
+                .cloned()
+                .ok_or_else(|| Amf3ReadError::from(EndOfStreamException::new()))
         }
     }
 

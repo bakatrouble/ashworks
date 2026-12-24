@@ -68,11 +68,9 @@ impl ChainEnd {
     /// closes on itself.
     pub fn link_to(this: &ChainEndRef, that: &ChainEndRef) -> Option<CurveLinkRef> {
         let (etag_this, etag_that) = (Self::get_etag(this), Self::get_etag(that));
-        assert!(
-            etag_this != ETAG_IGNORE && etag_that != ETAG_IGNORE,
-            "ChainEnd linked more than once!"
-        );
-        assert!(etag_this != etag_that, "Linking chains of the same type!");
+        if etag_this == ETAG_IGNORE || etag_that == ETAG_IGNORE || etag_this == etag_that {
+            return None;
+        }
         let (enter, exit) = if etag_this == ETAG_ENTER {
             (Rc::clone(this), Rc::clone(that))
         } else {

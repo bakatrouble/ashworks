@@ -127,27 +127,35 @@ impl ByteArrayRange {
         self.array[self.pos + index]
     }
 
-    /// Window bytes (Java `getRangeData`).
+    /// Window bytes (Java `getRangeData`); windows
+    /// formed from unvalidated offsets clamp to the
+    /// backing array instead of panicking.
     #[must_use]
     pub fn get_range_data(&self) -> Vec<u8> {
-        self.array[self.pos..self.pos + self.length].to_vec()
+        let start = self.pos.min(self.array.len());
+        let end = start.saturating_add(self.length).min(self.array.len());
+        self.array[start..end].to_vec()
     }
 
     /// Window-relative slice bytes (Java
-    /// `getRangeData(pos, length)`).
+    /// `getRangeData(pos, length)`), clamped like
+    /// [`Self::get_range_data`].
     #[must_use]
     pub fn get_range_data_at(&self, pos: usize, length: usize) -> Vec<u8> {
-        self.array[self.pos + pos..self.pos + pos + length].to_vec()
+        let start = self.pos.saturating_add(pos).min(self.array.len());
+        let end = start.saturating_add(length).min(self.array.len());
+        self.array[start..end].to_vec()
     }
 
     /// Sub-window sharing the array (Java
-    /// `getSubRange`).
+    /// `getSubRange`), clamped to the backing array.
     #[must_use]
     pub fn get_sub_range(&self, pos: usize, length: usize) -> Self {
+        let start = self.pos.saturating_add(pos).min(self.array.len());
         Self {
             array: self.array.clone(),
-            pos: self.pos + pos,
-            length,
+            pos: start,
+            length: length.min(self.array.len() - start),
         }
     }
 }

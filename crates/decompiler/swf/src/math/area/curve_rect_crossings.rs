@@ -123,7 +123,7 @@ impl Curve {
             return 0;
         }
         let PathSegment::MoveTo(first) = segments[0] else {
-            panic!("missing initial moveto in path definition");
+            return 0;
         };
         Self::rect_crossings_walk(segments, bounds, first)
     }

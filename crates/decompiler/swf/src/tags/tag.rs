@@ -257,11 +257,20 @@ impl Tag {
         let mut tag_id_length = tag_id << 6;
         if data_length <= 62 && !self.force_write_as_long() {
             tag_id_length += i32::try_from(data_length).unwrap_or(63);
-            must_write("tag header UI16 write", sos.write_ui16(tag_id_length));
+            must_write(
+                "tag header UI16 write",
+                sos.write_ui16(tag_id_length & 0xffff),
+            );
         } else {
             tag_id_length += 0x3f;
-            must_write("tag header UI16 write", sos.write_ui16(tag_id_length));
-            must_write("tag header SI32 write", sos.write_si32(data_length));
+            must_write(
+                "tag header UI16 write",
+                sos.write_ui16(tag_id_length & 0xffff),
+            );
+            must_write(
+                "tag header SI32 write",
+                sos.write_ui32(data_length & 0xffff_ffff),
+            );
         }
         sos.finish()
     }
@@ -276,9 +285,15 @@ impl Tag {
         version: i32,
     ) -> Vec<u8> {
         let mut sos = SwfOutputStream::new(version, "UTF-8");
-        must_write("tag header UI16 write", sos.write_ui16(tag_id_tag_length));
+        must_write(
+            "tag header UI16 write",
+            sos.write_ui16(tag_id_tag_length & 0xffff),
+        );
         if write_long {
-            must_write("tag header SI32 write", sos.write_si32(tag_length));
+            must_write(
+                "tag header SI32 write",
+                sos.write_ui32(tag_length & 0xffff_ffff),
+            );
         }
         sos.finish()
     }

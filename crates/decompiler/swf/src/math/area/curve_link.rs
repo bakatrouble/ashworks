@@ -3,7 +3,7 @@
 //! `com.jpexs.decompiler.flash.math.area.CurveLink`
 //! (Java linked-list node ports as
 //! `Rc<RefCell<CurveLink>>`; `InternalError`
-//! throws port as panics).
+//! range throws port as clamp/reject).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -31,15 +31,12 @@ pub struct CurveLink {
 }
 
 impl CurveLink {
-    /// New link (Java constructor; range check
-    /// panics like the Java `InternalError`).
+    /// New link (Java constructor; out-of-range
+    /// bounds clamp to the curve range).
     #[must_use]
     pub fn new(curve: Rc<Curve>, ystart: f64, yend: f64, etag: i32) -> CurveLinkRef {
-        assert!(
-            ystart >= curve.get_y_top() && yend <= curve.get_y_bot(),
-            "bad curvelink [{ystart}=>{yend}] for {}",
-            curve.to_debug_string()
-        );
+        let ystart = ystart.max(curve.get_y_top());
+        let yend = yend.min(curve.get_y_bot());
         Rc::new(RefCell::new(Self {
             curve,
             ytop: ystart,
@@ -76,11 +73,9 @@ impl CurveLink {
                 return false;
             }
         }
-        assert!(
-            ystart >= curve.get_y_top() && yend <= curve.get_y_bot(),
-            "bad curvelink [{ystart}=>{yend}] for {}",
-            curve.to_debug_string()
-        );
+        if !(ystart >= curve.get_y_top() && yend <= curve.get_y_bot()) {
+            return false;
+        }
         let mut me = this.borrow_mut();
         me.ytop = me.ytop.min(ystart);
         me.ybot = me.ybot.max(yend);

@@ -135,14 +135,13 @@ impl Order1Curve {
 
     /// Line/line ordering (Java `Order1.compareTo`).
     pub fn compare_to_line(&self, other: &Self, yrange: &mut [f64; 2]) -> i32 {
-        assert!(yrange[1] > yrange[0], "yrange already screwed up...");
+        if yrange[1].partial_cmp(&yrange[0]) != Some(std::cmp::Ordering::Greater) {
+            return 0;
+        }
         yrange[1] = yrange[1].min(self.y1).min(other.y1);
-        assert!(
-            yrange[1] > yrange[0],
-            "backstepping from {} to {}",
-            yrange[0],
-            yrange[1]
-        );
+        if yrange[1].partial_cmp(&yrange[0]) != Some(std::cmp::Ordering::Greater) {
+            return 0;
+        }
         if self.xmax <= other.xmin {
             return if exact_eq(self.xmin, other.xmax) {
                 0

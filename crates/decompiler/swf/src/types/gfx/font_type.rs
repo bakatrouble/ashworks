@@ -77,14 +77,16 @@ impl FontType {
         }
 
         let num_glyphs = usize::try_from(num_glyphs).unwrap_or(0);
-        let mut glyph_info: Vec<GlyphInfoType> = Vec::with_capacity(num_glyphs);
+        let mut glyph_info: Vec<GlyphInfoType> =
+            Vec::with_capacity(num_glyphs.min(usize::try_from(sis.available()).unwrap_or(0)));
         for _ in 0..num_glyphs {
             glyph_info.push(GlyphInfoType::from_data(sis)?);
         }
 
         let kerning_table_size = sis.read_ui30()?;
         let kerning_count = usize::try_from(kerning_table_size).unwrap_or(0);
-        let mut kerning: Vec<KerningPairType> = Vec::with_capacity(kerning_count);
+        let mut kerning: Vec<KerningPairType> =
+            Vec::with_capacity(kerning_count.min(usize::try_from(sis.available()).unwrap_or(0)));
         for _ in 0..kerning_count {
             kerning.push(KerningPairType::from_data(sis)?);
         }

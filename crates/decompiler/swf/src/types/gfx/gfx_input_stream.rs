@@ -76,7 +76,8 @@ impl GFxInputStream {
 
     /// Reads `count` bytes (Java `readBytes`).
     pub fn read_bytes(&mut self, count: usize) -> Result<Vec<u8>, EndOfStreamException> {
-        let mut result = Vec::with_capacity(count);
+        let mut result =
+            Vec::with_capacity(count.min(usize::try_from(self.available()).unwrap_or(0)));
         for _ in 0..count {
             result.push(self.read_byte()?);
         }

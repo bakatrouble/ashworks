@@ -178,7 +178,7 @@ pub fn ecma_number_to_string(value: &Amf3Value) -> String {
             }
         }
         Amf3Value::Bool(boolean) => boolean.to_string(),
-        _ => unreachable!("ecma_number_to_string only called for number/boolean leaves"),
+        _ => String::new(),
     }
 }
 

@@ -94,12 +94,6 @@ impl ResolvedTag {
             Self::DefineBitsJpeg4(tag) => bits::write_define_bits_jpeg4(tag, sos),
             Self::DoAction(tag) => sprite_action::write_do_action(tag, sos),
             Self::DefineButtonSound(tag) => button::write_define_button_sound(tag, sos),
-            _ => self.write_remaining_tags(sos),
-        }
-    }
-
-    fn write_remaining_tags(&self, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-        match self {
             Self::DefineButtonCxform(tag) => button::write_define_button_cxform(tag, sos),
             Self::ProductInfo(tag) => simple::write_product_info(tag, sos),
             Self::SerialNumber(tag) => simple::write_serial_number(tag, sos),
@@ -139,21 +133,8 @@ impl ResolvedTag {
             Self::DefineExternalImage2(tag) => gfx::write_define_external_image2(tag, sos),
             Self::DefineMorphShape(tag) => shape::write_define_morph_shape(tag, sos),
             Self::DefineMorphShape2(tag) => shape::write_define_morph_shape2(tag, sos),
-            Self::Error(stub) => {
-                // TagStub.getData (TagStub.java:63)
-                if let Some(original) = stub.tag.get_original_data() {
-                    sos.write_bytes(&original);
-                }
-                Ok(())
-            }
-            Self::Unknown(tag) => {
-                // UnknownTag.getData (UnknownTag.java:58)
-                if let Some(data) = &tag.unknown_data {
-                    sos.write_range(data);
-                }
-                Ok(())
-            }
-            _ => unreachable!("first-half variants handled by get_data"),
+            Self::Error(stub) => simple::write_error_stub(stub, sos),
+            Self::Unknown(tag) => simple::write_unknown(tag, sos),
         }
     }
 

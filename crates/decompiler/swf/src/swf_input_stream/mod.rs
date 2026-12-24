@@ -74,7 +74,7 @@ impl<'a> SwfInputStream<'a> {
     /// Remaining bytes (Java `available`).
     #[must_use]
     pub fn available(&self) -> i64 {
-        i64::try_from(self.data.len() - self.pos).unwrap_or(i64::MAX)
+        i64::try_from(self.data.len().saturating_sub(self.pos)).unwrap_or(i64::MAX)
     }
 
     /// Aligns reading on byte (Java `alignByte`).
@@ -323,7 +323,7 @@ impl<'a> SwfInputStream<'a> {
         }
         self.bit_pos = 0;
         let count_usize = usize::try_from(count).unwrap_or(usize::MAX);
-        if self.data.len() - self.pos < count_usize {
+        if self.data.len().saturating_sub(self.pos) < count_usize {
             return Err(EndOfStreamException::new());
         }
         let ret = self.data[self.pos..self.pos + count_usize].to_vec();

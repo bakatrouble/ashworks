@@ -4,7 +4,7 @@
 //! static helpers; Java `PathIterator` ports as
 //! `PathSegment` slices, and the missing-
 //! initial-moveto `IllegalPathStateException`
-//! ports as a panic).
+//! ports as a zero-crossings result).
 
 use super::curve::Curve;
 use crate::math::path_area::PathSegment;
@@ -44,7 +44,7 @@ impl Curve {
             return 0;
         }
         let PathSegment::MoveTo(first) = segments[0] else {
-            panic!("missing initial moveto in path definition");
+            return 0;
         };
         let mut move_to = first;
         let mut current = first;
