@@ -106,6 +106,37 @@ fn color_transform_apply_overloads() {
 }
 
 #[test]
+fn folded_color_transform_getters_return_terms() {
+    // A subclass value folded into the base fields (timeline
+    // place conversion) reads back its terms through the
+    // getters; the identity default keeps multipliers 256.
+    let ct = ColorTransform {
+        red_add: 56,
+        green_add: 100,
+        blue_add: 137,
+        alpha_add: 0,
+        red_multi: 0,
+        green_multi: 0,
+        blue_multi: 0,
+        alpha_multi: 192,
+    };
+    assert_eq!(ct.get_red_add(), 56);
+    assert_eq!(ct.get_green_add(), 100);
+    assert_eq!(ct.get_blue_add(), 137);
+    assert_eq!(ct.get_alpha_add(), 0);
+    assert_eq!(ct.get_red_multi(), 0);
+    assert_eq!(ct.get_alpha_multi(), 192);
+    let cx = CxformWithAlpha::from_color_transform(&ct);
+    assert_eq!(cx.get_red_add(), 56);
+    assert_eq!(cx.get_green_multi(), 0);
+    assert_eq!(cx.get_alpha_multi(), 192);
+    let identity = ColorTransform::default();
+    assert_eq!(identity.get_red_multi(), 256);
+    assert_eq!(identity.get_alpha_multi(), 256);
+    assert_eq!(identity.get_red_add(), 0);
+}
+
+#[test]
 fn color_transform_grad_records_and_merge() {
     let cx = half_red_cx();
 

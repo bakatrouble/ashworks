@@ -15,10 +15,16 @@ use crate::numconv::count_f32_i32;
 use crate::types::rgba::Rgba;
 
 /// Identity color transform base (Java
-/// `ColorTransform`); private term fields are
-/// never set by upstream constructors, so the
-/// getters always return the defaults below.
-#[derive(Debug, Clone, Default)]
+/// `ColorTransform`). The Java base getters
+/// return the identity constants; subclasses
+/// (`CXFORM`, `CXFORMWITHALPHA`) override them
+/// per-marker. The port folds a subclass value
+/// into this struct's fields (see
+/// `timeline::place`), so the getters return
+/// the fields: a default-constructed transform
+/// is the identity (multipliers 256), and a
+/// folded subclass value reads back its terms.
+#[derive(Debug, Clone)]
 pub struct ColorTransform {
     /// Red addition (Java `redAdd` field).
     pub red_add: i32,
@@ -28,8 +34,7 @@ pub struct ColorTransform {
     pub blue_add: i32,
     /// Alpha addition (Java `alphaAdd` field).
     pub alpha_add: i32,
-    /// Red multiplier field (Java `redMulti`;
-    /// getter returns the literal 256 instead).
+    /// Red multiplier field (Java `redMulti`).
     pub red_multi: i32,
     /// Green multiplier field (Java `greenMulti`).
     pub green_multi: i32,
@@ -39,53 +44,70 @@ pub struct ColorTransform {
     pub alpha_multi: i32,
 }
 
+impl Default for ColorTransform {
+    /// Identity transform (Java base getters:
+    /// adds 0, multipliers 256).
+    fn default() -> Self {
+        Self {
+            red_add: 0,
+            green_add: 0,
+            blue_add: 0,
+            alpha_add: 0,
+            red_multi: 256,
+            green_multi: 256,
+            blue_multi: 256,
+            alpha_multi: 256,
+        }
+    }
+}
+
 impl ColorTransform {
-    /// Red addition (Java `getRedAdd`).
+    /// Red addition (Java `getRedAdd`; base 0).
     #[must_use]
     pub const fn get_red_add(&self) -> i32 {
-        0
+        self.red_add
     }
 
-    /// Green addition (Java `getGreenAdd`).
+    /// Green addition (Java `getGreenAdd`; base 0).
     #[must_use]
     pub const fn get_green_add(&self) -> i32 {
-        0
+        self.green_add
     }
 
-    /// Blue addition (Java `getBlueAdd`).
+    /// Blue addition (Java `getBlueAdd`; base 0).
     #[must_use]
     pub const fn get_blue_add(&self) -> i32 {
-        0
+        self.blue_add
     }
 
-    /// Alpha addition (Java `getAlphaAdd`).
+    /// Alpha addition (Java `getAlphaAdd`; base 0).
     #[must_use]
     pub const fn get_alpha_add(&self) -> i32 {
-        0
+        self.alpha_add
     }
 
-    /// Red multiplier (Java `getRedMulti`).
+    /// Red multiplier (Java `getRedMulti`; base 256).
     #[must_use]
     pub const fn get_red_multi(&self) -> i32 {
-        256
+        self.red_multi
     }
 
-    /// Green multiplier (Java `getGreenMulti`).
+    /// Green multiplier (Java `getGreenMulti`; base 256).
     #[must_use]
     pub const fn get_green_multi(&self) -> i32 {
-        256
+        self.green_multi
     }
 
-    /// Blue multiplier (Java `getBlueMulti`).
+    /// Blue multiplier (Java `getBlueMulti`; base 256).
     #[must_use]
     pub const fn get_blue_multi(&self) -> i32 {
-        256
+        self.blue_multi
     }
 
-    /// Alpha multiplier (Java `getAlphaMulti`).
+    /// Alpha multiplier (Java `getAlphaMulti`; base 256).
     #[must_use]
     pub const fn get_alpha_multi(&self) -> i32 {
-        256
+        self.alpha_multi
     }
 
     /// Applies to a packed ARGB int (Java

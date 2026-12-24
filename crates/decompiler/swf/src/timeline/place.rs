@@ -24,8 +24,9 @@ use crate::types::matrix::Matrix;
 use crate::types::rgba::Rgba;
 
 /// CXFORM to color transform (Java PO tag
-/// read conversion; port getters are stubs,
-/// fields carry the terms).
+/// read conversion; the subclass getter values
+/// are folded into the base fields, whose
+/// getters return them).
 fn cxform_to_color_transform(cxform: &Cxform) -> ColorTransform {
     ColorTransform {
         red_add: cxform.get_red_add(),
