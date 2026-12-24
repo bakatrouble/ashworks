@@ -7,9 +7,14 @@
 
 use std::sync::Arc;
 
+use ffdec_avm1::action::action::Action;
+use ffdec_avm1::action::swf4::push::PushValue;
+use ffdec_graph::item_arena::ItemId;
+use ffdec_graph::translate_stack::TranslateStack;
 use ffdec_swf::amf::amf3::amf3_input_stream::{Amf3InputStream, Amf3ReadError};
 use ffdec_swf::amf::amf3::marker;
 use ffdec_swf::numconv::byte_array_range::ByteArrayRange;
+use ffdec_swf::numconv::exact_eq;
 use ffdec_swf::swf_input_stream::SwfInputStream;
 use ffdec_swf::types::gfx::font_type::FontType;
 use ffdec_swf::types::gfx::gfx_input_stream::GFxInputStream;
@@ -122,7 +127,7 @@ fn eval_mod_fractional_divisor_declines_fold() {
     let integral = modulo(number(5.0), number(2.0));
     assert!(matches!(
         eval_const(&integral, &mut ctx),
-        Some(EcmaValue::Number(v)) if v == 1.0
+        Some(EcmaValue::Number(v)) if exact_eq(v, 1.0)
     ));
 }
 
@@ -186,11 +191,7 @@ fn offset_exception_values_saturate_instead_of_overflowing() {
     );
 }
 
-fn run_as2_action(
-    action: &dyn ffdec_avm1::action::action::Action,
-    stack: &mut ffdec_graph::translate_stack::TranslateStack,
-    output: &mut Vec<ffdec_graph::item_arena::ItemId>,
-) {
+fn run_as2_action(action: &dyn Action, stack: &mut TranslateStack, output: &mut Vec<ItemId>) {
     use std::collections::{HashMap, HashSet};
 
     use ffdec_avm1::action::action_local_data::ActionLocalData;
@@ -216,10 +217,7 @@ fn run_as2_action(
     *output = all.into_iter().map(Node::into_id).collect();
 }
 
-fn push_direct(
-    stack: &mut ffdec_graph::translate_stack::TranslateStack,
-    value: ffdec_avm1::action::swf4::push::PushValue,
-) {
+fn push_direct(stack: &mut TranslateStack, value: PushValue) {
     use ffdec_avm1::action::model::direct_value_action_item::DirectValueActionItem;
     use ffdec_graph::item_arena::alloc_current;
 
@@ -246,7 +244,7 @@ fn as2_init_array_huge_count_missing_operands_is_typed_panic() {
     let payload = result.expect_err("huge missing-operand InitArray must fail typed");
     let message = payload
         .downcast_ref::<Box<dyn std::error::Error + Send + Sync>>()
-        .map_or_else(String::new, |e| e.to_string());
+        .map_or_else(String::new, ToString::to_string);
     assert!(
         message.contains("Missing stack operands for ActionInitArray with"),
         "unexpected panic payload: {message}"
