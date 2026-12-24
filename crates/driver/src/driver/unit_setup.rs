@@ -217,7 +217,23 @@ pub(super) fn merged_external_classes(
         .iter()
         .flat_map(|u| u.class_census.iter().cloned())
         .collect();
-    ash_abc_emit::emitter::ExternalClasses::from_censuses(rows)
+    let mut out = ash_abc_emit::emitter::ExternalClasses::from_censuses(rows);
+    // Referenced-name census (recorded with the class census, so the
+    // cache key above covers its changes): dotted names any unit
+    // references or carries as a resolved dependency, for bare-name
+    // resolution through wildcard imports when no library chain
+    // source covers the name.
+    out.referenced = units
+        .iter()
+        .flat_map(|u| {
+            u.deps
+                .referenced
+                .iter()
+                .map(|q| q.dotted().to_string())
+                .chain(u.deps.list.iter().map(|d| d.name.dotted().to_string()))
+        })
+        .collect();
+    out
 }
 
 impl Driver<'_> {
