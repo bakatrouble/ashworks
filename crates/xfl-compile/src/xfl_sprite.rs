@@ -116,7 +116,7 @@ impl<'a> Lowerer<'a> {
         timeline: &'a Timeline,
         nesting: usize,
         allow_scripts: bool,
-    ) -> Option<(Vec<swf::Tag<'a>>, u16)> {
+    ) -> Option<(Vec<swf::Tag<'a>>, u16, Vec<u16>)> {
         let mut flat: Vec<FlatLayer<'a>> = Vec::new();
         let mut doc_counter = 0usize;
         flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter, 0)?;
@@ -138,7 +138,7 @@ impl<'a> Lowerer<'a> {
             .max()
             .unwrap_or(0);
         if total_frames == 0 {
-            return Some((vec![swf::Tag::ShowFrame], 1));
+            return Some((vec![swf::Tag::ShowFrame], 1, Vec::new()));
         }
         // SWF num_frames is u16 (enforced again at publish below);
         // gate here, before the per-frame loops, so absurd
@@ -228,7 +228,8 @@ impl<'a> Lowerer<'a> {
             previous = active;
         }
         let num_frames = u16::try_from(total_frames).ok()?;
-        Some((tags, num_frames))
+        let last_depths = crate::xfl_place::sorted_depth_keys(&previous);
+        Some((tags, num_frames, last_depths))
     }
 
     #[expect(

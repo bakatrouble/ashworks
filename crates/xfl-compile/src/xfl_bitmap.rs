@@ -55,7 +55,9 @@ impl<'a> Lowerer<'a> {
         }
         self.register_sound_media(&document.media);
         self.frame_rate = document.stage.frame_rate;
-        let main = document.timelines.first()?;
+        if document.timelines.is_empty() {
+            return None;
+        }
         let (pending_class, externally_owned) = match self.prepare_document_class(document) {
             TimelinePrep::Scriptless => (None, false),
             TimelinePrep::Ready(class_name, abc) => (Some((class_name, abc)), false),
@@ -63,7 +65,7 @@ impl<'a> Lowerer<'a> {
             TimelinePrep::Gated => return None,
         };
         let allow_scripts = pending_class.is_some() || externally_owned;
-        let (mut tags, _) = self.timeline_tags(main, 0, allow_scripts)?;
+        let mut tags = self.append_document_scenes(document, allow_scripts)?;
         if let Some((class_name, abc)) = pending_class {
             self.record_timeline_class(class_name, 0, abc);
         }

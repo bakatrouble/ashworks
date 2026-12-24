@@ -50,7 +50,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let allow_scripts = pending_class.is_some() || externally_owned;
-        let (tags, num_frames) = self.timeline_tags(timeline, nesting, allow_scripts)?;
+        let (tags, num_frames, _) = self.timeline_tags(timeline, nesting, allow_scripts)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
         self.sprite_ids.insert(name.to_string(), id);

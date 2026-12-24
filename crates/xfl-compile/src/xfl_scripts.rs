@@ -376,17 +376,24 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
     }
 }
 
-/// Frame scripts of a document's main timeline (the first
-/// timeline, mirroring `lower_document`), in frame order. Pure
-/// read of the parsed document: no gating change — scripted
-/// main timelines gate in `lower_document`/`lower_document_with_package`
-/// and lower through the generator seam only via
-/// `lower_document_with*_generator` (document class
-/// `<pkg>_fla.MainTimeline`).
+/// Frame scripts of a document's main timelines (one per
+/// scene), in global frame order: each scene's scripts are
+/// offset by the cumulative frame count of prior scenes.
+/// Pure read; gating unchanged (see `prepare_document_class`).
 #[must_use]
 pub fn document_frame_scripts(document: &DomDocument) -> Vec<FrameScript> {
-    document
-        .timelines
-        .first()
-        .map_or_else(Vec::new, |timeline| collect_frame_scripts(&timeline.layers))
+    let mut out = Vec::new();
+    let mut offset: u32 = 0;
+    for timeline in &document.timelines {
+        for mut script in collect_frame_scripts(&timeline.layers) {
+            script.frame_index = script.frame_index.saturating_add(offset);
+            out.push(script);
+        }
+        offset = offset.saturating_add(
+            u32::try_from(crate::xfl_place::layer_frame_count(&timeline.layers))
+                .unwrap_or(u32::MAX),
+        );
+    }
+    out.sort_by_key(|script| script.frame_index);
+    out
 }

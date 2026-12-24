@@ -161,6 +161,33 @@ pub(crate) fn flatten_layers<'a>(
     Some(())
 }
 
+/// Sorted depth keys of a placement map (transition and
+/// scene-boundary remove order).
+pub(crate) fn sorted_depth_keys(map: &HashMap<u16, Placement<'_>>) -> Vec<u16> {
+    let mut depths: Vec<u16> = map.keys().copied().collect();
+    depths.sort_unstable();
+    depths
+}
+
+/// Total frame span of a layer tree (max frame end over all
+/// layers, folder children recursed).
+pub(crate) fn layer_frame_count(layers: &[Layer]) -> usize {
+    fn walk(layers: &[Layer], nesting: usize) -> usize {
+        if nesting > MAX_NESTING_DEPTH {
+            return 0;
+        }
+        let mut max = 0;
+        for layer in layers {
+            for frame in &layer.frames {
+                max = max.max(frame.index.saturating_add(frame.duration as usize));
+            }
+            max = max.max(walk(&layer.children, nesting + 1));
+        }
+        max
+    }
+    walk(layers, 0)
+}
+
 pub(crate) fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&ash_xfl::Frame> {
     layer
         .frames
