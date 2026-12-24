@@ -66,6 +66,12 @@ pub struct Lowerer<'a> {
     pub(crate) library_fonts: HashMap<String, &'a FontItem>,
     /// Machine-readable gate reasons for declined scripted timelines.
     pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
+    /// Project font bytes by `fontFile` path (exported glyph
+    /// outlines resolved through the package file resolver).
+    pub(crate) project_fonts: HashMap<String, Vec<u8>>,
+    /// First font-resolution gate reason (diagnostic for the
+    /// document-level failure), when a gate fired.
+    pub(crate) font_gate_reason: Option<String>,
 }
 
 pub use crate::xfl_scripts::FrameScript;

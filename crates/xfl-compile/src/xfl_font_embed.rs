@@ -127,6 +127,101 @@ fn authored_embed_charset(item: &ash_xfl::FontItem) -> Option<(BTreeSet<char>, B
 }
 
 impl<'a> Lowerer<'a> {
+    /// Font gate diagnostic recorded at the first unresolved
+    /// face (surfaced by the document-lowering report path).
+    #[must_use]
+    pub fn font_gate_reason(&self) -> Option<&str> {
+        self.font_gate_reason.as_deref()
+    }
+
+    /// Record the first font gate reason.
+    pub(crate) fn note_font_gate(&mut self, reason: String) {
+        if self.font_gate_reason.is_none() {
+            self.font_gate_reason = Some(reason);
+        }
+    }
+
+    /// Project font bytes for a library item: its `fontFile`
+    /// entry (exported glyph outlines) read through the package
+    /// file resolver, cached by path. `None` when the item
+    /// carries no project font or the entry is missing.
+    pub(crate) fn project_font_bytes(&mut self, item: &ash_xfl::FontItem) -> Option<Vec<u8>> {
+        let path = item.raw_attrs.get("fontFile")?.trim();
+        self.project_font_bytes_for_path(path)
+    }
+
+    /// Project font bytes by package-relative `fontFile` path,
+    /// cached by path (see [`Self::project_font_bytes`]).
+    pub(crate) fn project_font_bytes_for_path(&mut self, path: &str) -> Option<Vec<u8>> {
+        if path.is_empty() {
+            return None;
+        }
+        if let Some(bytes) = self.project_fonts.get(path) {
+            return Some(bytes.clone());
+        }
+        let bytes = self.file_resolver.as_ref().and_then(|read| read(path))?;
+        self.project_fonts.insert(path.to_string(), bytes.clone());
+        Some(bytes)
+    }
+
+    /// Font bytes for a run face: project-exported outlines
+    /// for the matching library item first, then system fonts
+    /// by family. No fallback substitution beyond that order.
+    pub(crate) fn font_bytes_for(
+        &mut self,
+        face: &str,
+        bold: bool,
+        italic: bool,
+    ) -> Option<Vec<u8>> {
+        let stripped = face.strip_suffix('*').unwrap_or(face);
+        if let Some(item) = self.library_fonts.get(stripped).copied()
+            && let Some(bytes) = self.project_font_bytes(item)
+        {
+            return Some(bytes);
+        }
+        // Family-name match (runs carry the family, items are
+        // keyed by item name): scan for a project font whose
+        // item `font` family equals the face.
+        let item = self.library_fonts.values().copied().find(|item| {
+            item.raw_attrs
+                .get("font")
+                .is_some_and(|f| f.trim() == stripped)
+        });
+        if let Some(item) = item
+            && let Some(bytes) = self.project_font_bytes(item)
+        {
+            return Some(bytes);
+        }
+        crate::xfl_static_text::resolve_font_bytes(face, bold, italic)
+    }
+
+    /// Project font bytes keyed by library item name and by
+    /// `font` family (runs carry the family in FFDec output),
+    /// read through the package resolver for every item with
+    /// a `fontFile` entry.
+    pub(crate) fn project_font_map(&mut self) -> std::collections::HashMap<String, Vec<u8>> {
+        let mut wanted: Vec<(Vec<String>, String)> = Vec::new();
+        for (name, item) in &self.library_fonts {
+            if let Some(path) = item.raw_attrs.get("fontFile") {
+                let mut faces = vec![name.clone()];
+                if let Some(family) = item.raw_attrs.get("font") {
+                    faces.push(family.trim().to_string());
+                }
+                wanted.push((faces, path.trim().to_string()));
+            }
+        }
+        let mut fonts: std::collections::HashMap<String, Vec<u8>> =
+            std::collections::HashMap::new();
+        for (faces, path) in &wanted {
+            if let Some(bytes) = self.project_font_bytes_for_path(path) {
+                for face in faces {
+                    fonts.insert(face.clone(), bytes.clone());
+                }
+            }
+        }
+        fonts
+    }
+
     /// Embedded font character for a library-font dynamic
     /// face: system bytes by the item's `font` family +
     /// run style, glyphs for the authored subset, tag
@@ -151,7 +246,12 @@ impl<'a> Lowerer<'a> {
         if family.is_empty() {
             return None;
         }
-        let bytes = crate::xfl_static_text::resolve_font_bytes(family, bold, italic)?;
+        let Some(bytes) = self.font_bytes_for(family, bold, italic) else {
+            self.note_font_gate(format!(
+                "unresolved font family '{family}' for library font '{display_name}'"
+            ));
+            return None;
+        };
         let transcode = ash_media::font::transcode_font(
             &bytes,
             &ash_media::font::FontOptions::default(),

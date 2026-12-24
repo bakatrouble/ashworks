@@ -1,18 +1,18 @@
-//! Library-face static-text drop: an unembeddable
-//! document-library-font element drops instead of gating
-//! the document (see `xfl_static_text` in flex-media).
+//! Library-face static-text gate: an unembeddable
+//! document-library-font element (no project font file, no
+//! system face) gates the document with a diagnostic
+//! instead of silently dropping (see `xfl_static_text`).
 
 use super::xfl::{frame_with, layer_with, timeline_with};
 use super::xfl_text::text_element;
 
 #[test]
-fn static_unresolvable_library_face_drops_element_not_document() {
-    // XFL DOMFontItem carries a font name + embed ranges only,
-    // no glyph outlines: when the named system face is absent,
-    // the static element drops instead of gating the document
-    // (the sample round-trip boundary). The same face without a
-    // library font item still gates. Item name differs from
-    // the family runs carry (FFDec: `Fonts/Font 39` /
+fn static_unresolvable_library_face_gates_document() {
+    // A DOMFontItem without a project font file whose family
+    // is absent from the system gates the document (no silent
+    // drop, no substitution). The same face without a library
+    // font item still gates. Item name differs from the
+    // family runs carry (FFDec: `Fonts/Font 39` /
     // `Raleway Thin`), so matching must cover the family.
     let face = "No Such Library Face XYZ";
     let document = |with_font: bool| ash_xfl::DomDocument {
@@ -39,21 +39,22 @@ fn static_unresolvable_library_face_drops_element_not_document() {
             )],
         )])],
     };
-    let dropped = {
+    let gated = {
         let doc = document(true);
         let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
-        let tags = lowerer
-            .document_tags(&doc)
-            .expect("library-face static drop keeps the document");
-        !tags
-            .iter()
-            .any(|t| matches!(t, swf::Tag::DefineText2(_) | swf::Tag::DefineFont2(_)))
+        let none = lowerer.document_tags(&doc).is_none();
+        let reason = lowerer.font_gate_reason().map(str::to_string);
+        assert!(
+            reason.as_deref().is_some_and(|r| r.contains(face)),
+            "gate diagnostic names the face: {reason:?}"
+        );
+        none
     };
-    assert!(dropped, "dropped element emits no text or font tags");
-    let gates = {
+    assert!(gated, "unresolved library face gates the document");
+    let plain_gates = {
         let plain = document(false);
         let mut gated = ash_xfl_compile::Lowerer::new(&[]);
         gated.document_tags(&plain).is_none()
     };
-    assert!(gates, "non-library unresolved face still gates");
+    assert!(plain_gates, "non-library unresolved face still gates");
 }

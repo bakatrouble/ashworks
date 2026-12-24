@@ -181,6 +181,8 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             generated_classes: Vec::new(),
             library_fonts: HashMap::new(),
             registration_gates: Vec::new(),
+            project_fonts: HashMap::new(),
+            font_gate_reason: None,
         }
     }
 

@@ -6,11 +6,11 @@
 //! Static text lowering: static text -> embedded-glyph
 //! `DefineFont2` + `DefineText2` (per-run records; explicit
 //! newlines lay out lines in `xfl_static_layout`).
-//! Fonts resolve from system fonts (Flash generics via fontdb,
-//! named faces case-insensitively); unresolved faces, unknown
-//! alignments, and missing glyphs gate before emission —
-//! except library-font faces, whose unembeddable elements
-//! drop instead (see `static_text_char`).
+//! Fonts resolve from project font files first, then system
+//! fonts (Flash generics via fontdb, named faces
+//! case-insensitively); unresolved faces, unknown alignments,
+//! and missing glyphs gate before emission with a diagnostic
+//! (see `static_text_char`).
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
@@ -268,60 +268,42 @@ pub(crate) fn scaled_metrics(data: &FontData, height: i32) -> (i32, i32) {
     (scale(data.ascent), scale(data.descent))
 }
 
-/// Text-element outcome: a lowered character, or a dropped
-/// element (unembeddable library-face static text). The
-/// outer `Option` at call sites is the document gate.
+/// Text-element outcome: a lowered character. The outer
+/// `Option` at call sites is the document gate (unresolved
+/// faces gate with a recorded diagnostic, never drop).
 pub(crate) enum TextChar {
     /// Character id emitted.
     Char(u16),
-    /// Element dropped; its placement/record is skipped.
-    Drop,
 }
 
 impl<'a> Lowerer<'a> {
     /// Lower static text to `DefineText2` over embedded
     /// `DefineFont2` glyphs (see module doc). Fonts embed before
     /// the text tag; every gate fires before any tag is emitted.
-    /// Returns `None` to gate the document, `Some(Drop)` to
-    /// drop the element, `Some(Char(id))` with the text char.
+    /// Returns `None` to gate the document, `Some(Char(id))`
+    /// with the text char.
     ///
-    /// Drop rule: a run face naming a document library font
-    /// (`DOMFontItem`: font name + embed ranges/characters
-    /// only, no glyph outlines — `XFLConverter.java:3389-3405`)
-    /// whose system face cannot be resolved, or lacks a run
-    /// glyph, drops the element instead of gating the whole
-    /// document. Animate embeds such faces from the authoring
-    /// machine's font cache; the XFL package alone carries no
-    /// outlines to embed from, and library faces are commonly
-    /// commercial fonts no compile host may install (the sample
-    /// round-trip faces). Resolvable library faces embed as
-    /// usual; non-library failures still gate.
+    /// Resolution order per face: project-exported outlines
+    /// (`DOMFontItem` `fontFile` entries), then system fonts.
+    /// Unresolved faces and missing glyphs gate the document
+    /// with a recorded diagnostic — no silent drop or
+    /// substitution (a missing family is a project defect).
     pub(crate) fn static_text_char(&mut self, data: &'a ash_xfl::TextData) -> Option<TextChar> {
         let mut lines = crate::xfl_static_layout::plan_lines(data)?;
         let keys = merged_keys(&lines);
         remap_keys(&mut lines, &keys)?;
-        // Library faces by item name and by `font` family
-        // (runs carry the family in FFDec output — see
-        // `is_library_face`).
-        let library_faces: std::collections::HashSet<String> = self
-            .library_fonts
-            .iter()
-            .flat_map(|(name, item)| {
-                let mut faces = vec![name.clone()];
-                if let Some(family) = item.raw_attrs.get("font") {
-                    faces.push(family.clone());
-                }
-                faces
-            })
-            .collect();
+        // Project-exported outlines by item name and family.
+        let project_fonts = self.project_font_map();
         let fresh = match crate::xfl_static_fresh::transcode_fresh(
             &keys,
             &self.static_fonts,
-            &library_faces,
+            &project_fonts,
         ) {
             crate::xfl_static_fresh::FreshFonts::Ready(fresh) => fresh,
-            crate::xfl_static_fresh::FreshFonts::Drop => return Some(TextChar::Drop),
-            crate::xfl_static_fresh::FreshFonts::Gate => return None,
+            crate::xfl_static_fresh::FreshFonts::Gate(face) => {
+                self.note_font_gate(format!("unresolved font family '{face}' for static text"));
+                return None;
+            }
         };
         let mut fonts: HashMap<StaticFontKey, FontEntry> = keys
             .iter()

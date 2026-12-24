@@ -125,12 +125,26 @@ pub fn lower_document_full<'a>(
     opts: &EmitOptions,
     document_package: Option<&str>,
 ) -> Option<LoweredDocument<'a>> {
+    lower_document_full_report(document, symbols, package, opts, document_package).0
+}
+
+/// Like [`lower_document_full`], also returning the lowering
+/// gate diagnostic (first font-resolution failure) when the
+/// document gated.
+#[must_use]
+pub fn lower_document_full_report<'a>(
+    document: &'a DomDocument,
+    symbols: &'a [SymbolItem],
+    package: &'a XflPackage,
+    opts: &EmitOptions,
+    document_package: Option<&str>,
+) -> (Option<LoweredDocument<'a>>, Option<String>) {
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
     let package_name = document_package
         .unwrap_or_else(|| package.document_package_name())
         .to_string();
     let Ok(settings) = package.parse_publish_settings() else {
-        return None;
+        return (None, None);
     };
     let authored = settings
         .as_ref()
@@ -148,13 +162,18 @@ pub fn lower_document_full<'a>(
     if let Some(settings) = settings {
         lowerer = lowerer.with_publish_settings(settings);
     }
-    let tags = lowerer.document_tags(document)?;
-    Some(LoweredDocument {
-        tags,
-        classes: lowerer.timeline_classes().to_vec(),
-        bindings: lowerer.linkage_bindings().to_vec(),
-        authored_document_class: authored_override,
-    })
+    let Some(tags) = lowerer.document_tags(document) else {
+        return (None, lowerer.font_gate_reason().map(str::to_string));
+    };
+    (
+        Some(LoweredDocument {
+            tags,
+            classes: lowerer.timeline_classes().to_vec(),
+            bindings: lowerer.linkage_bindings().to_vec(),
+            authored_document_class: authored_override,
+        }),
+        None,
+    )
 }
 
 /// Lower a document (with its package resolver) through a

@@ -191,8 +191,17 @@ pub(crate) fn compile_xfl_target(
         return ExitCode::from(1);
     };
     let opts = timeline_emit_options(request, strict_override, omit_trace_override);
-    let Some(lowered) = xfl::lower_document_full(&document, &symbols, &package, &opts, None) else {
-        let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+    let (lowered, gate_reason) =
+        xfl::lower_document_full_report(&document, &symbols, &package, &opts, None);
+    let Some(lowered) = lowered else {
+        match gate_reason {
+            Some(reason) => {
+                let _ = writeln!(stderr, "{target}: Error: {reason}");
+            }
+            None => {
+                let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+            }
+        }
         return ExitCode::from(1);
     };
     let mut tags = lowered.tags;

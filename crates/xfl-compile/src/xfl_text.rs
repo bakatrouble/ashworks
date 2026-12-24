@@ -26,8 +26,7 @@ impl<'a> Lowerer<'a> {
     /// Placement for one text element in a sprite timeline
     /// (extracted from `place_element`): resolved char +
     /// composed matrix/cxform/name/filters/blend/cache; no
-    /// clip. `TextChar::Drop` (unembeddable library-face
-    /// static text) skips the placement, not the document.
+    /// clip. Unresolved faces gate the document (`None`).
     #[expect(
         clippy::too_many_arguments,
         reason = "placement helper carries slot accumulators like place_element"
@@ -42,10 +41,7 @@ impl<'a> Lowerer<'a> {
         blend_mode: Option<swf::BlendMode>,
         is_bitmap_cached: Option<bool>,
     ) -> Option<()> {
-        let character = match self.text_char(element)? {
-            crate::xfl_static_text::TextChar::Char(id) => id,
-            crate::xfl_static_text::TextChar::Drop => return Some(()),
-        };
+        let crate::xfl_static_text::TextChar::Char(character) = self.text_char(element)?;
         let own = element.matrix.unwrap_or_default();
         let color_transform = element.color.as_ref().and_then(cxform);
         active.insert(
