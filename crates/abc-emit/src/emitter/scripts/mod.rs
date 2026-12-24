@@ -81,6 +81,16 @@ impl super::Emitter<'_> {
             A::StmtKind::NamespaceDef { value, .. } => value.is_some(),
             _ => false,
         });
+        // Placeholder class traits allocate sequentially too when the
+        // script holds any allocated Slot/Const/Class trait: a lone
+        // slot-0 placeholder auto-assigns vtable index 0, which the
+        // first explicit slot id (1) then collides with.
+        self.script_allocates = items.iter().any(|s| match &s.kind {
+            A::StmtKind::Var(_) => true,
+            A::StmtKind::Class(c) => !self.placeholders.contains(&qualify_pkg(uri, &c.name)),
+            A::StmtKind::NamespaceDef { value, .. } => value.is_some(),
+            _ => false,
+        });
         Self::seed_script_var_types(&mut frame, items);
         let mut next_slot: u32 = 1;
         let mut deferred: Vec<&A::Expr> = Vec::new();
@@ -93,6 +103,7 @@ impl super::Emitter<'_> {
             }
         }
         self.script_iface_alloc = false;
+        self.script_allocates = false;
         for e in &deferred {
             self.gen_value(&mut frame, e)?;
             frame.op0(OP_COERCE_A, 0);
@@ -224,9 +235,11 @@ impl super::Emitter<'_> {
         // Placeholder (forward-referenced) classes publish in slot 0;
         // normally defined classes take the next script slot. A
         // placeholder never consumes a slot (its `var_index` was never
-        // assigned: slot `0` is the "unresolved" marker). The slot is
-        // allocated (and published for `is`-RHS slot loads) before the
-        // class bodies are built.
+        // assigned: slot `0` is the "unresolved" marker) — unless the
+        // script also allocates slots for other traits, where the
+        // auto-assigned index would collide (see `script_allocates`).
+        // The slot is allocated (and published for `is`-RHS slot loads)
+        // before the class bodies are built.
         let placeholder = self.placeholders.contains(&qualify_pkg(pkg_uri, &c.name));
         // Generated CSS embed asset classes are forward-referenced, but the
         // reference publishes them with a plain QName self lookup: the
@@ -234,7 +247,7 @@ impl super::Emitter<'_> {
         // a second multiname to the pool. The driver marks such units via
         // `set_embed_css_asset` (creation-site kind), never by class name.
         let embed_css_asset = self.embed_css_asset;
-        let slot = if placeholder {
+        let slot = if placeholder && !self.script_allocates {
             0
         } else {
             let slot = *slot_id;

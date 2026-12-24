@@ -345,7 +345,7 @@ impl super::Emitter<'_> {
         }
         let name_idx = self.pool.qname(class_ns, &c.name);
         let super_idx = match &c.base {
-            Some(t) => self.type_to_mn(t),
+            Some(t) => self.super_to_mn(t, pkg_uri),
             None => self.qname_public("Object"),
         };
         // Protected namespace last (reference `addNamespace` runs after

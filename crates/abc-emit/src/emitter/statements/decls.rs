@@ -275,7 +275,7 @@ impl super::super::Emitter<'_> {
     fn gen_class_decl(&mut self, fr: &mut Frame, c: &A::ClassDef) -> Result<()> {
         // Nested classes use the public namespace (see module docs).
         let (ci, _) = self.emit_class(c, "")?;
-        let base = c.base.as_ref().map(|t| self.type_to_mn(t));
+        let base = c.base.as_ref().map(|t| self.super_to_mn(t, ""));
         let base = match base {
             Some(mn) => mn,
             None => self.qname_public("Object"),

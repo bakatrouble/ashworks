@@ -93,6 +93,55 @@ fn interface_sharing_script_with_class_allocates_slot() {
     );
 }
 
+/// Class-trait slot ids of the first script, in trait order.
+fn script_class_slots(bytes: &[u8]) -> Vec<u32> {
+    let abc: Abc = decode_abc(bytes).expect("structured decode");
+    abc.scripts[0]
+        .traits
+        .iter()
+        .filter(|t| t.kind & 0x0f == 4)
+        .map(|t| t.slot_or_disp)
+        .collect()
+}
+
+fn emit_with_placeholders(src: &str, placeholders: &[&str]) -> Vec<u8> {
+    let prog = parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_placeholders(
+        placeholders
+            .iter()
+            .map(|s| (*s).to_string())
+            .collect::<std::collections::HashSet<_>>(),
+    );
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+#[test]
+fn placeholder_class_allocates_when_script_also_allocates() {
+    // A slot-0 (auto-assigned) placeholder trait takes vtable index
+    // 0; the next allocated slot id (1) would collide with it when
+    // the script globals vtable is built, so mixed scripts allocate
+    // the placeholder sequentially too.
+    let bytes = emit_with_placeholders(
+        "package test {\n\
+            public class First { public function First() {} }\n\
+            public class Second { public function Second() {} }\n\
+            }\n",
+        &["test.First"],
+    );
+    assert_eq!(script_class_slots(&bytes), vec![1, 2]);
+}
+
+#[test]
+fn lone_placeholder_class_keeps_slot_zero() {
+    let bytes = emit_with_placeholders(
+        "package test { public class First { public function First() {} } }\n",
+        &["test.First"],
+    );
+    assert_eq!(script_class_slots(&bytes), vec![0]);
+}
+
 #[test]
 fn ordinary_interface_shape_matches_default() {
     // as3-v-interfaces-00 control: a single-implements program has

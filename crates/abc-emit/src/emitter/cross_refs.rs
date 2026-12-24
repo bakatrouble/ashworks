@@ -82,6 +82,12 @@ pub struct ExternalClasses {
     /// text, resolved against the same-compilation index at query
     /// time).
     pub iface_bases: HashMap<String, Vec<String>>,
+    /// Dotted names other units of the compilation reference
+    /// (explicit imports, dotted and same-package references): a
+    /// bare name two units agree on through a wildcard import
+    /// resolves against this census when no library chain source
+    /// covers it (hermetic compiles without SDK chains).
+    pub referenced: HashSet<String>,
 }
 
 impl ExternalClasses {

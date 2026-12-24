@@ -48,6 +48,7 @@ mod emitter_script_metadata_order;
 mod emitter_shape_ops;
 mod emitter_shapes;
 mod emitter_sticky_arguments;
+mod emitter_super_pkg;
 mod emitter_switch;
 mod emitter_trailing;
 mod emitter_typed;

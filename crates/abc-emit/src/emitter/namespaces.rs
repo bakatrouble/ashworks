@@ -1,6 +1,6 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use ash_abc_core::constant_pool::{C_PROTECTED_NS, Multiname};
+use ash_abc_core::constant_pool::C_PROTECTED_NS;
 use ash_asc_parser::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -11,17 +11,30 @@ impl<'a> super::Emitter<'a> {
     /// package preferred), then the implicit `__AS3__.vec` `Vector`, else
     /// the public namespace fallback.
     pub(super) fn resolve_type_name(&self, name: &str) -> (String, String) {
+        self.resolve_type_name_opt(name)
+            .unwrap_or_else(|| (String::new(), name.to_string()))
+    }
+
+    /// [`Self::resolve_type_name`] with the fallback split out: `None`
+    /// means no explicit import, same-file class, cross-unit census row
+    /// or library candidate named this type (the caller then applies
+    /// its own fallback — public namespace, or the current package for
+    /// a bare same-package reference the census cannot yet see, as for
+    /// a root unit generated before dependency pulls land). A found
+    /// top-level type returns `Some(("", short))` so callers keep it in
+    /// the public namespace instead of re-prefixing the package.
+    pub(super) fn resolve_type_name_opt(&self, name: &str) -> Option<(String, String)> {
         if name == "Vector" {
-            return ("__AS3__.vec".to_string(), "Vector".to_string());
+            return Some(("__AS3__.vec".to_string(), "Vector".to_string()));
         }
         if let Some(i) = name.rfind('.') {
-            return (name[..i].to_string(), name[i + 1..].to_string());
+            return Some((name[..i].to_string(), name[i + 1..].to_string()));
         }
         if let Some(qname) = self.imports.explicit.get(name) {
             if let Some(i) = qname.rfind('.') {
-                return (qname[..i].to_string(), qname[i + 1..].to_string());
+                return Some((qname[..i].to_string(), qname[i + 1..].to_string()));
             }
-            return (String::new(), qname.clone());
+            return Some((String::new(), qname.clone()));
         }
         if let Some(uris) = self.same_file.get(name) {
             let uri = uris
@@ -29,13 +42,13 @@ impl<'a> super::Emitter<'a> {
                 .find(|u| **u == self.imports.package)
                 .or_else(|| uris.first());
             if let Some(uri) = uri {
-                return ((*uri).clone(), name.to_string());
+                return Some(((*uri).clone(), name.to_string()));
             }
         }
         // Cross-unit (same-compilation) types named through a wildcard
         // import: the driver census knows their dotted names.
         if let Some(dotted) = self.ext_type_dotted(name) {
-            return split_pkg_short(&dotted);
+            return Some(split_pkg_short(&dotted));
         }
         // Compiled-library types named through a wildcard import
         // (playerglobal/framework): resolved by the chain source.
@@ -50,9 +63,31 @@ impl<'a> super::Emitter<'a> {
                 &self.imports.wildcard_packages,
             )
         {
-            return split_pkg_short(&dotted);
+            return Some(split_pkg_short(&dotted));
         }
-        (String::new(), name.to_string())
+        // Referenced-name census: a bare name another unit references
+        // under the current package (same-package resolution) or under
+        // a wildcard-imported package resolves there — the joint
+        // compile's evidence for a type no chain source covers (a
+        // hermetic compile without SDK chains).
+        if !self.imports.package.is_empty()
+            && self
+                .ext_classes
+                .referenced
+                .contains(&format!("{}.{name}", self.imports.package))
+        {
+            return Some((self.imports.package.clone(), name.to_string()));
+        }
+        for pkg in &self.imports.wildcard_packages {
+            if self
+                .ext_classes
+                .referenced
+                .contains(&format!("{pkg}.{name}"))
+            {
+                return Some((pkg.clone(), name.to_string()));
+            }
+        }
+        None
     }
 
     /// Dotted name of a same-compilation (other-unit) type by short
@@ -98,65 +133,6 @@ impl<'a> super::Emitter<'a> {
             }
         }
         None
-    }
-
-    /// Interface (class `implements`, interface `extends`) multiname: a base
-    /// that resolves as written — dotted, an explicit import, or a
-    /// same-file class — keeps its own package and is never re-prefixed
-    /// with the current one. A bare name the local index cannot resolve
-    /// keeps the pre-existing current-package shape.
-    pub(super) fn interface_mn(&mut self, ty: &A::TypeRef, pkg_uri: &str) -> u32 {
-        let head = ty.head();
-        let (ns_uri, short) = self.resolve_type_name(&head);
-        let ns_uri = if ns_uri.is_empty() && !head.contains(['.', ':']) {
-            pkg_uri.to_string()
-        } else {
-            ns_uri
-        };
-        // `makeMultiname` order: name first, then the namespace set.
-        let name = self.pool.string(&short);
-        let pns = self.pool.package_ns(&ns_uri);
-        let set = self.pool.ns_set(&[pns]);
-        self.pool
-            .multiname(Multiname::Multiname { name, ns_set: set })
-    }
-
-    /// `*` → 0 (absent/Any); dotted `a.b.C` splits into package-ns + short
-    /// name (explicit imports, same-file classes, and `__AS3__.vec` `Vector`
-    /// resolve first); `Vector.<T>` → `TypeName` over the qualified base.
-    pub(super) fn type_to_mn(&mut self, t: &A::TypeRef) -> u32 {
-        if t.is_star() || t.is_error() || t.is_void() {
-            return 0;
-        }
-        let (ns_uri, short) = self.resolve_type_name(&t.head());
-        let ns = self.pool.package_ns(&ns_uri);
-        let base = {
-            let n = self.pool.string(&short);
-            self.pool.multiname(Multiname::QName { ns, name: n })
-        };
-        if t.args().is_empty() {
-            return base;
-        }
-        let mut params = Vec::with_capacity(t.args().len());
-        for a in t.args() {
-            params.push(self.type_to_mn(a));
-        }
-        self.pool
-            .multiname(Multiname::TypeName { name: base, params })
-    }
-
-    /// Return-type multiname: explicit `:void` is `QName(public, "void")`
-    /// (the reference records it; only *missing* annotations use index 0).
-    pub(super) fn return_type_to_mn(&mut self, t: Option<&A::TypeRef>) -> u32 {
-        match t {
-            None => 0,
-            Some(ty) if ty.is_void() => {
-                let ns = self.pool.public_ns();
-                let n = self.pool.string("void");
-                self.pool.multiname(Multiname::QName { ns, name: n })
-            }
-            Some(ty) => self.type_to_mn(ty),
-        }
     }
 
     /// Protected namespace for `pkg_uri:Class` (`Class` when unpackaged).

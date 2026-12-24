@@ -96,6 +96,7 @@ mod statements;
 mod sticky_arguments;
 mod stores;
 mod stores_bare;
+mod type_names;
 
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -343,14 +344,15 @@ pub struct Emitter<'a> {
     /// Generated CSS embed asset carrier (driver-set; see
     /// [`Emitter::set_embed_css_asset`]).
     embed_css_asset: bool,
-    /// The script under emission contains slot-allocated traits
-    /// beside its interfaces (set per `emit_script`): an ordinary
-    /// interface then takes the class-style allocated-slot path —
-    /// a lone slot-`0` (auto-assigned) interface trait collides
-    /// with the explicit slot ids around it in the script vtable
-    /// (the reference allocates script slots sequentially across
-    /// the whole script).
+    /// The script contains slot-allocated traits beside its
+    /// interfaces (per `emit_script`): an ordinary interface then
+    /// takes the class-style allocated-slot path — a lone slot-`0`
+    /// trait collides with explicit ids in the script vtable.
     script_iface_alloc: bool,
+    /// The script holds an allocated Slot/Const/Class trait (per
+    /// `emit_script`): placeholder class traits then allocate too
+    /// instead of colliding at auto-assigned vtable index 0.
+    script_allocates: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
     cap_scopes: Vec<Vec<(ash_asc_parser::Symbol, Option<A::TypeRef>, bool)>>,
