@@ -78,6 +78,9 @@ pub struct FontInfo {
     pub kerning: Vec<(i32, i32, i32)>,
     /// Code table (glyph index -> code point).
     pub codes: Vec<i32>,
+    /// Layout-unit divider (Java `FontTag.getDivider`:
+    /// DefineFont3 twips = 20, others 1).
+    pub divider: f64,
 }
 
 impl FontInfo {
@@ -122,6 +125,7 @@ impl FontInfo {
 pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
     let mut info = FontInfo {
         name: DEFAULT_FONT_NAME.to_string(),
+        divider: 1.0,
         ..FontInfo::default()
     };
     // DefineFontName tag wins (Java getFontNameTag).
@@ -172,6 +176,7 @@ pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
                 },
                 &mut FillLayoutOutputs { info: &mut info },
             );
+            info.divider = 20.0;
         }
         ResolvedTag::DefineFont4(t) => {
             // DefineFont4 carries external font data
@@ -318,19 +323,26 @@ pub fn records_attributes(
     let mut line_spacing = 0_i32;
     let mut first_line = true;
     let mut info = FontInfo::default();
+    let mut text_height = 0;
     for record in records {
         if record.style_flags_has_font {
             info = font_info(converter, record.font_id);
-        }
-        let text_height = record.text_height;
-        if info.has_layout() {
-            let divider = 1.0_f64;
-            ascent =
-                f64::from(info.ascent) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
-            descent =
-                f64::from(info.descent) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
-            let _leading =
-                f64::from(info.leading) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
+            text_height = record.text_height;
+            if info.has_layout() {
+                let divider = info.divider;
+                ascent = f64::from(info.ascent) * f64::from(text_height)
+                    / 1024.0
+                    / divider
+                    / UNIT_DIVISOR;
+                descent = f64::from(info.descent) * f64::from(text_height)
+                    / 1024.0
+                    / divider
+                    / UNIT_DIVISOR;
+                let _leading = f64::from(info.leading) * f64::from(text_height)
+                    / 1024.0
+                    / divider
+                    / UNIT_DIVISOR;
+            }
         }
         let mut current_left_margin = 0;
         if record.style_flags_has_x_offset {
@@ -365,8 +377,9 @@ pub fn records_attributes(
                     .get(usize::try_from(entry.glyph_index).unwrap_or(usize::MAX))
                     .copied()
                     .unwrap_or(0);
-                let default_advance =
-                    round_to_i32(f64::from(text_height) * f64::from(advance + kerning) / 1024.0);
+                let default_advance = round_to_i32(
+                    f64::from(text_height) * f64::from(advance + kerning) / (1024.0 * info.divider),
+                );
                 let new_spacing = entry.glyph_advance - default_advance;
                 if record.glyph_entries.len() == 1 {
                     letter_spacing = 0;
