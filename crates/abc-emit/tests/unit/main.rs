@@ -37,6 +37,7 @@ mod emitter_metadata;
 mod emitter_metadata_goto_file;
 mod emitter_namespace_facts;
 mod emitter_nostrict;
+mod emitter_own_class_placeholder;
 mod emitter_receiver_bytes;
 mod emitter_receiver_facts;
 mod emitter_receivers;

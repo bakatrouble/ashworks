@@ -16,6 +16,12 @@ impl super::super::Emitter<'_> {
     /// receiver): the reference loads it through its script slot
     /// (`getglobalscope; getslot`). Shadowed names (locals, activation
     /// slots, captured vars) keep the ordinary load paths.
+    /// Placeholder (forward-referenced) classes publish in script
+    /// slot 0 under their package QName instead of a numbered slot
+    /// (see the script-init dance in `scripts`): load that QName
+    /// lexically. Without this fallback the bare-load path finds the
+    /// constructor as an own member named like the class and loads
+    /// `this.<Class>`, which is `undefined` at runtime.
     pub(super) fn gen_own_class_object(&mut self, fr: &mut Frame, name: &str) -> bool {
         let Some(cur) = &self.cur_class else {
             return false;
@@ -27,11 +33,23 @@ impl super::super::Emitter<'_> {
         {
             return false;
         }
-        let Some(&slot) = self.script_slots.get(name) else {
+        if let Some(&slot) = self.script_slots.get(name) {
+            fr.op0(OP_GETGLOBALSCOPE, 1);
+            fr.op1(OP_GETSLOT, slot, 0);
+            return true;
+        }
+        if !self
+            .placeholders
+            .contains(&super::super::namespaces::qualify_pkg(
+                &cur.pkg_uri,
+                &cur.short,
+            ))
+        {
             return false;
-        };
-        fr.op0(OP_GETGLOBALSCOPE, 1);
-        fr.op1(OP_GETSLOT, slot, 0);
+        }
+        let pns = self.pool.package_ns(&cur.pkg_uri.clone());
+        let mn = self.pool.qname(pns, name);
+        Self::emit_getlex(fr, mn);
         true
     }
 
