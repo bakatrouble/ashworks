@@ -138,6 +138,80 @@ fn assert_kinds(orig: &Swf, re: &Swf, reach: &Reach) {
     assert!(kind_counts(orig).get("morph").copied().unwrap_or(0) > 0);
 }
 
+/// Bitmap-fill mode census of the recompiled SWF: every
+/// original bitmap fill is clipped (0x41 smoothed /
+/// 0x43 non-smoothed, FFDec `swf2xml` census), and the
+/// library `allowSmoothing` must keep both modes alive
+/// through XFL (the non-smoothed count was zero while
+/// the compiler hard-coded smoothed fills).
+fn assert_bitmap_fill_modes(re: &Swf) {
+    use ffdec_swf::types::fill_style::FillStyle;
+    use ffdec_swf::types::line_style_array::LineStyleArray;
+    use ffdec_swf::types::shape_with_style::ShapeWithStyle;
+    use ffdec_swf::types::shaperecords::shape_record::ShapeRecord;
+    fn count_shape(shapes: &ShapeWithStyle, counts: &mut std::collections::BTreeMap<i32, usize>) {
+        let mut bump = |fill_type: i32| *counts.entry(fill_type).or_insert(0) += 1;
+        for fill in &shapes.fill_styles.fill_styles {
+            bump(fill.fill_style_type);
+        }
+        for record in &shapes.shape_records {
+            if let ShapeRecord::StyleChange(scr) = record
+                && scr.state_new_styles
+                && let Some(new_fills) = &scr.fill_styles
+            {
+                for fill in &new_fills.fill_styles {
+                    bump(fill.fill_style_type);
+                }
+            }
+        }
+        if let LineStyleArray::V2(lines) = &shapes.line_styles {
+            for line in lines {
+                if line.has_fill_flag
+                    && let Some(fill) = &line.fill_type
+                {
+                    bump(fill.fill_style_type);
+                }
+            }
+        }
+    }
+    fn count_tags(tags: &[ResolvedTag], counts: &mut std::collections::BTreeMap<i32, usize>) {
+        for tag in tags {
+            match tag {
+                ResolvedTag::DefineShape(t) => count_shape(&t.shapes, counts),
+                ResolvedTag::DefineShape2(t) => count_shape(&t.shapes, counts),
+                ResolvedTag::DefineShape3(t) => count_shape(&t.shapes, counts),
+                ResolvedTag::DefineShape4(t) => count_shape(&t.shapes, counts),
+                ResolvedTag::DefineMorphShape(t) => {
+                    for fill in &t.morph_fill_styles.fill_styles {
+                        *counts.entry(fill.fill_style_type).or_insert(0) += 1;
+                    }
+                }
+                ResolvedTag::DefineMorphShape2(t) => {
+                    for fill in &t.morph_fill_styles.fill_styles {
+                        *counts.entry(fill.fill_style_type).or_insert(0) += 1;
+                    }
+                }
+                ResolvedTag::DefineSprite(t) => count_tags(&t.sub_tags, counts),
+                _ => {}
+            }
+        }
+    }
+    let mut counts = std::collections::BTreeMap::new();
+    count_tags(&re.tags, &mut counts);
+    let get = |fill_type: i32| counts.get(&fill_type).copied().unwrap_or(0);
+    eprintln!("recompiled bitmap-fill census: {counts:?}");
+    assert!(get(FillStyle::CLIPPED_BITMAP) > 0, "smoothed clipped fills");
+    assert!(
+        get(FillStyle::NON_SMOOTHED_CLIPPED_BITMAP) > 0,
+        "non-smoothed clipped fills"
+    );
+    assert_eq!(
+        get(FillStyle::REPEATING_BITMAP) + get(FillStyle::NON_SMOOTHED_REPEATING_BITMAP),
+        0,
+        "repeating fills (original has none)"
+    );
+}
+
 fn assert_abc(re: &Swf, scripted_left: usize, classes_len: usize) {
     assert_eq!(classes_len, scripted_left, "scripted symbols lowered");
     let mut abc_tags = 0usize;
@@ -164,6 +238,7 @@ fn assert_equivalence(
 ) {
     assert_header(orig, re, document, gridded);
     assert_kinds(orig, re, reach);
+    assert_bitmap_fill_modes(re);
     assert_abc(re, scripted_left, classes_len);
 }
 

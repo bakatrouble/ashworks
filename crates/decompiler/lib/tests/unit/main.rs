@@ -249,6 +249,7 @@ mod variable_scope_test;
 mod write_imports_test;
 mod xfl_as2_component_test;
 mod xfl_as3_export_test;
+mod xfl_bitmap_smoothing_test;
 mod xfl_character_names_test;
 mod xfl_component_params_test;
 mod xfl_component_test;
