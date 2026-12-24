@@ -72,6 +72,9 @@ pub struct Driver<'a> {
     /// table (reused while censuses are unchanged; invalidated at
     /// stage/batch/parallel-hook boundaries).
     external_classes_cache: unit_setup::ExternalClassCache,
+    /// Opt-in progress reporting (see `progress.rs`); `None`
+    /// keeps every hook a single branch.
+    pub(crate) progress: Option<std::sync::Arc<dyn crate::BuildProgressSink>>,
 }
 
 impl<'a> Driver<'a> {
@@ -105,6 +108,7 @@ impl<'a> Driver<'a> {
             cache,
             registered_defs: Vec::new(),
             external_classes_cache: unit_setup::ExternalClassCache::default(),
+            progress: None,
         }
     }
 
@@ -133,6 +137,7 @@ impl<'a> Driver<'a> {
     }
 
     fn mark_source(&mut self, stage: Stage, source: &str) {
+        self.report_stage(stage);
         // Java batch1 emits no per-source marks (batch2-only,
         // `CompilerAPI.java:404-586`); the conservative path stays
         // silent here so a future `-conservative` CLI wiring
@@ -167,6 +172,8 @@ impl<'a> Driver<'a> {
                 extension.run(&mut inputs);
             }
         }
+
+        self.report_compile_start(sources.len());
 
         // `displayWarnings` before compiling (`CompilerAPI.java:1449-1452`).
         self.warnings = pre_link.source_path_warnings();
@@ -256,6 +263,7 @@ impl<'a> Driver<'a> {
         self.registered_defs.clear();
         self.external_classes_cache.invalidate();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
+        self.report_units_total(units.len());
         if self.config.conservative {
             self.batch1(sources, units, symbols, pre_link)
         } else {
