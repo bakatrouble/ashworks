@@ -29,14 +29,15 @@ impl TranslateException {
     }
 }
 
-/// Panics with a boxed [`TranslateException`] payload
-/// (Java `throw new TranslateException(...)` at a site
-/// whose ported signature cannot return `Result`).
-/// Batch seams map the boxed-error payload via
-/// `panic_message` into a typed per-body failure with
-/// the same message text.
+/// Panics with the `TranslateException` message as a
+/// string payload (Java `throw new
+/// TranslateException(...)` at a site whose ported
+/// signature cannot return `Result`). Batch seams
+/// map string payloads verbatim via `panic_message`
+/// into typed per-body failures with the same
+/// message text. (A boxed-error payload does not
+/// reliably downcast across crates in
+/// `panic_message`, verified by regression test.)
 pub fn panic_translate(message: impl Into<String>) -> ! {
-    std::panic::panic_any(Box::<dyn std::error::Error + Send + Sync>::from(Box::new(
-        TranslateException::new(message),
-    )))
+    std::panic::panic_any(message.into())
 }

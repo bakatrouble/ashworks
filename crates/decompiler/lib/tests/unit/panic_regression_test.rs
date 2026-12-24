@@ -89,6 +89,20 @@ fn swf_stream_available_after_skip_past_end_is_zero() {
 }
 
 #[test]
+fn panic_translate_payload_maps_through_batch_panic_message() {
+    // Production installs the capture hook at startup;
+    // mirrored here so the thread-local capture path
+    // (the working mechanism on this toolchain) runs.
+    ffdec_avm2::abc::types::method_body::install_panic_message_hook();
+    let result = std::panic::catch_unwind(|| {
+        ffdec_graph::translate_exception::panic_translate("typed budget");
+    });
+    let payload = result.expect_err("panic_translate panics");
+    let message = ffdec_avm2::abc::types::method_body::panic_message(&payload);
+    assert_eq!(message, "typed budget");
+}
+
+#[test]
 fn bit_read_wide_widths_do_not_shift_panic() {
     // Malformed DefineText glyphBits is a raw u8: widths
     // past 64 shifted with overflow pre-fix.
@@ -255,8 +269,9 @@ fn as2_init_array_huge_count_missing_operands_is_typed_panic() {
     }));
     let payload = result.expect_err("huge missing-operand InitArray must fail typed");
     let message = payload
-        .downcast_ref::<Box<dyn std::error::Error + Send + Sync>>()
-        .map_or_else(String::new, ToString::to_string);
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default();
     assert!(
         message.contains("Missing stack operands for ActionInitArray with"),
         "unexpected panic payload: {message}"
