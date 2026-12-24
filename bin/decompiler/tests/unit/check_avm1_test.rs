@@ -117,10 +117,6 @@ fn broken_actions() -> Vec<u8> {
 }
 
 #[test]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "one scenario: json+human assertions"
-)]
 fn check_avm1_telltarget_stream_restructures_gracefully() {
     let dir = temp_dir("check-avm1-broken");
     let bytes = swf_with_tags(&[do_action_tag(&broken_actions())]);
