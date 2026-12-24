@@ -13,12 +13,16 @@
 //! video items take the zero-length special
 //! path; the BitmapData-subclass linkage
 //! check (`AbcIndexing.isInstanceOf`,
-//! indexing) is not consulted for bitmaps.
+//! indexing) is not consulted for bitmaps; the
+//! `allowSmoothing` scan also covers sprite,
+//! morph and line-style fills (Java scans
+//! top-level `ShapeTag`s only), because those
+//! fills emit `BitmapFill`s in XFL and the
+//! library item is smoothing's only channel.
 
 use ash_xfl::{MediaItem, MediaKind, RawAttrs};
 
 use ffdec_swf::tags::resolved_tag::ResolvedTag;
-use ffdec_swf::types::fill_style::FillStyle;
 use ffdec_swf::types::sound_info::SoundInfo;
 
 use super::context::Converter;
@@ -30,8 +34,9 @@ pub use super::media_sound::{
 };
 use ffdec_swf::numconv::count_f64_i64;
 use ffdec_swf::swf::Swf;
-use ffdec_swf::types::shaperecords::shape_record::ShapeRecord;
 use ffdec_swf::types::sound_envelope::SoundEnvelope;
+
+pub use super::media_smoothing::bitmap_allow_smoothing;
 
 fn jpeg_tables(swf: &Swf) -> Vec<u8> {
     swf.tags
@@ -41,42 +46,6 @@ fn jpeg_tables(swf: &Swf) -> Vec<u8> {
             _ => None,
         })
         .unwrap_or_default()
-}
-
-/// Whether any top-level shape uses this
-/// bitmap with a smoothed fill (Java
-/// `convertMedia` allowSmoothing scan,
-/// `XFLConverter.java:2518-2548`).
-#[must_use]
-pub fn bitmap_allow_smoothing(swf: &Swf, bitmap_id: i32) -> bool {
-    for tag in &swf.tags {
-        let shapes = match tag {
-            ResolvedTag::DefineShape(t) => Some(&t.shapes),
-            ResolvedTag::DefineShape2(t) => Some(&t.shapes),
-            ResolvedTag::DefineShape3(t) => Some(&t.shapes),
-            ResolvedTag::DefineShape4(t) => Some(&t.shapes),
-            _ => None,
-        };
-        let Some(shapes) = shapes else { continue };
-        let mut fills: Vec<&FillStyle> = shapes.fill_styles.fill_styles.iter().collect();
-        for record in &shapes.shape_records {
-            if let ShapeRecord::StyleChange(scr) = record
-                && scr.state_new_styles
-                && let Some(new_fills) = &scr.fill_styles
-            {
-                fills.extend(new_fills.fill_styles.iter());
-            }
-        }
-        for fill in fills {
-            if fill.bitmap_id == bitmap_id {
-                return matches!(
-                    fill.fill_style_type,
-                    FillStyle::REPEATING_BITMAP | FillStyle::CLIPPED_BITMAP
-                );
-            }
-        }
-    }
-    false
 }
 
 /// Convert one bitmap character into a media
