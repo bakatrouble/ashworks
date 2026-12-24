@@ -10,7 +10,6 @@ use std::collections::HashSet;
 
 use crate::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::abc::types::traits::trait_convert::ScriptPack;
-use crate::abc::types::traits::trait_convert::script_pack::ScriptPackExt;
 use crate::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_swf::exporters::exported_file::ExportedFile;
 use ffdec_swf::swf::Swf;

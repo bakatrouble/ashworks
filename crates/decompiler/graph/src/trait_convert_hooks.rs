@@ -8,6 +8,7 @@
 //! (`trait_convert_hooks` fields); the input/output
 //! bundles below are the data those hooks exchange.
 
+use std::collections::HashSet;
 use std::fmt::Debug;
 use std::rc::Rc;
 
@@ -22,6 +23,9 @@ use crate::convert_data::ConvertData;
 use crate::deobfuscation_level::DeobfuscationLevel;
 use crate::namespaces::GeneratedNamespaces;
 use ffdec_swf::dotted_chain::DottedChain;
+use ffdec_swf::helpers::file_name::make_file_name;
+use ffdec_swf::identifiers::print::print_identifier;
+use ffdec_swf::swf::Swf;
 
 /// Dialect-side trait-conversion hooks (see module doc).
 pub trait TraitConvertHooks: Debug {
@@ -116,6 +120,64 @@ pub struct ScriptPack {
     /// Single public trait pack (Java
     /// `isSimple`).
     pub is_simple: bool,
+}
+
+impl ScriptPack {
+    /// Class-path chain (Java `ClassPath` =
+    /// `packageStr.add(className, namespaceSuffix)`).
+    #[must_use]
+    pub fn class_path_chain(&self) -> DottedChain {
+        DottedChain::parse_no_suffix(Some(&self.package_name)).add(
+            false,
+            &self.script_name,
+            &self.namespace_suffix,
+        )
+    }
+
+    /// Raw class path (Java
+    /// `ScriptPack.getClassPath().toRawString()`,
+    /// ClassPath.java:82-84).
+    #[must_use]
+    pub fn class_path_raw(&self) -> String {
+        self.class_path_chain().to_raw_string()
+    }
+
+    /// Printable class path (Java
+    /// `ClassPath.toString()` = `toPrintableString`,
+    /// ClassPath.java:73-75).
+    #[must_use]
+    pub fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
+        self.class_path_chain().to_printable_string(used, swf, true)
+    }
+
+    /// Export file name relative to the export
+    /// directory (Java `ScriptPack.getExportFile`,
+    /// ScriptPack.java:226-237: package file path +
+    /// sanitized script name + extension). Documented
+    /// deviation: Java re-derives package/script name
+    /// from the pack traits (`getPathPackage` /
+    /// `getPathScriptName`); the port stores the same
+    /// values on the pack at construction.
+    #[must_use]
+    pub fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
+        let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
+        // Java `getExportFile` (ScriptPack.java:226-232)
+        // sanitizes `getPathScriptName()`, which is
+        // `Multiname.getName` with deobfuscation
+        // printing on (ScriptPack.java:206-220): the
+        // stored name is raw here, so print it
+        // (`§...§` for invalid names) before
+        // `makeFileName` percent-escapes file-invalid
+        // characters (Helper.java:1004-1038).
+        let mut used: HashSet<String> = HashSet::new();
+        let printed_name = print_identifier(swf, &mut used, true, &self.script_name, &[]);
+        let file_name = format!("{}{extension}", make_file_name(&printed_name));
+        if package_path.is_empty() {
+            file_name
+        } else {
+            format!("{package_path}/{file_name}")
+        }
+    }
 }
 
 /// Read-only inputs of [`prefetch_class_methods`].

@@ -21,7 +21,7 @@ use crate::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::abc::types::convert_data::ConvertData;
 use crate::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
 
-use super::{ScriptPack, ScriptPackExt, ScriptPackSourceExt};
+use super::{ScriptPack, ScriptPackSourceExt};
 use crate::abc::types::method_body::batch::build_decompile_pool;
 use crate::abc::types::method_body::panic_message;
 

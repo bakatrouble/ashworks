@@ -44,7 +44,6 @@ use ffdec_graph::item_arena::ItemId;
 use ffdec_graph::type_item::TypeItem;
 
 use super::Avm2Code;
-use super::dup::Avm2CodeDupExt;
 use super::execute::Avm2CodeExecuteExt;
 
 use ffdec_graph::fast_hasher::fast_hash_map;

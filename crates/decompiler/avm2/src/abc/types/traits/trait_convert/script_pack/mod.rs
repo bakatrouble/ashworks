@@ -35,9 +35,6 @@ use std::rc::Rc;
 use ash_abc_core::structured::Abc;
 
 use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
-use ffdec_swf::dotted_chain::DottedChain;
-use ffdec_swf::exporters::exported_file::make_file_name;
-use ffdec_swf::swf::Swf;
 
 pub mod batch;
 pub mod batch_pack_accessors;
@@ -48,7 +45,6 @@ pub mod source;
 
 use crate::abc::types::traits::trait_convert::TRAIT_SCRIPT_INITIALIZER;
 use crate::abc::types::traits::trait_convert::TRAIT_UNKNOWN;
-use crate::identifiers_deobfuscation::print::print_identifier;
 use crate::search::MethodId;
 pub use batch::{
     BatchPackError, BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
@@ -164,52 +160,17 @@ pub fn script_packs(
     packs
 }
 
-/// Dialect-side `ScriptPack` behavior (the data type
-/// lives in `graph::trait_convert_hooks`).
+/// Dialect-side `ScriptPack` behavior not hosted by
+/// the data type's own crate (the data type and its
+/// class-path/export-name methods live in
+/// `graph::trait_convert_hooks`).
 pub trait ScriptPackExt {
-    /// Class-path chain (Java `ClassPath`).
-    fn class_path_chain(&self) -> DottedChain;
-
-    /// Raw class path (Java `ScriptPack.getClassPath().toRawString()`).
-    fn class_path_raw(&self) -> String;
-
-    /// Printable class path (Java `ClassPath.toString()`).
-    fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String;
-
     /// Method ids of the pack (Java
     /// `ScriptPack.getMethodInfos`).
     fn get_method_infos(&self, method_infos: &mut Vec<MethodId>);
-
-    /// Export file name relative to the export directory
-    /// (Java `ScriptPack.getExportFile`).
-    fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String;
 }
 
 impl ScriptPackExt for ScriptPack {
-    /// Class-path chain (Java `ClassPath` =
-    /// `packageStr.add(className, namespaceSuffix)`).
-    fn class_path_chain(&self) -> DottedChain {
-        DottedChain::parse_no_suffix(Some(&self.package_name)).add(
-            false,
-            &self.script_name,
-            &self.namespace_suffix,
-        )
-    }
-
-    /// Raw class path (Java
-    /// `ScriptPack.getClassPath().toRawString()`,
-    /// ClassPath.java:82-84).
-    fn class_path_raw(&self) -> String {
-        self.class_path_chain().to_raw_string()
-    }
-
-    /// Printable class path (Java
-    /// `ClassPath.toString()` = `toPrintableString`,
-    /// ClassPath.java:73-75).
-    fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
-        self.class_path_chain().to_printable_string(used, swf, true)
-    }
-
     /// Method ids of the pack (Java
     /// `ScriptPack.getMethodInfos`, ScriptPack.java:1100-1109):
     /// the script initializer first, then each pack
@@ -238,34 +199,6 @@ impl ScriptPackExt for ScriptPack {
                 -1,
                 method_infos,
             );
-        }
-    }
-
-    /// Export file name relative to the export
-    /// directory (Java `ScriptPack.getExportFile`,
-    /// ScriptPack.java:226-237: package file path +
-    /// sanitized script name + extension). Documented
-    /// deviation: Java re-derives package/script name
-    /// from the pack traits (`getPathPackage` /
-    /// `getPathScriptName`); the port stores the same
-    /// values on the pack at construction.
-    fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
-        let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
-        // Java `getExportFile` (ScriptPack.java:226-232)
-        // sanitizes `getPathScriptName()`, which is
-        // `Multiname.getName` with deobfuscation
-        // printing on (ScriptPack.java:206-220): the
-        // stored name is raw here, so print it
-        // (`§...§` for invalid names) before
-        // `makeFileName` percent-escapes file-invalid
-        // characters (Helper.java:1004-1038).
-        let mut used: HashSet<String> = HashSet::new();
-        let printed_name = print_identifier(swf, &mut used, true, &self.script_name, &[]);
-        let file_name = format!("{}{extension}", make_file_name(&printed_name));
-        if package_path.is_empty() {
-            file_name
-        } else {
-            format!("{package_path}/{file_name}")
         }
     }
 }

@@ -33,7 +33,6 @@ use std::fmt::Write as _;
 use crate::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::abc::types::traits::trait_convert::ScriptPack;
-use crate::abc::types::traits::trait_convert::script_pack::ScriptPackExt;
 use crate::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_swf::exporters::binary_data_exporter::export_binary_data;
 use ffdec_swf::exporters::exported_file::{

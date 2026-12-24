@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use ffdec_avm2::abc::avm2::avm2_code::Avm2Code;
-use ffdec_avm2::abc::avm2::avm2_code::{Avm2CodeDupExt, Avm2CodeExecuteExt, Avm2CodeToSourceExt};
+use ffdec_avm2::abc::avm2::avm2_code::{Avm2CodeExecuteExt, Avm2CodeToSourceExt};
 use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_avm2::abc::avm2::instructions::avm2_instructions;
 use ffdec_graph::graph_source_item::GraphSourceItem;

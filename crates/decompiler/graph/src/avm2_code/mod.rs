@@ -23,6 +23,7 @@ pub mod asm_source;
 pub mod byte_code_reader;
 pub mod debug_file_line;
 pub mod decode;
+pub mod dup;
 pub mod method_asm;
 pub mod offset_edit;
 pub mod offset_updater;

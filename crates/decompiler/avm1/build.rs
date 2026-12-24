@@ -11,6 +11,7 @@
 //! are sorted by class name.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 fn esc(s: &str) -> String {
@@ -26,9 +27,12 @@ fn esc(s: &str) -> String {
 }
 
 fn main() {
-    let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
     let txt_path = manifest.join("src/action/as2/generated/as2_classes.txt");
-    let text = std::fs::read_to_string(&txt_path).expect("read as2_classes.txt");
+    let text = match std::fs::read_to_string(&txt_path) {
+        Ok(text) => text,
+        Err(err) => panic!("read as2_classes.txt: {err}"),
+    };
 
     // (class order, traits by name, inheritance parents)
     let mut order: Vec<String> = Vec::new();
@@ -70,42 +74,43 @@ fn main() {
             "var" => false,
             other => panic!("unknown trait type: {other}"),
         };
-        classes
-            .get_mut(&cur)
-            .expect("trait before class")
-            .insert(name.to_string(), (is_method, is_static, typ.to_string()));
+        match classes.get_mut(&cur) {
+            Some(traits) => {
+                traits.insert(name.to_string(), (is_method, is_static, typ.to_string()));
+            }
+            None => panic!("trait before class: {cur}"),
+        }
     }
 
-    let mut out = String::new();
-    out.push_str("pub const CLASS_TRAITS: &[(&str, &[TraitData])] = &[\n");
+    let mut out = String::from("pub const CLASS_TRAITS: &[(&str, &[TraitData])] = &[\n");
     for cls in &order {
-        out.push_str(&format!("    (\n        \"{}\",\n        &[\n", esc(cls)));
+        let _ = writeln!(out, "    (");
+        let _ = writeln!(out, "        \"{}\",", esc(cls));
+        out.push_str("        &[\n");
         for (name, (is_method, is_static, typ)) in &classes[cls] {
             let (variant, field) = if *is_method {
                 ("Method", "return_type")
             } else {
                 ("Variable", "type_")
             };
-            out.push_str(&format!(
-                "            TraitData::{variant} {{\n                is_static: {is_static},\n                name: \"{}\",\n                {field}: \"{}\",\n            }},\n",
-                esc(name),
-                esc(typ)
-            ));
+            let _ = writeln!(out, "            TraitData::{variant} {{");
+            let _ = writeln!(out, "                is_static: {is_static},");
+            let _ = writeln!(out, "                name: \"{}\",", esc(name));
+            let _ = writeln!(out, "                {field}: \"{}\",", esc(typ));
+            out.push_str("            },\n");
         }
         out.push_str("        ],\n    ),\n");
     }
     out.push_str("];\n\npub const CLASS_INHERITANCE: &[(&str, &[&str])] = &[\n");
     for (cls, parents) in &inheritance {
         let list: Vec<String> = parents.iter().map(|p| format!("\"{}\"", esc(p))).collect();
-        out.push_str(&format!(
-            "    (\"{}\", &[{}]),\n",
-            esc(cls),
-            list.join(", ")
-        ));
+        let _ = writeln!(out, "    (\"{}\", &[{}]),", esc(cls), list.join(", "));
     }
     out.push_str("];\n");
 
-    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-    std::fs::write(out_dir.join("classes_data_tables.rs"), out).expect("write tables");
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap_or_default());
+    if let Err(err) = std::fs::write(out_dir.join("classes_data_tables.rs"), out) {
+        panic!("write AS2 class tables: {err}");
+    }
     println!("cargo:rerun-if-changed={}", txt_path.display());
 }

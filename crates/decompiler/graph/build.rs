@@ -6,12 +6,16 @@
 //! for a null slot. See the `.tsv` header for the
 //! column layout.
 
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 fn main() {
-    let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let manifest = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
     let tsv_path = manifest.join("src/avm2_instructions/generated/definition_table.tsv");
-    let text = std::fs::read_to_string(&tsv_path).expect("read definition_table.tsv");
+    let text = match std::fs::read_to_string(&tsv_path) {
+        Ok(text) => text,
+        Err(err) => panic!("read definition_table.tsv: {err}"),
+    };
 
     let mut out =
         String::from("pub static ALL_INSTRUCTION_SET: &[Option<InstructionDefinition>] = &[\n");
@@ -45,13 +49,16 @@ fn main() {
         } else {
             format!("&[{}]", flag_list.join(", "))
         };
-        out.push_str(&format!(
-            "    Some(InstructionDefinition {{\n        code: {code},\n        name: {name},\n        operands: {operands_code},\n        can_throw: {can_throw},\n        flags: {flags_code},\n        stack_pop: {pop},\n        stack_push: {push},\n        dynamic_stack: {dyn_},\n        is_exit_instruction: {exit_},\n        if_type: {iftype},\n    }}),\n"
-        ));
+        let _ = writeln!(
+            out,
+            "    Some(InstructionDefinition {{\n        code: {code},\n        name: {name},\n        operands: {operands_code},\n        can_throw: {can_throw},\n        flags: {flags_code},\n        stack_pop: {pop},\n        stack_push: {push},\n        dynamic_stack: {dyn_},\n        is_exit_instruction: {exit_},\n        if_type: {iftype},\n    }}),"
+        );
     }
     out.push_str("];\n");
 
-    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-    std::fs::write(out_dir.join("definition_table_gen.rs"), out).expect("write table");
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap_or_default());
+    if let Err(err) = std::fs::write(out_dir.join("definition_table_gen.rs"), out) {
+        panic!("write definition table: {err}");
+    }
     println!("cargo:rerun-if-changed={}", tsv_path.display());
 }

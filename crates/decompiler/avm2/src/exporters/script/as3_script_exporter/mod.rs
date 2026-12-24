@@ -57,7 +57,7 @@ use crate::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::abc::types::convert_data::ConvertData;
 use crate::abc::types::traits::trait_convert::GeneratedNamespaces;
 use crate::abc::types::traits::trait_convert::hook_install::install_convert_hooks;
-use crate::abc::types::traits::trait_convert::script_pack::{ScriptPackExt, ScriptPackSourceExt};
+use crate::abc::types::traits::trait_convert::script_pack::ScriptPackSourceExt;
 use crate::abc::types::traits::trait_convert::{ScriptPack, swf_metadata_line_by_class};
 use crate::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::swf_abc::SwfAbcExt;

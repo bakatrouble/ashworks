@@ -10,7 +10,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ffdec_avm2::abc::avm2::avm2_code::Avm2Code;
-use ffdec_avm2::abc::avm2::avm2_code::Avm2CodeDupExt;
 use ffdec_avm2::abc::avm2::graph::avm2_graph_source::Avm2GraphSource;
 use ffdec_avm2::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use ffdec_avm2::abc::avm2::instructions::avm2_instructions;

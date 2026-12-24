@@ -23,7 +23,6 @@ use ash_abc_core::structured::{Abc, MethodBody};
 
 use super::get_set_walk::GetSetWalk;
 use crate::abc::avm2::avm2_code::Avm2Code;
-use crate::abc::avm2::avm2_code::Avm2CodeDupExt;
 use crate::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::abc::avm2::instructions::avm2_instructions as op;
 use crate::abc::avm2::instructions::if_type_ins::is_if_type;

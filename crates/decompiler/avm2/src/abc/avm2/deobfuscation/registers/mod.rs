@@ -25,7 +25,6 @@ use std::rc::Rc;
 use ash_abc_core::structured::{Abc, MethodBody};
 
 use crate::abc::avm2::avm2_code::Avm2Code;
-use crate::abc::avm2::avm2_code::Avm2CodeDupExt;
 
 use super::simple;
 use super::simple_walk::{is_get_local, is_set_local, local_reserved_count};

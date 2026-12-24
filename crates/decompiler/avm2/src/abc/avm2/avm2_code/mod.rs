@@ -5,8 +5,6 @@
 //! `graph::avm2_code` with the instruction data layer).
 
 pub mod declaration_handler_inputs;
-pub mod dup;
-pub use dup::Avm2CodeDupExt;
 pub use execute::Avm2CodeExecuteExt;
 pub use remove_traps::Avm2CodeRemoveTrapsExt;
 pub use stats::Avm2CodeStatsExt;
