@@ -1,7 +1,7 @@
 //! Motion-object filter-curve support: one filter family per span
 //! with landed channels only.
 
-use ash_xfl::{Frame, MotionObject};
+use ash_xfl::{Frame, MotionObject, MotionProperty};
 
 /// Landed filter curve channels.
 const ALLOWED: [&str; 35] = [
@@ -41,6 +41,44 @@ const ALLOWED: [&str; 35] = [
     "GradientBevel_Distance",
     "GradientBevel_Gradient",
 ];
+
+/// Filter-family property ids (the prefixes the
+/// motion validation loop admits).
+pub(crate) fn filter_family_prop(id: &str) -> bool {
+    id.starts_with("Blur_")
+        || id.starts_with("Glow_")
+        || id.starts_with("DropShadow_")
+        || id.starts_with("AdjColor_")
+        || id.starts_with("Bevel_")
+        || id.starts_with("GradientGlow_")
+        || id.starts_with("GradientBevel_")
+}
+
+/// Channels the filter-curve evaluator actually applies
+/// (`ALLOWED` above); every other filter-family channel
+/// (quality, knockout, inner shadow, ...) is carried by
+/// the start element's authored filter.
+pub(crate) fn evaluated_filter_prop(id: &str) -> bool {
+    ALLOWED.contains(&id)
+}
+
+/// True when a property cannot vary over the span: no
+/// keyframes (a constant `value` attr, as FFDec writes
+/// quality/knockout channels) or every keyframe holds
+/// the first keyframe's anchor/handles/colors.
+fn prop_constant(prop: &MotionProperty) -> bool {
+    let Some(first) = prop.keyframes.first() else {
+        return true;
+    };
+    prop.keyframes.iter().all(|k| {
+        k.anchor.to_bits() == first.anchor.to_bits()
+            && k.previous.1.to_bits() == first.anchor.to_bits()
+            && k.next.1.to_bits() == first.anchor.to_bits()
+            && k.color_value == first.color_value
+            && k.gradient_colors == first.gradient_colors
+            && k.gradient_indexes == first.gradient_indexes
+    })
+}
 
 pub(crate) fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
     let props: Vec<&str> = mo
@@ -87,19 +125,15 @@ pub(crate) fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Fr
     if families != 1 {
         return false;
     }
-    let allowed = |id: &str| ALLOWED.contains(&id);
-    if !props
+    // Unevaluated filter channels (quality, knockout,
+    // ...) are supported only when constant over the
+    // span: the evaluator never applies them, so the
+    // start element's authored filter value stands.
+    if !mo
+        .properties
         .iter()
-        .filter(|id| {
-            id.starts_with("Blur_")
-                || id.starts_with("Glow_")
-                || id.starts_with("DropShadow_")
-                || id.starts_with("AdjColor_")
-                || id.starts_with("Bevel_")
-                || id.starts_with("GradientGlow_")
-                || id.starts_with("GradientBevel_")
-        })
-        .all(|id| allowed(id))
+        .filter(|p| p.enabled && filter_family_prop(&p.id))
+        .all(|p| evaluated_filter_prop(&p.id) || prop_constant(p))
     {
         return false;
     }

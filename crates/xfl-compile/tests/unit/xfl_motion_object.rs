@@ -113,6 +113,28 @@ fn motion_object_position_evaluates_linear_and_boundaries() {
 }
 
 #[test]
+fn motion_object_span_without_end_keyframe_lowers() {
+    // FFDec motion spans consume their endpoint sample, so a
+    // span running to the timeline end has no end keyframe:
+    // the curves alone define the span frames.
+    let mut symbols = mover_with(
+        motion_object(vec![linear_prop("Motion_X", 0.0, 40.0)]),
+        999.0,
+    );
+    symbols[1].timeline.as_mut().unwrap().layers[0]
+        .frames
+        .truncate(1);
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
+    let sprite_id = lowerer.symbol_sprite(&symbols[1]).expect("mover lowers");
+    let frames = placements_by_frame(&lowerer, sprite_id);
+    assert_eq!(frames.len(), 4, "span frames with no end keyframe");
+    let tx = |f: usize| frames[f][0].matrix.expect("matrix").tx.get();
+    assert_eq!(tx(0), 2000, "authored start");
+    assert_eq!(tx(2), 2400, "midpoint 120px");
+}
+
+#[test]
 fn motion_object_bezier_handles_ease_by_time_plane() {
     // Segment controls (time,value): (0,0) (3000,0)
     // (3000,40) (4000,40). At t=2000 (frame 2) the bezier

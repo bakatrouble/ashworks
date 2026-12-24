@@ -60,6 +60,69 @@ fn motion_object_blur_filter_curves_evaluate() {
 }
 
 #[test]
+fn motion_object_constant_unevaluated_filter_channels_lower() {
+    // FFDec writes every filter channel: quality/knockout
+    // carry constant `value` attrs (no keyframes) or
+    // constant keyframes. Those channels are never
+    // evaluated (the authored filter stands), so they
+    // must not gate the span.
+    let mut quality = linear_prop("DropShadow_Quality", 3.0, 3.0);
+    quality.keyframes.clear();
+    let mut mo = motion_object(vec![
+        linear_prop("DropShadow_BlurX", 2.0, 6.0),
+        quality,
+        linear_prop("DropShadow_Knockout", 0.0, 0.0),
+    ]);
+    for p in &mut mo.properties {
+        p.ignore_time_map = Some(true);
+    }
+    let mut symbols = mover_with(mo, 140.0);
+    for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
+        for el in &mut frame.elements {
+            el.filters = vec![ash_xfl::FilterEntry {
+                kind: ash_xfl::FilterKind::DropShadow(ash_xfl::DropShadowData {
+                    blur_x: Some(2.0),
+                    blur_y: Some(5.0),
+                    ..ash_xfl::DropShadowData::default()
+                }),
+                raw_attrs: std::collections::BTreeMap::new(),
+            }];
+        }
+    }
+    let symbols: &'static [ash_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
+    let sprite_id = lowerer
+        .symbol_sprite(&symbols[1])
+        .expect("dropshadow mover lowers");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("mover sprite");
+    let blur_xs: Vec<f32> = sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => {
+                p.filters
+                    .as_ref()
+                    .and_then(|fs| fs.first())
+                    .and_then(|f| match f {
+                        swf::Filter::DropShadowFilter(sh) => Some(sh.blur_x.to_f32()),
+                        _ => None,
+                    })
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(blur_xs.len(), 5, "{blur_xs:?}");
+    assert!((blur_xs[1] - 3.0).abs() < 0.001, "f1 blur_x {}", blur_xs[1]);
+}
+
+#[test]
 fn motion_object_glow_filter_curves_evaluate() {
     // Glow_Strength authored percent 100 -> 300:
     // f1 (t=.25) evaluates 150% -> fraction 1.5;

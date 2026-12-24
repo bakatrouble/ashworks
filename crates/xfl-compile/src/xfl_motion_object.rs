@@ -220,7 +220,14 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
         {
             return None;
         }
-        if prop.keyframes.is_empty() {
+        // Unevaluated filter channels may carry no
+        // keyframes (constant `value` attr only); the
+        // start filter supplies their value all span.
+        // Evaluated channels without keyframes gate.
+        if prop.keyframes.is_empty()
+            && (!crate::xfl_filter_support::filter_family_prop(&prop.id)
+                || crate::xfl_filter_support::evaluated_filter_prop(&prop.id))
+        {
             return None;
         }
         let mut prev_time = f64::NEG_INFINITY;
@@ -232,10 +239,25 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
         }
     }
     let end_index = frame.index + frame.duration as usize;
-    let end = layer.frames.iter().find(|f| f.index == end_index)?;
-    if !filter_curves_supported(mo, frame, end) {
+    let end = layer.frames.iter().find(|f| f.index == end_index);
+    // A motion span may run to the timeline end with no end
+    // keyframe (FFDec motion spans consume their endpoint
+    // sample): the curves then define the whole span over
+    // the start elements, and filter support checks the
+    // start elements against themselves.
+    if !filter_curves_supported(mo, frame, end.unwrap_or(frame)) {
         return None;
     }
+    let Some(end) = end else {
+        if frame
+            .elements
+            .iter()
+            .any(|e| e.kind != ElementKind::SymbolInstance)
+        {
+            return None;
+        }
+        return Some(());
+    };
     if frame.elements.len() != end.elements.len() {
         return None;
     }
