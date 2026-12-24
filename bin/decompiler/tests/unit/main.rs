@@ -11,6 +11,7 @@
 )]
 
 mod check_abc_index_test;
+mod check_avm1_failure_test;
 mod check_avm1_test;
 mod deobfuscate_flag_test;
 mod fixtures;
