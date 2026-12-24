@@ -78,14 +78,30 @@ impl<'a> super::Emitter<'a> {
         {
             return Some((self.imports.package.clone(), name.to_string()));
         }
+        // Several wildcard packages with a referenced `pkg.name` row
+        // are ambiguous evidence — the merged census carries every
+        // unit's references, so a row under a package that does not
+        // define the name (minted by a catalog-less harvest fallback
+        // in another unit) must not win by import order alone. Only
+        // a unique wildcard candidate resolves here; verified
+        // candidates already returned through the census/chain arms
+        // above.
+        let mut referenced_hit: Option<&String> = None;
         for pkg in &self.imports.wildcard_packages {
             if self
                 .ext_classes
                 .referenced
                 .contains(&format!("{pkg}.{name}"))
             {
-                return Some((pkg.clone(), name.to_string()));
+                if referenced_hit.is_some() {
+                    referenced_hit = None;
+                    break;
+                }
+                referenced_hit = Some(pkg);
             }
+        }
+        if let Some(pkg) = referenced_hit {
+            return Some((pkg.clone(), name.to_string()));
         }
         None
     }

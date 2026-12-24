@@ -162,6 +162,29 @@ fn wildcard_referenced_superclass_resolves_via_referenced_census() {
     );
 }
 
+/// Two wildcard packages carrying a referenced row for the same
+/// bare name are ambiguous merged-census evidence (one row may be a
+/// catalog-less harvest guess in a package that does not define the
+/// class): resolution must not pick the first by import order.
+/// Verified candidates still win through the census/chain arms.
+#[test]
+fn ambiguous_referenced_wildcard_superclass_does_not_guess_first_package() {
+    let mut ext = ExternalClasses::default();
+    ext.referenced.insert("flash.display.MovieClip".to_string());
+    ext.referenced.insert("flash.events.MovieClip".to_string());
+    let bytes = emit_with_census(
+        r"package com.example {
+            import flash.display.*;
+            import flash.events.*;
+            public class Sub extends MovieClip {
+                public function Sub() { super(); }
+            }
+        }",
+        ext,
+    );
+    assert_eq!(super_of(&bytes, "com.example.Sub"), "MovieClip");
+}
+
 #[test]
 fn found_top_level_superclass_stays_public() {
     let mut ext = ExternalClasses::default();
