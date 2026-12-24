@@ -7,8 +7,37 @@
 //! so name-based seeks (`gotoAndStop(frame, "Main")`)
 //! resolve.
 
+use crate::xfl_place::{MAX_NESTING_DEPTH, Placement};
 use crate::xfl_sprite::Lowerer;
 use ash_xfl::{DomDocument, Layer};
+use std::collections::HashMap;
+
+/// Sorted depth keys of a placement map (scene-boundary
+/// remove order).
+pub(crate) fn sorted_depth_keys(map: &HashMap<u16, Placement<'_>>) -> Vec<u16> {
+    let mut depths: Vec<u16> = map.keys().copied().collect();
+    depths.sort_unstable();
+    depths
+}
+
+/// Total frame span of a layer tree (max frame end over all
+/// layers, folder children recursed).
+pub(crate) fn layer_frame_count(layers: &[Layer]) -> usize {
+    fn walk(layers: &[Layer], nesting: usize) -> usize {
+        if nesting > MAX_NESTING_DEPTH {
+            return 0;
+        }
+        let mut max = 0;
+        for layer in layers {
+            for frame in &layer.frames {
+                max = max.max(frame.index.saturating_add(frame.duration as usize));
+            }
+            max = max.max(walk(&layer.children, nesting + 1));
+        }
+        max
+    }
+    walk(layers, 0)
+}
 
 impl<'a> Lowerer<'a> {
     pub(crate) fn append_document_scenes(

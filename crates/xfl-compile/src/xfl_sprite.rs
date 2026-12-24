@@ -140,9 +140,7 @@ impl<'a> Lowerer<'a> {
         if total_frames == 0 {
             return Some((vec![swf::Tag::ShowFrame], 1, Vec::new()));
         }
-        // SWF num_frames is u16 (enforced again at publish below);
-        // gate here, before the per-frame loops, so absurd
-        // authored index/duration values cannot spin them.
+        // SWF num_frames is u16: gate before the per-frame loops.
         if total_frames > usize::from(u16::MAX) {
             return None;
         }
@@ -174,31 +172,13 @@ impl<'a> Lowerer<'a> {
                         element,
                         self.frame_rate,
                     )?;
-                    // Loop baking is orthogonal whenever the
-                    // placed element clones the authored
-                    // instance (loop attrs included): classic
-                    // spans and motion-object evaluation clone it.
-                    // Shape spans: only self-paired looped (xfl_tween).
+                    // Loop baking is orthogonal when the placed
+                    // element clones the authored instance.
                     let loop_bake_ok = matches!(
                         frame.tween_type.as_deref(),
                         None | Some("none" | "motion" | "classic" | "shape" | "motion object")
                     );
-                    // Span start: at a tween end keyframe the
-                    // covering frame is the span's last frame,
-                    // so elapsed counts from the span frame.
-                    let span_start = layer
-                        .frames
-                        .iter()
-                        .rev()
-                        .find(|p| {
-                            p.index < frame.index
-                                && p.index + p.duration as usize == frame.index
-                                && matches!(
-                                    p.tween_type.as_deref(),
-                                    Some("motion" | "classic" | "shape" | "motion object")
-                                )
-                        })
-                        .map_or(frame.index, |p| p.index);
+                    let span_start = crate::xfl_place::span_start_index(layer, frame);
                     self.place_element(
                         placed,
                         &Matrix2d::default(),
@@ -220,7 +200,14 @@ impl<'a> Lowerer<'a> {
                     p.clip_depth = Some(*clip);
                 }
             }
-            emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
+            let sprite_chars = self.sprite_char_set();
+            emit_transition(
+                &previous,
+                &active,
+                &mut tags,
+                labels.get(&f).copied(),
+                &sprite_chars,
+            );
             if let Some(sounds) = sounds_by_frame.remove(&f) {
                 tags.extend(sounds);
             }
@@ -228,7 +215,7 @@ impl<'a> Lowerer<'a> {
             previous = active;
         }
         let num_frames = u16::try_from(total_frames).ok()?;
-        let last_depths = crate::xfl_place::sorted_depth_keys(&previous);
+        let last_depths = crate::xfl_document::sorted_depth_keys(&previous);
         Some((tags, num_frames, last_depths))
     }
 

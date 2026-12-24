@@ -390,7 +390,7 @@ pub fn document_frame_scripts(document: &DomDocument) -> Vec<FrameScript> {
             out.push(script);
         }
         offset = offset.saturating_add(
-            u32::try_from(crate::xfl_place::layer_frame_count(&timeline.layers))
+            u32::try_from(crate::xfl_document::layer_frame_count(&timeline.layers))
                 .unwrap_or(u32::MAX),
         );
     }

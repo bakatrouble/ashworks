@@ -8,7 +8,7 @@
 use crate::xfl::shape_payload;
 use crate::xfl_sprite::Lowerer;
 use ash_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Maximum recursion depth for the XFL lowering walks (folder
 /// layers, group members, symbol-instance nesting, frame-script
@@ -161,31 +161,23 @@ pub(crate) fn flatten_layers<'a>(
     Some(())
 }
 
-/// Sorted depth keys of a placement map (transition and
-/// scene-boundary remove order).
-pub(crate) fn sorted_depth_keys(map: &HashMap<u16, Placement<'_>>) -> Vec<u16> {
-    let mut depths: Vec<u16> = map.keys().copied().collect();
-    depths.sort_unstable();
-    depths
-}
-
-/// Total frame span of a layer tree (max frame end over all
-/// layers, folder children recursed).
-pub(crate) fn layer_frame_count(layers: &[Layer]) -> usize {
-    fn walk(layers: &[Layer], nesting: usize) -> usize {
-        if nesting > MAX_NESTING_DEPTH {
-            return 0;
-        }
-        let mut max = 0;
-        for layer in layers {
-            for frame in &layer.frames {
-                max = max.max(frame.index.saturating_add(frame.duration as usize));
-            }
-            max = max.max(walk(&layer.children, nesting + 1));
-        }
-        max
-    }
-    walk(layers, 0)
+/// Span start for a covering frame: at a tween end keyframe
+/// the covering frame is the span's last frame, so elapsed
+/// counts from the preceding tween span frame when present.
+pub(crate) fn span_start_index(layer: &Layer, frame: &ash_xfl::Frame) -> usize {
+    layer
+        .frames
+        .iter()
+        .rev()
+        .find(|p| {
+            p.index < frame.index
+                && p.index + p.duration as usize == frame.index
+                && matches!(
+                    p.tween_type.as_deref(),
+                    Some("motion" | "classic" | "shape" | "motion object")
+                )
+        })
+        .map_or(frame.index, |p| p.index)
 }
 
 pub(crate) fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&ash_xfl::Frame> {
@@ -203,6 +195,7 @@ pub(crate) fn emit_transition<'a>(
     active: &HashMap<u16, Placement<'a>>,
     tags: &mut Vec<swf::Tag<'a>>,
     label: Option<(&'a str, bool)>,
+    sprite_chars: &HashSet<u16>,
 ) {
     let mut removed: Vec<u16> = previous
         .keys()
@@ -238,17 +231,39 @@ pub(crate) fn emit_transition<'a>(
                 true,
             )),
             Some(prev) if prev.character != next.character => {
-                // Flash omits the matrix (and filter list) on
-                // Replace when they are unchanged.
-                tags.push(place_tag(
-                    swf::PlaceObjectAction::Replace(next.character),
-                    depth,
-                    next,
-                    prev.matrix != next.matrix,
-                    prev.filters != next.filters,
-                    prev.blend_mode != next.blend_mode,
-                    prev.is_bitmap_cached != next.is_bitmap_cached,
-                ));
+                if sprite_chars.contains(&prev.character) || sprite_chars.contains(&next.character)
+                {
+                    // Players ignore a Move (Replace) placement that
+                    // swaps in a sprite character: the existing
+                    // child instance is kept across goto replay and
+                    // sequential playback. Remove + fresh Place
+                    // swaps reliably in both.
+                    tags.push(swf::Tag::RemoveObject(swf::RemoveObject {
+                        depth,
+                        character_id: None,
+                    }));
+                    tags.push(place_tag(
+                        swf::PlaceObjectAction::Place(next.character),
+                        depth,
+                        next,
+                        true,
+                        true,
+                        true,
+                        true,
+                    ));
+                } else {
+                    // Flash omits the matrix (and filter list) on
+                    // Replace when they are unchanged.
+                    tags.push(place_tag(
+                        swf::PlaceObjectAction::Replace(next.character),
+                        depth,
+                        next,
+                        prev.matrix != next.matrix,
+                        prev.filters != next.filters,
+                        prev.blend_mode != next.blend_mode,
+                        prev.is_bitmap_cached != next.is_bitmap_cached,
+                    ));
+                }
             }
             Some(prev) if prev != next => {
                 tags.push(place_tag(
@@ -269,6 +284,17 @@ pub(crate) fn emit_transition<'a>(
 pub(crate) use crate::xfl_merge::{FrameShape, merge_shapes};
 
 impl<'a> Lowerer<'a> {
+    /// Character ids lowered as sprites (symbol sprites, graphic
+    /// variants, buttons): character swaps involving these cannot
+    /// use Move (Replace) placements (see `emit_transition`).
+    pub(crate) fn sprite_char_set(&self) -> HashSet<u16> {
+        self.sprite_ids
+            .values()
+            .chain(self.graphic_variants.values())
+            .copied()
+            .collect()
+    }
+
     /// Register a lowered shape (dedup by payload), honoring a
     /// reserved id/def slot when present; returns its char id.
     fn register_shape(

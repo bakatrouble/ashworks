@@ -54,6 +54,7 @@ mod xfl_sound_stream_loop;
 mod xfl_sound_stream_mp3;
 mod xfl_sound_stream_pkg;
 mod xfl_span;
+mod xfl_sprite_swap;
 mod xfl_static_justify;
 mod xfl_static_library;
 mod xfl_static_text;
