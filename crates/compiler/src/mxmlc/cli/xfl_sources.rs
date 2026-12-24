@@ -20,7 +20,7 @@ use ash_resolve::{CompileConfig, SourcePath, SymbolTable};
 
 use super::compile::CompileRequest;
 use super::drive::Driven;
-use super::xfl_script_files::{authored_source_dirs, qname_relpath, script_sources};
+use super::xfl_script_files::{authored_source_dirs, pulled_qnames, qname_relpath, script_sources};
 use super::{closure, framework, movie_emit, shared_loads};
 use crate::mxmlc::movie::reach::reachable_unit_names;
 use crate::mxmlc::staging;
@@ -214,7 +214,6 @@ pub(crate) fn compile_scripts(
         ],
         &mut bench,
     );
-    let root_count = sources.roots.len();
     let root_target = if doc_qname.is_some() {
         sources.root_target.clone()
     } else {
@@ -223,7 +222,14 @@ pub(crate) fn compile_scripts(
             .first()
             .map_or_else(|| sources.root_target.clone(), |s| s.name.clone())
     };
-    let link_input = match driver.compile(sources.roots, &mut symbols, &mut pre_link) {
+    // Sibling pull (plain-drive parity): wildcard/package-resolved
+    // bare names stage as roots + reachability roots, or link drops them.
+    let pulled = staging::pull::stage_sibling_sources(&sources.roots, &source_path);
+    let pulled_qnames = pulled_qnames(&pulled, &source_path.directories);
+    let mut roots = sources.roots;
+    roots.extend(pulled);
+    let root_count = roots.len();
+    let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
             let doc_text = doc_file_text(request, package, doc_qname);
@@ -274,6 +280,7 @@ pub(crate) fn compile_scripts(
     };
     let local_defs = movie_emit::local_definitions(&units);
     let mut extra_roots: Vec<String> = root_qnames.to_vec();
+    extra_roots.extend(pulled_qnames);
     extra_roots.extend(closure::forced_generated_roots(
         &link_driven.link_input.units,
     ));

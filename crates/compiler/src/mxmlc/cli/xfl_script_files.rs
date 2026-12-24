@@ -13,6 +13,30 @@ use ash_resolve::Source;
 use super::compile::CompileRequest;
 use crate::mxmlc::staging;
 
+/// Dotted QNames pulled sibling sources provide, from each source's
+/// path relative to a source-path directory (`a/b/C.as` → `a.b.C`).
+pub(crate) fn pulled_qnames(pulled: &[Source], dirs: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for source in pulled {
+        let path = Path::new(&source.name);
+        for dir in dirs {
+            let Ok(rel) = path.strip_prefix(dir) else {
+                continue;
+            };
+            let rel = rel.to_string_lossy().replace('\\', "/");
+            let dotted = rel
+                .trim_end_matches(".as")
+                .trim_end_matches(".mxml")
+                .replace('/', ".");
+            if !dotted.is_empty() && !out.contains(&dotted) {
+                out.push(dotted);
+            }
+            break;
+        }
+    }
+    out
+}
+
 /// `pkg.Class` → `pkg/Class.as` (package-relative script path).
 pub(crate) fn qname_relpath(qname: &str) -> String {
     format!("{}.as", qname.replace('.', "/"))
