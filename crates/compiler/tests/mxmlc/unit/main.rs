@@ -78,4 +78,5 @@ mod watch_harness;
 mod watch_mode;
 mod watch_project;
 mod watch_refresh;
+mod xfl_all_scripts;
 mod xfl_target;

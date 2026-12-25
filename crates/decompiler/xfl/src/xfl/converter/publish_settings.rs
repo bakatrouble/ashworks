@@ -231,6 +231,7 @@ fn flash_entries(
         ("EventUse8kSampleRate", "0".to_string()),
         ("UseNetwork", flag01(flags.use_network())),
         ("DocumentClass", document_class.unwrap_or_default()),
+        ("IncludeAllScripts", "1".to_string()),
         ("AS3Strict", "2".to_string()),
         ("AS3Coach", "4".to_string()),
         ("AS3AutoDeclare", "4096".to_string()),

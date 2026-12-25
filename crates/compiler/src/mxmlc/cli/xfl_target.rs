@@ -234,6 +234,7 @@ pub(crate) fn compile_xfl_target(
             script_roots.push(class_name.clone());
         }
     }
+    super::xfl_script_files::extend_with_all_scripts(&package, &mut script_roots);
     let compiled = if script_roots.is_empty() {
         None
     } else {

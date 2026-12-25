@@ -200,3 +200,52 @@ pub(crate) fn authored_source_dirs(
     }
     out
 }
+
+/// Whether the active publish profile asks for every exported
+/// script class to be compiled (`<IncludeAllScripts>1`). The
+/// decompiler writes it: classes the original program reaches
+/// only through runtime names (`getDefinitionByName`, embedded
+/// descriptors, mixins) have no compile-time path from the
+/// document class, so reachability alone would drop them.
+pub(crate) fn include_all_scripts(package: &ash_xfl::XflPackage) -> bool {
+    package
+        .parse_publish_settings()
+        .ok()
+        .flatten()
+        .and_then(|settings| {
+            settings
+                .active()
+                .and_then(|profile| profile.flash.as_ref())
+                .and_then(|flash| flash.raw.get("IncludeAllScripts").cloned())
+        })
+        .is_some_and(|value| matches!(value.trim(), "1" | "true"))
+}
+
+/// Qualified names of every `scripts/**/*.as` entry of the
+/// package, in entry order (`scripts/a/B.as` -> `a.B`).
+pub(crate) fn all_script_qnames(package: &ash_xfl::XflPackage) -> Vec<String> {
+    let Ok(entries) = package.entries() else {
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let rest = entry.name.strip_prefix("scripts/")?;
+            let stem = rest.strip_suffix(".as")?;
+            Some(stem.replace('/', "."))
+        })
+        .collect()
+}
+
+/// Add every script class of the package to `roots` when the
+/// profile asks for it (see [`include_all_scripts`]).
+pub(crate) fn extend_with_all_scripts(package: &ash_xfl::XflPackage, roots: &mut Vec<String>) {
+    if !include_all_scripts(package) {
+        return;
+    }
+    for qname in all_script_qnames(package) {
+        if !roots.contains(&qname) {
+            roots.push(qname);
+        }
+    }
+}
