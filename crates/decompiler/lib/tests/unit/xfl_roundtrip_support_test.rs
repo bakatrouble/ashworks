@@ -175,6 +175,9 @@ pub(crate) struct Reach {
     /// `DefineSound` chars: closure frame placements
     /// plus exported linkage sound media.
     pub(crate) sound_names: HashSet<String>,
+    /// Reachable single-frame shape-only Graphic symbols
+    /// placed as shape characters (no wrapper sprite).
+    pub(crate) shape_graphics: usize,
 }
 
 fn walk_element(
@@ -331,20 +334,9 @@ pub(crate) fn reachable(document: &ash_xfl::DomDocument, symbols: &[ash_xfl::Sym
             walk_timeline_reach(tl, &by_name, &faces, &mut reach, &mut work, &mut seen);
         }
     }
+    reach.shape_graphics =
+        super::xfl_roundtrip_graphics_test::count_shape_graphics(symbols, &reach);
     reach
-}
-
-pub(crate) fn main_total_frames(document: &ash_xfl::DomDocument) -> usize {
-    // Sum per-scene spans (an empty scene still emits one ShowFrame).
-    let mut total = 0usize;
-    for timeline in &document.timelines {
-        let mut scene = 0usize;
-        walk_frames(timeline, &mut |fr| {
-            scene = scene.max(fr.index + fr.duration as usize);
-        });
-        total += scene.max(1);
-    }
-    total
 }
 
 /// Exported linkage class of a symbol from its XFL

@@ -23,9 +23,10 @@
 //! carriage itself is proven synthetically by
 //! `xfl_sound_placement_test`).
 
+use crate::xfl_roundtrip_graphics_test::main_total_frames;
 use crate::xfl_roundtrip_support_test::{
-    Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,
-    scripted_remaining, strip_library_static,
+    Reach, count_hinted_frames, kind_counts, main_scripted, reachable, scripted_remaining,
+    strip_library_static,
 };
 use ash_driver::adapters::xfl::lower_document;
 use ash_driver::adapters::xfl::open_package;
@@ -116,9 +117,9 @@ fn assert_kinds(orig: &Swf, re: &Swf, reach: &Reach) {
     let kinds = kind_counts(re);
     let get = |k: &str| kinds.get(k).copied().unwrap_or(0);
     assert_eq!(
-        get("sprite") + get("button"),
+        get("sprite") + get("button") + reach.shape_graphics,
         reach.syms.len(),
-        "reachable timeline symbols"
+        "reachable timeline symbols (single-shape graphics place shapes directly)"
     );
     assert_eq!(get("edittext"), reach.dyn_text, "dynamic text chars");
     assert_eq!(
@@ -133,8 +134,13 @@ fn assert_kinds(orig: &Swf, re: &Swf, reach: &Reach) {
         "sound chars (placements + linkage media)"
     );
     assert_eq!(get("font"), reach.dyn_faces.len(), "dynamic device fonts");
-    // Shape tweens bake per-frame shapes; no morph chars.
-    assert_eq!(get("morph"), 0, "recompiled morph chars");
+    // Shape tweens (hinted and raw fallback) emit DefineMorphShape:
+    // the recompiled SWF keeps the original morph character count.
+    assert_eq!(
+        get("morph"),
+        kind_counts(orig).get("morph").copied().unwrap_or(0),
+        "recompiled morph chars"
+    );
     assert!(kind_counts(orig).get("morph").copied().unwrap_or(0) > 0);
 }
 

@@ -262,6 +262,7 @@ mod xfl_morph_endings_test;
 mod xfl_morph_tween_test;
 mod xfl_motion_tween_test;
 mod xfl_progress_test;
+mod xfl_roundtrip_graphics_test;
 mod xfl_roundtrip_support_test;
 mod xfl_roundtrip_test;
 mod xfl_script_as3_test;
