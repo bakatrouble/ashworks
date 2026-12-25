@@ -88,6 +88,22 @@ pub fn parse_trailer(message: &str) -> Option<(String, u32, u32)> {
     Some((head.to_string(), line.parse().ok()?, column.parse().ok()?))
 }
 
+/// Reference `Definition` display: `pkg.Name` → `pkg:Name` (the flex2
+/// QName fold); wildcard (`pkg.*` → `pkg`) and undotted paths pass
+/// through.
+#[must_use]
+pub fn definition_name(path: &str) -> String {
+    if let Some(package) = path.strip_suffix(".*") {
+        // Wildcard import errors name the package, not the `.*`
+        // (`Definition flash.bogus could not be found.`).
+        return package.to_string();
+    }
+    match path.rsplit_once('.') {
+        Some((pkg, name)) => format!("{pkg}:{name}"),
+        None => path.to_string(),
+    }
+}
+
 /// One reference stderr block:
 ///
 /// ```text

@@ -15,7 +15,11 @@ use super::run_as3_extensions;
 use super::strip_trace;
 use crate::adapters::fail;
 use crate::adapters::parse_asc_with_expanded;
-use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_asc_parser::diag::AscCode;
+use ash_resolve::{
+    CompilationUnit, CompileError, ReportedRecord, ReportedSeverity, Source, Stage,
+    SubCompilerFailureKind,
+};
 
 impl AscAdapter {
     /// Sequential analyze effects for one unit/pass against a
@@ -159,7 +163,7 @@ impl AscAdapter {
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
         };
-        let errors = resolution_errors(
+        let (errors, records) = resolution_errors(
             &resolution,
             &segments,
             &expanded,
@@ -168,7 +172,13 @@ impl AscAdapter {
             source,
         );
         if !errors.is_empty() {
-            return Err(fail(source, stage, errors.join("; ")));
+            return Err(CompileError::SubCompilerFailed {
+                stage,
+                source: source.name.clone(),
+                message: errors.join("; "),
+                kind: SubCompilerFailureKind::Other,
+                records,
+            });
         }
         // Real extension passes over the lowered skeleton.
         if let Some(phase) = as3_phase(stage) {
@@ -218,28 +228,144 @@ fn resolution_errors(
     stubbed: bool,
     provable: &std::collections::HashSet<String>,
     source: &Source,
-) -> Vec<String> {
-    resolution
-        .errors()
-        .filter(|diag| {
-            let stub_suppressed =
-                stubbed && diag.code == ash_asc_parser::diag::AscCode::OverrideNotFound;
-            let import_suppressed = diag.code == ash_asc_parser::diag::AscCode::UnresolvedImport
-                && super::super::gen_scripts::unresolved_import_package(&diag.message).is_some_and(
-                    |pkg| {
-                        super::super::gen_scripts::is_external_family(&pkg)
-                            && !provable.contains(super::super::gen_scripts::path_family(&pkg))
-                    },
-                );
-            let generated_suppressed = source.is_generated()
-                && diag.code == ash_asc_parser::diag::AscCode::OverrideNotFound;
-            !stub_suppressed && !import_suppressed && !generated_suppressed
-        })
-        .map(|diag| {
-            let diag = remap_include_origin(diag, segments, expanded);
-            format!("{}: {}", diag.path, diag.message_with_position())
-        })
-        .collect()
+) -> (Vec<String>, Vec<ReportedRecord>) {
+    let display = super::super::embed::display_path(source);
+    let mut messages: Vec<String> = Vec::new();
+    let mut blocks: Vec<(String, u32, u32, ReportedRecord)> = Vec::new();
+    let mut positioned_imports: Vec<ReportedRecord> = Vec::new();
+    let mut plain_imports: Vec<ReportedRecord> = Vec::new();
+    for diag in resolution.errors().filter(|diag| {
+        let stub_suppressed = stubbed && diag.code == AscCode::OverrideNotFound;
+        let import_suppressed = diag.code == AscCode::UnresolvedImport
+            && super::super::gen_scripts::unresolved_import_package(&diag.message).is_some_and(
+                |pkg| {
+                    super::super::gen_scripts::is_external_family(&pkg)
+                        && !provable.contains(super::super::gen_scripts::path_family(&pkg))
+                },
+            );
+        let generated_suppressed = source.is_generated() && diag.code == AscCode::OverrideNotFound;
+        !stub_suppressed && !import_suppressed && !generated_suppressed
+    }) {
+        let diag = remap_include_origin(diag, segments, expanded);
+        let rendered = diag.message_with_position();
+        messages.push(format!("{}: {}", diag.path, rendered));
+        match semantic_placement(&diag, &rendered, &display) {
+            SemanticPlacement::Block(record, line, column) => {
+                blocks.push((display.clone(), line, column, record));
+            }
+            SemanticPlacement::PositionedImport(record) => positioned_imports.push(record),
+            SemanticPlacement::PlainImport(record) => plain_imports.push(record),
+            SemanticPlacement::Drop => {}
+        }
+    }
+    // Mirror `asc_blocks::render_asc_diagnostics`: blocks grouped by
+    // file in first-appearance order, position-sorted per file, then
+    // positioned imports, then position-free import lines.
+    let mut files: Vec<&str> = Vec::new();
+    for (file, _, _, _) in &blocks {
+        if !files.contains(&file.as_str()) {
+            files.push(file.as_str());
+        }
+    }
+    let mut records: Vec<ReportedRecord> = Vec::new();
+    for file in files {
+        let mut group: Vec<&(String, u32, u32, ReportedRecord)> =
+            blocks.iter().filter(|b| b.0 == file).collect();
+        group.sort_by_key(|b| (b.1, b.2));
+        records.extend(group.into_iter().map(|b| b.3.clone()));
+    }
+    records.extend(positioned_imports);
+    records.extend(plain_imports);
+    (messages, records)
+}
+
+enum SemanticPlacement {
+    Block(ReportedRecord, u32, u32),
+    PositionedImport(ReportedRecord),
+    PlainImport(ReportedRecord),
+    Drop,
+}
+
+fn semantic_placement(
+    diag: &ash_asc_semantics::semantics::Diagnostic,
+    rendered: &str,
+    display: &str,
+) -> SemanticPlacement {
+    let is_import =
+        diag.code == AscCode::UnresolvedImport || rendered.contains("unresolved import `");
+    if is_import {
+        if let Some((head, line, column)) = crate::method_calls::parse_trailer(rendered)
+            && let Some(path) = import_path(&head)
+        {
+            let message = format!(
+                "Definition {} could not be found.",
+                crate::method_calls::definition_name(&path)
+            );
+            return SemanticPlacement::PositionedImport(semantic_record(
+                diag,
+                message,
+                Some(display.to_string()),
+                Some(line),
+                Some(column),
+            ));
+        }
+        if let Some(path) = import_path(rendered) {
+            let message = format!("Definition {path} could not be found.");
+            return SemanticPlacement::PlainImport(semantic_record(
+                diag,
+                message,
+                Some(display.to_string()),
+                None,
+                None,
+            ));
+        }
+        return SemanticPlacement::Drop;
+    }
+    let Some((head, line, column)) = crate::method_calls::parse_trailer(rendered) else {
+        return SemanticPlacement::Drop;
+    };
+    let record = semantic_record(
+        diag,
+        head,
+        Some(display.to_string()),
+        Some(line),
+        Some(column),
+    );
+    SemanticPlacement::Block(record, line, column)
+}
+
+fn import_path(text: &str) -> Option<String> {
+    let start = text.find("unresolved import `")?;
+    let after = &text[start + "unresolved import `".len()..];
+    let end = after.find('`')?;
+    Some(after[..end].to_string())
+}
+
+fn semantic_record(
+    diag: &ash_asc_semantics::semantics::Diagnostic,
+    message: String,
+    file: Option<String>,
+    line: Option<u32>,
+    column: Option<u32>,
+) -> ReportedRecord {
+    let severity = match diag.severity {
+        ash_asc_semantics::semantics::Severity::Error => ReportedSeverity::Error,
+        ash_asc_semantics::semantics::Severity::Warning => ReportedSeverity::Warning,
+    };
+    ReportedRecord {
+        file,
+        line: line.filter(|line| *line > 0),
+        column: column.filter(|column| *column > 0),
+        severity,
+        message,
+        code: (diag.code != AscCode::Uncoded).then(|| diag.code.as_str().to_string()),
+        found: None,
+        label: None,
+        byte_span: (diag.span.line > 0).then_some((
+            diag.span.offset,
+            diag.span.offset.saturating_add(diag.span.len),
+        )),
+    }
 }
 
 /// Diagnostics landing in spliced include text carry the included

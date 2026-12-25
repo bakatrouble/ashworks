@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use ash_as3::method_calls::definition_name;
+
 /// Render `asc-frontend` strict diagnostics from a `"; "`-joined driver
 /// message (`Analyze1 failed for {src}: {src}: {diag}; …`, where each
 /// `{diag}` carries a ` [at L:C]` trailer) as the reference's multi-line
@@ -237,21 +239,6 @@ fn import_path(head: &str) -> Option<String> {
     let after = &head[start + "unresolved import `".len()..];
     let end = after.find('`')?;
     Some(after[..end].to_string())
-}
-
-/// Reference `Definition` display: `pkg.Name` → `pkg:Name` (the flex2
-/// QName fold); wildcard and
-/// undotted paths pass through.
-fn definition_name(path: &str) -> String {
-    if let Some(package) = path.strip_suffix(".*") {
-        // Wildcard import errors name the package, not the `.*`
-        // (`Definition flash.bogus could not be found.`).
-        return package.to_string();
-    }
-    match path.rsplit_once('.') {
-        Some((pkg, name)) => format!("{pkg}:{name}"),
-        None => path.to_string(),
-    }
 }
 
 /// Excerpt line for a positioned diagnostic: the target's already-loaded
