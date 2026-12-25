@@ -143,6 +143,26 @@ fn load_source(file: &str, cache: &mut HashMap<String, Option<String>>) -> Optio
         .clone()
 }
 
+/// Label (and optional note) for the scanner's bare
+/// `Syntax error.` record: the reference message carries no
+/// detail, so the modern renderers name the offending text
+/// under the caret instead. Other messages keep an empty label.
+fn bare_syntax_error_hint(message: &str, source: &str, span: ByteSpan) -> (String, Option<String>) {
+    if message.trim() != "Syntax error." {
+        return (String::new(), None);
+    }
+    let Some(text) = source.get(span.start..span.end).filter(|t| !t.is_empty()) else {
+        return (String::new(), None);
+    };
+    let shown: String = text.chars().take(24).collect();
+    let note = text.contains('§').then(|| {
+        "`§…§` and `§§…` are decompiler placeholders, not ActionScript; \
+         the decompiler left this construct unconverted"
+            .to_string()
+    });
+    (format!("unexpected `{shown}`"), note)
+}
+
 /// Convert one pipeline record into a kit diagnostic,
 /// attaching the loaded source + byte span where the
 /// record's position can be resolved against the file:
@@ -179,12 +199,16 @@ pub fn to_kit_diagnostic(
                 },
             };
             if let Some(span) = span {
+                let (label, note) = bare_syntax_error_hint(&record.message, &source, span);
                 diagnostic = diagnostic.with_label(SpanLabel::primary(
                     Some(file.clone()),
                     Some(source),
                     span,
-                    "",
+                    label,
                 ));
+                if let Some(note) = note {
+                    diagnostic = diagnostic.with_note(note);
+                }
             }
         }
     }

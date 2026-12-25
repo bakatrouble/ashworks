@@ -83,6 +83,26 @@ fn explicit_pretty_matches_default_and_text_is_legacy() {
 }
 
 #[test]
+fn bare_syntax_error_names_the_offending_text() {
+    let dir = scratch("pretty-bare-syntax");
+    let src = write_file(
+        &dir,
+        "T.as",
+        "package {\npublic class T {\nfunction f(): void {\n\u{a7}\u{a7}pop();\n}\n}\n}\n",
+    );
+    let mut args = flex_base(&dir, "check");
+    args.push(src.to_string_lossy().into_owned());
+    let (code, _out, err) = run_flex(&args);
+    assert_eq!(exit_n(code), 2, "stderr: {err}");
+    assert!(err.contains("error: Syntax error."), "message kept: {err}");
+    assert!(err.contains("unexpected `\u{a7}`"), "label added: {err}");
+    assert!(
+        err.contains("decompiler placeholders"),
+        "placeholder note: {err}"
+    );
+}
+
+#[test]
 fn spanless_diagnostic_falls_back_to_short_in_pretty() {
     // A missing input file carries no source line to
     // snippet: pretty mode degrades to the short line.
