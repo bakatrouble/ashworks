@@ -43,6 +43,7 @@ use crate::item_arena::with_item;
 use crate::item_tokens::ItemTokens;
 
 mod append;
+mod name_forms;
 mod qualifier;
 
 /// Fully resolved multiname item (Java

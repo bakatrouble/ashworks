@@ -14,6 +14,7 @@ use crate::model::local_data::{RenderState, SharedContext};
 use ffdec_swf::dotted_chain::DottedChain;
 
 use super::FullMultinameAvm2Item;
+use super::name_forms::{escaped_reserved_word, is_unsigned_decimal, strip_implicit_this};
 use super::qualifier::{NameForm, combined_qualifier, qualified_expr};
 use crate::avm2_model::avm2_item::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
 use crate::avm2_model::avm2_item::format_property::{
@@ -46,7 +47,9 @@ impl FullMultinameAvm2Item {
         let constants = shared.constants_avm2.as_deref();
         let is_attr = self.is_runtime_name_attribute(constants);
         let qualifier = self.namespace.as_ref().and_then(|namespace| {
-            with_item(*namespace, |item| item.tokens(shared, state)).map(ItemTokens::expr_as3)
+            with_item(*namespace, |item| item.tokens(shared, state))
+                .map(ItemTokens::expr_as3)
+                .map(strip_implicit_this)
         });
         (is_attr, qualifier)
     }
@@ -187,6 +190,13 @@ impl FullMultinameAvm2Item {
         namespace_suffix: &str,
         after_dot: bool,
     ) -> NameForm {
+        if !is_attribute
+            && after_dot
+            && namespace_suffix.is_empty()
+            && let Some(word) = escaped_reserved_word(local_name)
+        {
+            return NameForm::Plain(Symbol::intern(word));
+        }
         if !is_attribute
             && after_dot
             && namespace_suffix.is_empty()
@@ -382,17 +392,4 @@ fn multiname_fallback(index: i32, is_attr: bool, qualifier: Option<&As3Expr>) ->
     }
     let _ = write!(text, "§§multiname({index})");
     ItemTokens::as3_expr(ItemTokens::as3_parsed(&text))
-}
-
-/// Java regex `^0|[1-9][0-9]*$` (note: alternation, so a
-/// leading `0` alone also matches).
-fn is_unsigned_decimal(text: &str) -> bool {
-    if text.starts_with('0') {
-        return true;
-    }
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) if ('1'..='9').contains(&first) => chars.all(|ch| ch.is_ascii_digit()),
-        _ => false,
-    }
 }

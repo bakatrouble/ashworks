@@ -57,19 +57,57 @@ pub(super) fn unresolved_pop_orders(stmt: &Stmt) -> (Vec<i64>, Vec<(usize, i64)>
 pub(super) fn collect_push_indices(list: &[Stmt], i: usize, pop_count: usize) -> Vec<usize> {
     let mut push_indices: Vec<usize> = Vec::new();
     let mut start = i;
+    // Set once the scan crossed a stack-neutral statement; the
+    // pushes found beyond it must be position-independent values.
+    let mut crossed = false;
     while start > 0 {
         start -= 1;
         let prev = &list[start];
-        if matches!(prev, Stmt::Push { .. }) {
+        if let Stmt::Push { value, .. } = prev {
+            if crossed && !value.as_ref().is_some_and(is_position_independent) {
+                break;
+            }
             push_indices.insert(0, start);
             if push_indices.len() == pop_count {
                 break;
             }
         } else if !is_set_temporary(prev) && !is_exit_if(prev) {
-            break;
+            // Java stops here; a leftover push that no later
+            // statement can change (a `findproperty` / activation
+            // receiver spilled across an inline loop such as an E4X
+            // filter) still reaches its pop, and leaving it
+            // unresolved prints invalid `§§push`/`§§pop`.
+            if !is_stack_neutral(prev) {
+                break;
+            }
+            crossed = true;
         }
     }
     push_indices
+}
+
+/// A pushed value whose result does not depend on any statement
+/// executed between the push and its pop.
+fn is_position_independent(value: &ExprRef) -> bool {
+    match &value.kind {
+        ExprKind::FindProperty { .. } | ExprKind::Lit(_) | ExprKind::This { .. } => true,
+        ExprKind::Opaque { name, .. } => name.as_ref() == "NewActivationAvm2Item",
+        _ => false,
+    }
+}
+
+/// A statement with no unresolved pop and no push of its own at
+/// any depth: it leaves the operand stack as it found it.
+fn is_stack_neutral(stmt: &Stmt) -> bool {
+    if matches!(stmt, Stmt::Push { .. } | Stmt::Pop(..)) {
+        return false;
+    }
+    let (orders, _, _) = unresolved_pop_orders(stmt);
+    orders.is_empty()
+        && stmt.subs().iter().all(|sub| {
+            sub.iter()
+                .all(|s| !matches!(s, Stmt::Push { .. }) && is_stack_neutral(s))
+        })
 }
 
 /// Assignments by retained order (Java: sorted orders,
