@@ -138,7 +138,7 @@ impl SetSlotAvm2Item {
                 Some(constants) => constants.multiname_get_name(
                     index,
                     &state.used_deobfuscations,
-                    &state.fully_qualified_names,
+                    super::get_slot_avm2_item::slot_name_fqn(self.slot_object, state),
                     false,
                     true,
                 ),

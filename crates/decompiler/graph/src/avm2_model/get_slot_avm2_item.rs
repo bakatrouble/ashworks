@@ -113,7 +113,7 @@ impl GetSlotAvm2Item {
                 Some(constants) => constants.multiname_get_name(
                     index,
                     &state.used_deobfuscations,
-                    &state.fully_qualified_names,
+                    slot_name_fqn(self.slot_object, state),
                     false,
                     true,
                 ),
@@ -207,5 +207,26 @@ impl Avm2Item for GetSlotAvm2Item {
 impl SimpleValue for GetSlotAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
+    }
+}
+
+/// Qualification names applied to a slot's printed name. Slots of
+/// the global object name definitions, which keep Java's package
+/// qualification; slots of any other scope object are activation
+/// variables, which are plain identifiers (a package-qualified local
+/// is not valid ActionScript).
+pub(super) fn slot_name_fqn(
+    slot_object: ItemId,
+    state: &RenderState,
+) -> &[ffdec_swf::dotted_chain::DottedChain] {
+    let global = with_item(slot_object, |item| {
+        item.as_item::<super::global_avm2_item::GlobalAvm2Item>()
+            .is_some()
+    })
+    .unwrap_or(false);
+    if global {
+        &state.fully_qualified_names
+    } else {
+        &[]
     }
 }

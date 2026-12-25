@@ -74,6 +74,7 @@ mod avm2_other_test;
 mod avm2_property_fixture;
 mod avm2_property_items_test;
 mod avm2_sample_probe_test;
+mod avm2_slot_names_test;
 mod avm2_subpackages_test;
 mod avm2_to_graph_items_test;
 mod avm2_trait_asm_test;
