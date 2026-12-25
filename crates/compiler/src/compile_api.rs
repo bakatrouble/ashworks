@@ -203,10 +203,7 @@ fn compile_typed_with_sink(
             exit_code, stdout, stderr, &records,
         ));
     }
-    let diagnostics: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
-        .iter()
-        .map(Diagnostic::from)
-        .collect();
+    let diagnostics: Vec<Diagnostic> = Diagnostics::records_from_capture(&stderr, &records);
     let check_only = req.config.check_only();
     let collected = match sink {
         Some(sink) => {

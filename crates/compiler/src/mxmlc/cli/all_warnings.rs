@@ -2,16 +2,29 @@
 //! validator lint, text-scanned deprecations/bindable/alias warnings,
 //! merged in source order.
 
+use ash_asc_parser::diag::AscCode;
 use ash_asc_semantics::semantics::validate::check_sources_both;
+use ash_resolve::{ReportedRecord, ReportedSeverity};
+
+type WarningRow = (String, u32, u32, String, Option<ReportedRecord>);
+
+fn text_rows(entries: Vec<super::text_warnings::WarningEntry>) -> Vec<WarningRow> {
+    entries
+        .into_iter()
+        .map(|(path, line, col, text)| (path, line, col, text, None))
+        .collect()
+}
+
 pub(crate) fn as3_all_warnings(
     target: &str,
     text: &str,
     lint: bool,
     binding: bool,
     includes: &[String],
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> Vec<String> {
     let files = sibling_sources(target, text);
-    let mut entries: Vec<super::text_warnings::WarningEntry> = Vec::new();
+    let mut entries: Vec<WarningRow> = Vec::new();
     if lint {
         // One combined resolver over the sibling sources: cross-file
         // signatures (constructors, inherited methods) must resolve
@@ -39,6 +52,20 @@ pub(crate) fn as3_all_warnings(
                         .nth(diag.span.line.saturating_sub(1) as usize)
                         .unwrap_or("")
                 });
+            let record = ReportedRecord {
+                file: Some(diag.path.clone()),
+                line: (diag.span.line > 0).then_some(diag.span.line),
+                column: (diag.span.column > 0).then_some(diag.span.column),
+                severity: ReportedSeverity::Warning,
+                message: diag.message.clone(),
+                code: (diag.code != AscCode::Uncoded).then(|| diag.code.as_str().to_string()),
+                found: None,
+                label: None,
+                byte_span: (diag.span.line > 0).then_some((
+                    diag.span.offset,
+                    diag.span.offset.saturating_add(diag.span.len),
+                )),
+            };
             entries.push((
                 diag.path.clone(),
                 diag.span.line,
@@ -50,10 +77,13 @@ pub(crate) fn as3_all_warnings(
                     &diag.message,
                     excerpt,
                 ),
+                Some(record),
             ));
         }
         for (path, body) in &files {
-            entries.extend(super::text_warnings::deprecation_warnings(path, body));
+            entries.extend(text_rows(super::text_warnings::deprecation_warnings(
+                path, body,
+            )));
         }
         let refs: Vec<(&str, &str)> = files
             .iter()
@@ -64,12 +94,14 @@ pub(crate) fn as3_all_warnings(
             if !rendered.ends_with('\n') {
                 rendered.push('\n');
             }
-            entries.push((diag.path.clone(), diag.line, diag.col, rendered));
+            entries.push((diag.path.clone(), diag.line, diag.col, rendered, None));
         }
     }
     if binding {
         for (path, body) in &files {
-            entries.extend(super::text_warnings::bindable_warnings(path, body));
+            entries.extend(text_rows(super::text_warnings::bindable_warnings(
+                path, body,
+            )));
         }
     }
     // Remote-class alias collisions scan the whole target tree.
@@ -81,13 +113,22 @@ pub(crate) fn as3_all_warnings(
             std::path::Path::to_path_buf,
         );
     let display_root = super::asc_blocks::display_path(&root.to_string_lossy());
-    entries.extend(super::text_warnings::remote_class_alias_warnings(
-        &root,
-        &display_root,
-        includes,
+    entries.extend(text_rows(
+        super::text_warnings::remote_class_alias_warnings(&root, &display_root, includes),
     ));
     entries.sort_by(|a, b| (&a.0, a.1, a.2).cmp(&(&b.0, b.1, b.2)));
-    entries.into_iter().map(|e| e.3).collect()
+    let mut texts = Vec::with_capacity(entries.len());
+    let mut typed = Vec::new();
+    for (_, _, _, text, record) in entries {
+        texts.push(text);
+        if let Some(record) = record {
+            typed.push(record);
+        }
+    }
+    if let Some(collector) = records {
+        collector.extend(typed);
+    }
+    texts
 }
 
 /// The target plus every `.as` file next to it, in stable order.

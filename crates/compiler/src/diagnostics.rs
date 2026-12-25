@@ -107,11 +107,15 @@ impl Diagnostic {
     /// records are `Error`s, and the source type's code, span,
     /// found character and label pass through verbatim.
     fn from_record(record: &ash_resolve::ReportedRecord) -> Self {
+        let severity = match record.severity {
+            ash_resolve::ReportedSeverity::Error => Severity::Error,
+            ash_resolve::ReportedSeverity::Warning => Severity::Warning,
+        };
         Self {
             file: record.file.clone(),
             line: record.line.filter(|line| *line > 0),
             column: record.column.filter(|column| *column > 0),
-            severity: Severity::Error,
+            severity,
             message: record.message.clone(),
             code: record.code.clone(),
             byte_span: record.byte_span,
@@ -158,10 +162,11 @@ impl Diagnostics {
         Self::from_capture_with_records(exit_code, stdout, stderr, &[])
     }
 
-    /// [`Self::from_capture`] with the typed records carried out of the
-    /// driver: each typed record replaces its text-parsed counterpart
-    /// (exact message match, in emission order) with the typed code,
-    /// byte span, found character and label; parity text is untouched.
+    /// Overlay typed records on the text-parsed records: each typed
+    /// record replaces its text-parsed counterpart (exact message and
+    /// severity match, in emission order) with the typed code, byte
+    /// span, found character, label and severity; everything not yet
+    /// typed stays on the text-parse fallback.
     #[must_use]
     pub(crate) fn from_capture_with_records(
         exit_code: u8,
@@ -169,31 +174,7 @@ impl Diagnostics {
         stderr: String,
         typed: &[ash_resolve::ReportedRecord],
     ) -> Self {
-        let parsed = ash_driver::structdiag::parse_text_diagnostics(&stderr);
-        let mut consumed = vec![false; typed.len()];
-        let mut records: Vec<Diagnostic> = Vec::with_capacity(parsed.len().max(typed.len()));
-        for record in &parsed {
-            let matched = if record.severity == RecordSeverity::Error {
-                typed.iter().enumerate().position(|(index, candidate)| {
-                    !consumed[index] && candidate.message == record.message
-                })
-            } else {
-                None
-            };
-            if let Some(index) = matched {
-                consumed[index] = true;
-                records.push(Diagnostic::from_record(&typed[index]));
-            } else {
-                records.push(Diagnostic::from(record));
-            }
-        }
-        if !typed.is_empty()
-            && records
-                .iter()
-                .all(|record| record.severity != Severity::Error)
-        {
-            records.extend(typed.iter().map(Diagnostic::from_record));
-        }
+        let mut records = merge_capture_records(&stderr, typed);
         if exit_code != 0 && records.is_empty() {
             let message = stderr
                 .lines()
@@ -219,6 +200,16 @@ impl Diagnostics {
             stdout,
             stderr,
         }
+    }
+
+    /// Records for a successful run: text-parsed warnings with typed
+    /// records overlaid (the capture path's merge rule).
+    #[must_use]
+    pub(crate) fn records_from_capture(
+        stderr: &str,
+        typed: &[ash_resolve::ReportedRecord],
+    ) -> Vec<Diagnostic> {
+        merge_capture_records(stderr, typed)
     }
 
     /// Assemble from pre-parsed records (output-unreadable path).
@@ -320,6 +311,52 @@ impl Diagnostics {
     pub(crate) fn push(&mut self, diagnostic: Diagnostic) {
         self.records.push(diagnostic);
     }
+}
+
+fn severity_matches(typed: ash_resolve::ReportedSeverity, text: RecordSeverity) -> bool {
+    matches!(
+        (typed, text),
+        (ash_resolve::ReportedSeverity::Error, RecordSeverity::Error)
+            | (
+                ash_resolve::ReportedSeverity::Warning,
+                RecordSeverity::Warning
+            )
+    )
+}
+
+/// Parse captured stderr and overlay the typed records on their
+/// text-parsed counterparts (exact message + severity match, in
+/// emission order).
+fn merge_capture_records(stderr: &str, typed: &[ash_resolve::ReportedRecord]) -> Vec<Diagnostic> {
+    let parsed = ash_driver::structdiag::parse_text_diagnostics(stderr);
+    let mut consumed = vec![false; typed.len()];
+    let mut records: Vec<Diagnostic> = Vec::with_capacity(parsed.len().max(typed.len()));
+    for record in &parsed {
+        let matched = typed.iter().enumerate().position(|(index, candidate)| {
+            !consumed[index]
+                && candidate.message == record.message
+                && severity_matches(candidate.severity, record.severity)
+        });
+        if let Some(index) = matched {
+            consumed[index] = true;
+            records.push(Diagnostic::from_record(&typed[index]));
+        } else {
+            records.push(Diagnostic::from(record));
+        }
+    }
+    let unmatched: Vec<&ash_resolve::ReportedRecord> = typed
+        .iter()
+        .zip(&consumed)
+        .filter_map(|(record, used)| (!*used).then_some(record))
+        .collect();
+    if !unmatched.is_empty()
+        && records
+            .iter()
+            .all(|record| record.severity != Severity::Error)
+    {
+        records.extend(unmatched.into_iter().map(Diagnostic::from_record));
+    }
+    records
 }
 
 impl std::fmt::Display for Diagnostics {

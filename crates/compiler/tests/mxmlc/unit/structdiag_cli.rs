@@ -83,9 +83,13 @@ fn json_count_parity_with_text_on_multi_error_fixture() {
         doc.contains("\"message\": \"Definition c:D could not be found.\""),
         "{doc}"
     );
-    // Codes arrive null at the CLI boundary (typed AscCodes are
-    // flattened upstream into the text body) — never invented.
-    assert_eq!(doc.matches("\"code\": null").count(), 2, "{doc}");
+    // Typed semantic records overlay their text-parsed counterparts, so
+    // the stable rule id reaches the structured document.
+    assert_eq!(
+        doc.matches("\"code\": \"unresolved-import\"").count(),
+        2,
+        "{doc}"
+    );
 }
 
 #[test]
@@ -109,7 +113,15 @@ fn sarif_count_parity_and_exit_code() {
     assert!(doc.contains("\"startLine\": 2"), "{doc}");
     assert!(doc.contains("\"startLine\": 3"), "{doc}");
     assert!(doc.contains("\"startColumn\": 9"), "{doc}");
-    assert!(!doc.contains("ruleId"), "no codes at CLI boundary: {doc}");
+    assert_eq!(
+        doc.matches("\"ruleId\": \"unresolved-import\"").count(),
+        2,
+        "{doc}"
+    );
+    assert!(
+        doc.contains("{\"id\": \"unresolved-import\", \"name\": \"unresolved-import\"}"),
+        "{doc}"
+    );
 }
 
 #[test]

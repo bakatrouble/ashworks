@@ -27,7 +27,7 @@ fn default_check_renders_pretty_golden() {
     assert_eq!(
         err,
         format!(
-            "error: Definition a:B could not be found.\n  \u{256d}\u{25b8} {path}:2:9\n  \u{2502}\n2 \u{2502} import a.B;\n  \u{2570}\u{2574}        \u{2501}\nerror: Definition c:D could not be found.\n  \u{256d}\u{25b8} {path}:3:9\n  \u{2502}\n3 \u{2502} import c.D;\n  \u{2570}\u{2574}        \u{2501}\n"
+            "error[unresolved-import]: Definition a:B could not be found.\n  \u{256d}\u{25b8} {path}:2:8\n  \u{2502}\n2 \u{2502} import a.B;\n  \u{2570}\u{2574}       \u{2501}\nerror[unresolved-import]: Definition c:D could not be found.\n  \u{256d}\u{25b8} {path}:3:8\n  \u{2502}\n3 \u{2502} import c.D;\n  \u{2570}\u{2574}       \u{2501}\n"
         )
     );
     assert!(
@@ -48,7 +48,7 @@ fn short_format_exact_lines() {
     assert_eq!(
         err,
         format!(
-            "{path}:2:9: error: Definition a:B could not be found.\n{path}:3:9: error: Definition c:D could not be found.\n"
+            "{path}:2:9: error[unresolved-import]: Definition a:B could not be found.\n{path}:3:9: error[unresolved-import]: Definition c:D could not be found.\n"
         )
     );
 }
@@ -123,6 +123,41 @@ fn bare_syntax_error_text_format_is_legacy() {
         err,
         format!(
             "{path}(4): col: 1 Error: Syntax error.\n\n\u{a7}\u{a7}pop();\n^\n\n{path}(4): col: 2 Error: Syntax error.\n\n\u{a7}\u{a7}pop();\n ^\n"
+        )
+    );
+}
+
+#[test]
+fn semantic_error_renders_typed_code_and_text_is_legacy() {
+    let dir = scratch("semantic-code");
+    let src = write_file(
+        &dir,
+        "U.as",
+        "package {\npublic class U {\npublic function U() {\n  var v = nope;\n}\n}\n}\n",
+    );
+    let path = src.to_string_lossy().into_owned();
+    let mut pretty_args = flex_base(&dir, "check");
+    pretty_args.push(path.clone());
+    let (code, _out, err) = run_flex(&pretty_args);
+    assert_eq!(exit_n(code), 1, "stderr: {err}");
+    assert!(
+        err.contains("error[unfound-property]: Access of undefined property nope."),
+        "typed code/message: {err}"
+    );
+    assert!(
+        err.contains("\u{2501}\u{2501}\u{2501}\u{2501}"),
+        "span: {err}"
+    );
+
+    let mut text_args = flex_base(&dir, "check");
+    text_args.push("--diagnostics-format=text".to_string());
+    text_args.push(path.clone());
+    let (code, _out, err) = run_flex(&text_args);
+    assert_eq!(exit_n(code), 1, "stderr: {err}");
+    assert_eq!(
+        err,
+        format!(
+            "{path}(4): col: 11 Error: Access of undefined property nope.\n\n  var v = nope;\n          ^\n"
         )
     );
 }

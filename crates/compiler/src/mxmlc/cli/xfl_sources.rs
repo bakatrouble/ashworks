@@ -233,6 +233,9 @@ pub(crate) fn compile_scripts(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
+            if let Some(records) = request.records {
+                records.extend_from_error(&error);
+            }
             let doc_text = doc_file_text(request, package, doc_qname);
             return Err(super::drive_errors::map_driver_error(
                 &error,

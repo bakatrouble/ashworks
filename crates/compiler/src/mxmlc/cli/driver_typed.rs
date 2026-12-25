@@ -4,6 +4,7 @@
 use std::process::ExitCode;
 
 use ash_config::{LocaleOccurrence, TokenContext};
+use ash_driver::structdiag::render::emit_structured_with_records;
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::driver::{LoadedConfigParts, LoadedDriverConfig, run_after_parse};
@@ -44,12 +45,25 @@ impl DiagnosticCollector {
     pub(crate) fn extend_from_error(&self, error: &ash_resolve::CompileError) {
         let mut collected = Vec::new();
         error.collect_reported_records(&mut collected);
-        if collected.is_empty() {
+        self.extend(collected);
+    }
+
+    /// Append a batch of typed records (stage warnings, errors).
+    pub(crate) fn extend(&self, records: Vec<ash_resolve::ReportedRecord>) {
+        if records.is_empty() {
             return;
         }
         if let Ok(mut guard) = self.records.lock() {
-            guard.extend(collected);
+            guard.extend(records);
         }
+    }
+
+    /// Clone every collected record (structured-output overlay; the
+    /// facade still takes its own snapshot).
+    pub(crate) fn snapshot(&self) -> Vec<ash_resolve::ReportedRecord> {
+        self.records
+            .lock()
+            .map_or_else(|_| Vec::new(), |guard| guard.clone())
     }
 
     /// Take every collected record (compile finished).
@@ -89,15 +103,23 @@ pub(crate) fn run_parsed_typed(
     let format = ash_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
-    ash_driver::structdiag::run_structured(
-        format,
-        "mxmlc",
-        env!("CARGO_PKG_VERSION"),
-        parsed.diagnostics_extras.diagnostics_output.as_deref(),
-        stdout,
-        stderr,
-        |out, err| run_after_parse(parsed, &[], &tokens, locale_occurrences, seams, out, err),
-    )
+    let (code, captured) = ash_driver::structdiag::run_maybe_captured(format, stderr, |err| {
+        run_after_parse(parsed, &[], &tokens, locale_occurrences, seams, stdout, err)
+    });
+    if let Some(text) = captured {
+        let records = seams.records.map_or_default(DiagnosticCollector::snapshot);
+        emit_structured_with_records(
+            format,
+            "mxmlc",
+            env!("CARGO_PKG_VERSION"),
+            &text,
+            &records,
+            parsed.diagnostics_extras.diagnostics_output.as_deref(),
+            stdout,
+            stderr,
+        );
+    }
+    code
 }
 
 /// Target resolution tail of `load_driver_config` (resource-module

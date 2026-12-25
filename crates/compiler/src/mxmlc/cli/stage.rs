@@ -150,7 +150,6 @@ pub(crate) fn stage_inputs(
         .collect();
 
     check_package_rule(target, mime, text, stderr)?;
-
     let mut pending_warnings: Vec<String> = Vec::new();
     let mut symbols = SymbolTable::default();
 
@@ -181,6 +180,7 @@ pub(crate) fn stage_inputs(
                 config.compiler.show_actionscript_warnings.value,
                 config.compiler.show_binding_warnings.value,
                 &swc_rsl.includes,
+                request.records,
             ));
         }
     }

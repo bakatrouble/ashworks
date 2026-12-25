@@ -14,6 +14,7 @@ use super::{extract_dup_var, extract_unknown_var, is_interspersed};
 use ash_config::LocaleOccurrence;
 use ash_config::normalize::normalize_java_flags;
 use ash_config::{FlexConfig, TokenContext};
+use ash_driver::structdiag::render::emit_structured_with_records;
 
 /// Parse CLI args; on clap failure emit the reference `StartMessage` +
 /// config-variable error and return the exit code.
@@ -215,30 +216,37 @@ pub(crate) fn run_after_prescan(
     let format = ash_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
-    ash_driver::structdiag::run_structured(
-        format,
-        "mxmlc",
-        env!("CARGO_PKG_VERSION"),
-        parsed.diagnostics_extras.diagnostics_output.as_deref(),
-        stdout,
-        stderr,
-        |out, err| {
-            run_after_parse(
-                &parsed,
-                raw,
-                &tokens,
-                None,
-                super::driver_typed::TypedSeams {
-                    sink: None,
-                    overlays: None,
-                    progress: None,
-                    records: None,
-                },
-                out,
-                err,
-            )
-        },
-    )
+    let records = super::driver_typed::DiagnosticCollector::new();
+    let (code, captured) = ash_driver::structdiag::run_maybe_captured(format, stderr, |err| {
+        run_after_parse(
+            &parsed,
+            raw,
+            &tokens,
+            None,
+            super::driver_typed::TypedSeams {
+                sink: None,
+                overlays: None,
+                progress: None,
+                records: Some(&records),
+            },
+            stdout,
+            err,
+        )
+    });
+    if let Some(text) = captured {
+        let typed = records.snapshot();
+        emit_structured_with_records(
+            format,
+            "mxmlc",
+            env!("CARGO_PKG_VERSION"),
+            &text,
+            &typed,
+            parsed.diagnostics_extras.diagnostics_output.as_deref(),
+            stdout,
+            stderr,
+        );
+    }
+    code
 }
 
 /// Post-parse driver body (config load → compile), split out of
