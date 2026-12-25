@@ -126,6 +126,7 @@ fn run<'a, O: Clone + Send>(
             column: tok.span.column,
             message: "Syntax error: input nested too deeply.".to_string(),
             code: AscCode::Uncoded,
+            found: None,
         });
     }
     // Leftover split tokens (e.g. an unmatched `>` from `>>`) are
@@ -137,6 +138,7 @@ fn run<'a, O: Clone + Send>(
             column: front.span.column,
             message: tokens::expecting_message("end of program", &front.kind, ctx.source()),
             code: AscCode::Uncoded,
+            found: None,
         });
     }
     errors.sort_by_key(|e| (e.line, e.column));
@@ -206,6 +208,7 @@ pub(crate) fn setup(src: &str) -> (Ctx, Vec<ParseError>) {
             column: e.column,
             message: e.message,
             code: e.code,
+            found: e.found,
         })
         .collect();
     (ctx, errors)

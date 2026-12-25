@@ -46,6 +46,7 @@ fn at(tok: &Token, message: &str) -> LexError {
         column: tok.span.column,
         message: message.to_string(),
         code: AscCode::Uncoded,
+        found: None,
     }
 }
 

@@ -22,6 +22,7 @@ mod gt_close_recovery;
 mod interface_recovery;
 mod lexer;
 mod lexer_logos;
+mod lexer_typed;
 mod limits;
 mod parser_errors;
 mod parser_fixtures;

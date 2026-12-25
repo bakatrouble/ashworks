@@ -5,7 +5,7 @@ use super::logos_token::RawToken;
 use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
     LexError, LitSpan, Span, Token, TokenKind, is_ident_start, is_identifier_part_char, keyword,
-    lex_error, push_token, sat_u32,
+    lex_error, push_token, sat_u32, unexpected_char_error,
 };
 use logos::Logos;
 
@@ -128,6 +128,11 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// Bare `Syntax error.` at `at` carrying the offending character.
+    fn unexpected_char(&self, at: usize) -> LexError {
+        unexpected_char_error(at, self.line, self.col, self.src[at..].chars().next())
+    }
+
     /// One scan-loop iteration (trivia plus one token).
     fn step(&mut self) -> Result<(), LexError> {
         if self.skip_trivia()? {
@@ -140,14 +145,14 @@ impl<'a> Cursor<'a> {
             Some(Err(())) if self.src[start..].chars().next().is_some_and(is_ident_start) => {
                 RawToken::Identifier
             }
-            _ => return Err(lex_error(start, self.line, self.col, "Syntax error.")),
+            _ => return Err(self.unexpected_char(start)),
         };
         // Logos and Rust may use different Unicode table versions. Preserve
         // the scanner's identifier definition when those tables differ.
         let len = if raw == RawToken::Identifier {
             let rest = &self.src[start..];
             if !rest.chars().next().is_some_and(is_ident_start) {
-                return Err(lex_error(start, self.line, self.col, "Syntax error."));
+                return Err(self.unexpected_char(start));
             }
             rest.char_indices()
                 .find(|&(_, ch)| !is_identifier_part_char(ch))
@@ -158,9 +163,7 @@ impl<'a> Cursor<'a> {
         match raw {
             RawToken::Quote => self.scan_string()?,
             RawToken::Slash | RawToken::SlashAssign => self.scan_slash()?,
-            RawToken::InvalidHex => {
-                return Err(lex_error(start, self.line, self.col, "Syntax error."));
-            }
+            RawToken::InvalidHex => return Err(self.unexpected_char(start)),
             RawToken::Lt | RawToken::LtEq | RawToken::Shl | RawToken::ShlAssign
                 if self.scan_lt()? => {}
             other => {
@@ -173,7 +176,7 @@ impl<'a> Cursor<'a> {
                     RawToken::Number => TokenKind::Number(LitSpan { offset: start, len }),
                     punct => punct
                         .punctuation()
-                        .ok_or_else(|| lex_error(start, self.line, self.col, "Syntax error."))?,
+                        .ok_or_else(|| self.unexpected_char(start))?,
                 };
                 self.i += len;
                 self.col += sat_u32(text.chars().count());

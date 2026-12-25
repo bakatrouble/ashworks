@@ -16,6 +16,7 @@ fn no_output_error() -> ParseError {
         column: 1,
         message: "Syntax error: expecting identifier before end of program.".to_string(),
         code: AscCode::Uncoded,
+        found: None,
     }
 }
 
@@ -43,6 +44,7 @@ fn dispatch_unit(
                         column: error.column,
                         message: error.message,
                         code: error.code,
+                        found: error.found,
                     }],
                 );
             }

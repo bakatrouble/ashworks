@@ -4,7 +4,9 @@
 
 use super::cursor::Cursor;
 use super::regex::PrevClass;
-use super::token::{LexError, Token, TokenKind, lex_error, push_token, sat_u32};
+use super::token::{
+    LexError, Token, TokenKind, lex_error, push_token, sat_u32, unexpected_char_error,
+};
 use super::xml::{XmlProbe, XmlScanError, scan_xml};
 
 impl Cursor<'_> {
@@ -41,7 +43,12 @@ impl Cursor<'_> {
                 };
                 self.i = self.src.len();
             }
-            return Err(lex_error(start, start_line, start_col, "Syntax error."));
+            return Err(unexpected_char_error(
+                start,
+                start_line,
+                start_col,
+                self.src[start..].chars().next(),
+            ));
         }
         if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {
             match scan_xml(self.src, start) {

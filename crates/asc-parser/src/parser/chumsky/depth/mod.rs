@@ -26,6 +26,7 @@ fn too_deep(span: Span) -> ParseError {
         column: span.column,
         message: "Syntax error: input nested too deeply.".to_string(),
         code: AscCode::Uncoded,
+        found: None,
     }
 }
 

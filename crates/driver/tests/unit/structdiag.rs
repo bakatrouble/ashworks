@@ -341,6 +341,7 @@ fn typed_conversions_thread_byte_spans() {
         column: 5,
         message: "Syntax error: expecting semicolon.".to_string(),
         code: ash_asc_parser::AscCode::Uncoded,
+        found: None,
     };
     let record = DiagnosticRecord::from_parse_error("/work/T.as", &error);
     assert_eq!(record.byte_span, Some((12, 12)));

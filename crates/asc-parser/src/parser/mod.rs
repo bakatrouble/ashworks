@@ -38,6 +38,10 @@ pub struct ParseError {
     /// ASC code stamped at the failing production, so recovery
     /// decisions never have to parse `message`.
     pub code: AscCode,
+    /// Offending source character for a lexical failure (stamped by
+    /// `LexError::found` and preserved through tokenize → parse);
+    /// `None` for syntactic diagnostics.
+    pub found: Option<char>,
 }
 
 pub(crate) type PResult<T> = Result<T, ParseError>;

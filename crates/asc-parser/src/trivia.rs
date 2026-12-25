@@ -311,6 +311,7 @@ pub fn parse_with_trivia(src: &str) -> Result<(Program, TriviaTable), ParseError
                 column: 1,
                 message: "Syntax error.".to_string(),
                 code: crate::diag::AscCode::Uncoded,
+                found: None,
             }
         } else {
             errors.remove(0)

@@ -1,7 +1,6 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
-use super::token::{LexError, LitSpan, TokenKind, is_identifier_part_char};
-use crate::diag::AscCode;
+use super::token::{LexError, LitSpan, TokenKind, is_identifier_part_char, unexpected_char_error};
 
 /// What the previous significant token was, driving the two contextual
 /// lexing decisions (mirrors `Scanner`'s `lookback` + parser state together):
@@ -88,13 +87,12 @@ pub(crate) fn scan_regex(
 ) -> Result<(TokenKind, usize), RegexFail> {
     let bytes = src.as_bytes();
     let fail = |resume: usize| RegexFail {
-        error: LexError {
-            offset: start,
+        error: unexpected_char_error(
+            start,
             line,
             column,
-            message: "Syntax error.".to_string(),
-            code: AscCode::Uncoded,
-        },
+            src.get(start..).and_then(|rest| rest.chars().next()),
+        ),
         resume,
     };
     let mut j = start + 1;

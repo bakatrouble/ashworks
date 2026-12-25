@@ -199,9 +199,75 @@ pub enum AscCode {
     /// outside class instance constructors
     /// (`FlowAnalyzer.java:5815-5851`).
     InvalidSuperStatement,
+    /// Bare lexical `Syntax error.` at an offending source character
+    /// (`kError_Lexical_General`); the character itself rides
+    /// [`crate::lexer::LexError::found`] / [`crate::parser::ParseError::found`].
+    UnexpectedCharacter,
 }
 
 impl AscCode {
+    /// Stable lowercase rule id for machine-readable diagnostics.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Uncoded => "uncoded",
+            Self::NoTypeDecl => "no-type-decl",
+            Self::AssignmentWithinConditional => "assignment-within-conditional",
+            Self::DuplicateArgumentNames => "duplicate-argument-names",
+            Self::DuplicateVariableDef => "duplicate-variable-def",
+            Self::ExpectDefinitionKeywordAfterAttributes => {
+                "expect-definition-keyword-after-attributes"
+            }
+            Self::LineTerminatorInStringLiteral => "line-terminator-in-string-literal",
+            Self::UnfoundProperty => "unfound-property",
+            Self::ConflictingInheritedName => "conflicting-inherited-name",
+            Self::ImplicitCoercion => "implicit-coercion",
+            Self::ImplicitCoercionToSubtype => "implicit-coercion-to-subtype",
+            Self::IncompatibleDefaultValue => "incompatible-default-value",
+            Self::BadBoolAssignment => "bad-bool-assignment",
+            Self::BadNullAssignment => "bad-null-assignment",
+            Self::BadNullComparison => "bad-null-comparison",
+            Self::BadUndefinedComparison => "bad-undefined-comparison",
+            Self::IncompatibleValueComparison => "incompatible-value-comparison",
+            Self::NonConstantParamInitializer => "non-constant-param-initializer",
+            Self::NegativeUintLiteral => "negative-uint-literal",
+            Self::IncompatibleOverride => "incompatible-override",
+            Self::OverrideNotMarked => "override-not-marked",
+            Self::OverrideNotFound => "override-not-found",
+            Self::OverrideFinalAccessor => "override-final-accessor",
+            Self::FinalMethodRedefinition => "final-method-redefinition",
+            Self::AccessorTypesMustMatch => "accessor-types-must-match",
+            Self::InvalidFinalUsage => "invalid-final-usage",
+            Self::InvalidDynamic => "invalid-dynamic",
+            Self::InvalidOverrideUsage => "invalid-override-usage",
+            Self::VirtualVars => "virtual-vars",
+            Self::NativeVars => "native-vars",
+            Self::VarIsFinalAndVirtual => "var-is-final-and-virtual",
+            Self::WrongNumberOfArguments => "wrong-number-of-arguments",
+            Self::TooManyArguments => "too-many-arguments",
+            Self::MissingNamespaceDecl => "missing-namespace-decl",
+            Self::DuplicateFunctionDefinition => "duplicate-function-definition",
+            Self::DuplicateClassDefinition => "duplicate-class-definition",
+            Self::DuplicateInterfaceDefinition => "duplicate-interface-definition",
+            Self::ConflictingNameInNamespace => "conflicting-name-in-namespace",
+            Self::UnresolvedImport => "unresolved-import",
+            Self::UndefinedMethod => "undefined-method",
+            Self::StrictUndefinedProperty => "strict-undefined-property",
+            Self::UnknownType => "unknown-type",
+            Self::PropertyIsReadOnly => "property-is-read-only",
+            Self::InvalidIncrementOperand => "invalid-increment-operand",
+            Self::InvalidDecrementOperand => "invalid-decrement-operand",
+            Self::AssignmentToConstVar => "assignment-to-const-var",
+            Self::InaccessiblePropertyReference => "inaccessible-property-reference",
+            Self::InaccessibleMethodReference => "inaccessible-method-reference",
+            Self::AssignmentToDefinedFunction => "assignment-to-defined-function",
+            Self::AssignmentToDefinedClass => "assignment-to-defined-class",
+            Self::InvalidSuperExpression => "invalid-super-expression",
+            Self::InvalidSuperStatement => "invalid-super-statement",
+            Self::UnexpectedCharacter => "unexpected-character",
+        }
+    }
+
     /// `kError_UnfoundProperty` when `unfound`, else no classification code.
     #[must_use]
     pub const fn unfound_property(unfound: bool) -> Self {

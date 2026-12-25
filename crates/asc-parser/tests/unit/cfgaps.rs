@@ -30,6 +30,7 @@ fn err(offset: usize, line: u32, column: u32, message: &str) -> ParseError {
         column,
         message: message.to_string(),
         code: AscCode::Uncoded,
+        found: None,
     }
 }
 

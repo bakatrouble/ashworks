@@ -214,6 +214,8 @@ pub struct LexError {
     pub message: String,
     /// ASC code stamped at the failing scanner rule.
     pub code: AscCode,
+    /// Offending source character for `UnexpectedCharacter` failures.
+    pub found: Option<char>,
 }
 
 pub(crate) fn keyword(word: &str) -> Option<TokenKind> {
@@ -291,6 +293,13 @@ impl LexError {
         self.code = code;
         self
     }
+
+    /// Attach the offending source character.
+    #[must_use]
+    pub(crate) fn with_found(mut self, found: Option<char>) -> Self {
+        self.found = found;
+        self
+    }
 }
 
 /// Build a [`LexError`] at one position (small constructor for the scanner).
@@ -302,7 +311,22 @@ pub(crate) fn lex_error(offset: usize, line: u32, column: u32, message: &str) ->
         column,
         message: message.to_string(),
         code: AscCode::Uncoded,
+        found: None,
     }
+}
+
+/// Bare `Syntax error.` at an offending character: stamps
+/// [`AscCode::UnexpectedCharacter`] and carries the character.
+#[must_use]
+pub(crate) fn unexpected_char_error(
+    offset: usize,
+    line: u32,
+    column: u32,
+    found: Option<char>,
+) -> LexError {
+    lex_error(offset, line, column, "Syntax error.")
+        .with_code(AscCode::UnexpectedCharacter)
+        .with_found(found)
 }
 
 /// Saturating `usize` to `u32` for source positions: values past

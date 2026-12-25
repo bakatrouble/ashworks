@@ -83,6 +83,7 @@ impl DefineSet {
             column: line_col.1,
             message,
             code: AscCode::Uncoded,
+            found: None,
         }
     }
 

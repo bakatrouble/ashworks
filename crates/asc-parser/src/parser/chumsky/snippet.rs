@@ -130,6 +130,7 @@ pub(crate) fn xml_kind(
             column,
             message: "Syntax error: XML does not have matching begin and end tags.".to_string(),
             code: AscCode::Uncoded,
+            found: None,
         });
     }
     let xml = ExprKind::Xml { root, is_list };
@@ -194,6 +195,7 @@ fn parse_snippet_chain(
                     message: "Syntax error: expecting identifier before end of program."
                         .to_string(),
                     code: AscCode::Uncoded,
+                    found: None,
                 });
             fatal.get_or_insert(abs_error(&first, base_line, base_col, abs_offset));
             exprs.push(Expr::new(
@@ -256,6 +258,7 @@ fn expect_rbrace(ctx: &Ctx, at: usize, snippet_len: usize) -> (Option<ParseError
             tok.kind.reference_found(ctx.source())
         ),
         code: AscCode::Uncoded,
+        found: None,
     };
     for tok in &ctx[start..] {
         match tok.kind {
@@ -280,6 +283,7 @@ fn abs_error(e: &ParseError, line: u32, column: u32, offset: usize) -> ParseErro
         },
         message: e.message.clone(),
         code: e.code,
+        found: e.found,
     }
 }
 

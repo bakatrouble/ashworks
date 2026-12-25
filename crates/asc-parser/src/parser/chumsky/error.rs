@@ -154,6 +154,7 @@ impl SpikeError {
             // diagnostics stay `Uncoded`, lexical errors keep the lexer's
             // code, and coded rules (e.g. 1071) carry theirs here.
             code: self.code,
+            found: None,
         }
     }
 }
