@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use ash_config::compat::CompatError;
 use ash_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
 
 use super::framework::FrameworkInputs;
@@ -55,7 +56,7 @@ pub(crate) struct ReadyTemplate {
 #[derive(Default)]
 pub(crate) struct SharedLoads {
     extra: Option<ExtraConfig>,
-    manifests: Option<(NamespaceManifests, Vec<String>)>,
+    manifests: Option<(NamespaceManifests, Vec<CompatError>)>,
     themes: Option<(Vec<PathBuf>, Vec<String>)>,
     flexlib_properties: Option<Vec<PathBuf>>,
     swc_side: Option<SwcSideTemplate>,
@@ -99,8 +100,8 @@ impl SharedLoads {
 
     pub(crate) fn manifests(
         &mut self,
-        build: impl FnOnce() -> (NamespaceManifests, Vec<String>),
-    ) -> (NamespaceManifests, Vec<String>) {
+        build: impl FnOnce() -> (NamespaceManifests, Vec<CompatError>),
+    ) -> (NamespaceManifests, Vec<CompatError>) {
         if let Some(cached) = &self.manifests {
             return cached.clone();
         }

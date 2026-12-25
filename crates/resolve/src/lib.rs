@@ -31,7 +31,8 @@ pub use api::{
     CompilerSlot, NoPreLink, PreCompileExtension, PreCompileInputs, PreLink, Stage, SubCompiler,
 };
 pub use config::{
-    CompileConfig, CompileError, ReportedRecord, ReportedSeverity, SubCompilerFailureKind,
+    CompileConfig, CompileError, ReportedCode, ReportedRecord, ReportedSeverity,
+    SubCompilerFailureKind,
 };
 pub use resolve::{ClasspathOverlap, NamespaceManifests, SwcLibpath};
 pub use resolve_state::{MultiName, UnitResolveState};

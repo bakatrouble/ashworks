@@ -7,9 +7,10 @@
 
 use ash_mxml::dom::Node;
 
-use super::{embed, fail, report};
+use super::{embed, fail};
 use ash_asc_parser::parser::define_parse::parse_script_body_all_with_defines;
-use ash_resolve::{CompileError, Source, Stage};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{CompileError, ReportedCode, Source, Stage};
 
 /// Parse generated AS3 with statement-level recovery: the reference
 /// ASC pass collects every syntax diagnostic (`Parser.java`
@@ -42,11 +43,12 @@ pub(crate) fn parse_generated(
             if expanded.code == generated.code
                 && let Some(blocks) = script_fragment_blocks(source, text, defines)
             {
+                let (body, records) = join_blocks(&blocks);
                 return Err(CompileError::ReportedDiagnostics {
                     source: source.name.clone(),
-                    body: report::join_blocks(&blocks),
+                    body,
                     errors: blocks.len(),
-                    records: Vec::new(),
+                    records,
                 });
             }
             let path = embed::display_path(source);
@@ -56,7 +58,7 @@ pub(crate) fn parse_generated(
             // fallback triggers at the final line.
             let last_gen_line =
                 u32::try_from(generated.code.matches('\n').count()).unwrap_or(u32::MAX);
-            let mut blocks: Vec<String> = Vec::new();
+            let mut blocks: Vec<DiagnosticBlock> = Vec::new();
             for err in &errors {
                 let gen_line = expanded.original_line(err.line, err.offset);
                 let mxml_line = remap_line(text, generated, gen_line).or_else(|| {
@@ -65,23 +67,27 @@ pub(crate) fn parse_generated(
                         .flatten()
                 });
                 if let Some(mxml_line) = mxml_line {
-                    blocks.push(report::error_line(
-                        &path,
-                        i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                        &err.message,
-                        &lines,
-                    ));
+                    blocks.push(
+                        DiagnosticBlock::error_line(
+                            &path,
+                            i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                            &err.message,
+                            &lines,
+                        )
+                        .with_code(ReportedCode::GeneratedCode),
+                    );
                 }
             }
             if blocks.is_empty() {
                 let err = &errors[0];
                 return Err(fail(source, Stage::Generate, err.to_string()));
             }
+            let (body, records) = join_blocks(&blocks);
             Err(CompileError::ReportedDiagnostics {
                 source: source.name.clone(),
-                body: report::join_blocks(&blocks),
+                body,
                 errors: blocks.len(),
-                records: Vec::new(),
+                records,
             })
         }
     }
@@ -96,13 +102,13 @@ fn script_fragment_blocks(
     source: &Source,
     text: &str,
     defines: &[(String, String)],
-) -> Option<Vec<String>> {
+) -> Option<Vec<DiagnosticBlock>> {
     let doc = ash_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
     collect_scripts(&doc.root, &mut scripts, false);
     let path = embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
     for (body, tag_line, in_private) in &scripts {
         if *in_private {
             continue;
@@ -110,12 +116,15 @@ fn script_fragment_blocks(
         if let Err(errors) = parse_script_body_all_with_defines(body, defines) {
             for err in &errors {
                 let mxml_line = tag_line + err.line.saturating_sub(1);
-                blocks.push(report::error_line(
-                    &path,
-                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                    &err.message,
-                    &lines,
-                ));
+                blocks.push(
+                    DiagnosticBlock::error_line(
+                        &path,
+                        i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                        &err.message,
+                        &lines,
+                    )
+                    .with_code(ReportedCode::GeneratedCode),
+                );
             }
         }
     }

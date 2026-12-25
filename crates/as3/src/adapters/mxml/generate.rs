@@ -22,6 +22,25 @@ type PrologueOutput = (
     Option<Vec<Option<u32>>>,
 );
 
+/// Move the binding warnings stashed on the unit context into unit
+/// diagnostics with their typed records.
+fn append_binding_warnings(unit: &mut CompilationUnit) {
+    if let Some(joined) = unit.context.attributes.remove("mxml.binding_warnings") {
+        let records: Vec<ash_resolve::ReportedRecord> = unit
+            .context
+            .attributes
+            .remove("mxml.binding_warning_records")
+            .and_then(|encoded| serde_json::from_str(&encoded).ok())
+            .unwrap_or_default();
+        for (index, text) in joined.split('\0').enumerate() {
+            match records.get(index) {
+                Some(record) => unit.diags.push_record(text.to_string(), record.clone()),
+                None => unit.diags.push_text(text.to_string()),
+            }
+        }
+    }
+}
+
 impl MxmlAdapter {
     /// GenOptions + resolved-package-class sink setup.
     fn gen_options(
@@ -138,10 +157,7 @@ impl MxmlAdapter {
         // Binding warnings stashed by `validate_mxml_bindings`
         // (`DataBindingFirstPassEvaluator`) print after the ASC
         // lint warnings above, matching the reference pass order.
-        if let Some(joined) = unit.context.attributes.remove("mxml.binding_warnings") {
-            unit.diags
-                .extend_texts(joined.split('\0').map(ToString::to_string));
-        }
+        append_binding_warnings(unit);
         // Binding signal for the PreLink watcher-setup unit: the
         // generation event itself (`DataBindingExtension.java:153-160`
         // generates the util when the binding-info list is non-empty),

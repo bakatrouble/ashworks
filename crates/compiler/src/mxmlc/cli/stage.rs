@@ -8,17 +8,18 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ash_driver::Benchmark;
-use ash_resolve::{Source, SymbolTable};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{ReportedCode, ReportedSeverity, Source, SymbolTable};
 
 use super::diagnostics;
+use super::driver_typed::collect_block;
 use super::framework;
 use super::stage_roots::{build_source_path, check_package_rule, sort_theme_roots};
 use super::validate_stage::{benchmark_finish_stage, benchmark_load_start, benchmark_loaded};
 use crate::mxmlc::staging;
 
 pub(crate) use super::stage_roots::Staged;
-use ash_config::compat::wire::resolve_frames;
-use ash_config::compat::wire::resolve_rsls;
+use ash_config::compat::wire::{resolve_frames, resolve_rsls};
 
 /// Stage everything the driver and linker need (early exits mirror
 /// the single-file pipeline: package rule → 1, missing theme → 2).
@@ -43,17 +44,18 @@ pub(crate) fn stage_inputs(
     let swc_rsl = &args.swc_rsl;
     let config_texts = request.config_texts;
     let Some(mime) = diagnostics::mime_for_target(target) else {
-        // Java reports the canonical absolute file name here
-        // (`FileSpec.UnsupportedFileType` over a `LocalFile`).
         let shown = super::all_warnings::absolutize(target);
-        let _ = writeln!(stderr, "Error: Unsupported file type: {shown}");
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            format!("Unsupported file type: {shown}"),
+        )
+        .with_code(ReportedCode::UnsupportedFile);
+        let _ = writeln!(stderr, "{}", block.render());
+        collect_block(request.records, &block);
         return Err(ExitCode::from(1));
     };
-    // Blocker-7 extras (source-path, namespaces, themes, RSLs) layered
-    // in file order like sequential `FileConfigurator.load` passes.
     let text_refs: Vec<&str> = config_texts.iter().map(String::as_str).collect();
-    // Multi-target mode parses the config extras once per invocation
-    // (the config texts are shared); legacy mode parses per compile.
+    // Multi-target parses config extras once; legacy mode parses per compile.
     let parse_extra = || {
         staging::config::parse_extra_config_files(
             &text_refs
@@ -70,19 +72,14 @@ pub(crate) fn stage_inputs(
     // Effective locales: CLI `-locale` wins, else config `<locale>`.
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).
-    let cli_rsl_errors = staging::validate::validate_rsl_cli(&swc_rsl.runtime_shared_library_path);
+    let cli_rsl_errors =
+        staging::validate::validate_rsl_cli_errors(&swc_rsl.runtime_shared_library_path);
     let (_, cfg_rsl_errors) = resolve_rsls(&text_refs, &[]);
     if !cli_rsl_errors.is_empty() || !cfg_rsl_errors.is_empty() {
-        for line in &cli_rsl_errors {
-            let _ = writeln!(stderr, "{line}");
-        }
-        for err in &cfg_rsl_errors {
-            let _ = writeln!(stderr, "{err}");
-        }
+        diagnostics::emit_compat_errors(&cli_rsl_errors, stderr, request.records);
+        diagnostics::emit_compat_errors(&cfg_rsl_errors, stderr, request.records);
         return Err(ExitCode::from(6)); // sentinel: caller prints StartMessage
     }
-    // RSL linkage: explicit `-static-link…` wins; else a CLI
-    // `-runtime-shared-library-path` forces dynamic; else config default.
     let cli_rsl_values = swc_rsl.runtime_shared_library_path.clone();
     let static_link = match swc_rsl.static_link_rsl {
         Some(v) => v,
@@ -99,7 +96,8 @@ pub(crate) fn stage_inputs(
     if dynamic_rsl
         && let Some(line) = super::validate_stage::check_rsl_loadable(&rsl_groups, &tokens.flexlib)
     {
-        let _ = writeln!(stderr, "{line}");
+        let _ = write!(stderr, "{}", line.render());
+        collect_block(request.records, &line);
         return Err(ExitCode::from(1));
     }
     let (rsl_links, digest_failures) = if dynamic_rsl {
@@ -118,13 +116,17 @@ pub(crate) fn stage_inputs(
             }));
     if digest_fatal {
         for failure in &digest_failures {
-            let _ = writeln!(stderr, "{target}: Error: {}", failure.body());
+            let block = DiagnosticBlock::file_line(target, ReportedSeverity::Error, failure.body())
+                .with_code(ReportedCode::PreLink);
+            let _ = writeln!(stderr, "{}", block.render());
+            collect_block(request.records, &block);
         }
         return Err(ExitCode::from(1));
     }
     // Services destinations without channels fail with one clean line.
     if let Some(line) = super::validate_stage::check_services_content(&paths.compiler_services) {
-        let _ = writeln!(stderr, "{line}");
+        let _ = write!(stderr, "{}", line.render());
+        collect_block(request.records, &line);
         return Err(ExitCode::from(1));
     }
     let dynamic_rsl_swcs = if dynamic_rsl {
@@ -136,9 +138,7 @@ pub(crate) fn stage_inputs(
     // (`BadFrameParameters` exit 1, like `FramesConfiguration.cfgFrame`).
     let (strict_frames, frame_errors) = resolve_frames(&text_refs, &swc_rsl.frames_frame);
     if !frame_errors.is_empty() {
-        for err in &frame_errors {
-            let _ = writeln!(stderr, "{err}");
-        }
+        diagnostics::emit_compat_errors(&frame_errors, stderr, request.records);
         return Err(ExitCode::from(6)); // sentinel: caller prints StartMessage
     }
     let frames: Vec<staging::FrameEntry> = strict_frames
@@ -149,7 +149,7 @@ pub(crate) fn stage_inputs(
         })
         .collect();
 
-    check_package_rule(target, mime, text, stderr)?;
+    check_package_rule(target, mime, text, stderr, request.records)?;
     let mut pending_warnings: Vec<String> = Vec::new();
     let mut symbols = SymbolTable::default();
 
@@ -160,12 +160,11 @@ pub(crate) fn stage_inputs(
             super::validate_stage::as3_semantic_probe(target, text, config.compiler.strict.value);
         if !probe.is_empty() {
             // Reference ASC blocks are blank-line separated.
-            let joined = probe
-                .iter()
-                .map(|line| line.trim_end_matches('\n'))
-                .collect::<Vec<_>>()
-                .join("\n\n");
-            let _ = writeln!(stderr, "{joined}");
+            let (body, records) = join_blocks(&probe);
+            let _ = write!(stderr, "{body}");
+            if let Some(collector) = request.records {
+                collector.extend(records);
+            }
             return Err(ExitCode::from(u8::try_from(probe.len()).unwrap_or(u8::MAX)));
         }
         // Warning blocks (lint + bindable + deprecation + alias) gated by
@@ -205,9 +204,7 @@ pub(crate) fn stage_inputs(
         }
     };
     if !ns_errors.is_empty() {
-        for line in &ns_errors {
-            let _ = writeln!(stderr, "{line}");
-        }
+        diagnostics::emit_compat_errors(&ns_errors, stderr, request.records);
         return Err(ExitCode::from(1));
     }
 
@@ -227,7 +224,7 @@ pub(crate) fn stage_inputs(
     // `resolveInheritance`): unprovided syntactic references become roots.
     roots.extend(staging::pull::stage_sibling_sources(&roots, &source_path));
     // Unresolvable custom-namespace uses collected for per-site errors.
-    let pre_probe: Vec<String> = if mime == ash_resolve::mime::MXML {
+    let pre_probe: Vec<DiagnosticBlock> = if mime == ash_resolve::mime::MXML {
         diagnostics::mxml_unknown_types(target, text, &|uri, local| {
             source_path
                 .resolve_component(uri, local, &manifests)
@@ -251,11 +248,8 @@ pub(crate) fn stage_inputs(
             "command line"
         };
         for missing in &missing_themes {
-            let _ = writeln!(
-                stderr,
-                "{}",
-                ash_config::compat::CompatError::cannot_open(source, missing).to_reference_line()
-            );
+            let err = ash_config::compat::CompatError::cannot_open(source, missing);
+            diagnostics::emit_compat_errors(std::slice::from_ref(&err), stderr, request.records);
         }
         return Err(ExitCode::from(1));
     }
@@ -356,7 +350,8 @@ pub(crate) fn stage_inputs(
         && let Some(diagnostic) =
             super::validate_stage::missing_base_class_diagnostic(target, text, &symbols)
     {
-        let _ = writeln!(stderr, "{diagnostic}");
+        let _ = write!(stderr, "{}", diagnostic.render());
+        collect_block(request.records, &diagnostic);
         return Err(ExitCode::from(1));
     }
 

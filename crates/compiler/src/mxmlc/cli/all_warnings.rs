@@ -2,17 +2,18 @@
 //! validator lint, text-scanned deprecations/bindable/alias warnings,
 //! merged in source order.
 
-use ash_asc_parser::diag::AscCode;
-use ash_asc_semantics::semantics::validate::check_sources_both;
-use ash_resolve::{ReportedRecord, ReportedSeverity};
+use ash_asc_semantics::semantics::validate::{CheckDiagnostic, check_sources_both};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedRecord};
 
-type WarningRow = (String, u32, u32, String, Option<ReportedRecord>);
+type WarningRow = (String, u32, u32, DiagnosticBlock);
 
 fn text_rows(entries: Vec<super::text_warnings::WarningEntry>) -> Vec<WarningRow> {
     entries
-        .into_iter()
-        .map(|(path, line, col, text)| (path, line, col, text, None))
-        .collect()
+}
+
+fn check_warning_block(diag: &CheckDiagnostic) -> DiagnosticBlock {
+    super::asc_blocks::from_check_diagnostic(diag)
 }
 
 pub(crate) fn as3_all_warnings(
@@ -52,33 +53,24 @@ pub(crate) fn as3_all_warnings(
                         .nth(diag.span.line.saturating_sub(1) as usize)
                         .unwrap_or("")
                 });
-            let record = ReportedRecord {
-                file: Some(diag.path.clone()),
-                line: (diag.span.line > 0).then_some(diag.span.line),
-                column: (diag.span.column > 0).then_some(diag.span.column),
-                severity: ReportedSeverity::Warning,
-                message: diag.message.clone(),
-                code: (diag.code != AscCode::Uncoded).then(|| diag.code.as_str().to_string()),
-                found: None,
-                label: None,
-                byte_span: (diag.span.line > 0).then_some((
-                    diag.span.offset,
-                    diag.span.offset.saturating_add(diag.span.len),
-                )),
+            let code = if diag.code == ash_asc_parser::diag::AscCode::Uncoded {
+                ReportedCode::Validation.as_str().to_string()
+            } else {
+                diag.code.as_str().to_string()
             };
-            entries.push((
-                diag.path.clone(),
+            let block = DiagnosticBlock::warn_col(
+                &diag.path,
                 diag.span.line,
                 diag.span.column,
-                ash_prelink::report::warn_col(
-                    &diag.path,
-                    diag.span.line,
-                    diag.span.column,
-                    &diag.message,
-                    excerpt,
-                ),
-                Some(record),
-            ));
+                &diag.message,
+                excerpt,
+            )
+            .with_code_id(Some(code))
+            .with_span(
+                diag.span.offset,
+                diag.span.offset.saturating_add(diag.span.len),
+            );
+            entries.push((diag.path.clone(), diag.span.line, diag.span.column, block));
         }
         for (path, body) in &files {
             entries.extend(text_rows(super::text_warnings::deprecation_warnings(
@@ -90,11 +82,12 @@ pub(crate) fn as3_all_warnings(
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
         for diag in check_sources_both(&refs, true).1 {
-            let mut rendered = diag.to_reference_line();
-            if !rendered.ends_with('\n') {
-                rendered.push('\n');
-            }
-            entries.push((diag.path.clone(), diag.line, diag.col, rendered, None));
+            entries.push((
+                diag.path.clone(),
+                diag.line,
+                diag.col,
+                check_warning_block(&diag),
+            ));
         }
     }
     if binding {
@@ -118,12 +111,10 @@ pub(crate) fn as3_all_warnings(
     ));
     entries.sort_by(|a, b| (&a.0, a.1, a.2).cmp(&(&b.0, b.1, b.2)));
     let mut texts = Vec::with_capacity(entries.len());
-    let mut typed = Vec::new();
-    for (_, _, _, text, record) in entries {
-        texts.push(text);
-        if let Some(record) = record {
-            typed.push(record);
-        }
+    let mut typed: Vec<ReportedRecord> = Vec::with_capacity(entries.len());
+    for (_, _, _, block) in entries {
+        texts.push(block.render());
+        typed.push(block.into_record());
     }
     if let Some(collector) = records {
         collector.extend(typed);

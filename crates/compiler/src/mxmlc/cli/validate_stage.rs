@@ -6,15 +6,16 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
-use ash_asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
+use ash_asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind, check_sources};
 use ash_config::FlexConfig;
 use ash_prelink::codegen::DEFAULT_COMPATIBILITY_VERSION;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{ReportedCode, ReportedRecord, ReportedSeverity};
 
 use super::all_warnings::sibling_sources;
 use crate::mxmlc::staging::RslEntry;
 use crate::mxmlc::staging::config::strip_xml_comments as config_strip_xml_comments;
 use crate::mxmlc::staging::paths::resolve_entry;
-use ash_asc_semantics::semantics::validate::check_sources;
 
 /// AS3 semantic rejections the driver accepts (argument counts, bad
 /// metadata, private access, override mismatches, unimplemented interface
@@ -33,7 +34,7 @@ pub(crate) fn missing_base_class_diagnostic(
     target: &str,
     text: &str,
     symbols: &ash_resolve::SymbolTable,
-) -> Option<String> {
+) -> Option<DiagnosticBlock> {
     if symbols.lookup_str("Object").is_some() {
         return None;
     }
@@ -46,16 +47,16 @@ pub(crate) fn missing_base_class_diagnostic(
         excerpt: text.lines().next().unwrap_or("").to_string(),
         kind: DiagKind::Error,
     };
-    Some(diagnostic.to_reference_line())
+    Some(super::asc_blocks::from_check_diagnostic(&diagnostic))
 }
 
 #[must_use]
-pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<String> {
+pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<DiagnosticBlock> {
     let refs = sibling_sources(target, text);
     let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
     check_sources(&refs, strict)
         .iter()
-        .map(CheckDiagnostic::to_reference_line)
+        .map(super::asc_blocks::from_check_diagnostic)
         .collect()
 }
 
@@ -69,7 +70,7 @@ pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<
 /// location fails like the reference `SwcNotLoaded` + `FilesNotRead` pair
 /// (no `StartMessage`, no suffix). Returns the full stderr line.
 #[must_use]
-pub(crate) fn check_rsl_loadable(groups: &[RslEntry], flexlib: &str) -> Option<String> {
+pub(crate) fn check_rsl_loadable(groups: &[RslEntry], flexlib: &str) -> Option<DiagnosticBlock> {
     for entry in groups {
         let resolved = resolve_entry(&entry.swc, flexlib);
         // The reference reports SWC faults against the canonical path.
@@ -85,7 +86,13 @@ pub(crate) fn check_rsl_loadable(groups: &[RslEntry], flexlib: &str) -> Option<S
         if path.is_file() {
             let mut probe = ash_swc::SwcCache::new();
             if let Err(fault) = probe.load_path(path) {
-                return Some(format!("Error: unable to load SWC {}: {fault}", entry.swc));
+                return Some(
+                    DiagnosticBlock::pathless_error(format!(
+                        "unable to load SWC {}: {fault}",
+                        entry.swc
+                    ))
+                    .with_code(ReportedCode::Link),
+                );
             }
         }
     }
@@ -96,15 +103,18 @@ pub(crate) fn check_rsl_loadable(groups: &[RslEntry], flexlib: &str) -> Option<S
 /// Returns one clean diagnostic line (approved diagnostics rebless;
 /// exit code 1 is preserved by the caller).
 #[must_use]
-pub(crate) fn check_services_content(values: &[String]) -> Option<String> {
+pub(crate) fn check_services_content(values: &[String]) -> Option<DiagnosticBlock> {
     for services in values {
         for piece in services.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             if let Ok(content) = std::fs::read_to_string(piece)
                 && let Some(id) = services_destination_without_channels(&content)
             {
-                return Some(format!(
-                    "Error: destination '{id}' must specify at least one channel."
-                ));
+                return Some(
+                    DiagnosticBlock::pathless_error(format!(
+                        "destination '{id}' must specify at least one channel."
+                    ))
+                    .with_code(ReportedCode::PreLink),
+                );
             }
         }
     }
@@ -186,12 +196,19 @@ fn strip_xml_comments(text: &str) -> String {
 
 pub(crate) fn include_library_error(
     args: &super::arg_defs::mxmlc_arg_defs::MxmlcArgs,
-) -> Option<String> {
+) -> Option<DiagnosticBlock> {
     for value in &args.swc_rsl.compiler_include_libraries {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() && !std::path::Path::new(piece).exists() {
-                return Some(format!("command line: Error: unable to open '{piece}'"));
+                return Some(
+                    DiagnosticBlock::file_line(
+                        "command line",
+                        ReportedSeverity::Error,
+                        format!("unable to open '{piece}'"),
+                    )
+                    .with_code(ReportedCode::Config),
+                );
             }
         }
     }
@@ -239,7 +256,7 @@ pub(crate) fn managed_definition_errors(
     target: &str,
     text: &str,
     symbols: &ash_resolve::SymbolTable,
-) -> Option<(String, u8)> {
+) -> Option<(String, u8, Vec<ReportedRecord>)> {
     if !text.contains("[Managed]") && !text.contains("[Managed(") {
         return None;
     }
@@ -260,17 +277,21 @@ pub(crate) fn managed_definition_errors(
     let mut blocks = Vec::new();
     for _ in 0..2 {
         for name in &missing {
-            blocks.push(ash_prelink::report::asc_block(
-                &path,
-                1,
-                1,
-                &format!("Definition {name} could not be found."),
-                excerpt,
-            ));
+            blocks.push(
+                DiagnosticBlock::asc_block(
+                    &path,
+                    1,
+                    1,
+                    format!("Definition {name} could not be found."),
+                    excerpt,
+                )
+                .with_code(ReportedCode::Validation),
+            );
         }
     }
     let count = u8::try_from(blocks.len()).unwrap_or(u8::MAX);
-    Some((ash_prelink::report::join_blocks(&blocks), count))
+    let (body, records) = join_blocks(&blocks);
+    Some((body, count, records))
 }
 
 /// SWCs whose catalog `minimumSupportedVersion` exceeds the

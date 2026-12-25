@@ -12,9 +12,9 @@
 use std::sync::Arc;
 
 use ash_asc_parser::AscCode;
-use ash_prelink::report;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
 use ash_resolve::cache_hash::Hash64;
-use ash_resolve::{CompileError, ReportedRecord, ReportedSeverity, Source, Stage};
+use ash_resolve::{CompileError, ReportedRecord, Source, Stage};
 
 pub(crate) use ash_resolve::adapter_support::{
     ParseMemo, dotted, fail, fail_kind, file_stem, memo_text_key,
@@ -47,6 +47,7 @@ mod mxml_service_meta;
 mod mxml_styles;
 pub(super) mod mxml_styles_external;
 mod mxml_syntax_checks;
+mod mxml_validation;
 mod mxml_vector_checks;
 mod source_text;
 mod states_checks;
@@ -216,10 +217,10 @@ fn parse_asc_with_expanded(
     }
     errors.sort_by_key(|e| (e.line, e.column));
     let path = embed::display_path(source);
-    let (blocks, records) = render_asc_diagnostics(&errors, &expanded, &segments, &path);
+    let (body, records) = render_asc_diagnostics(&errors, &expanded, &segments, &path);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors: errors.len(),
         records,
     })
@@ -232,12 +233,11 @@ fn render_asc_diagnostics(
     expanded: &str,
     segments: &[asc::IncludeSegment],
     path: &str,
-) -> (Vec<String>, Vec<ReportedRecord>) {
+) -> (String, Vec<ReportedRecord>) {
     // Expanded coordinates for excerpts (missing includes splice nothing,
     // so their positions match the original text line for line).
     let excerpt_lines: Vec<&str> = expanded.lines().collect();
-    let mut blocks = Vec::with_capacity(errors.len());
-    let mut records = Vec::with_capacity(errors.len());
+    let mut blocks: Vec<DiagnosticBlock> = Vec::with_capacity(errors.len());
     for entry in errors {
         let code = entry.code_id();
         let label = entry.label();
@@ -251,42 +251,35 @@ fn render_asc_diagnostics(
                 "{} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]",
                 entry.message
             );
-            blocks.push(format!("{path}\n\nError: {message}\n"));
-            records.push(ReportedRecord {
-                file: None,
-                line: None,
-                column: None,
-                severity: ReportedSeverity::Error,
-                message,
-                code,
-                found: entry.found,
-                label,
-                byte_span: None,
-            });
+            let mut block = DiagnosticBlock::generated_code(path, message)
+                .with_code_id(code)
+                .with_found(entry.found);
+            if let Some(label) = label {
+                block = block.with_label(label);
+            }
+            blocks.push(block);
             continue;
         }
         let excerpt = excerpt_lines
             .get(entry.line.saturating_sub(1) as usize)
             .copied()
             .unwrap_or("");
-        blocks.push(report::asc_block(
+        let mut block = DiagnosticBlock::asc_block(
             path,
             entry.line,
             entry.column,
-            &entry.message,
+            entry.message.clone(),
             excerpt,
-        ));
-        records.push(ReportedRecord {
-            file: Some(path.to_string()),
-            line: Some(entry.line),
-            column: Some(entry.column),
-            severity: ReportedSeverity::Error,
-            message: entry.message.clone(),
-            code,
-            found: entry.found,
-            label,
-            byte_span: entry.byte_span(),
-        });
+        )
+        .with_code_id(code)
+        .with_found(entry.found);
+        if let Some(label) = label {
+            block = block.with_label(label);
+        }
+        if let Some((start, end)) = entry.byte_span() {
+            block = block.with_span(start, end);
+        }
+        blocks.push(block);
     }
-    (blocks, records)
+    join_blocks(&blocks)
 }

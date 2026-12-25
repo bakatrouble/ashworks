@@ -9,6 +9,8 @@
 //! and no suffix.
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 /// Rendered stderr body (without trailing newline or help suffix).
 /// `source` is `command line`, or empty for the sourceless `Error:` shape.
@@ -19,62 +21,65 @@ pub(crate) struct CliError {
 }
 
 impl CliError {
-    fn line(&self) -> String {
-        if self.source.is_empty() {
-            format!("Error: {}", self.body)
+    /// Typed block rendered in the reference line shape (caller adds
+    /// the trailing newline).
+    pub(crate) fn block(&self) -> DiagnosticBlock {
+        let block = if self.source.is_empty() {
+            DiagnosticBlock::pathless_line(ReportedSeverity::Error, &self.body)
         } else {
-            format!("{}: Error: {}", self.source, self.body)
-        }
+            DiagnosticBlock::file_line(&self.source, ReportedSeverity::Error, &self.body)
+        };
+        block.with_code(ReportedCode::Config)
     }
 }
 
-/// Validate CLI values plus file-sourced versions. Returns the stderr error
-/// line (caller prints `StartMessage` + this line + the help suffix).
+/// Validate CLI values plus file-sourced versions. Returns the typed
+/// error (caller prints `StartMessage` + the block + the help suffix).
 pub(crate) fn validate_cli(
     args: &MxmlcArgs,
     config: &ash_config::FlexConfig,
     config_texts: &[String],
-) -> Result<(), String> {
+) -> Result<(), CliError> {
     if let Some(err) = check_versions(args, config_texts) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_as3_es(args, config) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_define(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_namespace(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) =
         super::source_path_check::check_source_path(args, &config.compiler.locale.value)
     {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_services_missing(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_externs_missing(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_tools_locale(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_movie_ranges(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_jobs(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_max_errors(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_rsl_domain(args) {
-        return Err(err.line());
+        return Err(err);
     }
     if let Some(err) = check_optimizer(args) {
-        return Err(err.line());
+        return Err(err);
     }
     Ok(())
 }

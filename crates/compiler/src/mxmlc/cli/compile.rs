@@ -10,6 +10,8 @@ use std::process::ExitCode;
 
 use ash_config::{FlexConfig, TokenContext};
 use ash_driver::Benchmark as _;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::diagnostics;
@@ -80,7 +82,13 @@ pub(crate) fn compile_target(
 
     let Some(mime) = diagnostics::mime_for_target(request.target) else {
         let shown = super::all_warnings::absolutize(request.target);
-        let _ = writeln!(stderr, "Error: Unsupported file type: {shown}");
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            format!("Unsupported file type: {shown}"),
+        )
+        .with_code(ReportedCode::UnsupportedFile);
+        let _ = writeln!(stderr, "{}", block.render());
+        super::driver_typed::collect_block(request.records, &block);
         return ExitCode::from(1);
     };
 
@@ -100,7 +108,13 @@ pub(crate) fn compile_target(
                 // Reference `Error: unable to open '…'` exits 1 (one `Error:`
                 // line → exit 1 under the exit-==count rule; measured against
                 // the binary SDK, `mxmlc Missing.mxml` → exit 1).
-                let _ = writeln!(stderr, "Error: cannot read '{}': {e}", request.target);
+                let block = DiagnosticBlock::pathless_line(
+                    ReportedSeverity::Error,
+                    format!("cannot read '{}': {e}", request.target),
+                )
+                .with_code(ReportedCode::MissingSource);
+                let _ = writeln!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(request.records, &block);
                 return ExitCode::from(1);
             }
         }

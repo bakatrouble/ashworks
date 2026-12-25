@@ -50,14 +50,6 @@ fn bad_frame_line(source: &str) -> String {
     )
 }
 
-/// Reference error line for a short `-runtime-shared-library-path` group.
-fn missing_rsl_url_line(source: &str) -> String {
-    format!(
-        "{source}: Error: {}",
-        ash_config::compat::missing_argument_msg("runtime-shared-library-path", "rsl-url")
-    )
-}
-
 /// Validate CLI `-namespace uri,manifest[,manifest...]` values: each value
 /// needs a URI plus at least one manifest (reference
 /// `NamespaceMissingManifest`, exit 1). Returns the reference error lines.
@@ -186,7 +178,10 @@ pub fn parse_frames_strict(xml_texts: &[&str]) -> (Vec<FrameEntry>, Vec<String>)
 /// groups, comma-separated `swc,rsl-url[,policy…]` like the driver's
 /// `parse_cli_rsls`): groups with fewer than 2 elements or an empty RSL URL
 /// are `MissingArgument(rsl-url)` (reference exit 1).
-pub fn validate_rsl_cli(values: &[String]) -> Vec<String> {
+/// Validate CLI `-runtime-shared-library-path` groups: typed errors
+/// (`CompatError`), rendered by the caller through the typed block.
+#[must_use]
+pub fn validate_rsl_cli_errors(values: &[String]) -> Vec<ash_config::compat::CompatError> {
     let mut errors = Vec::new();
     for value in values {
         for piece in value.split(';') {
@@ -199,11 +194,23 @@ pub fn validate_rsl_cli(values: &[String]) -> Vec<String> {
             // (None on <2 args or empty URL); reuse it as the oracle.
             let args: Vec<String> = parts.iter().map(ToString::to_string).collect();
             if ash_swc::digest::RslEntry::parse_arg(&args).is_none() {
-                errors.push(missing_rsl_url_line("command line"));
+                errors.push(ash_config::compat::CompatError::missing_rsl_url(
+                    "command line",
+                ));
             }
         }
     }
     errors
+}
+
+/// Reference-line view of [`validate_rsl_cli_errors`] (compat helper
+/// surface used by staging tests).
+#[must_use]
+pub fn validate_rsl_cli(values: &[String]) -> Vec<String> {
+    validate_rsl_cli_errors(values)
+        .iter()
+        .map(ToString::to_string)
+        .collect()
 }
 
 /// Dynamic-RSL link plan for the SWF/link output: one entry per RSL URL in

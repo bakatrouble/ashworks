@@ -1,6 +1,9 @@
 //! Root-level character-data validation for MXML `Application`
 //! documents (`ComponentBuilder` `''` declaration check).
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 struct Scan<'a> {
     chars: &'a [char],
 }
@@ -29,14 +32,15 @@ impl Scan<'_> {
 
 const MESSAGE: &str = "'' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type 'mx.core.IVisualElement'.";
 
-fn block(path: &str, lines: &[&str], line: u32) -> String {
-    ash_prelink::report::generic(
+fn block(path: &str, lines: &[&str], line: u32) -> DiagnosticBlock {
+    DiagnosticBlock::generic(
         path,
         i32::try_from(line).unwrap_or(i32::MAX),
         false,
         MESSAGE,
         lines,
     )
+    .with_code(ReportedCode::MxmlValidation)
 }
 
 /// Locate the root open tag: `(local name, index just past its `>`,
@@ -112,7 +116,7 @@ fn tag_end(scan: &Scan<'_>, i: usize) -> usize {
 
 /// Root-level character-data errors for an `Application` document.
 #[must_use]
-pub(crate) fn root_text_errors(target: &str, text: &str) -> Vec<String> {
+pub(crate) fn root_text_errors(target: &str, text: &str) -> Vec<DiagnosticBlock> {
     let chars: Vec<char> = text.chars().collect();
     let scan = Scan { chars: &chars };
     let Some((local, mut i, self_closing)) = find_root(&scan) else {

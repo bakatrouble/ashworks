@@ -5,7 +5,8 @@
 //! Split from `mxml_styles` for the layout cap.
 
 use super::embed;
-use ash_resolve::{CompileError, Source};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 /// Split the rendered stream into call-site warnings (external
 /// entries only) and the abort result: with errors, the whole
@@ -13,19 +14,19 @@ use ash_resolve::{CompileError, Source};
 /// for the external warnings.
 pub(super) fn finish_styles(
     source: &Source,
-    rendered: &[(bool, String)],
+    rendered: &[(bool, DiagnosticBlock)],
     errors: usize,
-) -> (Vec<String>, Result<(), CompileError>) {
-    let warnings: Vec<String> = rendered
+) -> (Vec<DiagnosticBlock>, Result<(), CompileError>) {
+    let warnings: Vec<DiagnosticBlock> = rendered
         .iter()
         .filter(|(surface, _)| *surface)
         .map(|(_, block)| block.clone())
         .collect();
     if errors > 0 {
-        let texts: Vec<String> = rendered.iter().map(|(_, b)| b.clone()).collect();
+        let blocks: Vec<DiagnosticBlock> = rendered.iter().map(|(_, b)| b.clone()).collect();
         return (
             warnings,
-            Err(embed::css_diagnostics_error(source, &texts, errors)),
+            Err(embed::css_diagnostics_error(source, &blocks, errors)),
         );
     }
     (warnings, Ok(()))
@@ -46,11 +47,20 @@ pub(super) fn check_external_style(
     inner: &str,
     src: &str,
     src_line: usize,
-    rendered: &mut Vec<(bool, String)>,
+    rendered: &mut Vec<(bool, DiagnosticBlock)>,
     errors: &mut usize,
 ) {
     use ash_css::CheckLevel;
-    let generic = |diag: &ash_css::CssDiag| embed::generic_block(path, file_lines, diag);
+    let generic = |diag: &ash_css::CssDiag| {
+        DiagnosticBlock::generic(
+            path,
+            diag.line,
+            diag.level == CheckLevel::Warning,
+            &diag.message,
+            file_lines,
+        )
+        .with_code(ReportedCode::Css)
+    };
     if !inner.trim().is_empty() {
         rendered.push((
             true,
@@ -108,9 +118,9 @@ pub(super) fn check_external_style(
     let check = ash_css::check_stylesheet(&css_text, false, 0);
     for diag in &check.diags {
         let block = if diag.sac {
-            embed::css_error_block(&css_path, &css_lines, diag)
+            embed::css_error_block_record(&css_path, &css_lines, diag)
         } else {
-            embed::generic_block(&css_path, &css_lines, diag)
+            embed::generic_block_record(&css_path, &css_lines, diag)
         };
         if diag.level == CheckLevel::Error {
             *errors += 1;
@@ -123,7 +133,7 @@ pub(super) fn check_external_style(
         *errors += 1;
         rendered.push((
             false,
-            super::report::stylesheet_parse_error(&css_path, None),
+            DiagnosticBlock::stylesheet_parse_error(&css_path, None).with_code(ReportedCode::Css),
         ));
     }
 }

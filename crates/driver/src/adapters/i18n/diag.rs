@@ -6,51 +6,68 @@ use super::props::{ParsedProperties, PropDiag, PropValue};
 
 use crate::{CompileError, Source};
 use ash_as3::adapters::embed;
-use ash_prelink::report;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::ReportedCode;
 
 /// Render `PropertyText`/`OrderedProperties` diagnostics in reference
 /// shape. Returns the error to fail with, or the warning blocks to
 /// record on the unit (`RemovedFromProperty`, flex2 mode only).
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per PropDiag/Embed diagnostic shape in reference log order"
+)]
 pub(super) fn prop_diagnostics(
     source: &Source,
     text: &str,
     parsed: &ParsedProperties,
-) -> Result<Vec<String>, CompileError> {
+) -> Result<Vec<DiagnosticBlock>, CompileError> {
     let path = embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
-    let mut warnings: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
+    let mut warnings: Vec<DiagnosticBlock> = Vec::new();
     let mut errors = 0usize;
     for diag in &parsed.diags {
         match diag {
             PropDiag::MalformedEncoding(string) => {
-                blocks.push(report::pathless_error(&format!(
-                    "The encoding for the given string is malformed: {string}"
-                )));
+                blocks.push(
+                    DiagnosticBlock::pathless_error(format!(
+                        "The encoding for the given string is malformed: {string}"
+                    ))
+                    .with_code(ReportedCode::I18n),
+                );
                 errors += 1;
             }
             PropDiag::TruncatedUnescape(len) => {
-                blocks.push(report::pathless_error(&format!(
-                    "Index {len} out of bounds for length {len}"
-                )));
+                blocks.push(
+                    DiagnosticBlock::pathless_error(format!(
+                        "Index {len} out of bounds for length {len}"
+                    ))
+                    .with_code(ReportedCode::I18n),
+                );
                 errors += 1;
             }
             PropDiag::InvalidClassReference(line) => {
-                blocks.push(report::generic(
-                    &path,
-                    i32::try_from(*line).unwrap_or(i32::MAX),
-                    false,
-                    "Invalid ClassReference directive in resource bundle.  \
-                     It must contain a single String parameter.",
-                    &lines,
-                ));
+                blocks.push(
+                    DiagnosticBlock::generic(
+                        &path,
+                        i32::try_from(*line).unwrap_or(i32::MAX),
+                        false,
+                        "Invalid ClassReference directive in resource bundle.  \
+                         It must contain a single String parameter.",
+                        &lines,
+                    )
+                    .with_code(ReportedCode::I18n),
+                );
                 errors += 1;
             }
             PropDiag::RemovedFromProperty(bad, prop_line) => {
-                warnings.push(format!(
-                    "Warning: '{bad}' can not be contained in a property and \
-                     was removed from '{prop_line}'"
-                ));
+                warnings.push(
+                    DiagnosticBlock::pathless_warning(format!(
+                        "'{bad}' can not be contained in a property and \
+                         was removed from '{prop_line}'"
+                    ))
+                    .with_code(ReportedCode::I18n),
+                );
             }
         }
     }
@@ -68,31 +85,35 @@ pub(super) fn prop_diagnostics(
                 match embed_source(raw) {
                     Some(src) if embed_source_resolves(source, &src) => {}
                     Some(_) => {
-                        let block = report::generic(
+                        let block = DiagnosticBlock::generic(
                             &path,
                             i32::try_from(entry.line).unwrap_or(i32::MAX),
                             false,
-                            &format!(
+                            format!(
                                 "Invalid Embed directive in stylesheet - can't \
                                  resolve source '{raw}'."
                             ),
                             &lines,
-                        );
+                        )
+                        .with_code(ReportedCode::I18n);
                         blocks.push(block.clone());
                         blocks.push(block);
                         errors += 2;
                     }
                     None => {
-                        blocks.push(report::generic(
-                            &path,
-                            i32::try_from(entry.line).unwrap_or(i32::MAX),
-                            false,
-                            &format!(
-                                "Invalid Embed directive in stylesheet - can't \
-                                 resolve source '{raw}'."
-                            ),
-                            &lines,
-                        ));
+                        blocks.push(
+                            DiagnosticBlock::generic(
+                                &path,
+                                i32::try_from(entry.line).unwrap_or(i32::MAX),
+                                false,
+                                format!(
+                                    "Invalid Embed directive in stylesheet - can't \
+                                     resolve source '{raw}'."
+                                ),
+                                &lines,
+                            )
+                            .with_code(ReportedCode::I18n),
+                        );
                         errors += 1;
                     }
                 }
@@ -100,11 +121,12 @@ pub(super) fn prop_diagnostics(
         }
     }
     if errors > 0 {
+        let (body, records) = join_blocks(&blocks);
         return Err(CompileError::ReportedDiagnostics {
             source: source.name.clone(),
-            body: report::join_blocks(&blocks),
+            body,
             errors,
-            records: Vec::new(),
+            records,
         });
     }
     Ok(warnings)

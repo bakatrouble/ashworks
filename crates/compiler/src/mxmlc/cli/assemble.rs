@@ -5,15 +5,16 @@
 //! framework closure resolution follows the shared `LinkState` walk.
 
 use std::collections::HashSet;
-use std::path::Path;
 use std::process::ExitCode;
 
 use ash_config::FlexConfig;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::CompileRequest;
 use super::drive::Driven;
-use super::link_report;
+use super::driver_typed::DiagnosticCollector;
 use crate::mxmlc::movie::reach::reachable_unit_names;
 
 /// Linker units for the driven compile. (Non-fatal unit diagnostics
@@ -25,11 +26,15 @@ fn linker_units(
     mime: &str,
     stderr: &mut dyn std::fmt::Write,
     jobs: usize,
+    records: Option<&DiagnosticCollector>,
 ) -> Option<Vec<ash_linker::LinkUnit>> {
     match super::movie_emit::link_units(driven, target, mime, jobs) {
         Ok(units) => Some(units),
         Err(message) => {
-            let _ = writeln!(stderr, "{target}: Error: {message}");
+            let block = DiagnosticBlock::file_line(target, ReportedSeverity::Error, message)
+                .with_code(ReportedCode::Link);
+            let _ = writeln!(stderr, "{}", block.render());
+            super::driver_typed::collect_block(records, &block);
             None
         }
     }
@@ -52,6 +57,7 @@ fn resolve_with_bundles(
     target: &str,
     forced_externs: &HashSet<String>,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(HashSet<String>, super::closure::FrameworkResolution), ExitCode> {
     let mut rb_roots: Vec<String> = super::closure::user_bundle_roots(driven);
     loop {
@@ -73,6 +79,7 @@ fn resolve_with_bundles(
                 forced_externs,
             },
             stderr,
+            records,
         )?;
         let more = super::closure::rb_unit_roots(
             &resolution.framework_scripts,
@@ -120,7 +127,14 @@ pub(crate) fn resolve_assembly(
 ) -> Result<ResolvedAssembly, ExitCode> {
     let target = request.target;
     let args: &MxmlcArgs = request.args;
-    let Some(units) = linker_units(driven, target, mime, stderr, args.effective_jobs()) else {
+    let Some(units) = linker_units(
+        driven,
+        target,
+        mime,
+        stderr,
+        args.effective_jobs(),
+        request.records,
+    ) else {
         return Err(ExitCode::from(1));
     };
     let local_defs = super::movie_emit::local_definitions(&units);
@@ -137,6 +151,7 @@ pub(crate) fn resolve_assembly(
         target,
         &forced_externs,
         stderr,
+        request.records,
     )?;
     let framework_linked: HashSet<String> = resolution
         .framework_scripts
@@ -220,6 +235,7 @@ pub(crate) fn link_and_write(
         },
         stdout,
         stderr,
+        request.records,
     ) {
         Ok(bytes) => bytes,
         Err(code) => return code,
@@ -233,12 +249,12 @@ pub(crate) fn link_and_write(
     for line in bench.drain_lines() {
         let _ = writeln!(stdout, "{line}");
     }
-    super::check_validate::print_component_warnings(target, text, args, stderr);
-    let code = write_outputs(
+    super::check_validate::print_component_warnings(target, text, args, stderr, request.records);
+    let code = super::assemble_write::write_outputs(
         driven,
         config,
         request,
-        &EmitOutputs {
+        &super::assemble_write::EmitOutputs {
             link_report,
             framework: &framework_scripts,
             swf_bytes: &swf_bytes,
@@ -253,143 +269,6 @@ pub(crate) fn link_and_write(
         stdout,
         stderr,
     );
-    write_resource_bundle_list(driven, args, stderr);
+    super::assemble_write::write_resource_bundle_list(driven, args, stderr, request.records);
     code
-}
-
-/// Artifacts for the output writer: link-report path, linked framework
-/// scripts and the linked SWF bytes.
-struct EmitOutputs<'a> {
-    link_report: Option<&'a Path>,
-    framework: &'a [ash_linker::FrameworkScript],
-    swf_bytes: &'a [u8],
-    reachable: &'a HashSet<String>,
-    externs: &'a HashSet<String>,
-    /// Configuration externs (CSS-module standard set): reported as `ext`,
-    /// never as `missing`.
-    forced_externs: &'a HashSet<String>,
-    /// `-include-inheritance-dependencies-only` (report `external-defs`
-    /// gate).
-    inheritance_only: bool,
-    /// Effective `-compiler.as3` (report `AS3` dep-edge gate).
-    as3: bool,
-    /// Defs the traversal visited without linking (report `external-defs`
-    /// gate).
-    traversed: &'a HashSet<String>,
-    /// Closure externs first in `external-defs` (load-time RSL order).
-    extern_first: &'a HashSet<String>,
-}
-
-/// Write the output SWF, the link report and the progress line.
-fn write_outputs(
-    driven: &Driven,
-    config: &FlexConfig,
-    request: &CompileRequest<'_>,
-    outputs: &EmitOutputs<'_>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let EmitOutputs {
-        link_report,
-        framework,
-        swf_bytes,
-        reachable,
-        externs,
-        forced_externs,
-        inheritance_only,
-        as3,
-        traversed,
-        extern_first,
-    } = outputs;
-    super::compile::report_phase(request, ash_driver::BuildPhase::Writing);
-    // Per-target output resolution (explicit `-output`/config/derived,
-    // with multi-target overrides): the single owner is `derived_output`.
-    let output = super::compile::derived_output(request);
-    if let Err(error) = crate::compile_api::write_primary(
-        request.sink,
-        Path::new(&output),
-        swf_bytes,
-        crate::compile_api::ArtifactKind::Swf,
-    ) {
-        let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
-        return ExitCode::from(2);
-    }
-
-    if let Some(report_path) = link_report {
-        let ctx = driven.framework_inputs.as_ref().map(|inputs| &inputs.ctx);
-        let theme_sources: HashSet<String> = driven
-            .theme_files
-            .iter()
-            .map(|theme| theme.to_string_lossy().into_owned())
-            .collect();
-        if let Err(error) = std::fs::write(
-            report_path,
-            link_report::emit_link_report_with_rsls(
-                &link_report::ReportRequest {
-                    input: &driven.link_input,
-                    framework,
-                    ctx,
-                    locales: &driven.locales,
-                    theme_sources: &theme_sources,
-                    reachable,
-                    externs,
-                    forced_externs,
-                    inheritance_only: *inheritance_only,
-                    debug: config.compiler.debug.value,
-                    as3: *as3,
-                    traversed,
-                    extern_first,
-                },
-                &driven.rsl_links,
-            ),
-        ) {
-            let _ = writeln!(
-                stderr,
-                "Error: cannot write link-report '{}': {error}",
-                report_path.display()
-            );
-            return ExitCode::from(2);
-        }
-    }
-
-    // Reference prints the output absolute (`<WORKDIR>/output.swf`);
-    // relativize the runner's relative `-o=output.swf` for display.
-    let shown = if Path::new(&output).is_absolute() {
-        output
-    } else if let Ok(cwd) = std::env::current_dir() {
-        cwd.join(&output).to_string_lossy().into_owned()
-    } else {
-        output
-    };
-    let _ = writeln!(stdout, "{shown} ({} bytes)", swf_bytes.len());
-    ExitCode::SUCCESS
-}
-
-/// `-resource-bundle-list` write (`UnableToResourceBundleList` warning
-/// on failure, compile still succeeds).
-fn write_resource_bundle_list(driven: &Driven, args: &MxmlcArgs, stderr: &mut dyn std::fmt::Write) {
-    // `-resource-bundle-list` write (`UnableToResourceBundleList` warning
-    // on failure, compile still succeeds).
-    if let Some(list_path) = &args.swc_rsl.resource_bundle_list {
-        let mut names: Vec<String> = Vec::new();
-        for unit in &driven.link_input.units {
-            for name in &unit.assets.resource_bundle_history {
-                let name = name.to_string();
-                if !names.contains(&name) {
-                    names.push(name);
-                }
-            }
-        }
-        let body = if names.is_empty() {
-            String::new()
-        } else {
-            format!("{}\n", names.join("\n"))
-        };
-        if std::fs::write(list_path, body).is_err() {
-            let _ = writeln!(
-                stderr,
-                "Warning: Unable to resource bundle list to {list_path}."
-            );
-        }
-    }
 }

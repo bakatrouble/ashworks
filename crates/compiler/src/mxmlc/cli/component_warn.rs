@@ -192,12 +192,14 @@ fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
 /// not extend: either forced through `-includes` or used as a component tag
 /// in the target. The module/application decision uses resolved class facts
 /// (see [`is_module_or_application`]), never source-text substrings.
+use super::check_validate::ComponentWarningBlock;
+
 #[must_use]
 pub(crate) fn compiled_component_warnings(
     target: &str,
     target_text: &str,
     includes: &[String],
-) -> Vec<String> {
+) -> Vec<ComponentWarningBlock> {
     let main = std::path::Path::new(target)
         .file_stem()
         .and_then(|s| s.to_str())
@@ -263,9 +265,10 @@ pub(crate) fn compiled_component_warnings(
                         } else {
                             format!("{package}.{}", class.name)
                         };
-                        out.push(format!(
-                            "Warning: {qname} is a module or application that is directly referenced. This will cause {qname} and all of its dependencies to be linked in with {main}. Using an interface is the recommended practice to avoid this."
-                        ));
+                        let message = format!(
+                            "{qname} is a module or application that is directly referenced. This will cause {qname} and all of its dependencies to be linked in with {main}. Using an interface is the recommended practice to avoid this."
+                        );
+                        out.push(ComponentWarningBlock::new(message));
                     }
                 }
             }

@@ -123,6 +123,7 @@ mod probe_miscres;
 mod probe_resid;
 mod probe_utilconf;
 mod probe_webtier;
+mod producer_records;
 mod progress_test;
 mod recovery;
 mod renderer_origin;

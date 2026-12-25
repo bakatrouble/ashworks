@@ -133,9 +133,13 @@ pub(crate) fn mark_unlinked_roots(
 /// (or `:*`) import specs and bare package names to every merged winner in
 /// that package (an over-approximation of "actually reachable"), then run
 /// the shared closure walk. Unresolvable roots surface as link errors.
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
 pub(crate) fn resolve_framework_closure(
     req: &ClosureRequest<'_>,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> Result<FrameworkResolution, ExitCode> {
     let mut framework_scripts: Vec<ash_linker::FrameworkScript> = Vec::new();
     let mut framework_externs: HashSet<String> = HashSet::new();
@@ -174,7 +178,14 @@ pub(crate) fn resolve_framework_closure(
                 traversed.extend(framework_externs.iter().cloned());
             }
             Err(error) => {
-                let _ = writeln!(stderr, "{}: Error: {error}", req.target);
+                let block = DiagnosticBlock::file_line(
+                    req.target,
+                    ReportedSeverity::Error,
+                    error.to_string(),
+                )
+                .with_code(ReportedCode::Link);
+                let _ = writeln!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(records, &block);
                 return Err(ExitCode::from(1));
             }
         }
@@ -217,7 +228,14 @@ pub(crate) fn resolve_framework_closure(
                         );
                     }
                     Err(error) => {
-                        let _ = writeln!(stderr, "{}: Error: {error}", req.target);
+                        let block = DiagnosticBlock::file_line(
+                            req.target,
+                            ReportedSeverity::Error,
+                            error.to_string(),
+                        )
+                        .with_code(ReportedCode::Link);
+                        let _ = writeln!(stderr, "{}", block.render());
+                        super::driver_typed::collect_block(records, &block);
                         return Err(ExitCode::from(1));
                     }
                 }

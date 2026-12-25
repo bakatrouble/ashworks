@@ -9,7 +9,10 @@ use std::sync::{Arc, Mutex};
 
 use crate::cache_hash::Hash64;
 use crate::sanitize_ident;
-use crate::{CompileError, Source, Stage, SubCompilerFailureKind};
+use crate::{
+    CompileError, ReportedCode, ReportedRecord, ReportedSeverity, Source, Stage,
+    SubCompilerFailureKind,
+};
 
 #[must_use]
 pub fn fail(source: &Source, stage: Stage, message: String) -> CompileError {
@@ -23,12 +26,28 @@ pub fn fail_kind(
     message: String,
     kind: SubCompilerFailureKind,
 ) -> CompileError {
+    let display = format!("{stage:?} failed for {}: {message}", source.name);
+    let records = if kind == SubCompilerFailureKind::Other {
+        vec![ReportedRecord {
+            file: Some(source.name.clone()),
+            line: None,
+            column: None,
+            severity: ReportedSeverity::Error,
+            message: display,
+            code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+            found: None,
+            label: None,
+            byte_span: None,
+        }]
+    } else {
+        Vec::new()
+    };
     CompileError::SubCompilerFailed {
         stage,
         source: source.name.clone(),
         message,
         kind,
-        records: Vec::new(),
+        records,
     }
 }
 

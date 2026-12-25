@@ -214,6 +214,7 @@ dependencies = [
  "ash-resolve",
  "ash-swc",
  "rayon",
+ "serde_json",
  "swf",
 ]
 

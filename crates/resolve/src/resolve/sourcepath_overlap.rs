@@ -25,7 +25,7 @@
 use std::path::Path;
 
 use super::sourcepath::{canonical_or_absolute, is_subdirectory_of_index};
-use crate::SourcePath;
+use crate::{ReportedCode, ReportedRecord, ReportedSeverity, SourcePath};
 
 /// `SourcePath.ClasspathOverlap` (`SourcePath.java:611-622`):
 /// `cpath` is the overlapping (new) entry, `directory` the
@@ -37,15 +37,33 @@ pub struct ClasspathOverlap {
 }
 
 impl ClasspathOverlap {
+    /// Typed record for this overlap warning (the log line renders
+    /// from it).
+    #[must_use]
+    pub fn reported_record(&self) -> ReportedRecord {
+        ReportedRecord {
+            file: None,
+            line: None,
+            column: None,
+            severity: ReportedSeverity::Warning,
+            message: format!(
+                "Source path entry, '{}', is a subdirectory of source path entry, '{}'.",
+                self.cpath, self.directory
+            ),
+            code: Some(ReportedCode::Config.as_str().to_string()),
+            found: None,
+            label: None,
+            byte_span: None,
+        }
+    }
+
     /// Java log line shape (`{level}: {message}`, message from
     /// `SourcePathBase.ClasspathOverlap` template,
-    /// `compiler_en.properties:432`).
+    /// `compiler_en.properties:432`), rendered from the typed record.
     #[must_use]
     pub fn display_line(&self) -> String {
-        format!(
-            "Warning: Source path entry, '{}', is a subdirectory of source path entry, '{}'.",
-            self.cpath, self.directory
-        )
+        let record = self.reported_record();
+        format!("Warning: {}", record.message)
     }
 }
 
@@ -240,6 +258,15 @@ impl SourcePath {
         self.warnings
             .iter()
             .map(ClasspathOverlap::display_line)
+            .collect()
+    }
+
+    /// Typed records for [`Self::display_warnings`].
+    #[must_use]
+    pub fn warning_records(&self) -> Vec<ReportedRecord> {
+        self.warnings
+            .iter()
+            .map(ClasspathOverlap::reported_record)
             .collect()
     }
 }

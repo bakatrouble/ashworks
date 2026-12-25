@@ -3,10 +3,11 @@
 //! The CLIs render diagnostics as reference text on the `stderr` writer
 //! threaded through the whole pipeline (no `eprintln!` in either CLI).
 //! That writer is the one collection point: in structured modes the
-//! caller wraps it in [`CaptureWriter`], parses the captured text once
-//! into [`DiagnosticRecord`]s ([`parse_text_diagnostics`]), and renders
-//! both formats from those records ([`render`]). Text mode never wraps
-//! the writer, so its bytes are untouched. See
+//! caller wraps it in [`CaptureWriter`], renders from typed records
+//! carried beside the text ([`render::emit_structured_with_records`]) and
+//! uses the text parser only for producer families still on the legacy
+//! fallback ([`parse_text_diagnostics`]). Text mode never wraps the
+//! writer, so its bytes are untouched. See
 //!  for schemas and gaps.
 //!
 //! Record collection is a seam for per-target documents:

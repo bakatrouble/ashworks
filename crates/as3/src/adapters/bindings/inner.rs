@@ -172,7 +172,7 @@ pub(super) fn collect_wrappers(
     bindings: &[Binding],
     scope_statements: &[Stmt],
     inline_component_scopes: &[Option<Vec<Stmt>>],
-    syntax: &[Vec<(u32, String)>],
+    syntax: &[Vec<super::syntax::BindingSyntax>],
     resolver: &mut ash_asc_semantics::semantics::Resolver,
 ) -> Vec<Option<usize>> {
     let mut wrapper_for: Vec<Option<usize>> = Vec::new();

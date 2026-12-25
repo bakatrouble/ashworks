@@ -3,7 +3,8 @@
 //! for the layout cap).
 
 use super::embed;
-use ash_resolve::{CompileError, Source};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 /// Validate inline `<fx:Style>` / `<mx:Style>` blocks with the
 /// document-mode CSS check (`StyleSheet.parse(mxmlPath, …)` semantics).
@@ -21,17 +22,18 @@ use ash_resolve::{CompileError, Source};
 /// (inline warning diagnostics keep their existing drop behavior).
 #[expect(
     clippy::cognitive_complexity,
+    clippy::too_many_lines,
     reason = "one arm per style-block shape, mirroring SyntaxAnalyzer.analyze(StyleNode)"
 )]
 pub(crate) fn check_mxml_styles(
     source: &Source,
     text: &str,
-) -> (Vec<String>, Result<(), CompileError>) {
+) -> (Vec<DiagnosticBlock>, Result<(), CompileError>) {
     use ash_css::CheckLevel;
     let path = embed::display_path(source);
     let file_lines: Vec<&str> = text.lines().collect();
     // `(surface_on_success, rendered block)` in document order.
-    let mut rendered: Vec<(bool, String)> = Vec::new();
+    let mut rendered: Vec<(bool, DiagnosticBlock)> = Vec::new();
     let mut errors = 0usize;
     for block in style_blocks(text) {
         if let Some((src, src_line)) = &block.source {
@@ -59,9 +61,9 @@ pub(crate) fn check_mxml_styles(
             rendered.push((
                 false,
                 if diag.sac {
-                    embed::css_error_block(&path, &file_lines, diag)
+                    embed::css_error_block_record(&path, &file_lines, diag)
                 } else {
-                    embed::generic_block(&path, &file_lines, diag)
+                    embed::generic_block_record(&path, &file_lines, diag)
                 },
             ));
         }
@@ -69,7 +71,7 @@ pub(crate) fn check_mxml_styles(
             errors += 1;
             rendered.push((
                 false,
-                super::report::stylesheet_parse_error(
+                DiagnosticBlock::stylesheet_parse_error(
                     &path,
                     Some((
                         i32::try_from(tag_line).unwrap_or(i32::MAX),
@@ -78,7 +80,8 @@ pub(crate) fn check_mxml_styles(
                             .copied()
                             .unwrap_or(""),
                     )),
-                ),
+                )
+                .with_code(ReportedCode::Css),
             ));
         }
     }
@@ -125,7 +128,10 @@ pub(crate) fn check_mxml_styles(
                             sac: false,
                             message: format!("Invalid background color: {raw}"),
                         };
-                        rendered.push((false, embed::generic_block(&path, &file_lines, &diag)));
+                        rendered.push((
+                            false,
+                            embed::generic_block_record(&path, &file_lines, &diag),
+                        ));
                         errors += 1;
                     }
                 }

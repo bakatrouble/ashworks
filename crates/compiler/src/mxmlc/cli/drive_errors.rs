@@ -140,6 +140,18 @@ fn render_driver_error(
         let sibling = std::path::Path::new(target).parent()?.join(base);
         std::fs::read_to_string(sibling).ok()
     };
+    let mut typed = Vec::new();
+    error.collect_reported_records(&mut typed);
+    let semantic_records = !typed.is_empty()
+        && typed
+            .iter()
+            .any(|record| record.code.as_deref() != Some("compiler-failure"));
+    if semantic_records
+        && let Some((body, count)) =
+            super::asc_blocks::render_records(&typed, target, text, &file_text)
+    {
+        return (body, count, true);
+    }
     if let Some((body, count)) =
         super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
     {

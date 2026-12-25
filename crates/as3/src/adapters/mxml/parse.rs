@@ -3,8 +3,9 @@
 
 use super::super::embed;
 use crate::adapters::mxml_model::mxml_root_local;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
 use ash_resolve::resolve::probe::record_path_exists;
-use ash_resolve::{CompileError, Source, Stage};
+use ash_resolve::{CompileError, ReportedCode, Source, Stage};
 
 /// Parse MXML with element-level recovery (`parse_all`): every sibling
 /// error is reported in reference order; blocks use the file-level
@@ -28,20 +29,22 @@ pub(super) fn parse_all_mxml(
                     .copied()
                     .unwrap_or("")
             };
-            let blocks: Vec<String> = errors
+            let blocks: Vec<DiagnosticBlock> = errors
                 .iter()
                 .map(|error| {
                     use ash_mxml::parser::ParseError;
                     let message = error.to_string();
-                    match error {
+                    let block = match error {
                         // Xerces `ContentIllegalInProlog` carries this as a
                         // structured error key, not as a substring to match
                         // (`XMLDocumentScannerMMImpl.java:879`).
-                        ParseError::PrologContent => {
-                            format!(
-                                "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
-                            )
-                        }
+                        ParseError::PrologContent => DiagnosticBlock::asc_block(
+                            &path,
+                            1,
+                            1,
+                            "Content is not allowed in prolog.",
+                            first,
+                        ),
                         // CompilerMessage log shape (`col: N:`): the
                         // reserved-PI remap, trailing markup after the
                         // root element, and colon-flagged scanner fatals.
@@ -52,21 +55,15 @@ pub(super) fn parse_all_mxml(
                             col,
                             colon: true,
                             ..
-                        } => super::super::report::embed_block(
+                        } => DiagnosticBlock::embed_block(
                             &path,
                             *line,
                             Some(*col),
-                            &message,
+                            message,
                             excerpt(*line),
                         ),
                         ParseError::MismatchedEnd { line, col, .. } if *line > 0 => {
-                            super::super::report::asc_block(
-                                &path,
-                                *line,
-                                *col,
-                                &message,
-                                excerpt(*line),
-                            )
+                            DiagnosticBlock::asc_block(&path, *line, *col, message, excerpt(*line))
                         }
                         ParseError::ConflictingLanguageNamespace { line, col, .. }
                         | ParseError::InlineSecondRoot { line, col, .. }
@@ -81,33 +78,33 @@ pub(super) fn parse_all_mxml(
                             col,
                             colon: false,
                             ..
-                        } => super::super::report::asc_block(
-                            &path,
-                            *line,
-                            *col,
-                            &message,
-                            excerpt(*line),
-                        ),
+                        } => DiagnosticBlock::asc_block(&path, *line, *col, message, excerpt(*line)),
                         ParseError::PrematureEndOfFile => {
-                            super::super::report::asc_block(&path, 1, 1, &message, excerpt(1))
+                            DiagnosticBlock::asc_block(&path, 1, 1, message, excerpt(1))
                         }
                         ParseError::ClassNameInvalid { line }
                         | ParseError::ClassNameSpecifiedMoreThanOnce { line }
                         | ParseError::DefinitionNameRequired { line }
                         | ParseError::VectorTypeRequired { line }
                         | ParseError::BindingInDeclarations { line, .. }
-                        | ParseError::StateNameRequired { line } => {
-                            super::super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
-                        }
-                        _ => format!("{path}: Error: {error}\n"),
-                    }
+                        | ParseError::StateNameRequired { line } => DiagnosticBlock::generic(
+                            &path,
+                            i32::try_from(*line).unwrap_or(i32::MAX),
+                            false,
+                            message,
+                            &lines,
+                        ),
+                        _ => DiagnosticBlock::file_error(&path, message),
+                    };
+                    block.with_code(ReportedCode::MxmlParse)
                 })
                 .collect();
+            let (body, records) = join_blocks(&blocks);
             Err(CompileError::ReportedDiagnostics {
                 source: source.name.clone(),
-                body: super::super::report::join_blocks(&blocks),
+                body,
                 errors: blocks.len(),
-                records: Vec::new(),
+                records,
             })
         }
     }
@@ -231,14 +228,16 @@ pub(super) fn generate_error(
         // `WrongMXMLNamespace` is logged file-level in `parseMXML`
         // (`InterfaceCompiler.java:667-678` via `ThreadLocalToolkit.log`).
         ref wrong @ ash_mxml::r#gen::GenError::WrongMxmlNamespace { .. } => {
+            let (body, records) = join_blocks(&[DiagnosticBlock::file_error(
+                &embed::display_path(source),
+                wrong.to_string(),
+            )
+            .with_code(ReportedCode::MxmlParse)]);
             CompileError::ReportedDiagnostics {
                 source: source.name.clone(),
-                body: super::super::report::file_error(
-                    &embed::display_path(source),
-                    &wrong.to_string(),
-                ),
+                body,
                 errors: 1,
-                records: Vec::new(),
+                records,
             }
         }
         err => {
@@ -282,16 +281,18 @@ pub(super) fn generate_error(
 pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> {
     let short = short_name(&source.name);
     if !ash_mxml::r#gen::is_valid_identifier(&short) {
+        let (body, records) = join_blocks(&[DiagnosticBlock::file_error(
+            &embed::display_path(source),
+            format!(
+                "Invalid component name '{short}': component name must be legal ActionScript class name."
+            ),
+        )
+        .with_code(ReportedCode::MxmlParse)]);
         return Err(CompileError::ReportedDiagnostics {
             source: source.name.clone(),
-            body: super::super::report::file_error(
-                &embed::display_path(source),
-                &format!(
-                    "Invalid component name '{short}': component name must be legal ActionScript class name."
-                ),
-            ),
+            body,
             errors: 1,
-            records: Vec::new(),
+            records,
         });
     }
     Ok(())

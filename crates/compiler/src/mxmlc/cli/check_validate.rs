@@ -7,10 +7,33 @@
 use std::process::ExitCode;
 
 use ash_config::FlexConfig;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::CompileRequest;
 use super::drive::Driven;
+
+/// Typed `CompiledAsAComponent` warning block (a bare `Warning:` line).
+#[derive(Debug, Clone)]
+pub(crate) struct ComponentWarningBlock(DiagnosticBlock);
+
+impl ComponentWarningBlock {
+    pub(crate) fn new(message: String) -> Self {
+        Self(
+            DiagnosticBlock::pathless_line(ReportedSeverity::Warning, message)
+                .with_code(ReportedCode::PreLink),
+        )
+    }
+
+    pub(crate) fn render(&self) -> String {
+        self.0.render()
+    }
+
+    pub(crate) fn record(&self) -> &ash_resolve::ReportedRecord {
+        self.0.record()
+    }
+}
 
 /// `PreLink.CompiledAsAComponent` warnings (see `component_warn`).
 pub(crate) fn print_component_warnings(
@@ -18,11 +41,15 @@ pub(crate) fn print_component_warnings(
     text: &str,
     args: &MxmlcArgs,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) {
-    for line in
+    for warning in
         super::component_warn::compiled_component_warnings(target, text, &args.swc_rsl.includes)
     {
-        let _ = writeln!(stderr, "{line}");
+        let _ = writeln!(stderr, "{}", warning.render());
+        if let Some(collector) = records {
+            collector.extend(vec![warning.record().clone()]);
+        }
     }
 }
 
@@ -65,9 +92,11 @@ pub(crate) fn validate_only(
         runtime_urls: &driven.runtime_urls,
         reachable: &resolved.reachable,
     };
-    if let Err(code) = super::movie_emit::validate_movie(&movie_request, stdout, stderr) {
+    if let Err(code) =
+        super::movie_emit::validate_movie(&movie_request, stdout, stderr, request.records)
+    {
         return code;
     }
-    print_component_warnings(target, text, args, stderr);
+    print_component_warnings(target, text, args, stderr, request.records);
     ExitCode::SUCCESS
 }

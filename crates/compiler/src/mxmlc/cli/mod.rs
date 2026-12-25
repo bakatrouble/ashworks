@@ -41,6 +41,7 @@ pub mod arg_defs;
 pub mod asc_blocks;
 pub mod assemble;
 mod assemble_roots;
+mod assemble_write;
 pub mod cache_wire;
 pub mod check_validate;
 pub mod closure;

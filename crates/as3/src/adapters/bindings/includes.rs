@@ -1,9 +1,9 @@
 //! Script-body loading for binding validation: `include "..."`
 //! splicing and external `<Script source="...">` bodies.
 
-use super::report;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
 use ash_resolve::resolve::probe::record_path_exists;
-use ash_resolve::{CompileError, Source};
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 /// Splice `include "…"` targets into each inline Script body against
 /// the MXML file's directory. A missing target fails with the
@@ -44,22 +44,24 @@ pub(crate) fn expand_script_includes(
                     .map(|(line, _, message)| (line, message))
                     .collect();
             if !missing.is_empty() {
-                let blocks: Vec<String> = missing
+                let blocks: Vec<DiagnosticBlock> = missing
                     .iter()
                     .map(|(line, message)| {
-                        report::error_line(
+                        DiagnosticBlock::error_line(
                             path,
                             i32::try_from(start_line + line - 1).unwrap_or(i32::MAX),
                             message,
                             lines,
                         )
+                        .with_code(ReportedCode::MxmlScriptSource)
                     })
                     .collect();
+                let (body, records) = join_blocks(&blocks);
                 return Err(CompileError::ReportedDiagnostics {
                     source: source.name.clone(),
-                    body: report::join_blocks(&blocks),
+                    body,
                     errors: blocks.len(),
-                    records: Vec::new(),
+                    records,
                 });
             }
         }

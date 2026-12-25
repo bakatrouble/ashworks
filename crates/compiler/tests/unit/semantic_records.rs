@@ -38,6 +38,18 @@ fn scratch(tag: &str) -> PathBuf {
     dir
 }
 
+fn scratch_with_warnings(tag: &str) -> PathBuf {
+    let dir = scratch(tag);
+    let config = MINIMAL_CONFIG
+        .replace(
+            "<strict>true</strict>",
+            "<strict>true</strict>\n      <show-actionscript-warnings>true</show-actionscript-warnings>\n      <show-binding-warnings>true</show-binding-warnings>",
+        )
+        .replace("</flex-config>", "   <warnings>true</warnings>\n</flex-config>");
+    std::fs::write(dir.join("minimal.xml"), config).expect("write warnings config");
+    dir
+}
+
 fn app_args(dir: &Path, main: &str) -> CompileRequest {
     let mut args = MxmlcArgs::default();
     args.tokens.flexlib = Some(dir.join("frameworks").to_string_lossy().into_owned());
@@ -153,5 +165,56 @@ fn include_origin_semantic_error_remaps_record_coordinates() {
             .contains("Main.as(1): col: 9 Error: Access of undefined property nope."),
         "stderr: {}",
         err.stderr()
+    );
+}
+
+#[test]
+fn text_scanned_deprecation_and_bindable_warnings_carry_records() {
+    let dir = scratch_with_warnings("deprecation");
+    let source = "package {\npublic class D {\npublic function D() { oldF(); }\n\
+[Deprecated(replacement=\"newF\")]\npublic function oldF():void {}\n}\n}\n";
+    std::fs::write(dir.join("D.as"), source).unwrap();
+    let result =
+        compile_typed(&app_args(&dir, "D.as")).expect("deprecation warning compile succeeds");
+    let record = result
+        .diagnostics
+        .iter()
+        .find(|record| record.code.as_deref() == Some("deprecation-warning"))
+        .expect("deprecation-warning record");
+    assert_eq!(record.severity, Severity::Warning);
+    assert_eq!(
+        record.message,
+        "'oldF' has been deprecated.  Please use 'newF'."
+    );
+    assert_eq!(record.line, Some(3));
+    assert!(
+        result
+            .stderr
+            .contains("Warning: 'oldF' has been deprecated."),
+        "stderr: {}",
+        result.stderr
+    );
+
+    let dir = scratch_with_warnings("bindable");
+    let source = "package {\n[Bindable]\npublic class B {\n[Bindable]\npublic var x:int;\n}\n}\n";
+    std::fs::write(dir.join("B.as"), source).unwrap();
+    let result = compile_typed(&app_args(&dir, "B.as")).expect("bindable warning compile succeeds");
+    let record = result
+        .diagnostics
+        .iter()
+        .find(|record| record.code.as_deref() == Some("bindable-warning"))
+        .expect("bindable-warning record");
+    assert_eq!(record.severity, Severity::Warning);
+    assert_eq!(
+        record.message,
+        "Class already marked [Bindable]; property-level [Bindable] is redundant and will be ignored."
+    );
+    assert_eq!(record.line, Some(5));
+    assert!(
+        result
+            .stderr
+            .contains("property-level [Bindable] is redundant"),
+        "stderr: {}",
+        result.stderr
     );
 }

@@ -224,11 +224,16 @@ pub(super) fn get_extra_sources(
 /// the way Java's logger prints a source-less `CompilerMessage`
 /// (`Error: <message>`, cf. the resource-bundle arm's rendering).
 fn unresolved(source: &str, message: &str) -> CompileError {
+    use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+    use ash_resolve::ReportedCode;
+    let (body, records) = join_blocks(&[
+        DiagnosticBlock::pathless_error(message).with_code(ReportedCode::ResourceBundle)
+    ]);
     CompileError::ReportedDiagnostics {
         source: source.to_string(),
-        body: format!("Error: {message}\n"),
+        body,
         errors: 1,
-        records: Vec::new(),
+        records,
     }
 }
 

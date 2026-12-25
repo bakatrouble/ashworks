@@ -11,6 +11,7 @@
 //! `generate` time.
 
 pub mod codegen;
+pub mod diag;
 pub mod mxml_class;
 pub mod prelink;
 pub mod report;

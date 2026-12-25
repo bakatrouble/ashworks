@@ -17,6 +17,7 @@
 use std::collections::HashMap;
 
 use ash_asc_parser::ast::{PackageItem, Stmt, StmtKind};
+use ash_asc_parser::diag::AscCode;
 
 /// One declared Script variable: resolved type spelling, `[Bindable]`
 /// presence, and const-ness (the `DataBindingFirstPassEvaluator`
@@ -305,7 +306,7 @@ pub(crate) fn chain_typing_error(
     root_type: Option<&str>,
     tables: &ash_resolve::resolve::AbcMemberTables<'_>,
     cache: &ash_resolve::resolve::AbcCache,
-) -> Option<String> {
+) -> Option<(String, AscCode)> {
     let mut current: Option<String> = root_type.map(ToString::to_string);
     for segment in &chain.segments {
         let owner = current?;
@@ -325,10 +326,13 @@ pub(crate) fn chain_typing_error(
                 } else if info.methods.contains(name) || owner_is_dynamic(&owner, tables) {
                     return None;
                 } else {
-                    return Some(format!(
-                        "Access of possibly undefined property {name} through a reference \
-                         with static type {}.",
-                        display_type(&owner)
+                    return Some((
+                        format!(
+                            "Access of possibly undefined property {name} through a reference \
+                             with static type {}.",
+                            display_type(&owner)
+                        ),
+                        AscCode::StrictUndefinedProperty,
                     ));
                 }
             }
@@ -344,10 +348,13 @@ pub(crate) fn chain_typing_error(
                 } else if owner_is_dynamic(&owner, tables) {
                     return None;
                 } else {
-                    return Some(format!(
-                        "Call to a possibly undefined method {name} through a reference \
-                         with static type {}.",
-                        display_type(&owner)
+                    return Some((
+                        format!(
+                            "Call to a possibly undefined method {name} through a reference \
+                             with static type {}.",
+                            display_type(&owner)
+                        ),
+                        AscCode::UndefinedMethod,
                     ));
                 }
             }

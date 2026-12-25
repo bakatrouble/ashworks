@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use super::stage_parallel;
 use super::unit_setup;
 use crate::{CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SymbolTable};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
 
 /// Inheritance-graph name normalization: `:`-less names borrow (no
 /// allocation); `:` names map to the dotted form exactly as the
@@ -247,11 +248,16 @@ impl Driver<'_> {
                 .collect();
             let mut first = None;
             for name in &missing {
+                let (body, records) = join_blocks(&[DiagnosticBlock::file_error(
+                    name,
+                    "The definition is in circular inheritance.",
+                )
+                .with_code(ash_resolve::ReportedCode::Link)]);
                 let error = CompileError::ReportedDiagnostics {
                     source: name.clone(),
-                    body: format!("{name}: Error: The definition is in circular inheritance.\n"),
+                    body,
                     errors: 1,
-                    records: Vec::new(),
+                    records,
                 };
                 self.errors.push(error.clone());
                 self.errored_units.insert(name.clone());

@@ -13,6 +13,8 @@ use super::{fail, sanitize_ident};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use ash_as3::adapters::embed;
 use ash_as3::asc_lower::finish_generate_with;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::ReportedCode;
 
 /// `FXGCompiler` codegen path (slot [`CompilerSlot::Fxg`]).
 #[derive(Debug, Default)]
@@ -140,28 +142,34 @@ impl SubCompiler for FxgAdapter {
         match ash_media::validate_fxg(text.as_bytes()) {
             Ok(validation) => {
                 for warning in &validation.warnings {
-                    unit.diags.push_text(super::report::warn_col(
-                        &path,
-                        warning.line,
-                        warning.col,
-                        &warning.message,
-                        &excerpt_for(&lines, warning.line),
-                    ));
+                    unit.diags.push_diag(
+                        DiagnosticBlock::warn_col(
+                            &path,
+                            warning.line,
+                            warning.col,
+                            &warning.message,
+                            &excerpt_for(&lines, warning.line),
+                        )
+                        .with_code(ReportedCode::Fxg)
+                        .into_unit_diag(),
+                    );
                 }
             }
             Err(error) => {
-                let block = super::report::embed_block(
+                let block = DiagnosticBlock::embed_block(
                     &path,
                     error.line,
                     Some(error.col),
-                    &format!("FXG parse exception: {}", error.message),
+                    format!("FXG parse exception: {}", error.message),
                     &excerpt_for(&lines, error.line),
-                );
+                )
+                .with_code(ReportedCode::Fxg);
+                let (body, records) = join_blocks(std::slice::from_ref(&block));
                 return Err(CompileError::ReportedDiagnostics {
                     source: source.name.clone(),
-                    body: super::report::join_blocks(std::slice::from_ref(&block)),
+                    body,
                     errors: 1,
-                    records: Vec::new(),
+                    records,
                 });
             }
         }

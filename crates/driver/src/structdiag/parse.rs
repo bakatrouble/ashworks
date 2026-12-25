@@ -23,9 +23,16 @@
 //!   of multi-line blocks carry no header token in the covered
 //!   renderers and are skipped; a source line that itself matched the
 //!   full header grammar would be misread; this is accepted.
-//! * `code` is always `None` here: by the time text reaches the CLI
-//!   writer the typed codes (`AscCode`, `DiagKind`) have been flattened
-//!   away. Typed conversions live on [`DiagnosticRecord`].
+//! * `code` is always `None` for text-parsed records: the typed codes
+//!   (`AscCode`, `DiagKind`, adapter family ids) arrive on the typed
+//!   [`ReportedRecord`] slice carried beside the text and overlay their
+//!   parsed counterparts.
+//!
+//! Legacy fallback scope: this parser is only needed for direct CLI
+//! usage/config lines, CLI link/output failures not carrying a typed
+//! record, SWC library-load diagnostics, and `compc` library errors.
+//! Adapter, analyzer, validation, warning and compiler-stage families
+//! emit typed records directly ([`DiagnosticRecord::from_reported`]).
 
 use ash_resolve::{ReportedRecord, ReportedSeverity};
 

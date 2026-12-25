@@ -121,6 +121,7 @@ fn load_driver_config(
     locale_override: Option<&[LocaleOccurrence]>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> Result<LoadedDriverConfig, ExitCode> {
     // File-spec check needs the target; but the reference loads the default
     // config first (Loading line) even when the spec is missing.
@@ -188,6 +189,7 @@ fn load_driver_config(
         raw,
         stdout,
         stderr,
+        records,
     )
 }
 
@@ -269,23 +271,33 @@ pub(crate) fn run_after_parse(
     {
         return code;
     }
-    let (config, config_texts, config_paths, targets) =
-        match load_driver_config(parsed, tokens, raw, locale_override, stdout, stderr) {
-            Ok(loaded) => loaded,
-            Err(code) => return code,
-        };
+    let (config, config_texts, config_paths, targets) = match load_driver_config(
+        parsed,
+        tokens,
+        raw,
+        locale_override,
+        stdout,
+        stderr,
+        records,
+    ) {
+        Ok(loaded) => loaded,
+        Err(code) => return code,
+    };
     // Early CLI/config commit validation (reference `processConfiguration`
     // order): `Loading` is already on stdout, so failures add `StartMessage`
     // there and `{source}: Error: {body}` + the help suffix on stderr.
-    if let Err(line) = super::validate::validate_cli(parsed, &config, &config_texts) {
+    if let Err(err) = super::validate::validate_cli(parsed, &config, &config_texts) {
+        let block = err.block();
         let _ = write!(stdout, "{}", super::help::start_message());
-        let _ = writeln!(stderr, "{line}");
+        let _ = writeln!(stderr, "{}", block.render());
+        super::driver_typed::collect_block(records, &block);
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
         return ExitCode::from(1);
     }
     if let Some(line) = super::validate_stage::include_library_error(parsed) {
         let _ = write!(stdout, "{}", super::help::start_message());
-        let _ = writeln!(stderr, "{line}");
+        let _ = writeln!(stderr, "{}", line.render());
+        super::driver_typed::collect_block(records, &line);
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
         return ExitCode::from(1);
     }

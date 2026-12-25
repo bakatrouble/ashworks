@@ -1,9 +1,12 @@
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
+use super::SwfMeta;
+
 /// Parse one `[SWF(...)]` metadata block out of source text (AS3 attribute
 /// or MXML `fx:Script` content — the scan is textual either way). Returns
 /// the first complete block's key/value pairs; quote-aware, `None` when
 /// absent or unterminated.
-use super::SwfMeta;
-
 #[must_use]
 pub fn probe_swf_meta(text: &str) -> SwfMeta {
     let mut meta = SwfMeta::default();
@@ -120,7 +123,7 @@ fn split_top_level(text: &str, sep: char) -> Vec<String> {
 /// for ${attribute}.`, exit 1 with no output). Mirrors `Integer.parseInt`
 /// (optional sign, ASCII digits, 32-bit range — no hex, no whitespace).
 #[must_use]
-pub fn validate_swf_numbers(meta: &SwfMeta) -> Option<String> {
+pub fn validate_swf_numbers(meta: &SwfMeta) -> Option<DiagnosticBlock> {
     let keys = [
         ("scriptRecursionLimit", &meta.script_recursion_limit),
         ("scriptTimeLimit", &meta.script_time_limit),
@@ -130,9 +133,13 @@ pub fn validate_swf_numbers(meta: &SwfMeta) -> Option<String> {
         if let Some(text) = value
             && text.parse::<i32>().is_err()
         {
-            return Some(format!(
-                "Error: Could not parse '{text}' as a number for {key}."
-            ));
+            return Some(
+                DiagnosticBlock::pathless_line(
+                    ash_resolve::ReportedSeverity::Error,
+                    format!("Could not parse '{text}' as a number for {key}."),
+                )
+                .with_code(ReportedCode::Validation),
+            );
         }
     }
     None

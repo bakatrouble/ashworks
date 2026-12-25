@@ -125,9 +125,7 @@ pub(crate) fn compile_scripts(
         ),
     };
     if !ns_errors.is_empty() {
-        for line in &ns_errors {
-            let _ = writeln!(stderr, "{line}");
-        }
+        super::diagnostics::emit_compat_errors(&ns_errors, stderr, request.records);
         return Err(ExitCode::from(1));
     }
 
@@ -251,9 +249,15 @@ pub(crate) fn compile_scripts(
     for warning in &driver.warnings {
         let _ = writeln!(stderr, "{warning}\n");
     }
+    if let Some(collector) = request.records {
+        collector.extend(driver.warning_records.clone());
+    }
     for unit in &link_input.units {
         for diag in &unit.diags {
             let _ = writeln!(stderr, "{diag}");
+            if let (Some(collector), Some(record)) = (request.records, diag.record()) {
+                collector.extend(vec![record.clone()]);
+            }
         }
     }
     let link_driven = Driven {
@@ -278,7 +282,14 @@ pub(crate) fn compile_scripts(
     ) {
         Ok(units) => units,
         Err(message) => {
-            let _ = writeln!(stderr, "{target}: Error: {message}");
+            let block = ash_prelink::diag::DiagnosticBlock::file_line(
+                target,
+                ash_resolve::ReportedSeverity::Error,
+                message,
+            )
+            .with_code(ash_resolve::ReportedCode::Link);
+            let _ = writeln!(stderr, "{}", block.render());
+            super::driver_typed::collect_block(request.records, &block);
             return Err(ExitCode::from(1));
         }
     };
@@ -303,6 +314,7 @@ pub(crate) fn compile_scripts(
             forced_externs: &forced_externs,
         },
         stderr,
+        request.records,
     )?;
     let framework_linked: HashSet<String> = resolution
         .framework_scripts

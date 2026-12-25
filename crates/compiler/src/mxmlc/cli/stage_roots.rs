@@ -7,7 +7,10 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use ash_config::TokenContext;
-use ash_resolve::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{
+    NamespaceManifests, ReportedCode, ReportedSeverity, Source, SourcePath, SwcLibpath, SymbolTable,
+};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::diagnostics;
@@ -82,6 +85,7 @@ pub(crate) fn check_package_rule(
     mime: &str,
     text: &str,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     if mime != ash_resolve::mime::AS {
         return Ok(());
@@ -102,10 +106,14 @@ pub(crate) fn check_package_rule(
                 // file (they precede the package check in phase 1).
                 return Ok(());
             }
-            let _ = writeln!(
-                stderr,
-                "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
-            );
+            let block = DiagnosticBlock::file_line(
+                target,
+                ReportedSeverity::Error,
+                format!("A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."),
+            )
+            .with_code(ReportedCode::Validation);
+            let _ = writeln!(stderr, "{}", block.render());
+            super::driver_typed::collect_block(records, &block);
             let stem = Path::new(target)
                 .file_stem()
                 .map_or_default(|stem| stem.to_string_lossy().into_owned());
@@ -114,10 +122,14 @@ pub(crate) fn check_package_rule(
                 .and_then(|(_, visible)| visible.first())
                 .filter(|name| !stem.is_empty() && stem != **name);
             if let Some(name) = stem_mismatch_name {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: A file found in a source-path '{stem}' must have the same name as the class definition inside the file '{name}'."
-                );
+                let block = DiagnosticBlock::file_line(
+                    target,
+                    ReportedSeverity::Error,
+                    format!("A file found in a source-path '{stem}' must have the same name as the class definition inside the file '{name}'."),
+                )
+                .with_code(ReportedCode::Validation);
+                let _ = writeln!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(records, &block);
                 return Err(ExitCode::from(2));
             }
             return Err(ExitCode::from(1));
@@ -193,7 +205,7 @@ pub(crate) fn sort_theme_roots(
 pub(crate) struct Staged {
     pub(crate) extra: staging::ExtraConfig,
     pub(crate) locales: Vec<String>,
-    pub(crate) pre_probe: Vec<String>,
+    pub(crate) pre_probe: Vec<DiagnosticBlock>,
     pub(crate) roots: Vec<Source>,
     pub(crate) theme_files: Vec<PathBuf>,
     pub(crate) libpath: Option<SwcLibpath>,

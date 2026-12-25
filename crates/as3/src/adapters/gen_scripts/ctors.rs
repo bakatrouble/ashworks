@@ -1,12 +1,14 @@
 //! Multiple-constructor diagnostics for generated documents.
 
-use super::super::{embed, report};
+use super::super::embed;
 use super::{GeneratedScriptInput, ScriptSegment};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 
 pub(super) fn multiple_constructor_blocks(
     input: &GeneratedScriptInput<'_>,
     segments: &[ScriptSegment],
-) -> Option<Vec<String>> {
+) -> Option<Vec<DiagnosticBlock>> {
     use ash_asc_parser::ast::{PackageItem, StmtKind};
     let mut blocks = Vec::new();
     let path = embed::display_path(input.source);
@@ -43,13 +45,16 @@ pub(super) fn multiple_constructor_blocks(
                     + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX);
                 // Flex `CompilerMessage` formatting (single space),
                 // unlike the two-space ASC diagnostic format.
-                blocks.push(report::generic(
-                    &path,
-                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                    false,
-                    "Multiple constructor definitions found. Constructor may not be defined in <Script/> code.",
-                    &lines,
-                ));
+                blocks.push(
+                    DiagnosticBlock::generic(
+                        &path,
+                        i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                        false,
+                        "Multiple constructor definitions found. Constructor may not be defined in <Script/> code.",
+                        &lines,
+                    )
+                    .with_code(ReportedCode::GeneratedCode),
+                );
             }
         }
     }

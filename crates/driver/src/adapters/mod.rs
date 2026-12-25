@@ -7,7 +7,6 @@
 //! [`ash_resolve::api::SubCompiler`] in the matching
 //! [`ash_resolve::CompilerSlot`].
 
-use ash_prelink::report;
 pub(crate) use ash_resolve::adapter_support::{ParseMemo, fail, file_stem, memo_text_key};
 pub(crate) use ash_resolve::sanitize_ident;
 

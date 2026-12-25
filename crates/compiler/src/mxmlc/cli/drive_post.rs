@@ -5,7 +5,8 @@
 use std::process::ExitCode;
 
 use ash_driver::LinkInput;
-use ash_resolve::{CompilationUnit, GeneratedKind, SymbolTable};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{CompilationUnit, GeneratedKind, ReportedCode, SymbolTable};
 
 use super::framework;
 
@@ -44,16 +45,21 @@ fn unit_display_path(source_name: &str, target: &str) -> String {
 
 /// Post-driver diagnostics (reference exit == `Error:` line count):
 /// the pre-probe lines plus one error per unsatisfied unit dependency.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "post-driver diagnostics thread target, symbols, compat and record sink inputs"
+)]
 pub(crate) fn check_post_diagnostics(
-    pre_probe: Vec<String>,
+    pre_probe: Vec<DiagnosticBlock>,
     link_input: &LinkInput,
     target: &str,
     symbols: &SymbolTable,
     offenders: &[(String, String)],
     compat_version: &str,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
-    let mut errors: Vec<String> = Vec::new();
+    let mut errors: Vec<DiagnosticBlock> = Vec::new();
     errors.extend(pre_probe);
     // `Versions` dependency check: a depended-on definition whose SWC
     // minimum-supported-version exceeds the compatibility version errors
@@ -83,10 +89,13 @@ pub(crate) fn check_post_diagnostics(
                 };
                 let shown_loc = super::asc_blocks::display_path(loc.as_str());
                 let message = format!(
-                    "{display}: Error: The dependency {dotted} from {shown_loc} has a minimum supported version of {min}, which is higher than the compatibility version, {compat_version}."
+                    "The dependency {dotted} from {shown_loc} has a minimum supported version of {min}, which is higher than the compatibility version, {compat_version}."
                 );
                 if seen.insert(message.clone()) {
-                    errors.push(message);
+                    errors.push(
+                        DiagnosticBlock::file_error(&display, message)
+                            .with_code(ReportedCode::Link),
+                    );
                 }
             }
         }
@@ -106,14 +115,22 @@ pub(crate) fn check_post_diagnostics(
         for dep in &unit.deps.list {
             let dotted = dep.name.to_string();
             if !framework::dep_satisfied(&dotted, &imports, symbols, &link_input.units) {
-                errors.push(format!(
-                    "{target}: Error: Definition {dotted} could not be found."
-                ));
+                errors.push(
+                    DiagnosticBlock::file_error(
+                        target,
+                        format!("Definition {dotted} could not be found."),
+                    )
+                    .with_code(ReportedCode::Link),
+                );
             }
         }
     }
     if !errors.is_empty() {
-        let _ = write!(stderr, "{}", render_post_diagnostic_blocks(&errors));
+        super::driver_typed::collect_blocks(records, &errors);
+        for error in &errors {
+            let _ = write!(stderr, "{}", error.render());
+            let _ = writeln!(stderr);
+        }
         return Err(ExitCode::from(
             u8::try_from(errors.len() % 256).unwrap_or(u8::MAX),
         ));

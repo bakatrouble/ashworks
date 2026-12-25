@@ -17,10 +17,11 @@ use ash_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
+use ash_prelink::diag::DiagnosticBlock;
 use ash_resolve::resolve::{
     AbcCache, AbcMemberTables, component_info, component_info_with_sources,
 };
-use ash_resolve::{Source, SourcePath, SymbolTable};
+use ash_resolve::{ReportedCode, Source, SourcePath, SymbolTable};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the parse1 definition set for existence checks.
 #[derive(Debug, Clone)]
@@ -67,7 +68,7 @@ pub fn collect_component_model(
     doc: &ash_mxml::dom::Document,
     symbols: &SymbolTable,
     source_path: Option<&SourcePath>,
-) -> (Vec<ash_mxml::r#gen::ValidationError>, Vec<String>) {
+) -> (Vec<ash_mxml::r#gen::ValidationError>, Vec<DiagnosticBlock>) {
     let check = source_path.map(|path| {
         let path = path.clone();
         let probe = move |qname: &str| matches!(path.find_file(qname), Ok(Some(_))); // duplicates are misses (`hasDefinition` catch, `SourcePath.java:207-209`)
@@ -208,7 +209,19 @@ pub fn collect_component_model(
     // body on failure (unit diagnostics do not survive a parse1 abort).
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
-    let warning_blocks = super::report::warning_blocks(&path, &lines, &builder_warnings);
+    let warning_blocks = builder_warnings
+        .iter()
+        .map(|(line, message)| {
+            DiagnosticBlock::generic(
+                &path,
+                i32::try_from(*line).unwrap_or(i32::MAX),
+                true,
+                message,
+                &lines,
+            )
+            .with_code(ReportedCode::MxmlValidation)
+        })
+        .collect();
     // Post-validation enrichment (builder diags unchanged).
     super::mxml::renderer_units::harvest_post_validation_views(
         doc,
@@ -321,31 +334,7 @@ pub fn render_validation_errors(
     text: &str,
     errors: &[ash_mxml::r#gen::ValidationError],
 ) -> ash_resolve::CompileError {
-    let path = super::embed::display_path(source);
-    let lines: Vec<&str> = text.lines().collect();
-    let mut blocks = Vec::with_capacity(errors.len());
-    for error in errors {
-        // Line 0 is the file-level shape (`{path}: Error: {msg}`, no
-        // excerpt — e.g. the language-version error above).
-        if error.line == 0 {
-            blocks.push(format!("{path}: Error: {}\n", error.message));
-            continue;
-        }
-        let excerpt = lines
-            .get(error.line.saturating_sub(1) as usize)
-            .copied()
-            .unwrap_or("");
-        blocks.push(format!(
-            "{}({}): Error: {}\n\n{}\n",
-            path, error.line, error.message, excerpt
-        ));
-    }
-    ash_resolve::CompileError::ReportedDiagnostics {
-        source: source.name.clone(),
-        body: super::report::join_blocks(&blocks),
-        errors: blocks.len(),
-        records: Vec::new(),
-    }
+    super::mxml_validation::render_validation_errors(source, text, errors)
 }
 
 /// Root tag local name of an MXML document (`Application` for `<s:Application …>`), or `None` for tag-less roots. Used by PreLink to decide the loader shape.

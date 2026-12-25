@@ -5,9 +5,9 @@
 
 use ash_mxml::dom::Node;
 
-use super::gen_errors::collect_scripts;
-use super::{embed, report};
-use ash_resolve::{CompileError, Source};
+use super::{embed, gen_errors::collect_scripts};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks, push_blocks};
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 mod ctors;
 pub(super) mod import_gate;
@@ -95,11 +95,12 @@ pub(crate) fn check_generated_scripts(
     // code, which embeds after the generated constructor) errors
     // and pre-empts the ASC analysis diagnostics.
     if let Some(blocks) = ctors::multiple_constructor_blocks(&input, &segments) {
+        let (body, records) = join_blocks(&blocks);
         return Err(CompileError::ReportedDiagnostics {
             source: input.source.name.clone(),
             errors: blocks.len(),
-            body: report::join_blocks(&blocks),
-            records: Vec::new(),
+            body,
+            records,
         });
     }
     render_script_diagnostics(
@@ -226,11 +227,18 @@ fn render_script_diagnostics(
     );
     let path = embed::display_path(input.source);
     let lines: Vec<&str> = input.text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
-    let mut import_blocks: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
+    let mut import_blocks: Vec<DiagnosticBlock> = Vec::new();
     let mut seen_import_pkgs: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut warning_blocks: Vec<String> = Vec::new();
+    let mut warning_blocks: Vec<DiagnosticBlock> = Vec::new();
     let mut last_by_line: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
+    let code_for = |code: ash_asc_parser::diag::AscCode| {
+        if code == ash_asc_parser::diag::AscCode::Uncoded {
+            ReportedCode::GeneratedCode.as_str().to_string()
+        } else {
+            code.as_str().to_string()
+        }
+    };
     for diag in &resolution.diagnostics {
         let is_error = diag.severity == ash_asc_semantics::semantics::Severity::Error;
         let is_lint_warning =
@@ -281,12 +289,16 @@ fn render_script_diagnostics(
                 } else {
                     -1
                 };
-                import_blocks.push(report::error_line(
-                    &path,
-                    anchor,
-                    &format!("Definition {pkg} could not be found."),
-                    &lines,
-                ));
+                import_blocks.push(
+                    DiagnosticBlock::error_line(
+                        &path,
+                        anchor,
+                        format!("Definition {pkg} could not be found."),
+                        &lines,
+                    )
+                    .with_code_id(Some(code_for(diag.code)))
+                    .with_span(diag.span.offset, diag.span.end()),
+                );
             }
             continue;
         }
@@ -333,20 +345,28 @@ fn render_script_diagnostics(
         }
         last_by_line.insert(mxml_line, message.to_string());
         if is_error {
-            blocks.push(report::error_line(
-                &path,
-                i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                message,
-                &lines,
-            ));
+            blocks.push(
+                DiagnosticBlock::error_line(
+                    &path,
+                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                    message,
+                    &lines,
+                )
+                .with_code_id(Some(code_for(diag.code)))
+                .with_span(diag.span.offset, diag.span.end()),
+            );
         } else {
-            warning_blocks.push(report::generic(
-                &path,
-                i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                true,
-                message,
-                &lines,
-            ));
+            warning_blocks.push(
+                DiagnosticBlock::generic(
+                    &path,
+                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                    true,
+                    message,
+                    &lines,
+                )
+                .with_code_id(Some(code_for(diag.code)))
+                .with_span(diag.span.offset, diag.span.end()),
+            );
         }
     }
     // Workflow gating: generated-import resolution failures are
@@ -356,23 +376,25 @@ fn render_script_diagnostics(
     // cascaded possibly-undefined uses through the broken imports).
     if !import_blocks.is_empty() {
         let errors = import_blocks.len();
+        let (body, records) = join_blocks(&import_blocks);
         return Err(CompileError::ReportedDiagnostics {
             source: input.source.name.clone(),
-            body: report::join_blocks(&import_blocks),
+            body,
             errors,
-            records: Vec::new(),
+            records,
         });
     }
     if blocks.is_empty() {
         // The Lint pass runs only with a clean ConstantEvaluator pass
         // (`As3Compiler.java:792-811`): warnings surface only if no error fired.
-        unit.diags.extend_texts(warning_blocks);
+        push_blocks(&mut unit.diags, warning_blocks);
         return Ok(());
     }
+    let (body, records) = join_blocks(&blocks);
     Err(CompileError::ReportedDiagnostics {
         source: input.source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors: blocks.len(),
-        records: Vec::new(),
+        records,
     })
 }

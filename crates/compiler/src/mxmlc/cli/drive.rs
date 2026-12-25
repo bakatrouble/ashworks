@@ -81,7 +81,7 @@ pub(crate) fn run_driver(
         pending_warnings,
     } = staged;
 
-    pre_driver_checks(target, text, &symbols, stderr)?;
+    pre_driver_checks(target, text, &symbols, stderr, request.records)?;
 
     let keep_config = super::drive_keep_config::keep_config_for(
         request,
@@ -183,11 +183,22 @@ pub(crate) fn run_driver(
             for warning in &driver.warnings {
                 let _ = writeln!(stderr, "{warning}\n");
             }
+            if let Some(collector) = request.records {
+                collector.extend(driver.warning_records.clone());
+            }
+            super::driver_typed::collect_blocks(request.records, &pre_probe);
+            let pre_probe_strings: Vec<String> = pre_probe
+                .iter()
+                .map(|block| {
+                    let rendered = block.render();
+                    rendered.strip_suffix('\n').unwrap_or(&rendered).to_string()
+                })
+                .collect();
             let mapped = super::drive_errors::map_driver_error(
                 &error,
                 target,
                 text,
-                pre_probe,
+                pre_probe_strings,
                 request.args.diagnostics_extras.effective_max_errors(),
                 stdout,
                 stderr,
@@ -220,12 +231,15 @@ pub(crate) fn run_driver(
     for warning in &driver.warnings {
         let _ = writeln!(stderr, "{warning}\n");
     }
+    if let Some(collector) = request.records {
+        collector.extend(driver.warning_records.clone());
+    }
     // Buffered stage lint warnings print only on a clean driver
     // compile (the reference Lint pass is skipped on errored units).
     for warning in &pending_warnings {
         let _ = writeln!(stderr, "{warning}");
     }
-    print_unit_diagnostics(&link_input, stderr);
+    print_unit_diagnostics(&link_input, request.records, stderr);
     super::drive_post::check_post_diagnostics(
         pre_probe,
         &link_input,
@@ -233,6 +247,7 @@ pub(crate) fn run_driver(
         &symbols,
         &swc_version_offenders,
         &compat_version,
+        request.records,
         stderr,
     )?;
 
@@ -257,10 +272,17 @@ pub(crate) fn run_driver(
 /// which reports warnings regardless of later errors). Printing
 /// here — not at assemble time — keeps them visible when
 /// `check_post_diagnostics` short-circuits the compile.
-fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Write) {
+fn print_unit_diagnostics(
+    link_input: &LinkInput,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
+    stderr: &mut dyn std::fmt::Write,
+) {
     for unit in &link_input.units {
         for diag in &unit.diags {
             let _ = writeln!(stderr, "{diag}");
+            if let (Some(collector), Some(record)) = (records, diag.record()) {
+                collector.extend(vec![record.clone()]);
+            }
         }
     }
 }
@@ -280,20 +302,25 @@ fn pre_driver_checks(
     text: &str,
     symbols: &SymbolTable,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     if target.to_ascii_lowercase().ends_with(".mxml") {
         let errs = super::root_text::root_text_errors(target, text);
         if !errs.is_empty() {
             for err in &errs {
-                let _ = writeln!(stderr, "{err}");
+                let _ = writeln!(stderr, "{}", err.render());
+                super::driver_typed::collect_block(records, err);
             }
             return Err(ExitCode::from(u8::try_from(errs.len()).unwrap_or(u8::MAX)));
         }
     }
-    if let Some((body, count)) =
+    if let Some((body, count, typed)) =
         super::validate_stage::managed_definition_errors(target, text, symbols)
     {
         let _ = write!(stderr, "{body}");
+        if let Some(collector) = records {
+            collector.extend(typed);
+        }
         return Err(ExitCode::from(count));
     }
     Ok(())

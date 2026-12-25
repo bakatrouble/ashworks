@@ -22,9 +22,10 @@ use std::collections::HashMap;
 use ash_asc_parser::ast::{PackageItem, Stmt, StmtKind};
 
 use super::chain::{Chain, Segment, parse_chain, script_vars};
-use super::report;
 use super::scrape::Binding;
 use super::text;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 
 /// Binding warnings in reference order: `<fx:Binding>` chains first
 /// (source, then destination when two-way), then attribute bindings
@@ -37,7 +38,7 @@ pub(crate) fn binding_warnings(
     script_programs: &[ash_asc_parser::ast::Program],
     symbols: &ash_resolve::SymbolTable,
     show_binding_warnings: bool,
-) -> Vec<String> {
+) -> Vec<DiagnosticBlock> {
     // `-compiler.show-binding-warnings=false` silences the whole
     // first pass's warning family (segment `UnableToDetectChanges`
     // at `DataBindingFirstPassEvaluator.java:1033` and the
@@ -47,14 +48,17 @@ pub(crate) fn binding_warnings(
         return Vec::new();
     }
     let mut out = Vec::new();
-    let warn = |out: &mut Vec<String>, line: u32, message: String| {
-        out.push(report::generic(
-            path,
-            i32::try_from(line).unwrap_or(i32::MAX),
-            true,
-            &message,
-            lines,
-        ));
+    let warn = |out: &mut Vec<DiagnosticBlock>, line: u32, message: String| {
+        out.push(
+            DiagnosticBlock::generic(
+                path,
+                i32::try_from(line).unwrap_or(i32::MAX),
+                true,
+                &message,
+                lines,
+            )
+            .with_code(ReportedCode::Binding),
+        );
     };
     let mut xml_roots = text::scrape_xml_ids(text);
     for program in script_programs {
@@ -113,8 +117,8 @@ pub(crate) fn binding_warnings(
 /// not XML/XMLList-typed (`UnableToDetectSquareBracketChanges`,
 /// `DataBindingFirstPassEvaluator.java:538-551`).
 fn bracket_warnings(
-    out: &mut Vec<String>,
-    warn: &dyn Fn(&mut Vec<String>, u32, String),
+    out: &mut Vec<DiagnosticBlock>,
+    warn: &dyn Fn(&mut Vec<DiagnosticBlock>, u32, String),
     line: u32,
     expr: &str,
     xml_roots: &[String],

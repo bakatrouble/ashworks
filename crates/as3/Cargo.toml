@@ -22,6 +22,7 @@ ash-media = { workspace = true }
 ash-mxml = { workspace = true }
 ash-prelink = { workspace = true }
 rayon = { workspace = true }
+serde_json = { workspace = true }
 swf = { workspace = true }
 
 [lints]

@@ -7,9 +7,26 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use ash_driver::adapters::xfl;
+use ash_prelink::diag::DiagnosticBlock;
 use ash_resolve::abc_emit::EmitOptions;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::compile::{CompileRequest, derived_output};
+use super::driver_typed::{DiagnosticCollector, collect_block};
+
+/// Emit an XFL file-scoped error and collect its typed record.
+fn emit_xfl_error(
+    target: &str,
+    message: impl Into<String>,
+    stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
+    code: ReportedCode,
+) {
+    let block =
+        DiagnosticBlock::file_line(target, ReportedSeverity::Error, message).with_code(code);
+    let _ = writeln!(stderr, "{}", block.render());
+    collect_block(records, &block);
+}
 
 /// `.xfl`/`.fla` archives and loose package directories carrying a
 /// `DOMDocument.xml` are XFL targets. Everything else keeps the reference
@@ -24,74 +41,6 @@ pub(crate) fn is_xfl_target(target: &str) -> bool {
     {
         Some("xfl" | "fla") => true,
         _ => path.is_dir() && path.join("DOMDocument.xml").is_file(),
-    }
-}
-
-/// `#RRGGBB` stage background (`DOMDocument` `backgroundColor`);
-/// anything else keeps the linker default.
-fn stage_background(hex: &str) -> Option<(u8, u8, u8)> {
-    let hex = hex.strip_prefix('#').unwrap_or(hex);
-    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    let channel = |range: std::ops::Range<usize>| u8::from_str_radix(&hex[range], 16).ok();
-    Some((channel(0..2)?, channel(2..4)?, channel(4..6)?))
-}
-
-/// Movie config with header-owned publish settings applied
-/// (compression/version) and the document's own stage
-/// (size, frame rate, background from `DOMDocument` attrs —
-/// the FLA's authored stage, not linker defaults). Other
-/// defaults untouched when unauthored. `None` reports + gates.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "document stage px/rate round before casting; canvas-bounded values"
-)]
-fn publish_movie_config(
-    package: &ash_xfl::XflPackage,
-    document: &ash_xfl::DomDocument,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<ash_linker::FlexMovieConfig> {
-    let mut config = ash_linker::FlexMovieConfig::default();
-    let stage = &document.stage;
-    if stage.width.is_finite() && stage.width > 0.0 {
-        config.width_px = stage.width.round() as u32;
-    }
-    if stage.height.is_finite() && stage.height > 0.0 {
-        config.height_px = stage.height.round() as u32;
-    }
-    if stage.frame_rate.is_finite() && stage.frame_rate > 0.0 {
-        config.frame_rate = stage.frame_rate as f32;
-    }
-    if let Some(background) = stage_background(&stage.background_color) {
-        config.background = background;
-    }
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            let Some(opts) = ash_xfl_compile::publish_header_options(&settings) else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: {}",
-                    ash_xfl_compile::publish_settings_problem(&settings)
-                );
-                return None;
-            };
-            if let Some(compress) = opts.compress {
-                config.compress = compress;
-            }
-            config.lzma = opts.lzma;
-            if let Some(version) = opts.version {
-                config.swf_version = version;
-            }
-            Some(config)
-        }
-        Ok(None) => Some(config),
-        Err(error) => {
-            let _ = writeln!(stderr, "{target}: Error: {error}");
-            None
-        }
     }
 }
 
@@ -166,7 +115,13 @@ pub(crate) fn compile_xfl_target(
         match xfl::open_package_with_jobs(Path::new(target), request.args.effective_jobs()) {
             Ok(opened) => opened,
             Err(error) => {
-                let _ = writeln!(stderr, "{target}: Error: {error}");
+                emit_xfl_error(
+                    target,
+                    error.to_string(),
+                    stderr,
+                    request.records,
+                    ReportedCode::Xfl,
+                );
                 return ExitCode::from(1);
             }
         };
@@ -174,7 +129,7 @@ pub(crate) fn compile_xfl_target(
     // emitter strict default when authored (malformed
     // authored text gates loudly here as in tag lowering).
     let Some(strict_override) =
-        super::xfl_publish::publish_strict_override(&package, target, stderr)
+        super::xfl_publish::publish_strict_override(&package, target, stderr, request.records)
     else {
         return ExitCode::from(1);
     };
@@ -184,11 +139,13 @@ pub(crate) fn compile_xfl_target(
     // malformed authored text gates loudly here as in tag
     // lowering. Absent leaves today's emission untouched.
     let Some(omit_trace_override) =
-        super::xfl_publish::publish_omit_trace_override(&package, target, stderr)
+        super::xfl_publish::publish_omit_trace_override(&package, target, stderr, request.records)
     else {
         return ExitCode::from(1);
     };
-    let Some(optimize_override) = publish_optimize_override(&package, target, stderr) else {
+    let Some(optimize_override) =
+        super::xfl_publish::publish_optimize_override(&package, target, stderr, request.records)
+    else {
         return ExitCode::from(1);
     };
     let opts = timeline_emit_options(request, strict_override, omit_trace_override);
@@ -197,10 +154,16 @@ pub(crate) fn compile_xfl_target(
     let Some(lowered) = lowered else {
         match gate_reason {
             Some(reason) => {
-                let _ = writeln!(stderr, "{target}: Error: {reason}");
+                emit_xfl_error(target, reason, stderr, request.records, ReportedCode::Xfl);
             }
             None => {
-                let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+                emit_xfl_error(
+                    target,
+                    "unsupported XFL document",
+                    stderr,
+                    request.records,
+                    ReportedCode::Xfl,
+                );
             }
         }
         return ExitCode::from(1);
@@ -214,7 +177,13 @@ pub(crate) fn compile_xfl_target(
     // root id 101, all references rewritten identically; document
     // id 0 stays fixed). Overflow gates instead of colliding.
     let Some(remap) = renumber_tag_ids(&mut tags) else {
-        let _ = writeln!(stderr, "{target}: Error: XFL character id space overflow");
+        emit_xfl_error(
+            target,
+            "XFL character id space overflow",
+            stderr,
+            request.records,
+            ReportedCode::Xfl,
+        );
         return ExitCode::from(1);
     };
     let mut all_records = ash_xfl_compile::registration_records(&tags, &classes);
@@ -314,7 +283,13 @@ pub(crate) fn compile_xfl_target(
     // derive from the package profile onto the movie config;
     // malformed authored values gate loudly here as in
     // tag lowering.
-    let Some(movie_config) = publish_movie_config(&package, &document, target, stderr) else {
+    let Some(movie_config) = super::xfl_publish::publish_movie_config(
+        &package,
+        &document,
+        target,
+        stderr,
+        request.records,
+    ) else {
         return ExitCode::from(1);
     };
     // `--check`: package open + document lowering and the
@@ -345,7 +320,13 @@ pub(crate) fn compile_xfl_target(
         }) {
             Ok(bytes) => bytes,
             Err(error) => {
-                let _ = writeln!(stderr, "{target}: Error: {error}");
+                emit_xfl_error(
+                    target,
+                    error.to_string(),
+                    stderr,
+                    request.records,
+                    ReportedCode::Link,
+                );
                 return ExitCode::from(1);
             }
         };
@@ -356,42 +337,15 @@ pub(crate) fn compile_xfl_target(
         &bytes,
         crate::compile_api::ArtifactKind::Swf,
     ) {
-        let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            format!("cannot write '{output}': {error}"),
+        )
+        .with_code(ReportedCode::Output);
+        let _ = writeln!(stderr, "{}", block.render());
+        collect_block(request.records, &block);
         return ExitCode::from(1);
     }
     let _ = writeln!(stdout, "{output} ({} bytes)", bytes.len());
     ExitCode::SUCCESS
-}
-
-/// Authored AS3Optimize override from the publish profile:
-/// outer `None` = already-reported gate; inner `None` =
-/// unauthored (caller keeps its optimizer selection).
-#[expect(
-    clippy::option_option,
-    reason = "outer None = reported gate; inner None = unauthored"
-)]
-fn publish_optimize_override(
-    package: &ash_xfl::XflPackage,
-    target: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<Option<bool>> {
-    match package.parse_publish_settings() {
-        Ok(Some(settings)) => {
-            if let Some(opt) = ash_xfl_compile::publish_as3_optimize(&settings) {
-                Some(opt)
-            } else {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: {}",
-                    ash_xfl_compile::publish_settings_problem(&settings)
-                );
-                None
-            }
-        }
-        Ok(None) => Some(None),
-        Err(error) => {
-            let _ = writeln!(stderr, "{target}: Error: {error}");
-            None
-        }
-    }
 }

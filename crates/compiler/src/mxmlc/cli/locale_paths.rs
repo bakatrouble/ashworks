@@ -12,6 +12,8 @@ use crate::mxmlc::staging::config::tag_values;
 use crate::mxmlc::staging::config_entries::expand_runtime_player_tokens;
 use crate::mxmlc::staging::env::runtime_homes;
 use crate::mxmlc::staging::swc_side::player_version;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use std::path::Path;
 
 /// Report the locale library-path error (with `StartMessage`, no help
@@ -23,12 +25,14 @@ pub(crate) fn report_locale_error(
     flexlib: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> bool {
     let Some(block) = locale_library_path_error(config, config_texts, loaded, flexlib) else {
         return false;
     };
     let _ = write!(stdout, "{}", super::help::start_message());
-    let _ = write!(stderr, "{block}");
+    let _ = write!(stderr, "{}", block.render());
+    super::driver_typed::collect_block(records, &block);
     true
 }
 
@@ -41,7 +45,7 @@ pub(crate) fn locale_library_path_error(
     config_texts: &[String],
     loaded: &[String],
     flexlib: &str,
-) -> Option<String> {
+) -> Option<DiagnosticBlock> {
     let locales = &config.compiler.locale.value;
     for entry in &config.compiler.library_path.value {
         if !entry.contains("{locale}") {
@@ -53,10 +57,16 @@ pub(crate) fn locale_library_path_error(
                 continue;
             }
             let (index, line, excerpt) = library_path_anchor(config_texts)?;
-            return Some(format!(
-                "{}({line}): Error: unable to open '{expanded}'\n\n{excerpt}\n",
-                absolutize(&loaded[index])
-            ));
+            return Some(
+                DiagnosticBlock::generic_excerpt(
+                    &absolutize(&loaded[index]),
+                    line,
+                    false,
+                    format!("unable to open '{expanded}'"),
+                    &excerpt,
+                )
+                .with_code(ReportedCode::Config),
+            );
         }
     }
     None
@@ -65,6 +75,10 @@ pub(crate) fn locale_library_path_error(
 /// Config-commit path checks (`expandTokens`): declared
 /// external/library entries, then `{locale}` expansions. `true` when
 /// the compile must stop (the report already printed the block).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "config-commit locale/RSL checks thread parsed args, config texts and stdout/stderr"
+)]
 pub(crate) fn report_commit_path_errors(
     parsed: &super::arg_defs::mxmlc_arg_defs::MxmlcArgs,
     config: &ash_config::FlexConfig,
@@ -73,6 +87,7 @@ pub(crate) fn report_commit_path_errors(
     tokens: &ash_config::TokenContext,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> bool {
     report_config_path_error(
         config,
@@ -82,6 +97,7 @@ pub(crate) fn report_commit_path_errors(
         player_version(parsed, config),
         stdout,
         stderr,
+        records,
     ) || report_locale_error(
         config,
         config_texts,
@@ -89,6 +105,7 @@ pub(crate) fn report_commit_path_errors(
         &tokens.flexlib,
         stdout,
         stderr,
+        records,
     )
 }
 
@@ -110,6 +127,10 @@ pub(crate) fn report_commit_path_errors(
 /// reference would reject; closing that deviation is general config
 /// work, not AIR work). `{locale}` entries keep the existing
 /// [`locale_library_path_error`] pass below.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "config path check threads config layers, resolved paths and output writers"
+)]
 pub(crate) fn report_config_path_error(
     config: &ash_config::FlexConfig,
     config_texts: &[String],
@@ -118,12 +139,14 @@ pub(crate) fn report_config_path_error(
     player: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> bool {
     let Some(block) = config_path_error(config, config_texts, loaded, flexlib, player) else {
         return false;
     };
     let _ = write!(stdout, "{}", super::help::start_message());
-    let _ = write!(stderr, "{block}");
+    let _ = write!(stderr, "{}", block.render());
+    super::driver_typed::collect_block(records, &block);
     true
 }
 
@@ -138,7 +161,7 @@ pub(crate) fn config_path_error(
     loaded: &[String],
     flexlib: &str,
     player: &str,
-) -> Option<String> {
+) -> Option<DiagnosticBlock> {
     let homes = runtime_homes(flexlib);
     for (index, text) in config_texts.iter().enumerate() {
         let stripped = strip_xml_comments(text);
@@ -158,10 +181,16 @@ pub(crate) fn config_path_error(
                 if Path::new(&candidate).exists() || Path::new(flexlib).join(&candidate).exists() {
                     continue;
                 }
-                return Some(format!(
-                    "{}({line}): Error: unable to open '{candidate}'\n\n{excerpt}\n",
-                    absolutize(&loaded[index])
-                ));
+                return Some(
+                    DiagnosticBlock::generic_excerpt(
+                        &absolutize(&loaded[index]),
+                        line,
+                        false,
+                        format!("unable to open '{candidate}'"),
+                        &excerpt,
+                    )
+                    .with_code(ReportedCode::Config),
+                );
             }
         }
     }

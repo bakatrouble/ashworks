@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use serde::{Deserialize, Serialize};
+
 use crate::Stage;
 
 /// Driver knobs relevant to scheduling. Mirrors the subset of
@@ -95,10 +97,75 @@ pub enum SubCompilerFailureKind {
 
 /// Severity of a [`ReportedRecord`] (mirrors the driver and facade
 /// severity enums without a cross-crate dependency).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReportedSeverity {
     Error,
     Warning,
+}
+
+/// Stable kebab-case ids for structured records that do not come from
+/// an `AscCode` rule (adapter, CLI, link/config and validation
+/// diagnostics). Never derived by matching message text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportedCode {
+    /// Free-form fallback for diagnostics without a narrower family.
+    Diagnostic,
+    Usage,
+    Config,
+    Link,
+    Validation,
+    UnsupportedFile,
+    MissingSource,
+    MxmlParse,
+    MxmlValidation,
+    MxmlScriptSource,
+    GeneratedCode,
+    Embed,
+    Binding,
+    Fxg,
+    I18n,
+    Css,
+    ResourceBundle,
+    PreLink,
+    Output,
+    Xfl,
+    DeprecationWarning,
+    BindableWarning,
+    RemoteClassAlias,
+    CompilerFailure,
+}
+
+impl ReportedCode {
+    /// Stable lowercase rule id for machine-readable diagnostics.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Diagnostic => "diagnostic",
+            Self::Usage => "usage",
+            Self::Config => "config",
+            Self::Link => "link",
+            Self::Validation => "validation",
+            Self::UnsupportedFile => "unsupported-file",
+            Self::MissingSource => "missing-source",
+            Self::MxmlParse => "mxml-parse",
+            Self::MxmlValidation => "mxml-validation",
+            Self::MxmlScriptSource => "mxml-script-source",
+            Self::GeneratedCode => "generated-code",
+            Self::Embed => "embed",
+            Self::Binding => "binding",
+            Self::Fxg => "fxg",
+            Self::I18n => "i18n",
+            Self::Css => "css",
+            Self::ResourceBundle => "resource-bundle",
+            Self::PreLink => "prelink",
+            Self::Output => "output",
+            Self::Xfl => "xfl",
+            Self::DeprecationWarning => "deprecation-warning",
+            Self::BindableWarning => "bindable-warning",
+            Self::RemoteClassAlias => "remote-class-alias",
+            Self::CompilerFailure => "compiler-failure",
+        }
+    }
 }
 
 /// One typed diagnostic emitted next to a
@@ -108,7 +175,7 @@ pub enum ReportedSeverity {
 /// diagnostics consume these records directly instead of re-parsing
 /// the rendered stderr. Defined here (not in `ash-driver`) so both the
 /// resolver and the driver can carry it without a dependency cycle.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportedRecord {
     /// Source path as printed by the text renderer, when known.
     pub file: Option<String>,
@@ -239,6 +306,45 @@ impl CompileError {
     /// aggregate's children) to `out`.
     pub fn collect_reported_records(&self, out: &mut Vec<ReportedRecord>) {
         match self {
+            CompileError::NoCompilerForMime { source, mime } => {
+                out.push(ReportedRecord {
+                    file: Some(source.clone()),
+                    line: None,
+                    column: None,
+                    severity: ReportedSeverity::Error,
+                    message: format!("no sub-compiler supports {mime} ({source})"),
+                    code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+                    found: None,
+                    label: None,
+                    byte_span: None,
+                });
+            }
+            CompileError::PreLinkFailed(message) => {
+                out.push(ReportedRecord {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: ReportedSeverity::Error,
+                    message: format!("pre-link failed: {message}"),
+                    code: Some(ReportedCode::PreLink.as_str().to_string()),
+                    found: None,
+                    label: None,
+                    byte_span: None,
+                });
+            }
+            CompileError::ForcedStop => {
+                out.push(ReportedRecord {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: ReportedSeverity::Error,
+                    message: "compilation forced to stop".to_string(),
+                    code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+                    found: None,
+                    label: None,
+                    byte_span: None,
+                });
+            }
             CompileError::ReportedDiagnostics { records, .. }
             | CompileError::SubCompilerFailed { records, .. } => {
                 out.extend(records.iter().cloned());
@@ -249,7 +355,6 @@ impl CompileError {
                     entry.collect_reported_records(out);
                 }
             }
-            _ => {}
         }
     }
 }

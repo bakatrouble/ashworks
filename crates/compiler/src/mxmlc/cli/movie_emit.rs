@@ -7,9 +7,12 @@ use std::collections::HashSet;
 use std::process::ExitCode;
 
 use ash_config::FlexConfig;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::drive::Driven;
+use super::driver_typed::{DiagnosticCollector, collect_block};
 use super::framework;
 use crate::mxmlc::movie;
 use crate::mxmlc::staging::ExtraConfig;
@@ -194,6 +197,7 @@ pub(crate) fn validate_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<ValidatedMovie, ExitCode> {
     let &MovieRequest {
         units,
@@ -219,19 +223,23 @@ pub(crate) fn validate_movie(
     let swf_meta = movie::meta::probe_swf_meta(text);
     // Strict `[SWF(...)]` integers (`CouldNotParseNumber`, exit 1, no
     // output) surface before any settings layering.
-    if let Some(line) = movie::meta::validate_swf_numbers(&swf_meta) {
-        let _ = writeln!(stderr, "{line}");
+    if let Some(block) = movie::meta::validate_swf_numbers(&swf_meta) {
+        let _ = writeln!(stderr, "{}", block.render());
+        collect_block(records, &block);
         return Err(ExitCode::from(1));
     }
     // Strict `[SWF(backgroundColor=…)]` (`InvalidBackgroundColor`, exit 1
     // with the target as source — the reference logs it against the
     // compilation unit, so the absolute target leads the line).
     if let Some(raw) = movie::meta::validate_swf_background(&swf_meta) {
-        let _ = writeln!(
-            stderr,
-            "{}: Error: Invalid background color: {raw}",
-            absolute_target(target)
-        );
+        let block = DiagnosticBlock::file_line(
+            &absolute_target(target),
+            ReportedSeverity::Error,
+            format!("Invalid background color: {raw}"),
+        )
+        .with_code(ReportedCode::Validation);
+        let _ = writeln!(stderr, "{}", block.render());
+        collect_block(records, &block);
         return Err(ExitCode::from(1));
     }
     let root_background = if mime == ash_resolve::mime::MXML {
@@ -296,6 +304,7 @@ pub(crate) fn assemble_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<Vec<u8>, ExitCode> {
     let &MovieRequest {
         units,
@@ -312,7 +321,7 @@ pub(crate) fn assemble_movie(
     let ValidatedMovie {
         bootstrap,
         movie_config,
-    } = validate_movie(request, stdout, stderr)?;
+    } = validate_movie(request, stdout, stderr, records)?;
     // Strict `-frames.frame` shells from staging (config + CLI merged,
     // label-first, colon-folded): appended after the app frame like the
     // reference `configFrameInfoList`.
@@ -345,7 +354,14 @@ pub(crate) fn assemble_movie(
         Ok((bytes, optimize_reports)) => {
             for report in &optimize_reports {
                 if let Some(warning) = super::optimizer_flags::unavailable_warning(report) {
-                    let _ = writeln!(stderr, "{}: Warning: {warning}", absolute_target(target));
+                    let block = DiagnosticBlock::file_line(
+                        &absolute_target(target),
+                        ReportedSeverity::Warning,
+                        warning,
+                    )
+                    .with_code(ReportedCode::Output);
+                    let _ = writeln!(stderr, "{}", block.render());
+                    collect_block(records, &block);
                 }
             }
             Ok(movie::link::prepend_projector(
@@ -354,7 +370,11 @@ pub(crate) fn assemble_movie(
             ))
         }
         Err(error) => {
-            let _ = writeln!(stderr, "{target}: Error: {error}");
+            let block =
+                DiagnosticBlock::file_line(target, ReportedSeverity::Error, error.to_string())
+                    .with_code(ReportedCode::Link);
+            let _ = writeln!(stderr, "{}", block.render());
+            collect_block(records, &block);
             Err(ExitCode::from(1))
         }
     }

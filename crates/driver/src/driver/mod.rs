@@ -48,9 +48,10 @@ pub struct Driver<'a> {
     /// `IPreCompileExtension` instances (`CompilerAPI.java:1431-1437`).
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
-    /// Pre-compile `displayWarnings` lines (`CompilerAPI.java:1449-1452`),
-    /// surfaced by callers before compile diagnostics.
+    /// Pre-compile `displayWarnings` lines (`CompilerAPI.java:1449-1452`).
     pub warnings: Vec<String>,
+    /// Typed records behind [`Self::warnings`].
+    pub warning_records: Vec<ash_resolve::ReportedRecord>,
     /// Sources whose last stage errored this compile (`batch2`
     /// wave gating, `CompilerAPI.java:640-780` logger checks):
     /// excluded from later waves so a failed unit stalls instead
@@ -102,6 +103,7 @@ impl<'a> Driver<'a> {
             extensions,
             errors: Vec::new(),
             warnings: Vec::new(),
+            warning_records: Vec::new(),
             errored_units: std::collections::HashSet::new(),
             file_private_rank_map: None,
             stop_requested: false,
@@ -177,6 +179,7 @@ impl<'a> Driver<'a> {
 
         // `displayWarnings` before compiling (`CompilerAPI.java:1449-1452`).
         self.warnings = pre_link.source_path_warnings();
+        self.warning_records = pre_link.source_path_warning_records();
         self.mark("Start");
         self.mark("addVerticesToGraphs");
         self.mark("GetCommonBuiltInClassesTime");

@@ -11,13 +11,17 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// One non-fatal unit diagnostic: rendered block plus optional
-/// producer-stamped rule id.
+/// producer-stamped rule id and the typed record the block renders
+/// from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Diagnostic {
     /// Rendered text block, printed verbatim in driver order.
     pub text: String,
     /// Stable rule id when the producer stamped one.
     pub code: Option<String>,
+    /// Structured record the text block was rendered from, when the
+    /// producer carried one (used by the structured overlay).
+    pub record: Option<crate::ReportedRecord>,
 }
 
 impl Diagnostic {
@@ -28,6 +32,7 @@ impl Diagnostic {
         Self {
             text: text.into(),
             code: None,
+            record: None,
         }
     }
 
@@ -37,7 +42,25 @@ impl Diagnostic {
         Self {
             text: text.into(),
             code: Some(code.into()),
+            record: None,
         }
+    }
+
+    /// Rendered block paired with the typed record it was rendered
+    /// from (the code comes from the record).
+    #[must_use]
+    pub fn with_record(text: impl Into<String>, record: crate::ReportedRecord) -> Self {
+        Self {
+            code: record.code.clone(),
+            text: text.into(),
+            record: Some(record),
+        }
+    }
+
+    /// The structured record carried beside the text, when typed.
+    #[must_use]
+    pub fn record(&self) -> Option<&crate::ReportedRecord> {
+        self.record.as_ref()
     }
 }
 
@@ -81,6 +104,20 @@ impl Diags {
 
     pub fn extend_texts(&mut self, texts: impl IntoIterator<Item = String>) {
         self.list.extend(texts.into_iter().map(Diagnostic::new));
+    }
+
+    /// Push a rendered block paired with its typed record.
+    pub fn push_record(&mut self, text: String, record: crate::ReportedRecord) {
+        self.list.push(Diagnostic::with_record(text, record));
+    }
+
+    /// Structured records carried by the unit diagnostics, in order.
+    #[must_use]
+    pub fn records(&self) -> Vec<crate::ReportedRecord> {
+        self.list
+            .iter()
+            .filter_map(|diag| diag.record.clone())
+            .collect()
     }
 
     #[must_use]

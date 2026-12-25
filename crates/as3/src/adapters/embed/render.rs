@@ -1,8 +1,8 @@
 //! Reference-shaped diagnostic rendering for CSS and `[Embed]` blocks
 //! (shared by the CSS and MXML adapters).
 
-use super::super::report;
-use ash_resolve::Source;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{ReportedCode, Source};
 
 /// Excerpt line for a block (`FileUtil.readLine` semantics).
 pub(crate) fn excerpt_for(lines: &[&str], line: u32) -> String {
@@ -16,35 +16,45 @@ pub(crate) fn excerpt_for(lines: &[&str], line: u32) -> String {
         .to_string()
 }
 
-/// Render one CSS diagnostic block (error or warning) for `CssAdapter`.
+/// Typed CSS diagnostic block (error or warning) for `CssAdapter`.
 #[must_use]
-pub fn generic_block(path: &str, lines: &[&str], diag: &ash_css::CssDiag) -> String {
+pub(crate) fn generic_block_record(
+    path: &str,
+    lines: &[&str],
+    diag: &ash_css::CssDiag,
+) -> DiagnosticBlock {
     use ash_css::CheckLevel;
-    report::generic(
+    DiagnosticBlock::generic(
         path,
         diag.line,
         diag.level == CheckLevel::Warning,
         &diag.message,
         lines,
     )
+    .with_code(ReportedCode::Css)
 }
 
-/// Render one SAC-level CSS error block (`logError(path, line, msg)`).
+/// Typed SAC-level CSS error block (`logError(path, line, msg)`).
 #[must_use]
-pub fn css_error_block(path: &str, lines: &[&str], diag: &ash_css::CssDiag) -> String {
-    report::error_line(path, diag.line, &diag.message, lines)
+pub(crate) fn css_error_block_record(
+    path: &str,
+    lines: &[&str],
+    diag: &ash_css::CssDiag,
+) -> DiagnosticBlock {
+    DiagnosticBlock::error_line(path, diag.line, &diag.message, lines).with_code(ReportedCode::Css)
 }
 
-/// Fail the compile with pre-rendered CSS diagnostic blocks.
+/// Fail the compile with typed CSS diagnostic blocks.
 pub fn css_diagnostics_error(
     source: &Source,
-    blocks: &[String],
+    blocks: &[DiagnosticBlock],
     errors: usize,
 ) -> ash_resolve::CompileError {
+    let (body, records) = join_blocks(blocks);
     ash_resolve::CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(blocks),
+        body,
         errors,
-        records: Vec::new(),
+        records,
     }
 }

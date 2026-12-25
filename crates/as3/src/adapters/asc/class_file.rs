@@ -15,7 +15,8 @@
 //! must bear the file stem's name.
 
 use super::super::embed;
-use ash_resolve::{CompileError, Source};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 /// The externally-visible-definition census plus the file-stem match
 /// (`A file found in a source-path 'X' must have the same name as the
@@ -93,11 +94,16 @@ pub(crate) fn check_class_filename(
         }
     }
     let display = embed::display_path(source);
-    let fail = |message: String| CompileError::ReportedDiagnostics {
-        source: source.name.clone(),
-        body: format!("{display}: Error: {message}\n"),
-        errors: 1,
-        records: Vec::new(),
+    let fail = |message: String| {
+        let (body, records) = join_blocks(&[
+            DiagnosticBlock::file_error(&display, message).with_code(ReportedCode::Validation)
+        ]);
+        CompileError::ReportedDiagnostics {
+            source: source.name.clone(),
+            body,
+            errors: 1,
+            records,
+        }
     };
     // Any duplicated name defers the whole file-spec check to the
     // semantic duplicate-definition diagnostics (they win over both

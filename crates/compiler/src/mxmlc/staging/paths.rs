@@ -196,9 +196,9 @@ pub fn load_manifests_strict(
     xml_texts: &[&str],
     cli_namespaces: &[String],
     flexlib: &str,
-) -> (NamespaceManifests, Vec<String>) {
+) -> (NamespaceManifests, Vec<ash_config::compat::CompatError>) {
     let (table, errors) = resolve_namespaces(xml_texts, cli_namespaces);
-    let mut error_lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
+    let mut error_lines: Vec<ash_config::compat::CompatError> = errors;
     let mut entries: Vec<(String, PathBuf)> = Vec::new();
     for (uri, manifests) in table.iter() {
         for manifest in manifests {
@@ -232,8 +232,7 @@ pub fn load_manifests_strict(
         } else {
             "flex-config.xml"
         };
-        error_lines
-            .push(ash_config::compat::CompatError::cannot_open(source, &name).to_reference_line());
+        error_lines.push(ash_config::compat::CompatError::cannot_open(source, &name));
     }
     (manifests, error_lines)
 }

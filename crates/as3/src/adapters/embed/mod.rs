@@ -16,11 +16,11 @@ use std::path::{Path, PathBuf};
 
 use ash_media::{EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context};
 
-use super::report;
-use ash_resolve::{CompileError, Source};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 use ash_asc_parser::parser::define_parse::parse_script_body_with_defines;
-pub(crate) use render::{css_diagnostics_error, css_error_block, generic_block};
+pub(crate) use render::{css_diagnostics_error, css_error_block_record, generic_block_record};
 
 /// Filesystem fallback for skin classes: `skins.PlainSkin` →
 /// `skins/PlainSkin.as` with a matching `package` declaration.
@@ -159,7 +159,7 @@ pub fn validate_embeds(
     let (dirs, root) = embed_roots(source, source_path);
     let ctx = EmbedResolveContext::with_roots(&base_dir, root.as_deref(), &dirs);
     let lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
     let mut errors = 0usize;
     for meta in &metas {
         let diags: Vec<EmbedDiag> =
@@ -171,21 +171,22 @@ pub fn validate_embeds(
                 render::excerpt_for(&lines, diag.line)
             };
             errors += 1;
-            let block = report::embed_block(&path, diag.line, diag.col, &diag.message, &excerpt);
-            blocks.push(match &diag.prefix {
-                Some(prefix) => format!("{prefix}\n{block}"),
-                None => block,
-            });
+            blocks.push(
+                DiagnosticBlock::embed_block(&path, diag.line, diag.col, &diag.message, &excerpt)
+                    .with_code(ReportedCode::Embed)
+                    .with_prefix(diag.prefix.clone()),
+            );
         }
     }
     if blocks.is_empty() {
         return Ok(());
     }
+    let (body, records) = join_blocks(&blocks);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors,
-        records: Vec::new(),
+        records,
     })
 }
 
@@ -216,16 +217,16 @@ pub fn validate_mxml_embeds(
     let (dirs, root) = embed_roots(source, source_path);
     let ctx = EmbedResolveContext::with_roots(&base_dir, root.as_deref(), &dirs);
     let lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
     for meta in &metas {
         let diags: Vec<EmbedDiag> =
             check_embed_with_context(&ctx, meta, &|name| class_known(symbols, &base_dir, name));
         for diag in &diags {
-            let block = report::file_error(&path, &diag.message);
-            blocks.push(match &diag.prefix {
-                Some(prefix) => format!("{prefix}\n{block}"),
-                None => block,
-            });
+            blocks.push(
+                DiagnosticBlock::file_error(&path, &diag.message)
+                    .with_code(ReportedCode::Embed)
+                    .with_prefix(diag.prefix.clone()),
+            );
         }
     }
     // Script `[Embed]` blocks (`EmbedEvaluator.java:255-263` pair
@@ -240,31 +241,30 @@ pub fn validate_mxml_embeds(
             check_embed_with_context(&ctx, meta, &|name| class_known(symbols, &base_dir, name));
         for diag in &diags {
             let block = if diag.message.starts_with("no transcoder registered") {
-                report::file_error(&path, &diag.message)
+                DiagnosticBlock::file_error(&path, &diag.message)
             } else {
-                report::generic(
+                DiagnosticBlock::generic(
                     &path,
                     i32::try_from(diag.line).unwrap_or(i32::MAX),
                     false,
                     &diag.message,
                     &lines,
                 )
-            };
-            blocks.push(match &diag.prefix {
-                Some(prefix) => format!("{prefix}\n{block}"),
-                None => block,
-            });
+            }
+            .with_code(ReportedCode::Embed);
+            blocks.push(block.with_prefix(diag.prefix.clone()));
         }
     }
     if blocks.is_empty() {
         return Ok(());
     }
     let errors = blocks.len();
+    let (body, records) = join_blocks(&blocks);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors,
-        records: Vec::new(),
+        records,
     })
 }
 

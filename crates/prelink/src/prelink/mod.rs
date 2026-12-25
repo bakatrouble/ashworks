@@ -11,6 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::codegen::{self, PreLinkConfig};
+use crate::diag::DiagnosticBlock;
 use ash_resolve::{
     CompilationUnit, GeneratedKind, PreLink, Source, SourcePath, SymbolTable, mime,
     resolve::{SwcLibpath, discover_missing_sources},
@@ -51,7 +52,7 @@ pub struct DependencyPreLink {
     /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
     /// SWC-stylesheet warnings attached by `inject_generated`.
-    styles_warnings: Vec<String>,
+    styles_warnings: Vec<DiagnosticBlock>,
     styles_warnings_attached: bool,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
@@ -180,6 +181,9 @@ impl DependencyPreLink {
 impl PreLink for DependencyPreLink {
     fn source_path_warnings(&self) -> Vec<String> {
         self.source_path.display_warnings()
+    }
+    fn source_path_warning_records(&self) -> Vec<ash_resolve::ReportedRecord> {
+        self.source_path.warning_records()
     }
     /// Inject mixin roots + deps from finished units; `true` = re-batch.
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool {

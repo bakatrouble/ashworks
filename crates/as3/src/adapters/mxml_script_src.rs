@@ -20,7 +20,8 @@ use std::path::{Path, PathBuf};
 
 use ash_mxml::dom::{Attribute, Document, Node};
 
-use super::report;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use ash_resolve::{CompileError, Source};
 
 /// Validate every `<fx:Script source="…"/>` fragment of `doc`
@@ -36,12 +37,12 @@ pub(super) fn validate_script_sources(
     source: &Source,
     text: &str,
     doc: &Document,
-) -> (Vec<(u32, String)>, Result<(), CompileError>) {
+) -> (Vec<DiagnosticBlock>, Result<(), CompileError>) {
     let base = base_dir(source);
     let display = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
-    let mut warnings: Vec<(u32, String)> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
+    let mut warnings: Vec<DiagnosticBlock> = Vec::new();
     walk(
         &doc.root,
         &base,
@@ -57,9 +58,13 @@ pub(super) fn validate_script_sources(
         warnings,
         Err(CompileError::ReportedDiagnostics {
             source: source.name.clone(),
-            body: blocks.join("\n"),
+            body: blocks
+                .iter()
+                .map(DiagnosticBlock::render)
+                .collect::<Vec<_>>()
+                .join("\n"),
             errors: blocks.len(),
-            records: Vec::new(),
+            records: blocks.iter().map(|b| b.record().clone()).collect(),
         }),
     )
 }
@@ -83,8 +88,8 @@ fn walk(
     base: &Path,
     display: &str,
     lines: &[&str],
-    blocks: &mut Vec<String>,
-    warnings: &mut Vec<(u32, String)>,
+    blocks: &mut Vec<DiagnosticBlock>,
+    warnings: &mut Vec<DiagnosticBlock>,
 ) {
     match node {
         Node::Script {
@@ -136,8 +141,8 @@ fn check_script(
     base: &Path,
     source_display: &str,
     lines: &[&str],
-    blocks: &mut Vec<String>,
-    warnings: &mut Vec<(u32, String)>,
+    blocks: &mut Vec<DiagnosticBlock>,
+    warnings: &mut Vec<DiagnosticBlock>,
 ) {
     let Some(attr) = attributes.iter().find(|a| a.name == "source") else {
         return;
@@ -145,19 +150,28 @@ fn check_script(
     // `IgnoreInlineScript` (`SyntaxAnalyzer.java:594-597`): logged
     // before the binding-expression and not-found arms.
     if !inline_text.trim().is_empty() {
-        warnings.push((
-            include_line,
-            "Ignoring inline script because a source was specified.".to_string(),
-        ));
+        warnings.push(
+            DiagnosticBlock::generic(
+                source_display,
+                i32::try_from(include_line).unwrap_or(i32::MAX),
+                true,
+                "Ignoring inline script because a source was specified.",
+                lines,
+            )
+            .with_code(ReportedCode::MxmlScriptSource),
+        );
     }
     if ash_mxml::r#gen::is_binding_expression(&attr.value) {
-        blocks.push(report::generic(
-            source_display,
-            i32::try_from(include_line).unwrap_or(i32::MAX),
-            false,
-            "Data binding expressions not supported with attributes processed at compile time.",
-            lines,
-        ));
+        blocks.push(
+            DiagnosticBlock::generic(
+                source_display,
+                i32::try_from(include_line).unwrap_or(i32::MAX),
+                false,
+                "Data binding expressions not supported with attributes processed at compile time.",
+                lines,
+            )
+            .with_code(ReportedCode::MxmlScriptSource),
+        );
         return;
     }
     let path = {
@@ -170,13 +184,16 @@ fn check_script(
     };
     let Ok(bytes) = std::fs::read(&path) else {
         // `ScriptNotFound` (`SyntaxAnalyzer.java:609-613`).
-        blocks.push(report::generic(
-            source_display,
-            i32::try_from(include_line).unwrap_or(i32::MAX),
-            false,
-            &format!("Problem finding external file: {}", attr.value),
-            lines,
-        ));
+        blocks.push(
+            DiagnosticBlock::generic(
+                source_display,
+                i32::try_from(include_line).unwrap_or(i32::MAX),
+                false,
+                format!("Problem finding external file: {}", attr.value),
+                lines,
+            )
+            .with_code(ReportedCode::MxmlScriptSource),
+        );
         return;
     };
     let text = ash_resolve::decode_source_text(&bytes);
@@ -198,12 +215,15 @@ fn check_script(
         }
         let wrapped_line = error.line.min(frag_end_wrapped);
         let line = include_line + (wrapped_line - 3);
-        blocks.push(report::error_line(
-            &shown,
-            i32::try_from(line).unwrap_or(i32::MAX),
-            &error.message,
-            &frag_lines,
-        ));
+        blocks.push(
+            DiagnosticBlock::error_line(
+                &shown,
+                i32::try_from(line).unwrap_or(i32::MAX),
+                &error.message,
+                &frag_lines,
+            )
+            .with_code(ReportedCode::MxmlScriptSource),
+        );
     }
 }
 

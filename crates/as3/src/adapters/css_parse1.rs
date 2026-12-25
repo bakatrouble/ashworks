@@ -15,7 +15,8 @@ use super::CssAdapter;
 use super::css::charset_error;
 use super::{embed, fail, file_stem};
 use ash_css::CheckLevel;
-use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_prelink::diag::{DiagnosticBlock, push_blocks};
+use ash_resolve::{CompilationUnit, CompileError, ReportedCode, Source, Stage};
 
 impl CssAdapter {
     /// Catalog-free parse1 half; returns the parsed sheet.
@@ -33,7 +34,7 @@ impl CssAdapter {
         if let Some(message) = charset_error(&text, &path) {
             return Err(embed::css_diagnostics_error(
                 source,
-                &[super::report::pathless_error(&message)],
+                &[DiagnosticBlock::pathless_error(&message).with_code(ReportedCode::Css)],
                 1,
             ));
         }
@@ -42,26 +43,28 @@ impl CssAdapter {
         // File-order blocks; the abort path prints warnings too (reference
         // interleaves them with errors), the success path keeps warnings
         // as unit diagnostics.
-        let mut ordered: Vec<String> = Vec::new();
+        let mut ordered: Vec<DiagnosticBlock> = Vec::new();
         let mut errors = 0usize;
         for diag in &check.diags {
             if diag.level == CheckLevel::Error {
                 errors += 1;
             }
             ordered.push(if diag.sac {
-                embed::css_error_block(&path, &lines, diag)
+                embed::css_error_block_record(&path, &lines, diag)
             } else {
-                embed::generic_block(&path, &lines, diag)
+                embed::generic_block_record(&path, &lines, diag)
             });
         }
         if check.parse_error {
             errors += 1;
-            ordered.push(super::report::stylesheet_parse_error(&path, None));
+            ordered.push(
+                DiagnosticBlock::stylesheet_parse_error(&path, None).with_code(ReportedCode::Css),
+            );
         }
         if errors > 0 {
             return Err(embed::css_diagnostics_error(source, &ordered, errors));
         }
-        unit.diags.extend_texts(ordered);
+        push_blocks(&mut unit.diags, ordered);
         let sheet = ash_css::parse_stylesheet(&text);
         let defs = ash_css::r#gen::build_style_defs(&sheet, self.advanced);
         for import in ash_css::r#gen::collect_imports(&defs) {
@@ -71,8 +74,11 @@ impl CssAdapter {
         unit.defs
             .add_top_level(ash_ids::QName::parse_any(&format!("{stem}_StyleModule")));
         for warning in &sheet.warnings {
-            unit.diags
-                .push_text(format!("{}: {}", warning.line, warning.message));
+            unit.diags.push_diag(
+                DiagnosticBlock::line_message(&path, warning.line, &warning.message)
+                    .with_code(ReportedCode::Css)
+                    .into_unit_diag(),
+            );
         }
         // The generated `StyleModule` extends `ModuleBase` and drives
         // the style manager: record its framework references at

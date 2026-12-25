@@ -8,7 +8,7 @@
 
 /// Read the excerpt line the way `FileUtil.readLine` does: 1-based, the
 /// first line when `line` < 1 (Java loops zero times), empty past EOF.
-fn excerpt_line<'a>(lines: &[&'a str], line: i32) -> &'a str {
+pub(crate) fn excerpt_line<'a>(lines: &[&'a str], line: i32) -> &'a str {
     if line < 1 {
         return lines.first().copied().unwrap_or("");
     }
@@ -24,10 +24,7 @@ fn excerpt_line<'a>(lines: &[&'a str], line: i32) -> &'a str {
 /// the source line (SAC parse errors, e.g. CSS `{ expected.`).
 #[must_use]
 pub fn error_line(path: &str, line: i32, message: &str, lines: &[&str]) -> String {
-    format!(
-        "{path}({line}):  Error: {message}\n\n{}\n",
-        excerpt_line(lines, line)
-    )
+    crate::diag::DiagnosticBlock::error_line(path, line, message, lines).render()
 }
 
 /// Render `(line, message)` warnings as generic warning blocks.
@@ -36,13 +33,14 @@ pub fn warning_blocks(path: &str, lines: &[&str], warnings: &[(u32, String)]) ->
     warnings
         .iter()
         .map(|(line, message)| {
-            generic(
+            crate::diag::DiagnosticBlock::generic(
                 path,
                 i32::try_from(*line).unwrap_or(i32::MAX),
                 true,
                 message,
                 lines,
             )
+            .render()
         })
         .collect()
 }
@@ -52,37 +50,28 @@ pub fn warning_blocks(path: &str, lines: &[&str], warnings: &[(u32, String)]) ->
 /// the source line (StyleModule / descriptor errors).
 #[must_use]
 pub fn generic(path: &str, line: i32, warning: bool, message: &str, lines: &[&str]) -> String {
-    let level = if warning { "Warning" } else { "Error" };
-    format!(
-        "{path}({line}): {level}: {message}\n\n{}\n",
-        excerpt_line(lines, line)
-    )
+    crate::diag::DiagnosticBlock::generic(path, line, warning, message, lines).render()
 }
 
 /// `Logger.logError(path, msg)` with no path: `Error: {msg}` (the
 /// `@charset` encoding error, which carries the file path inside).
 #[must_use]
 pub fn pathless_error(message: &str) -> String {
-    format!("Error: {message}\n")
+    crate::diag::DiagnosticBlock::pathless_error(message).render()
 }
 
 /// `{path}: Error: {msg}` with no line (MXML `@Embed` transcoding errors,
 /// which the reference reports file-wide without positions).
 #[must_use]
 pub fn file_error(path: &str, message: &str) -> String {
-    format!("{path}: Error: {message}\n")
+    crate::diag::DiagnosticBlock::file_error(path, message).render()
 }
 
 /// `{path}: Error: Error parsing stylesheet: {path}` (CSS files) or the
 /// `{path}({line}): Error: …` shape with the style-tag excerpt (MXML).
 #[must_use]
 pub fn stylesheet_parse_error(path: &str, style_line: Option<(i32, &str)>) -> String {
-    match style_line {
-        Some((line, excerpt)) => {
-            format!("{path}({line}): Error: Error parsing stylesheet: {path}\n\n{excerpt}\n")
-        }
-        None => format!("{path}: Error: Error parsing stylesheet: {path}\n"),
-    }
+    crate::diag::DiagnosticBlock::stylesheet_parse_error(path, style_line).render()
 }
 
 /// One `[Embed]` transcoding block. With a column:
@@ -97,18 +86,12 @@ pub fn embed_block(
     message: &str,
     excerpt: &str,
 ) -> String {
-    match col {
-        Some(col) => {
-            let caret = caret_for(excerpt, col);
-            format!("{path}({line}): col: {col}: Error: {message}\n\n{excerpt}\n{caret}\n")
-        }
-        None => format!("{path}({line}): Error: {message}\n\n{excerpt}\n"),
-    }
+    crate::diag::DiagnosticBlock::embed_block(path, line, col, message, excerpt).render()
 }
 
 /// `getLinePointer`: `^` at column 1 (or non-positive), else spaces with
 /// tabs preserved.
-fn caret_for(excerpt: &str, col: u32) -> String {
+pub(crate) fn caret_for(excerpt: &str, col: u32) -> String {
     if col <= 1 {
         return "^".to_string();
     }
@@ -128,8 +111,7 @@ fn caret_for(excerpt: &str, col: u32) -> String {
 /// `{path}({line}): col: {col} Error: {msg}` + excerpt + caret.
 #[must_use]
 pub fn asc_block(path: &str, line: u32, col: u32, message: &str, excerpt: &str) -> String {
-    let caret = caret_for(excerpt, col);
-    format!("{path}({line}): col: {col} Error: {message}\n\n{excerpt}\n{caret}\n")
+    crate::diag::DiagnosticBlock::asc_block(path, line, col, message, excerpt).render()
 }
 
 /// One FXG version-drift warning block: the `ConsoleLogger` warning shape
@@ -137,16 +119,14 @@ pub fn asc_block(path: &str, line: u32, col: u32, message: &str, excerpt: &str) 
 /// `{path}({line}): col: {col} Warning: {msg}` + excerpt + caret.
 #[must_use]
 pub fn warn_col(path: &str, line: u32, col: u32, message: &str, excerpt: &str) -> String {
-    let caret = caret_for(excerpt, col);
-    format!("{path}({line}): col: {col} Warning: {message}\n\n{excerpt}\n{caret}\n")
+    crate::diag::DiagnosticBlock::warn_col(path, line, col, message, excerpt).render()
 }
 
 /// `{path}({line}): col: {col}: Warning: {msg}` + excerpt + caret
 /// (flex2 `localizedWarning2` shape for extension warnings).
 #[must_use]
 pub fn warn_col_colon(path: &str, line: u32, col: u32, message: &str, excerpt: &str) -> String {
-    let caret = caret_for(excerpt, col);
-    format!("{path}({line}): col: {col}: Warning: {message}\n\n{excerpt}\n{caret}\n")
+    crate::diag::DiagnosticBlock::warn_col_colon(path, line, col, message, excerpt).render()
 }
 
 /// Join blocks the way consecutive `printError` calls land on stderr.

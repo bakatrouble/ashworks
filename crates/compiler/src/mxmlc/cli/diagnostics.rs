@@ -1,6 +1,33 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use ash_config::compat::CompatError;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
+/// Typed block for a config-layer reference line
+/// (`{source}: Error: {message}`, no trailing newline; callers print
+/// with `writeln!`).
+#[must_use]
+pub(crate) fn compat_error_block(err: &CompatError) -> DiagnosticBlock {
+    DiagnosticBlock::file_line(&err.source, ReportedSeverity::Error, &err.message)
+        .with_code(ReportedCode::Config)
+}
+
+/// Emit compat error blocks (`{source}: Error: {message}` lines) and
+/// collect their typed records.
+pub(crate) fn emit_compat_errors(
+    errors: &[CompatError],
+    stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
+) {
+    for err in errors {
+        let block = compat_error_block(err);
+        let _ = writeln!(stderr, "{}", block.render());
+        super::driver_typed::collect_block(records, &block);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Single-file compile pipeline
 // ---------------------------------------------------------------------------
@@ -131,7 +158,7 @@ pub(crate) fn mxml_unknown_types(
     target: &str,
     text: &str,
     resolves: &dyn Fn(&str, &str) -> bool,
-) -> Vec<String> {
+) -> Vec<DiagnosticBlock> {
     let mut prefixes: HashMap<String, String> = HashMap::new();
     for line in text.lines() {
         let mut rest = line;
@@ -185,15 +212,27 @@ pub(crate) fn mxml_unknown_types(
                     // (`Could not resolve <p:n> to a component
                     // implementation.`, no excerpt).
                     if name.chars().next().is_some_and(char::is_uppercase) {
-                        let excerpt = lines.get(lineno).copied().unwrap_or("");
-                        errors.push(format!(
-                            "{target}({}):  Error: Type was not found or was not a compile-time constant: {name}.\n\n{excerpt}",
-                            lineno + 1
-                        ));
+                        errors.push(
+                            DiagnosticBlock::error_line(
+                                target,
+                                i32::try_from(lineno + 1).unwrap_or(i32::MAX),
+                                format!(
+                                    "Type was not found or was not a compile-time constant: {name}."
+                                ),
+                                &lines,
+                            )
+                            .with_code(ReportedCode::MxmlValidation),
+                        );
                     } else {
-                        errors.push(format!(
-                            "{target}: Error: Could not resolve <{prefix}:{name}> to a component implementation."
-                        ));
+                        errors.push(
+                            DiagnosticBlock::file_error(
+                                target,
+                                format!(
+                                    "Could not resolve <{prefix}:{name}> to a component implementation."
+                                ),
+                            )
+                            .with_code(ReportedCode::MxmlValidation),
+                        );
                     }
                 }
             }

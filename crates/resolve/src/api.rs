@@ -264,6 +264,10 @@ pub trait PreLink: Send {
     fn source_path_warnings(&self) -> Vec<String> {
         Vec::new()
     }
+    /// Typed records behind [`Self::source_path_warnings`].
+    fn source_path_warning_records(&self) -> Vec<crate::ReportedRecord> {
+        Vec::new()
+    }
 }
 
 /// No-op pre-link used when no `PreLink` is configured.

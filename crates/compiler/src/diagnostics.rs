@@ -3,9 +3,15 @@
 //!
 //! Records are parsed from the captured stderr text with the same
 //! header parser the structured-diagnostics modes use, then converted
-//! field-for-field. Typed records carried by driver failures overlay
-//! their text-parsed counterparts (code, byte span, found character,
-//! label); everything not yet typed stays on the text-parse fallback.
+//! field-for-field. Typed records carried by compiler failures, unit
+//! diagnostics, warnings and stage errors overlay their text-parsed
+//! counterparts (code, byte span, found character, label, severity);
+//! everything not yet typed stays on the text-parse fallback.
+//!
+//! Fallback scope: direct CLI/config/usage lines, SWC library-load
+//! diagnostics, `compc` library errors and driver internal placeholders
+//! still rely on the parser; the adapter, analyzer, validation, warning
+//! and compiler-stage producer families carry typed records.
 
 use ash_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 

@@ -10,9 +10,8 @@
 //! are reported (method-call, import and builder-rule diagnostics belong
 //! to sibling passes); syntax-broken bindings report the ASC parser's
 //! own diagnostics (`({expr});` probe): the first at the binding line,
-//! the cascade at the document end (the generated program's EOF
-//! fragment), matching the reference's fragment remapping.
-
+//! the cascade at the document end (the EOF fragment), matching the
+//! reference's fragment remapping.
 mod binding_blocks;
 mod chain;
 mod event_blank;
@@ -34,10 +33,12 @@ pub(crate) use scrape::script_bodies as mxml_script_bodies;
 use syntax::binding_syntax;
 
 use super::embed::display_path;
-use super::report;
 use ash_asc_parser::parser::define_parse::parse_script_body_with_defines;
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
 use ash_resolve::{CompileError, Source};
+use binding_blocks::binding_code;
 use includes::{expand_script_includes, load_external_scripts};
+use syntax::BindingSyntax;
 
 /// Validate every binding expression against the document scope (Script
 /// bodies, MXML `id`s, framework catalog). Reports one block per
@@ -66,7 +67,7 @@ pub fn validate_mxml_bindings(
     // as a class-body fragment must not silence them, matching the
     // reference's generated-code ASC pass).
     let last_line = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
-    let syntax: Vec<Vec<(u32, String)>> = bindings
+    let syntax: Vec<Vec<BindingSyntax>> = bindings
         .iter()
         .map(|binding| {
             binding_syntax(
@@ -186,12 +187,12 @@ pub fn validate_mxml_bindings(
     // before attribute bindings, like the warning pass.
     let (vars, imports) = chain::script_vars(&script_programs);
     let id_classes = text::id_classes(text);
-    let typing_error = |expr: &str| -> Option<String> {
+    let typing_error = |expr: &str| -> Option<(String, ash_asc_parser::diag::AscCode)> {
         let parsed = chain::parse_chain(expr)?;
         let root_type = chain::root_type_of(&parsed.root, &vars, &imports, &id_classes);
         chain::chain_typing_error(&parsed, root_type.as_deref(), &tables, &cache)
     };
-    let mut blocks: Vec<String> = Vec::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
     blocks.extend(binding_blocks::fx_typing_blocks(
         &path,
         &lines,
@@ -215,11 +216,12 @@ pub fn validate_mxml_bindings(
         return Ok(());
     }
     let errors = blocks.len();
+    let (body, records) = join_blocks(&blocks);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors,
-        records: Vec::new(),
+        records,
     })
 }
 
@@ -280,7 +282,7 @@ fn bail_with_warnings(
     lines: &[&str],
     text: &str,
     bindings: &[Binding],
-    syntax: &[Vec<(u32, String)>],
+    syntax: &[Vec<BindingSyntax>],
     symbols: &ash_resolve::SymbolTable,
     unit: &mut ash_resolve::CompilationUnit,
     show_binding_warnings: bool,
@@ -306,24 +308,29 @@ fn syntax_bail(
     source: &Source,
     path: &str,
     lines: &[&str],
-    syntax: &[Vec<(u32, String)>],
+    syntax: &[Vec<BindingSyntax>],
 ) -> Result<(), CompileError> {
     let mut blocks = Vec::new();
     for diags in syntax {
-        for (line, message) in diags {
-            let line = i32::try_from(*line).unwrap_or(i32::MAX);
-            blocks.push(report::error_line(path, line, message, lines));
+        for entry in diags {
+            let line = i32::try_from(entry.line).unwrap_or(i32::MAX);
+            blocks.push(
+                DiagnosticBlock::error_line(path, line, &entry.message, lines)
+                    .with_code_id(Some(binding_code(entry.code)))
+                    .with_found(entry.found),
+            );
         }
     }
     if blocks.is_empty() {
         return Ok(());
     }
     let errors = blocks.len();
+    let (body, records) = join_blocks(&blocks);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: report::join_blocks(&blocks),
+        body,
         errors,
-        records: Vec::new(),
+        records,
     })
 }
 

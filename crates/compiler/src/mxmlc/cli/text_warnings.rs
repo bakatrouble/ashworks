@@ -6,10 +6,12 @@
 //! source-order merge.
 
 use super::text_scan::{Meta, Scanner, excerpt_line, following_decl, read_metadata};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use std::collections::HashMap;
 use std::path::Path;
 
-pub(crate) type WarningEntry = (String, u32, u32, String);
+pub(crate) type WarningEntry = (String, u32, u32, DiagnosticBlock);
 
 /// `[Bindable]` evaluator warnings for one file (path is display form).
 #[must_use]
@@ -73,13 +75,14 @@ pub(crate) fn bindable_warnings(path: &str, text: &str) -> Vec<WarningEntry> {
                         path.to_string(),
                         line,
                         col,
-                        ash_prelink::report::warn_col_colon(
+                        DiagnosticBlock::warn_col_colon(
                             path,
                             line,
                             col,
                             message,
                             excerpt_line(&lines, line),
-                        ),
+                        )
+                        .with_code(ReportedCode::BindableWarning),
                     ));
                 }
             }
@@ -195,13 +198,14 @@ fn deprecated_call_sites(
                         path.to_string(),
                         line,
                         col,
-                        ash_prelink::report::warn_col(
+                        DiagnosticBlock::warn_col(
                             path,
                             line,
                             col,
                             message,
                             excerpt_line(lines, line),
-                        ),
+                        )
+                        .with_code(ReportedCode::DeprecationWarning),
                     ));
                 }
                 prev_word = word;
@@ -272,15 +276,16 @@ pub(crate) fn remote_class_alias_warnings(
                     seen.insert(hit.alias, hit.qname);
                 }
                 Some(first) => {
-                    out.push((
-                        display.clone(),
-                        hit.line,
-                        hit.col,
-                        format!(
-                            "Warning: A mapping for '{first}' to the remote class alias '{}' was found while processing class '{}'. Flex now generates code to check if an alias has already been registered. When deserializing remote data an alias can only map to a single class.\n",
-                            hit.alias, hit.qname
-                        ),
-                    ));
+                    let message = format!(
+                        "A mapping for '{first}' to the remote class alias '{}' was found while processing class '{}'. Flex now generates code to check if an alias has already been registered. When deserializing remote data an alias can only map to a single class.",
+                        hit.alias, hit.qname
+                    );
+                    let mut block = DiagnosticBlock::pathless_warning(message)
+                        .with_code(ReportedCode::RemoteClassAlias);
+                    block.record.file = Some(display.clone());
+                    block.record.line = (hit.line > 0).then_some(hit.line);
+                    block.record.column = (hit.col > 0).then_some(hit.col);
+                    out.push((display.clone(), hit.line, hit.col, block));
                 }
             }
         }

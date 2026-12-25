@@ -7,7 +7,7 @@ use super::DependencyPreLink;
 use super::main_role::MainRole;
 use super::reach;
 use crate::codegen;
-use ash_resolve::CompilationUnit;
+use ash_resolve::{CompilationUnit, ReportedCode};
 
 /// Java re-parses each SWC sheet on every PreLink pass, and
 /// `addDefaultsCssFiles` accumulates the same sheet again on each pass
@@ -69,7 +69,7 @@ impl DependencyPreLink {
             })
             .unwrap_or(0);
         if let Some(unit) = units.get_mut(index) {
-            unit.diags.extend_texts(warnings);
+            crate::diag::push_blocks(&mut unit.diags, warnings);
         }
     }
 
@@ -203,7 +203,7 @@ impl DependencyPreLink {
 /// Legacy-mode selector-conversion warnings over the SWC sheets
 /// (attributed to `<swc>$defaults.css(0)`), replayed per pass.
 fn legacy_styles_warnings(
-    warnings: &mut Vec<String>,
+    warnings: &mut Vec<crate::diag::DiagnosticBlock>,
     sheets: &[(String, String, Vec<String>, usize)],
     swc_sheet_count: usize,
 ) {
@@ -219,13 +219,16 @@ fn legacy_styles_warnings(
         for _ in 0..LEGACY_SHEET_REPLAYS {
             for diag in &check.diags {
                 if diag.level == ash_css::CheckLevel::Warning {
-                    warnings.push(crate::report::generic(
-                        &format!("{location}$defaults.css"),
-                        diag.line,
-                        true,
-                        &diag.message,
-                        &[],
-                    ));
+                    warnings.push(
+                        crate::diag::DiagnosticBlock::generic(
+                            &format!("{location}$defaults.css"),
+                            diag.line,
+                            true,
+                            &diag.message,
+                            &[],
+                        )
+                        .with_code(ReportedCode::Css),
+                    );
                 }
             }
         }

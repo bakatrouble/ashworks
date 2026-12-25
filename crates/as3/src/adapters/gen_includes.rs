@@ -13,8 +13,9 @@
 //! reference does not produce at generated member level (probed on
 //! dmv `ODGTests`: the missing sibling reports only the open error).
 
-use super::{asc, embed, gen_errors, report, source_text};
-use ash_resolve::{CompileError, Source};
+use super::{asc, embed, gen_errors, source_text};
+use ash_prelink::diag::{DiagnosticBlock, join_blocks};
+use ash_resolve::{CompileError, ReportedCode, Source};
 
 /// Generated code after include expansion, plus the splice map needed
 /// to translate a parse error's expanded line back to generated lines.
@@ -72,24 +73,26 @@ pub(crate) fn expand_generated_includes(
         if !missing.is_empty() {
             let path = embed::display_path(source);
             let lines: Vec<&str> = text.lines().collect();
-            let blocks: Vec<String> = missing
+            let blocks: Vec<DiagnosticBlock> = missing
                 .iter()
                 .map(|(gen_line, message)| {
                     let mxml_line =
                         gen_errors::remap_line(text, generated, *gen_line).unwrap_or(*gen_line);
-                    report::error_line(
+                    DiagnosticBlock::error_line(
                         &path,
                         i32::try_from(mxml_line).unwrap_or(i32::MAX),
                         message,
                         &lines,
                     )
+                    .with_code(ReportedCode::GeneratedCode)
                 })
                 .collect();
+            let (body, records) = join_blocks(&blocks);
             return Err(CompileError::ReportedDiagnostics {
                 source: source.name.clone(),
-                body: report::join_blocks(&blocks),
+                body,
                 errors: blocks.len(),
-                records: Vec::new(),
+                records,
             });
         }
     }

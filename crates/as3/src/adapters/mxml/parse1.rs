@@ -14,7 +14,10 @@ use super::super::mxml_model;
 use super::super::{dotted, fail};
 use super::MxmlAdapter;
 use super::parse::{absolute_source_path, harvest_root_attrs};
-use ash_resolve::{CompilationUnit, CompileError, Source, Stage};
+use ash_prelink::diag::{DiagnosticBlock, push_blocks};
+use ash_resolve::{
+    CompilationUnit, CompileError, ReportedCode, ReportedRecord, ReportedSeverity, Source, Stage,
+};
 
 impl MxmlAdapter {
     /// Catalog-free parse1 half; returns the parsed document.
@@ -34,25 +37,30 @@ impl MxmlAdapter {
         let (style_warnings, style_result) =
             super::super::mxml_styles::check_mxml_styles(source, &text);
         if style_result.is_ok() {
-            for warning in style_warnings {
-                unit.diags.push_text(warning);
-            }
+            push_blocks(&mut unit.diags, style_warnings);
         }
         style_result?;
         // `MxmlScanner.processingInstruction` warnings ride the unit
         // diagnostics (file-level shape, printed in driver order).
         for data in &doc.pi_warnings {
             let path = embed::display_path(source);
-            unit.diags.push_text(format!(
-                "{path}: Warning: Unexpected processing instruction encountered and will be ignored. Found: {data}"
-            ));
+            unit.diags.push_diag(
+                DiagnosticBlock::file_line(
+                    &path,
+                    ReportedSeverity::Warning,
+                    format!(
+                        "Unexpected processing instruction encountered and will be ignored. Found: {data}"
+                    ),
+                )
+                .with_code(ReportedCode::MxmlParse)
+                .into_unit_diag(),
+            );
         }
         let (script_warnings, script_result) =
             super::super::mxml_script_src::validate_script_sources(source, &text, &doc);
-        let script_blocks = render_warnings(source, &text, &script_warnings);
         match script_result {
-            Ok(()) => unit.diags.extend_texts(script_blocks),
-            Err(err) => return Err(prepend_warning_blocks(err, &script_blocks)),
+            Ok(()) => push_blocks(&mut unit.diags, script_warnings),
+            Err(err) => return Err(prepend_warning_blocks(err, &script_warnings)),
         }
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
@@ -63,7 +71,7 @@ impl MxmlAdapter {
             let err = mxml_model::render_validation_errors(source, &text, &xml_errors);
             return Err(prepend_warning_blocks(err, &xml_blocks));
         }
-        unit.diags.extend_texts(xml_blocks);
+        push_blocks(&mut unit.diags, xml_blocks);
         let (package, class) = self.derive(&source.name);
         unit.defs
             .add_top_level(ash_ids::QName::parse_any(&dotted(&package, &class)));
@@ -118,12 +126,19 @@ impl MxmlAdapter {
             // prepare stage (PI/style/script/external-source) ride
             // the abort body too — the reference logs them inline
             // with the errors that follow.
-            let mut prior: Vec<String> = unit.diags.texts().map(ToString::to_string).collect();
-            unit.diags.list.clear();
-            prior.extend(warning_blocks);
-            return Err(prepend_warning_blocks(err, &prior));
+            let prior: Vec<ash_resolve::Diagnostic> = std::mem::take(&mut unit.diags.list);
+            let mut entries: Vec<(String, Option<ReportedRecord>)> = prior
+                .into_iter()
+                .map(|diag| (diag.text, diag.record))
+                .collect();
+            entries.extend(
+                warning_blocks
+                    .iter()
+                    .map(|block| (block.render(), Some(block.record().clone()))),
+            );
+            return Err(prepend_entries(err, entries));
         }
-        unit.diags.extend_texts(warning_blocks);
+        push_blocks(&mut unit.diags, warning_blocks);
         self.record_frame_factory(doc, unit, symbols);
         // Transcoding and binding validation run on the parsed document
         // (parse errors keep their existing shape and position in the
@@ -150,20 +165,25 @@ impl MxmlAdapter {
 }
 
 /// Render `(line, message)` SyntaxAnalyzer warnings as generic
-/// warning blocks (`report::generic`).
-fn render_warnings(source: &Source, text: &str, warnings: &[(u32, String)]) -> Vec<String> {
+/// warning blocks (`DiagnosticBlock::generic`).
+fn render_warnings(
+    source: &Source,
+    text: &str,
+    warnings: &[(u32, String)],
+) -> Vec<DiagnosticBlock> {
     let path = embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
     warnings
         .iter()
         .map(|(line, message)| {
-            super::super::report::generic(
+            DiagnosticBlock::generic(
                 &path,
                 i32::try_from(*line).unwrap_or(i32::MAX),
                 true,
                 message,
                 &lines,
             )
+            .with_code(ReportedCode::MxmlValidation)
         })
         .collect()
 }
@@ -173,8 +193,21 @@ fn render_warnings(source: &Source, text: &str, warnings: &[(u32, String)]) -> V
 /// errors that follow them (`SyntaxAnalyzer.log` has no severity
 /// gate), and unit diagnostics do not survive a parse1 abort — so
 /// the warnings ride the error body (exit count unchanged).
-fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError {
-    if blocks.is_empty() {
+fn prepend_warning_blocks(err: CompileError, blocks: &[DiagnosticBlock]) -> CompileError {
+    let entries: Vec<(String, Option<ReportedRecord>)> = blocks
+        .iter()
+        .map(|block| (block.render(), Some(block.record().clone())))
+        .collect();
+    prepend_entries(err, entries)
+}
+
+/// Prepend rendered lines (with optional typed records) to a
+/// diagnostics abort body; records prepend in the same order.
+fn prepend_entries(
+    err: CompileError,
+    entries: Vec<(String, Option<ReportedRecord>)>,
+) -> CompileError {
+    if entries.is_empty() {
         return err;
     }
     match err {
@@ -184,24 +217,31 @@ fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError 
             errors,
             records,
         } => {
-            let normalized: Vec<String> = blocks
-                .iter()
-                .map(|b| {
-                    if b.ends_with('\n') {
-                        b.clone()
-                    } else {
-                        format!("{b}\n")
-                    }
-                })
-                .collect();
-            let mut combined = normalized.join("\n");
+            let (texts, new_records): (Vec<String>, Vec<ReportedRecord>) =
+                entries.into_iter().fold(
+                    (Vec::new(), Vec::new()),
+                    |(mut texts, mut recs), (text, rec)| {
+                        texts.push(if text.ends_with('\n') {
+                            text
+                        } else {
+                            format!("{text}\n")
+                        });
+                        if let Some(rec) = rec {
+                            recs.push(rec);
+                        }
+                        (texts, recs)
+                    },
+                );
+            let mut combined = texts.join("\n");
             combined.push('\n');
             combined.push_str(&body);
+            let mut all_records = new_records;
+            all_records.extend(records);
             CompileError::ReportedDiagnostics {
                 source,
                 body: combined,
                 errors,
-                records,
+                records: all_records,
             }
         }
         other => other,

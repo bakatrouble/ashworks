@@ -171,9 +171,11 @@ fn warning_parity_and_clean_compile_empty_diagnostics() {
         doc.contains("is a subdirectory of source path entry"),
         "{doc}"
     );
-    // The overlap warning is a bare `Warning:` line: no file/line.
+    // The overlap warning is a bare `Warning:` line: no file/line, and it
+    // carries its typed family code through the overlay.
     assert!(doc.contains("\"file\": null"), "{doc}");
     assert!(doc.contains("\"line\": null"), "{doc}");
+    assert!(doc.contains("\"code\": \"config\""), "{doc}");
 
     // Clean compile: empty diagnostics array, exit 0.
     let clean_path = dir.join("clean.json");
@@ -187,6 +189,59 @@ fn warning_parity_and_clean_compile_empty_diagnostics() {
     assert_eq!(code, 0, "stderr was: {err}");
     let doc = std::fs::read_to_string(&clean_path).expect("read clean.json");
     assert!(doc.contains("\"diagnostics\": []"), "{doc}");
+}
+
+#[test]
+fn mxml_parse_error_structured_json_and_sarif_carry_code() {
+    let dir = scratch("struct-mxml-parse");
+    std::fs::write(
+        dir.join("Main.mxml"),
+        "junk before the root\n<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>\n",
+    )
+    .expect("write Main.mxml");
+    let (text_code, _, text_err) = compile(&dir, "Main.mxml", &[]);
+    assert_eq!(text_code, 1, "stderr was: {text_err}");
+    assert!(
+        text_err.contains("(1): col: 1 Error: Content is not allowed in prolog."),
+        "{text_err}"
+    );
+    assert!(text_err.contains("junk before the root"), "{text_err}");
+
+    let out_path = dir.join("mxml.json");
+    let out_arg = out_path.to_string_lossy().into_owned();
+    let output_arg = format!("--diagnostics-output={out_arg}");
+    let (code, _, err) = compile(
+        &dir,
+        "Main.mxml",
+        &["--diagnostics-format=json", &output_arg],
+    );
+    assert_eq!(code, text_code, "stderr was: {err}");
+    assert!(!err.contains("Error:"), "structured stderr was: {err}");
+    let doc = std::fs::read_to_string(&out_path).expect("read mxml.json");
+    assert!(doc.contains("\"severity\": \"error\""), "{doc}");
+    assert!(
+        doc.contains("\"message\": \"Content is not allowed in prolog.\""),
+        "{doc}"
+    );
+    assert!(doc.contains("\"line\": 1"), "{doc}");
+    assert!(doc.contains("\"column\": 1"), "{doc}");
+    assert!(doc.contains("\"code\": \"mxml-parse\""), "{doc}");
+
+    let sarif_path = dir.join("mxml.sarif");
+    let sarif_arg = sarif_path.to_string_lossy().into_owned();
+    let output_arg = format!("--diagnostics-output={sarif_arg}");
+    let (code, _, err) = compile(
+        &dir,
+        "Main.mxml",
+        &["--diagnostics-format=sarif", &output_arg],
+    );
+    assert_eq!(code, text_code, "stderr was: {err}");
+    let doc = std::fs::read_to_string(&sarif_path).expect("read mxml.sarif");
+    assert!(doc.contains("\"ruleId\": \"mxml-parse\""), "{doc}");
+    assert!(
+        doc.contains("{\"id\": \"mxml-parse\", \"name\": \"mxml-parse\"}"),
+        "{doc}"
+    );
 }
 
 #[test]

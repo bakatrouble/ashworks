@@ -74,6 +74,28 @@ impl DiagnosticCollector {
     }
 }
 
+/// Extend the typed-record collector (when present) with a block's
+/// structured record.
+pub(crate) fn collect_block(
+    records: Option<&DiagnosticCollector>,
+    block: &ash_prelink::diag::DiagnosticBlock,
+) {
+    if let Some(collector) = records {
+        collector.extend(vec![block.record().clone()]);
+    }
+}
+
+/// Extend the typed-record collector (when present) with every block's
+/// structured record.
+pub(crate) fn collect_blocks(
+    records: Option<&DiagnosticCollector>,
+    blocks: &[ash_prelink::diag::DiagnosticBlock],
+) {
+    if let Some(collector) = records {
+        collector.extend(blocks.iter().map(|b| b.record().clone()).collect());
+    }
+}
+
 /// Typed-entry seams threaded through the post-parse
 /// body: in-memory artifact capture, source overlays,
 /// the opt-in progress sink, and the typed-diagnostic collector
@@ -132,6 +154,7 @@ pub(crate) fn resolve_driver_targets(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<LoadedDriverConfig, ExitCode> {
     let LoadedConfigParts {
         config,
@@ -167,6 +190,7 @@ pub(crate) fn resolve_driver_targets(
         tokens,
         stdout,
         stderr,
+        records,
     ) {
         return Err(ExitCode::from(1));
     }

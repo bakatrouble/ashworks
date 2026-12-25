@@ -3,7 +3,8 @@
 
 use super::embed;
 use ash_css::{CheckLevel, CssDiag};
-use ash_resolve::{CompilationUnit, Source};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{CompilationUnit, ReportedCode, Source};
 
 /// Warn for namespace-qualified type selectors the framework does not
 /// define (`StyleModule.convertTypeSelector`): `Cannot resolve namespace
@@ -59,8 +60,11 @@ pub(super) fn check_qualified_types(
                         ),
                     };
                     let lines: Vec<&str> = text.lines().collect();
-                    unit.diags
-                        .push_text(embed::generic_block(&path, &lines, &diag));
+                    unit.diags.push_diag(
+                        DiagnosticBlock::generic(&path, diag.line, true, &diag.message, &lines)
+                            .with_code(ReportedCode::Css)
+                            .into_unit_diag(),
+                    );
                 }
             }
         }
