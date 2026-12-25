@@ -70,9 +70,15 @@ impl CollectVisitor<'_> {
             .get(file)
             .cloned()
             .unwrap_or_default();
+        let file_imports = self
+            .resolver
+            .explicit_imports_by_file
+            .get(file)
+            .cloned()
+            .unwrap_or_default();
         for (index, m) in c.members.iter().enumerate() {
             let index = u32::try_from(index).unwrap_or(u32::MAX);
-            for detail in member_details_of(m, &package, &colon_qname, &file_uris) {
+            for detail in member_details_of(m, &package, &colon_qname, &file_uris, &file_imports) {
                 own_members.push((index, detail.clone()));
                 member_details.push(detail);
             }

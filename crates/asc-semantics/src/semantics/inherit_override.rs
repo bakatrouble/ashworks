@@ -78,6 +78,7 @@ impl Resolver {
                 &func.attrs,
                 &rec.package,
                 &colon_qname(&c_view.qname),
+                provider.file_imports(rec.file),
             ));
             let func_flow = Self::check_one_func(
                 provider,

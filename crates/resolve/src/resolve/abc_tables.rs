@@ -269,8 +269,8 @@ impl<'a> AbcMemberTables<'a> {
 }
 
 impl ClassCatalog for AbcMemberTables<'_> {
-    fn namespace_uri_by_name(&self, name: &str) -> Option<String> {
-        let (location, canonical) = self.owner_def(name)?;
+    fn namespace_uri(&self, qname: &str) -> Option<String> {
+        let (location, canonical) = self.owner_def(qname)?;
         let catalog = ash_swc::catalog_from_swc(Path::new(&location)).ok()?;
         catalog
             .namespace_values()

@@ -97,6 +97,9 @@ impl CollectVisitor<'_> {
         });
         match import.path {
             ImportPath::Wildcard(package) => {
+                if let Some(imports) = self.resolver.explicit_imports_by_file.get_mut(file) {
+                    imports.wildcards.push(package.as_str().to_string());
+                }
                 self.resolver.scopes[scope.0]
                     .wildcards
                     .push(WildcardImport {
@@ -105,6 +108,11 @@ impl CollectVisitor<'_> {
                     });
             }
             ImportPath::Named(qname) if !qname.package.is_unnamed() => {
+                if let Some((home, word)) = import.path.to_string().rsplit_once('.')
+                    && let Some(imports) = self.resolver.explicit_imports_by_file.get_mut(file)
+                {
+                    imports.explicit.insert(word.to_string(), home.to_string());
+                }
                 self.resolver.bind(
                     scope,
                     qname.local().as_str(),

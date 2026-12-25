@@ -1,22 +1,12 @@
-//! Override checks for user namespaces defined in another package
-//! (`use namespace mx_internal;` in a subclass package) and for
-//! library namespaces supplied by the class catalog.
+//! Override checks for user namespaces resolved through the file's
+//! imports: source namespaces defined in other packages (including
+//! same-named ones) and library namespaces from the class catalog.
 
 use ash_asc_parser::parser::parse;
 use ash_asc_semantics::semantics::{Resolver, Severity};
-use ash_asc_semantics::typed::{ClassCatalog, ClassView};
-
-struct LibNs;
-
-impl ClassCatalog for LibNs {
-    fn class_view(&self, _qname: &str) -> Option<ClassView> {
-        None
-    }
-
-    fn namespace_uri_by_name(&self, name: &str) -> Option<String> {
-        (name == "lib_ns").then(|| "http://lib/ns".to_string())
-    }
-}
+use ash_asc_semantics::typed::{
+    ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind, SharedTables,
+};
 
 const NOT_FOUND: &str = "Method marked override must override another method.";
 
@@ -25,8 +15,11 @@ fn errors(files: &[(&str, &str)]) -> Vec<String> {
     for (path, src) in files {
         resolver.add_source(path, &parse(src).expect("fixture parses"));
     }
-    resolver
-        .finish()
+    messages(&resolver.finish())
+}
+
+fn messages(resolution: &ash_asc_semantics::semantics::Resolution) -> Vec<String> {
+    resolution
         .diagnostics
         .iter()
         .filter(|d| d.severity == Severity::Error)
@@ -40,37 +33,125 @@ fn errors(files: &[(&str, &str)]) -> Vec<String> {
         .collect()
 }
 
+const NS_A: &str = "package a { public namespace shared = \"urn:a\"; }";
+const NS_B: &str = "package b { public namespace shared = \"urn:b\"; }";
+const BASE_A: &str =
+    "package a { import a.shared; public class Base { shared function run():void {} } }";
+
 #[test]
 fn source_namespace_from_another_package_matches_the_inherited_trait() {
-    let ns = "package core { public namespace mx_internal = \"mx.core.internal\"; }";
-    let base = "package core { import core.mx_internal; public class Base { mx_internal function run():void {} } }";
-    let sub = "package ui { import core.Base; import core.mx_internal; use namespace mx_internal; public class Sub extends Base { override mx_internal function run():void {} } }";
+    let sub = "package ui { import a.Base; import a.shared; public class Sub extends Base { override shared function run():void {} } }";
     let got = errors(&[
-        ("core/mx_internal.as", ns),
-        ("core/Base.as", base),
+        ("a/shared.as", NS_A),
+        ("a/Base.as", BASE_A),
         ("ui/Sub.as", sub),
     ]);
     assert!(!got.iter().any(|m| m == NOT_FOUND), "{got:?}");
 }
 
 #[test]
+fn same_named_namespaces_resolve_through_the_explicit_import() {
+    let sub_ok = "package ui { import a.Base; import a.shared; public class Sub extends Base { override shared function run():void {} } }";
+    let sub_bad = "package ui { import a.Base; import b.shared; public class Sub extends Base { override shared function run():void {} } }";
+    let ok = errors(&[
+        ("a/shared.as", NS_A),
+        ("b/shared.as", NS_B),
+        ("a/Base.as", BASE_A),
+        ("ui/Sub.as", sub_ok),
+    ]);
+    assert!(!ok.iter().any(|m| m == NOT_FOUND), "{ok:?}");
+    let bad = errors(&[
+        ("a/shared.as", NS_A),
+        ("b/shared.as", NS_B),
+        ("a/Base.as", BASE_A),
+        ("ui/Sub.as", sub_bad),
+    ]);
+    assert!(bad.iter().any(|m| m == NOT_FOUND), "{bad:?}");
+}
+
+#[test]
 fn override_without_a_base_member_in_the_namespace_still_errors() {
-    let ns = "package core { public namespace mx_internal = \"mx.core.internal\"; }";
-    let base = "package core { public class Base { public function run():void {} } }";
-    let sub = "package ui { import core.Base; import core.mx_internal; use namespace mx_internal; public class Sub extends Base { override mx_internal function run():void {} } }";
+    let base = "package a { public class Base { public function run():void {} } }";
+    let sub = "package ui { import a.Base; import a.shared; public class Sub extends Base { override shared function run():void {} } }";
     let got = errors(&[
-        ("core/mx_internal.as", ns),
-        ("core/Base.as", base),
+        ("a/shared.as", NS_A),
+        ("a/Base.as", base),
         ("ui/Sub.as", sub),
     ]);
     assert!(got.iter().any(|m| m == NOT_FOUND), "{got:?}");
 }
 
+struct Lib(SharedTables);
+
+impl ClassCatalog for Lib {
+    fn class_view(&self, qname: &str) -> Option<ClassView> {
+        self.0.class_view(qname)
+    }
+
+    fn namespace_uri(&self, qname: &str) -> Option<String> {
+        (qname == "lib.lib_ns").then(|| "http://lib/ns".to_string())
+    }
+}
+
 #[test]
-fn catalog_namespace_name_resolves_for_library_trait_identity() {
-    assert_eq!(
-        LibNs.namespace_uri_by_name("lib_ns").as_deref(),
-        Some("http://lib/ns")
-    );
-    assert_eq!(LibNs.namespace_uri_by_name("other"), None);
+fn library_namespace_imported_by_qualified_name_matches_catalog_traits() {
+    let mut tables = SharedTables::new();
+    tables.insert(ClassView {
+        qname: "lib.Base".to_string(),
+        base: None,
+        interfaces: vec![],
+        members: vec!["run".to_string()],
+        member_details: vec![MemberDetail {
+            name: "run".to_string(),
+            namespaces: vec![NamespaceView {
+                kind: NsKind::Custom,
+                uri: "http://lib/ns".to_string(),
+            }],
+            has_get: false,
+            has_set: false,
+            has_method: true,
+            is_static: false,
+            is_const: false,
+            is_final: false,
+            is_data: false,
+            param_types: Vec::new(),
+            value_type: None,
+            init_null: false,
+            attr_words: Vec::new(),
+            is_class: false,
+        }],
+        is_interface: false,
+        is_final: false,
+        is_dynamic: true,
+        partial_traits: false,
+    });
+    let src = "package p { import lib.Base; import lib.lib_ns; public class Sub extends Base { override lib_ns function run():void {} } }";
+    let mut resolver = Resolver::new();
+    resolver.add_source("p/Sub.as", &parse(src).expect("fixture parses"));
+    let got = messages(&resolver.finish_with_catalog(None, Some(&Lib(tables))));
+    assert!(!got.iter().any(|m| m == NOT_FOUND), "{got:?}");
+}
+
+#[test]
+fn wildcard_imported_source_namespace_resolves_through_its_definition() {
+    let sub = "package ui { import a.*; public class Sub extends Base { override shared function run():void {} } }";
+    let sub = sub.replace("extends Base", "extends a.Base");
+    let got = errors(&[
+        ("a/shared.as", NS_A),
+        ("a/Base.as", BASE_A),
+        ("ui/Sub.as", &sub),
+    ]);
+    assert!(!got.iter().any(|m| m == NOT_FOUND), "{got:?}");
+}
+
+#[test]
+fn wildcard_does_not_pick_a_namespace_from_an_unimported_package() {
+    let sub = "package ui { import b.*; public class Sub extends a.Base { override shared function run():void {} } }";
+    let got = errors(&[
+        ("a/shared.as", NS_A),
+        ("b/shared.as", NS_B),
+        ("a/Base.as", BASE_A),
+        ("ui/Sub.as", sub),
+    ]);
+    assert!(got.iter().any(|m| m == NOT_FOUND), "{got:?}");
 }

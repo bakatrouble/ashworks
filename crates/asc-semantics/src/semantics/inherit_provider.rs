@@ -3,7 +3,7 @@
 //! the 1152 check in `inherit_conflict.rs`.
 
 use super::core::Resolver;
-use super::member_details::normalize_ns_with;
+use super::member_details::{FileImports, normalize_ns_with};
 use crate::typed::{ClassCatalog, ClassView, MemberDetail, NamespaceView, NsKind};
 use ash_asc_parser::NodeId;
 use ash_asc_parser::lexer::Span;
@@ -147,7 +147,7 @@ pub(crate) fn simple_of(dotted: &str) -> &str {
     QName::parse_dotted(dotted).local().as_str()
 }
 
-impl Provider<'_> {
+impl<'a> Provider<'a> {
     /// Normalize a source-side user-namespace view (`user:{package}:
     /// {name}` legacy key) to its defining URI when the definition
     /// is known to this resolver: namespace identity is by URI
@@ -170,27 +170,31 @@ impl Provider<'_> {
         self.imported_namespace(view).unwrap_or(mapped)
     }
 
-    /// A user namespace written in a package other than its
-    /// definition (`use namespace flash_proxy;`, `mx_internal`):
-    /// the member's package keys no definition, so resolve the word
-    /// to a unique source definition elsewhere, else to a library
-    /// namespace of that simple name.
+    /// Import scope (explicit and wildcard) of `file`.
+    pub(crate) fn file_imports(&self, file: usize) -> &'a FileImports {
+        static EMPTY: std::sync::LazyLock<FileImports> =
+            std::sync::LazyLock::new(FileImports::default);
+        self.resolver
+            .explicit_imports_by_file
+            .get(file)
+            .unwrap_or(&EMPTY)
+    }
+
+    /// A user namespace whose candidate packages key no source
+    /// definition: a library namespace (`import flash.utils.flash_proxy;`
+    /// or a wildcard-imported package) resolves through the catalog,
+    /// the first candidate package that defines it winning (ASC scope
+    /// lookup).
     fn imported_namespace(&self, view: &NamespaceView) -> Option<NamespaceView> {
         if view.kind != NsKind::Custom {
             return None;
         }
-        let name = view.uri.strip_prefix("user:")?.rsplit_once(':')?.1;
-        let mut found = self
-            .resolver
-            .namespace_uris
-            .iter()
-            .filter(|((_, n), _)| n == name)
-            .map(|(_, uri)| uri);
-        let uri = match (found.next(), found.next()) {
-            (Some(uri), None) => Some(uri.clone()),
-            (Some(_), Some(_)) => None,
-            (None, _) => self.catalog?.namespace_uri_by_name(name),
-        }?;
+        let (homes, name) = view.uri.strip_prefix("user:")?.rsplit_once(':')?;
+        let catalog = self.catalog?;
+        let uri = homes
+            .split('|')
+            .filter(|home| !home.is_empty())
+            .find_map(|home| catalog.namespace_uri(&format!("{home}.{name}")))?;
         Some(NamespaceView {
             kind: NsKind::Custom,
             uri,

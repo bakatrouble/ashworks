@@ -1,6 +1,7 @@
 //! Semantics: Resolver core types, constants, and trait impls.
 
 use super::import_use::ImportUse;
+pub(crate) use super::member_details::FileImports;
 use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
 use ash_asc_parser::NodeId;
@@ -272,6 +273,8 @@ pub struct Resolver {
     /// namespace name with different URIs, and each file's trait
     /// views must normalize against its own definition.
     pub(crate) namespace_uris_by_file: Vec<HashMap<(String, String), String>>,
+    /// Per-file import scope: user-namespace words resolve through it.
+    pub(crate) explicit_imports_by_file: Vec<FileImports>,
 }
 
 /// Import path prefixes that live outside the source path (playerglobal,
@@ -361,6 +364,7 @@ impl Resolver {
             no_dup_inits: HashSet::new(),
             namespace_uris: HashMap::new(),
             namespace_uris_by_file: Vec::new(),
+            explicit_imports_by_file: Vec::new(),
         }
     }
 

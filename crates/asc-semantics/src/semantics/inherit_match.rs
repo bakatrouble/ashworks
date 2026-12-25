@@ -94,8 +94,14 @@ pub(crate) fn open_entries(
     rec: &ClassVarRec,
     attrs: &Attrs,
 ) -> Vec<OpenEntry> {
-    let user_ns = super::util::first_user_namespace_word(attrs)
-        .map(|a| format!("user:{}:{}", rec.package, a.as_str()));
+    let file_imports = provider.file_imports(rec.file);
+    let user_ns = super::util::first_user_namespace_word(attrs).map(|a| {
+        format!(
+            "user:{}:{}",
+            file_imports.home(&rec.package, a.as_str()),
+            a.as_str()
+        )
+    });
     if let Some(key) = &user_ns {
         return vec![OpenEntry::Fixed(NamespaceView {
             kind: NsKind::Custom,

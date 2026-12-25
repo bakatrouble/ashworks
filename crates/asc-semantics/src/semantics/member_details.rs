@@ -7,6 +7,32 @@ use crate::typed::{MemberDetail, NamespaceView, NsKind};
 use ash_asc_parser::ast::{Attrs, Stmt, StmtKind};
 use std::collections::HashMap;
 
+/// A file's import scope for user-namespace words: explicit
+/// `import pkg.Name;` and wildcard `import pkg.*;` packages.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct FileImports {
+    pub(crate) explicit: HashMap<String, String>,
+    pub(crate) wildcards: Vec<String>,
+}
+
+impl FileImports {
+    /// Home key of the namespace word `name` written in `package`:
+    /// the explicit import's package, else the member's own package
+    /// followed by the wildcard packages (`|`-separated candidates,
+    /// first definition wins at normalization — ASC scope lookup).
+    pub(crate) fn home(&self, package: &str, name: &str) -> String {
+        if let Some(home) = self.explicit.get(name) {
+            return home.clone();
+        }
+        let mut home = package.to_string();
+        for wildcard in &self.wildcards {
+            home.push('|');
+            home.push_str(wildcard);
+        }
+        home
+    }
+}
+
 /// Normalize a legacy `user:{package}:{name}` view to its defining
 /// URI from `primary` (per-file snapshot), falling back to
 /// `fallback` (compilation-wide map). Non-user views and unknown
@@ -20,10 +46,12 @@ pub(crate) fn normalize_ns_with(
         && let Some(rest) = view.uri.strip_prefix("user:")
         && let Some((pkg, name)) = rest.rsplit_once(':')
     {
-        let key = (pkg.to_string(), name.to_string());
-        let uri = primary
-            .and_then(|m| m.get(&key))
-            .or_else(|| fallback.get(&key));
+        let uri = pkg.split('|').find_map(|candidate| {
+            let key = (candidate.to_string(), name.to_string());
+            primary
+                .and_then(|m| m.get(&key))
+                .or_else(|| fallback.get(&key))
+        });
         if let Some(uri) = uri {
             return NamespaceView {
                 kind: NsKind::Custom,
@@ -44,11 +72,16 @@ pub(crate) fn member_namespace_view(
     attrs: &Attrs,
     package: &str,
     colon_qname: &str,
+    imports: &FileImports,
 ) -> NamespaceView {
     if let Some(user) = super::util::first_user_namespace_word(attrs) {
         return NamespaceView {
             kind: NsKind::Custom,
-            uri: format!("user:{package}:{}", user.as_str()),
+            uri: format!(
+                "user:{}:{}",
+                imports.home(package, user.as_str()),
+                user.as_str()
+            ),
         };
     }
     if attrs.has_modifier(ash_asc_parser::ast::Modifiers::PRIVATE) {
@@ -74,10 +107,11 @@ pub(crate) fn member_details_of(
     package: &str,
     colon_qname: &str,
     uris: &HashMap<(String, String), String>,
+    imports: &FileImports,
 ) -> Vec<MemberDetail> {
     match &stmt.kind {
         StmtKind::Var(v) => {
-            let raw = member_namespace_view(&v.attrs, package, colon_qname);
+            let raw = member_namespace_view(&v.attrs, package, colon_qname, imports);
             let ns = normalize_ns_with(&raw, Some(uris), uris);
             let is_static = v.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC);
             v.bindings
@@ -104,7 +138,7 @@ pub(crate) fn member_details_of(
                 .collect()
         }
         StmtKind::Function(f) => accessor_name(f).map_or_else(Vec::new, |name| {
-            let raw = member_namespace_view(&f.attrs, package, colon_qname);
+            let raw = member_namespace_view(&f.attrs, package, colon_qname, imports);
             vec![MemberDetail {
                 name,
                 namespaces: vec![normalize_ns_with(&raw, Some(uris), uris)],
@@ -135,6 +169,7 @@ pub(crate) fn member_details_of(
             package,
             colon_qname,
             uris,
+            imports,
         )],
         StmtKind::Interface(k) => vec![class_like_detail(
             k.name.to_string(),
@@ -142,6 +177,7 @@ pub(crate) fn member_details_of(
             package,
             colon_qname,
             uris,
+            imports,
         )],
         _ => Vec::new(),
     }
@@ -159,11 +195,12 @@ fn class_like_detail(
     package: &str,
     colon_qname: &str,
     uris: &HashMap<(String, String), String>,
+    imports: &FileImports,
 ) -> MemberDetail {
     MemberDetail {
         name,
         namespaces: vec![normalize_ns_with(
-            &member_namespace_view(attrs, package, colon_qname),
+            &member_namespace_view(attrs, package, colon_qname, imports),
             Some(uris),
             uris,
         )],

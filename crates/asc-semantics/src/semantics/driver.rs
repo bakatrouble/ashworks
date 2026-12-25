@@ -1,7 +1,7 @@
 //! Semantics: Resolver driver: sources in, diagnostics out.
 
 use super::collect_visit::CollectVisitor;
-use super::core::{Resolver, Use, UseKind, is_external_head};
+use super::core::{FileImports, Resolver, Use, UseKind, is_external_head};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
@@ -20,6 +20,7 @@ impl Resolver {
         let file = self.files.len();
         self.files.push(path.to_string());
         self.namespace_uris_by_file.push(HashMap::new());
+        self.explicit_imports_by_file.push(FileImports::default());
         self.member_bases.push(Vec::new());
         let mut owned = program.clone();
         ash_asc_parser::number_nodes(&mut owned);
