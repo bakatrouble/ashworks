@@ -15,7 +15,7 @@ use crate::project::{Project, TargetKind};
 
 pub use crate::compile_api_artifacts::ProgressSink;
 pub(crate) use crate::compile_api_artifacts::{ArtifactSink, collect_artifacts, write_primary};
-use crate::mxmlc::cli::driver_typed::run_parsed_typed;
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, run_parsed_typed};
 use crate::mxmlc::cli::help::HELP_SUFFIX;
 use crate::mxmlc::cli::help::start_message;
 
@@ -197,9 +197,11 @@ fn compile_typed_with_sink(
     sink: Option<&ArtifactSink>,
 ) -> Result<CompileResult, Diagnostics> {
     validate(req)?;
-    let (exit_code, stdout, stderr) = run_typed(req, sink);
+    let (exit_code, stdout, stderr, records) = run_typed(req, sink);
     if exit_code != 0 {
-        return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
+        return Err(Diagnostics::from_capture_with_records(
+            exit_code, stdout, stderr, &records,
+        ));
     }
     let diagnostics: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
         .iter()
@@ -225,6 +227,8 @@ fn compile_typed_with_sink(
                 message,
                 code: Some(OUTPUT_UNREADABLE_CODE.to_string()),
                 byte_span: None,
+                label: None,
+                found: None,
             });
             return Err(all);
         }
@@ -304,12 +308,17 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
     Ok(())
 }
 
-/// Run the post-parse pipeline body with in-memory writers.
-fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, String) {
+/// Run the post-parse pipeline body with in-memory writers, collecting
+/// typed diagnostics carried by driver failures.
+fn run_typed(
+    req: &CompileRequest,
+    sink: Option<&ArtifactSink>,
+) -> (u8, String, String, Vec<ash_resolve::ReportedRecord>) {
     let mut stdout = String::new();
     let mut stderr = String::new();
     let overlays: std::collections::BTreeMap<PathBuf, String> =
         req.source_overlays.iter().cloned().collect();
+    let records = DiagnosticCollector::new();
     let code = match &req.config {
         CompileConfig::Application(args) => run_parsed_typed(
             args,
@@ -319,6 +328,7 @@ fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, 
                 sink,
                 overlays: Some(&overlays),
                 progress: req.progress.as_option(),
+                records: Some(&records),
             },
             &mut stdout,
             &mut stderr,
@@ -331,5 +341,10 @@ fn run_typed(req: &CompileRequest, sink: Option<&ArtifactSink>) -> (u8, String, 
             &mut stderr,
         ),
     };
-    (crate::compile::exit_code_of(code), stdout, stderr)
+    (
+        crate::compile::exit_code_of(code),
+        stdout,
+        stderr,
+        records.take(),
+    )
 }

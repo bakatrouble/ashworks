@@ -319,3 +319,31 @@ fn compile_argv_recovers_derived_output_bytes() {
     );
     assert_swf(&output.bytes);
 }
+
+#[test]
+fn typed_lexer_error_carries_typed_record() {
+    let dir = scratch("lexer-record");
+    let source = "package {\npublic class T {\nfunction f(): void {\n\u{a7}\u{a7}pop();\n}\n}\n}\n";
+    std::fs::write(dir.join("T.as"), source).unwrap();
+    let args = app_args(&dir, "T.as", &dir.join("out.swf"));
+    let err = compile_typed(&CompileRequest::application(args)).expect_err("must reject");
+    assert_eq!(err.exit_code(), 2, "stderr: {}", err.stderr());
+    let record = &err.records()[0];
+    assert_eq!(record.severity, Severity::Error);
+    assert_eq!(record.code.as_deref(), Some("unexpected-character"));
+    assert_eq!(record.found, Some('\u{a7}'));
+    assert_eq!(record.label.as_deref(), Some("unexpected `\u{a7}`"));
+    assert_eq!(record.message, "Syntax error.");
+    assert_eq!(record.line, Some(4));
+    assert_eq!(record.column, Some(1));
+    let span = record.byte_span.expect("typed byte span");
+    assert_eq!(source.as_bytes()[span.0], b'\xc2');
+    assert_eq!(span.0, span.1);
+    // Legacy text stays the reference block shape.
+    assert!(
+        err.stderr()
+            .contains("T.as(4): col: 1 Error: Syntax error."),
+        "stderr: {}",
+        err.stderr()
+    );
+}

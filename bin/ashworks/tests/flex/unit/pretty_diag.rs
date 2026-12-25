@@ -94,11 +94,36 @@ fn bare_syntax_error_names_the_offending_text() {
     args.push(src.to_string_lossy().into_owned());
     let (code, _out, err) = run_flex(&args);
     assert_eq!(exit_n(code), 2, "stderr: {err}");
-    assert!(err.contains("error: Syntax error."), "message kept: {err}");
+    assert!(
+        err.contains("error[unexpected-character]: Syntax error."),
+        "message and code kept: {err}"
+    );
     assert!(err.contains("unexpected `\u{a7}`"), "label added: {err}");
     assert!(
         err.contains("decompiler placeholders"),
         "placeholder note: {err}"
+    );
+}
+
+#[test]
+fn bare_syntax_error_text_format_is_legacy() {
+    let dir = scratch("pretty-bare-syntax-text");
+    let src = write_file(
+        &dir,
+        "T.as",
+        "package {\npublic class T {\nfunction f(): void {\n\u{a7}\u{a7}pop();\n}\n}\n}\n",
+    );
+    let path = src.to_string_lossy().into_owned();
+    let mut args = flex_base(&dir, "check");
+    args.push("--diagnostics-format=text".to_string());
+    args.push(path.clone());
+    let (code, _out, err) = run_flex(&args);
+    assert_eq!(exit_n(code), 2, "stderr: {err}");
+    assert_eq!(
+        err,
+        format!(
+            "{path}(4): col: 1 Error: Syntax error.\n\n\u{a7}\u{a7}pop();\n^\n\n{path}(4): col: 2 Error: Syntax error.\n\n\u{a7}\u{a7}pop();\n ^\n"
+        )
     );
 }
 

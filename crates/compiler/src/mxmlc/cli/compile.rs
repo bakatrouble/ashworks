@@ -47,6 +47,9 @@ pub(crate) struct CompileRequest<'a> {
     /// Opt-in build-progress sink (typed entry only;
     /// `None` on argv/watch paths keeps those silent).
     pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    /// Typed-diagnostic collector for driver failures (`None` on the
+    /// argv/watch paths, where stderr text stays the only output).
+    pub(crate) records: Option<&'a super::driver_typed::DiagnosticCollector>,
 }
 
 /// Report one orchestration phase to the progress

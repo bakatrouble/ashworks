@@ -172,6 +172,7 @@ fn make_request<'a>(
         sink: None,
         overlays: None,
         progress: None,
+        records: None,
     }
 }
 

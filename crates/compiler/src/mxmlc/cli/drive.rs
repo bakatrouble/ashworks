@@ -162,6 +162,9 @@ pub(crate) fn run_driver(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
+            if let Some(records) = request.records {
+                records.extend_from_error(&error);
+            }
             // Java `compile` finally emits `OutputTime`
             // (`CompilerAPI.java:1671`) on the error return too, after
             // the marks up to the failure; the caller adds the

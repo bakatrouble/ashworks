@@ -232,6 +232,7 @@ pub(crate) fn run_after_prescan(
                     sink: None,
                     overlays: None,
                     progress: None,
+                    records: None,
                 },
                 out,
                 err,
@@ -251,7 +252,8 @@ pub(crate) fn run_after_parse(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let (sink, overlays, progress) = (seams.sink, seams.overlays, seams.progress);
+    let (sink, overlays, progress, records) =
+        (seams.sink, seams.overlays, seams.progress, seams.records);
     // Watch composition is a usage error: reject before any config
     // load or compile, exactly like other command-line errors.
     if parsed.is_watch_mode()
@@ -348,6 +350,7 @@ pub(crate) fn run_after_parse(
             sink,
             overlays,
             progress,
+            records,
         },
         stdout,
         stderr,

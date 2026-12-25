@@ -375,6 +375,7 @@ fn compile_spec(
             sink,
             overlays,
             progress,
+            records: None,
         },
         &mut out_buf,
         &mut err_buf,

@@ -25,15 +25,51 @@ pub(crate) fn scanned_locale_for<'a>(
     storage
 }
 
+/// Thread-safe collector for the typed records carried by driver
+/// failures during a typed compile. The driver still renders the
+/// legacy text to stderr; the compiler facade overlays these records
+/// on the text-parsed diagnostics for the errors they cover.
+#[derive(Default)]
+pub(crate) struct DiagnosticCollector {
+    records: std::sync::Mutex<Vec<ash_resolve::ReportedRecord>>,
+}
+
+impl DiagnosticCollector {
+    pub(crate) fn new() -> Self {
+        Self::default()
+    }
+
+    /// Record every typed diagnostic carried by `error` (aggregates
+    /// are flattened in record order).
+    pub(crate) fn extend_from_error(&self, error: &ash_resolve::CompileError) {
+        let mut collected = Vec::new();
+        error.collect_reported_records(&mut collected);
+        if collected.is_empty() {
+            return;
+        }
+        if let Ok(mut guard) = self.records.lock() {
+            guard.extend(collected);
+        }
+    }
+
+    /// Take every collected record (compile finished).
+    pub(crate) fn take(&self) -> Vec<ash_resolve::ReportedRecord> {
+        self.records
+            .lock()
+            .map_or_else(|_| Vec::new(), |mut guard| std::mem::take(&mut *guard))
+    }
+}
+
 /// Typed-entry seams threaded through the post-parse
 /// body: in-memory artifact capture, source overlays,
-/// and the opt-in progress sink (all `None` on the
-/// argv paths).
+/// the opt-in progress sink, and the typed-diagnostic collector
+/// (all `None` on the argv paths except the collector).
 #[derive(Clone, Copy)]
 pub(crate) struct TypedSeams<'a> {
     pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
     pub(crate) overlays: Option<&'a std::collections::BTreeMap<std::path::PathBuf, String>>,
     pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    pub(crate) records: Option<&'a DiagnosticCollector>,
 }
 
 /// Typed-entry driver body: same post-parse path as

@@ -3,9 +3,9 @@
 //!
 //! Records are parsed from the captured stderr text with the same
 //! header parser the structured-diagnostics modes use, then converted
-//! field-for-field. `code` stays `None` on this path: by the time text
-//! reaches the CLI writer the typed ASC codes have been flattened
-//! away, and codes are never invented by matching message text.
+//! field-for-field. Typed records carried by driver failures overlay
+//! their text-parsed counterparts (code, byte span, found character,
+//! label); everything not yet typed stays on the text-parse fallback.
 
 use ash_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
 
@@ -63,6 +63,14 @@ pub struct Diagnostic {
     /// when the typed source carried one (the
     /// text-parsed path leaves it `None` — line/column only).
     pub byte_span: Option<(usize, usize)>,
+    /// Span label supplied by the typed source (e.g.
+    /// ``unexpected `§` ``); `None` for text-parsed records.
+    /// Pretty renderers use it verbatim and never derive a label
+    /// from message text.
+    pub label: Option<String>,
+    /// Offending source character for typed lexical failures;
+    /// drives the modern renderer's placeholder note.
+    pub found: Option<char>,
 }
 
 /// Parse captured pipeline stderr text into facade
@@ -88,6 +96,27 @@ impl From<&DiagnosticRecord> for Diagnostic {
             message: record.message.clone(),
             code: record.code.clone(),
             byte_span: record.byte_span,
+            label: None,
+            found: None,
+        }
+    }
+}
+
+impl Diagnostic {
+    /// Typed record carried beside a driver failure: all reported
+    /// records are `Error`s, and the source type's code, span,
+    /// found character and label pass through verbatim.
+    fn from_record(record: &ash_resolve::ReportedRecord) -> Self {
+        Self {
+            file: record.file.clone(),
+            line: record.line.filter(|line| *line > 0),
+            column: record.column.filter(|column| *column > 0),
+            severity: Severity::Error,
+            message: record.message.clone(),
+            code: record.code.clone(),
+            byte_span: record.byte_span,
+            label: record.label.clone(),
+            found: record.found,
         }
     }
 }
@@ -119,15 +148,52 @@ pub struct Diagnostics {
 
 impl Diagnostics {
     /// Build from a captured pipeline run: records parsed from
-    /// `stderr`; a failing run with no parseable record gains one
-    /// fallback `Error` record carrying the first stderr line (the
-    /// raw text is preserved regardless).
+    /// `stderr`; typed records overlay their parsed text counterparts
+    /// (matching by message, in order), and anything not yet typed
+    /// stays on the text-parse fallback. A failing run with no
+    /// parseable record gains one fallback `Error` record carrying the
+    /// first stderr line (the raw text is preserved regardless).
     #[must_use]
     pub(crate) fn from_capture(exit_code: u8, stdout: String, stderr: String) -> Self {
-        let mut records: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
-            .iter()
-            .map(Diagnostic::from)
-            .collect();
+        Self::from_capture_with_records(exit_code, stdout, stderr, &[])
+    }
+
+    /// [`Self::from_capture`] with the typed records carried out of the
+    /// driver: each typed record replaces its text-parsed counterpart
+    /// (exact message match, in emission order) with the typed code,
+    /// byte span, found character and label; parity text is untouched.
+    #[must_use]
+    pub(crate) fn from_capture_with_records(
+        exit_code: u8,
+        stdout: String,
+        stderr: String,
+        typed: &[ash_resolve::ReportedRecord],
+    ) -> Self {
+        let parsed = ash_driver::structdiag::parse_text_diagnostics(&stderr);
+        let mut consumed = vec![false; typed.len()];
+        let mut records: Vec<Diagnostic> = Vec::with_capacity(parsed.len().max(typed.len()));
+        for record in &parsed {
+            let matched = if record.severity == RecordSeverity::Error {
+                typed.iter().enumerate().position(|(index, candidate)| {
+                    !consumed[index] && candidate.message == record.message
+                })
+            } else {
+                None
+            };
+            if let Some(index) = matched {
+                consumed[index] = true;
+                records.push(Diagnostic::from_record(&typed[index]));
+            } else {
+                records.push(Diagnostic::from(record));
+            }
+        }
+        if !typed.is_empty()
+            && records
+                .iter()
+                .all(|record| record.severity != Severity::Error)
+        {
+            records.extend(typed.iter().map(Diagnostic::from_record));
+        }
         if exit_code != 0 && records.is_empty() {
             let message = stderr
                 .lines()
@@ -143,6 +209,8 @@ impl Diagnostics {
                 message,
                 code: None,
                 byte_span: None,
+                label: None,
+                found: None,
             });
         }
         Self {
@@ -186,6 +254,8 @@ impl Diagnostics {
                 message: message.to_string(),
                 code: Some(code.to_string()),
                 byte_span: None,
+                label: None,
+                found: None,
             }],
             exit_code: 1,
             stdout: String::new(),
