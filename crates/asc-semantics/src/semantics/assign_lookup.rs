@@ -342,11 +342,10 @@ impl Resolver {
                 }
                 match self.trait_link(&head, scope, file, classes) {
                     Some(next) => stack.push((next, parent_required)),
-                    None => {
-                        if parent_required {
-                            lookup.complete = false;
-                        }
-                    }
+                    // An unresolved parent (base or interface) may
+                    // carry the member; stay silent instead of
+                    // diagnosing against a partial hierarchy.
+                    None => lookup.complete = false,
                 }
             }
         }

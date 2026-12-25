@@ -114,6 +114,23 @@ impl Resolver {
     }
 
     /// Innermost scope (from `scope` outward) binding `name`, with its kind.
+    /// A written base/interface type with its bare head replaced by
+    /// the single-type import it names in `scope`, so later lookups
+    /// from other files resolve it without the declaring file's
+    /// imports. Other heads pass through unchanged.
+    pub(crate) fn qualify_via_import(&self, scope: ScopeId, ty: &TypeRef) -> TypeRef {
+        let head = ty.head();
+        if head.contains(['.', ':']) {
+            return ty.clone();
+        }
+        match self.binding_scope_of(scope, &head) {
+            Some((_, BindingKind::Import { path, .. })) => {
+                TypeRef::from_printed(&path, Span::default())
+            }
+            _ => ty.clone(),
+        }
+    }
+
     pub(crate) fn binding_scope_of(
         &self,
         mut scope: ScopeId,

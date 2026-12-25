@@ -255,3 +255,91 @@ fn dynamic_object_and_untyped_receiver_loads_stay_silent() {
         resolution.errors().collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn unresolved_imported_parent_interface_silences_member_call() {
+    // `IA` extends an interface known only through its own
+    // file's import; the catalog does not carry it. A call on
+    // an `IA` receiver from another file may reach that parent,
+    // so it must not be diagnosed as undefined.
+    let defs = parse(
+        r"
+            package p {
+                import ext.IParent;
+                public interface IA extends IParent {
+                    function foo():void;
+                }
+            }
+        ",
+    )
+    .expect("defs parse");
+    let user = parse(
+        r"
+            package q {
+                import p.IA;
+                public class User {
+                    public function run(c:IA):void {
+                        c.foo();
+                        c.fromParent();
+                    }
+                }
+            }
+        ",
+    )
+    .expect("user parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("IA.as", &defs);
+    resolver.add_source("User.as", &user);
+    let resolution = resolver.finish();
+    // The import itself is unresolved here (no catalog); only
+    // the member diagnostics are under test.
+    let member_errors: Vec<_> = resolution
+        .errors()
+        .filter(|d| d.message.contains("possibly undefined"))
+        .collect();
+    assert!(member_errors.is_empty(), "errors: {member_errors:?}");
+}
+
+#[test]
+fn catalog_interface_with_unresolvable_parent_silences_member_call() {
+    // The catalog knows `p.IA` but not its parent `ext.IParent`
+    // (playerglobal-style parents absent from this table): a call
+    // on an `IA` receiver may reach the parent, so it must not
+    // be diagnosed as undefined.
+    let user = parse(
+        r"
+            package q {
+                import p.IA;
+                public class User {
+                    public function run(c:IA):void {
+                        c.fromParent();
+                    }
+                }
+            }
+        ",
+    )
+    .expect("user parses");
+    let mut classes = std::collections::HashMap::new();
+    classes.insert(
+        "p.IA".to_string(),
+        ash_asc_semantics::typed::ClassView {
+            qname: "p.IA".to_string(),
+            base: None,
+            interfaces: vec!["ext.IParent".to_string()],
+            members: vec![],
+            member_details: vec![],
+            is_interface: true,
+            is_final: false,
+            is_dynamic: false,
+            partial_traits: false,
+        },
+    );
+    let mut resolver = Resolver::new();
+    resolver.add_source("User.as", &user);
+    let resolution = resolver.finish_with_catalog(None, Some(&classes));
+    let member_errors: Vec<_> = resolution
+        .errors()
+        .filter(|d| d.message.contains("possibly undefined"))
+        .collect();
+    assert!(member_errors.is_empty(), "errors: {member_errors:?}");
+}

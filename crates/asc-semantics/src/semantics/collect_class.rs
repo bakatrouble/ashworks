@@ -148,14 +148,23 @@ impl CollectVisitor<'_> {
                     _ => {}
                 }
             }
+            let qualified_base = c
+                .base
+                .as_ref()
+                .map(|b| self.resolver.qualify_via_import(scope, b));
+            let qualified_interfaces: Vec<_> = c
+                .interfaces
+                .iter()
+                .map(|i| self.resolver.qualify_via_import(scope, i))
+                .collect();
             if let Some(symbols) = self.resolver.packages.get_mut(&pkg) {
                 symbols.classes.insert(
                     c.name.to_string(),
                     ItemInfo {
                         fqname: qualify(Some(&pkg), &c.name),
                         file,
-                        base: c.base.clone(),
-                        interfaces: c.interfaces.clone(),
+                        base: qualified_base,
+                        interfaces: qualified_interfaces,
                         bases: Vec::new(),
                         members,
                         member_details: member_details.clone(),

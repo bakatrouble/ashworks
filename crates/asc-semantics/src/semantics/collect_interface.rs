@@ -36,7 +36,11 @@ impl CollectVisitor<'_> {
             file,
             base: None,
             interfaces: Vec::new(),
-            bases: i.bases.clone(),
+            bases: i
+                .bases
+                .iter()
+                .map(|b| self.resolver.qualify_via_import(scope, b))
+                .collect(),
             members: HashMap::new(),
             member_details: Vec::new(),
             is_namespace: false,
