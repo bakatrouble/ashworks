@@ -35,6 +35,7 @@ impl FailFake {
                 source: source.name.clone(),
                 message: "injected failure".into(),
                 kind: SubCompilerFailureKind::Other,
+                records: Vec::new(),
             });
         }
         Ok(())

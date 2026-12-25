@@ -161,6 +161,7 @@ impl SubCompiler for Fake {
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
                 kind: ash_resolve::SubCompilerFailureKind::Other,
+                records: Vec::new(),
             });
         }
         Ok(())

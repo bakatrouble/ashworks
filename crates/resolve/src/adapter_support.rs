@@ -28,6 +28,7 @@ pub fn fail_kind(
         source: source.name.clone(),
         message,
         kind,
+        records: Vec::new(),
     }
 }
 

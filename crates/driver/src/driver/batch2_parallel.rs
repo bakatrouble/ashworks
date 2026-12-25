@@ -325,6 +325,7 @@ impl Driver<'_> {
                             source: sources[si].name.clone(),
                             message: "internal: missing stage outcome".to_string(),
                             kind: crate::SubCompilerFailureKind::Other,
+                            records: Vec::new(),
                         };
                         self.wrap_error(e, stage, &sources[si]);
                         true

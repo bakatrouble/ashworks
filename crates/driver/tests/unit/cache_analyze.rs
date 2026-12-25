@@ -158,7 +158,6 @@ impl SubCompiler for Fake {
         unit.generated.set_text("generated".to_string());
         Ok(())
     }
-
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.generated.bytes().is_none() {
             return Err(CompileError::SubCompilerFailed {
@@ -166,6 +165,7 @@ impl SubCompiler for Fake {
                 source: source.name.clone(),
                 message: "no bytes".to_string(),
                 kind: ash_resolve::SubCompilerFailureKind::Other,
+                records: Vec::new(),
             });
         }
         Ok(())

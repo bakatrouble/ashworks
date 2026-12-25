@@ -27,6 +27,8 @@
 //!   writer the typed codes (`AscCode`, `DiagKind`) have been flattened
 //!   away. Typed conversions live on [`DiagnosticRecord`].
 
+use ash_resolve::{ReportedRecord, ReportedSeverity};
+
 use super::{DiagnosticRecord, Severity};
 
 /// Parse every diagnostic header in captured stderr text, in order.
@@ -59,6 +61,66 @@ fn parse_header(line: &str) -> Option<DiagnosticRecord> {
         // time, from the record's line/column).
         byte_span: None,
     })
+}
+
+impl DiagnosticRecord {
+    /// Typed record carried beside a driver failure text body: the
+    /// source type's severity, code and byte span pass through.
+    #[must_use]
+    pub fn from_reported(record: &ReportedRecord) -> Self {
+        let severity = match record.severity {
+            ReportedSeverity::Error => Severity::Error,
+            ReportedSeverity::Warning => Severity::Warning,
+        };
+        Self {
+            file: record.file.clone(),
+            line: record.line,
+            column: record.column,
+            severity,
+            message: record.message.clone(),
+            code: record.code.clone(),
+            target: None,
+            byte_span: record.byte_span,
+        }
+    }
+}
+
+/// Overlay typed records on text-parsed records (exact message +
+/// severity match, in emission order); untyped records stay on the
+/// text-parse fallback.
+#[must_use]
+pub fn merge_reported_records(
+    parsed: &[DiagnosticRecord],
+    typed: &[ReportedRecord],
+) -> Vec<DiagnosticRecord> {
+    let mut consumed = vec![false; typed.len()];
+    let mut out: Vec<DiagnosticRecord> = Vec::with_capacity(parsed.len().max(typed.len()));
+    for record in parsed {
+        let matched = typed.iter().enumerate().position(|(index, candidate)| {
+            !consumed[index]
+                && candidate.message == record.message
+                && matches!(
+                    (candidate.severity, record.severity),
+                    (ReportedSeverity::Error, Severity::Error)
+                        | (ReportedSeverity::Warning, Severity::Warning)
+                )
+        });
+        if let Some(index) = matched {
+            consumed[index] = true;
+            out.push(DiagnosticRecord::from_reported(&typed[index]));
+        } else {
+            out.push(record.clone());
+        }
+    }
+    let unmatched: Vec<&ReportedRecord> = typed
+        .iter()
+        .zip(&consumed)
+        .filter_map(|(record, used)| (!*used).then_some(record))
+        .collect();
+    if !unmatched.is_empty() && out.iter().all(|record| record.severity != Severity::Error) {
+        out.extend(unmatched.into_iter().map(DiagnosticRecord::from_reported));
+    }
+    out
 }
 
 /// Split a header line into (severity, prefix before the level token,

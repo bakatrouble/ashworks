@@ -122,6 +122,7 @@ impl Driver<'_> {
                         source: sources[si].name.clone(),
                         message: "internal: missing preprocess outcome".to_string(),
                         kind: crate::SubCompilerFailureKind::Other,
+                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Preprocess, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());

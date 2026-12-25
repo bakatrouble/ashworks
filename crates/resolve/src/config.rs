@@ -93,9 +93,18 @@ pub enum SubCompilerFailureKind {
     PrologRejected,
 }
 
+/// Severity of a [`ReportedRecord`] (mirrors the driver and facade
+/// severity enums without a cross-crate dependency).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReportedSeverity {
+    Error,
+    Warning,
+}
+
 /// One typed diagnostic emitted next to a
-/// [`CompileError::ReportedDiagnostics`] text body. The text body stays
-/// the rendering source of truth; callers that surface structured
+/// [`CompileError::ReportedDiagnostics`] text body (or a
+/// [`CompileError::SubCompilerFailed`] message). The text stays the
+/// rendering source of truth; callers that surface structured
 /// diagnostics consume these records directly instead of re-parsing
 /// the rendered stderr. Defined here (not in `ash-driver`) so both the
 /// resolver and the driver can carry it without a dependency cycle.
@@ -107,6 +116,8 @@ pub struct ReportedRecord {
     pub line: Option<u32>,
     /// 1-based column, when the diagnostic carries one.
     pub column: Option<u32>,
+    /// Record severity (`Error:` vs `Warning:`).
+    pub severity: ReportedSeverity,
     /// Exact text-mode message (without the `Error:` header token).
     pub message: String,
     /// Stable rule id when the source type stamped one.
@@ -134,6 +145,9 @@ pub enum CompileError {
         source: String,
         message: String,
         kind: SubCompilerFailureKind,
+        /// Structured records for diagnostics embedded in `message`
+        /// (empty for failures that only render text yet).
+        records: Vec<ReportedRecord>,
     },
     /// Error cap exceeded (`CompilerAPI.tooManyErrors`,
     /// `CompilerAPI.java:4851-4853`): `count` is the cumulative
@@ -225,7 +239,8 @@ impl CompileError {
     /// aggregate's children) to `out`.
     pub fn collect_reported_records(&self, out: &mut Vec<ReportedRecord>) {
         match self {
-            CompileError::ReportedDiagnostics { records, .. } => {
+            CompileError::ReportedDiagnostics { records, .. }
+            | CompileError::SubCompilerFailed { records, .. } => {
                 out.extend(records.iter().cloned());
             }
             CompileError::TooManyErrors { errors, .. }

@@ -14,7 +14,7 @@ use std::sync::Arc;
 use ash_asc_parser::AscCode;
 use ash_prelink::report;
 use ash_resolve::cache_hash::Hash64;
-use ash_resolve::{CompileError, ReportedRecord, Source, Stage};
+use ash_resolve::{CompileError, ReportedRecord, ReportedSeverity, Source, Stage};
 
 pub(crate) use ash_resolve::adapter_support::{
     ParseMemo, dotted, fail, fail_kind, file_stem, memo_text_key,
@@ -256,6 +256,7 @@ fn render_asc_diagnostics(
                 file: None,
                 line: None,
                 column: None,
+                severity: ReportedSeverity::Error,
                 message,
                 code,
                 found: entry.found,
@@ -279,6 +280,7 @@ fn render_asc_diagnostics(
             file: Some(path.to_string()),
             line: Some(entry.line),
             column: Some(entry.column),
+            severity: ReportedSeverity::Error,
             message: entry.message.clone(),
             code,
             found: entry.found,

@@ -9,7 +9,9 @@
 
 use std::fmt::Write as _;
 
+use super::parse::{merge_reported_records, parse_text_diagnostics};
 use super::{DiagnosticRecord, DiagnosticsFormat, Severity};
+use ash_resolve::ReportedRecord;
 
 /// Render `records` in `format`. Returns `None` for
 /// [`DiagnosticsFormat::Text`]: text mode is a byte-identical
@@ -217,6 +219,43 @@ fn render_result(out: &mut String, record: &DiagnosticRecord) {
             ",\n"
         };
         let _ = write!(out, "          {field}{comma}");
+    }
+}
+
+/// Render captured stderr text as a structured document to `output`
+/// (or stdout), overlaying typed records on their text-parsed
+/// counterparts (same merge and fallback rule as the facade). A failed
+/// file write reports on `stderr` and loses the document; the compile
+/// exit code is the caller's to keep.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "matches emit_structured's parameter surface plus the typed-record overlay slice"
+)]
+pub fn emit_structured_with_records(
+    format: DiagnosticsFormat,
+    tool_name: &str,
+    tool_version: &str,
+    captured: &str,
+    typed: &[ReportedRecord],
+    output: Option<&std::path::Path>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) {
+    let parsed = parse_text_diagnostics(captured);
+    let records = merge_reported_records(&parsed, typed);
+    let Some(document) = render(&records, format, tool_name, tool_version) else {
+        return;
+    };
+    if let Some(path) = output {
+        if let Err(error) = std::fs::write(path, &document) {
+            let _ = writeln!(
+                stderr,
+                "Error: cannot write diagnostics to '{}': {error}",
+                path.display()
+            );
+        }
+    } else {
+        let _ = write!(stdout, "{document}");
     }
 }
 

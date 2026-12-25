@@ -150,6 +150,7 @@ impl Driver<'_> {
                         source: sources[si].name.clone(),
                         message: "internal: missing parse1 outcome".to_string(),
                         kind: crate::SubCompilerFailureKind::Other,
+                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Parse1, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());

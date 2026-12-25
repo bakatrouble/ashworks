@@ -190,6 +190,7 @@ pub trait SubCompiler: Send + Sync {
             source: source.name.clone(),
             message: "generate_prepare unsupported".to_string(),
             kind: crate::SubCompilerFailureKind::Other,
+            records: Vec::new(),
         })
     }
     /// Record half of batch `generate`.
@@ -214,6 +215,7 @@ pub trait SubCompiler: Send + Sync {
             source: source.name.clone(),
             message: "generate_emit unsupported".to_string(),
             kind: crate::SubCompilerFailureKind::Other,
+            records: Vec::new(),
         })
     }
     /// Emit half of batch `generate`.
@@ -239,6 +241,7 @@ pub trait SubCompiler: Send + Sync {
             source: source.name.clone(),
             message: "generate_emit unsupported".to_string(),
             kind: crate::SubCompilerFailureKind::Other,
+            records: Vec::new(),
         })
     }
     fn generate(

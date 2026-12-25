@@ -33,7 +33,6 @@ impl FakeCompiler {
             log,
         )
     }
-
     fn record(&self, stage: Stage, unit_or_source: &str) {
         self.log
             .lock()
@@ -54,6 +53,7 @@ impl FakeCompiler {
                 source: name.to_string(),
                 message: "injected failure".into(),
                 kind: ash_resolve::SubCompilerFailureKind::Other,
+                records: Vec::new(),
             });
         }
         Ok(())

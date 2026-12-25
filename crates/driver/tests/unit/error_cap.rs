@@ -37,6 +37,7 @@ impl SubCompiler for FailAllParse1 {
             source: unit.source_name.clone(),
             message: format!("boom {}", unit.source_name),
             kind: SubCompilerFailureKind::Other,
+            records: Vec::new(),
         })
     }
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {

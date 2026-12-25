@@ -143,6 +143,7 @@ impl Driver<'_> {
                         source: sources[si].name.clone(),
                         message: "internal: missing emit result".to_string(),
                         kind: crate::SubCompilerFailureKind::Other,
+                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Generate, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());
@@ -366,6 +367,7 @@ impl Driver<'_> {
                                     source: source.name.clone(),
                                     message: "missing prepared generate".to_string(),
                                     kind: crate::SubCompilerFailureKind::Other,
+                                    records: Vec::new(),
                                 }),
                             };
                             emit_results[group[slot]] = Some(result);
