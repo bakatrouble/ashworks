@@ -78,7 +78,7 @@ fn acceleration(frame: &Frame) -> Option<f64> {
 /// Shared progress at `frame_index` inside a motion span:
 /// `t - (acceleration/100)*t*(1-t)` (XFL acceleration is the
 /// negation of the SWF ease coefficient).
-fn span_progress(frame: &Frame, frame_index: usize) -> Option<f64> {
+pub(crate) fn span_progress(frame: &Frame, frame_index: usize) -> Option<f64> {
     let span = f64::from(frame.duration);
     if span <= 0.0 {
         return None;

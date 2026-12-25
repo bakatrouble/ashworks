@@ -73,8 +73,10 @@ impl<'a> Lowerer<'a> {
         // publish defines the whole library, placed or not).
         self.lower_linkage_symbols()?;
         self.lower_linkage_media(document)?;
+        let wrappers = self.dead_graphic_wrappers();
         let mut out = std::mem::take(&mut self.defs);
         out.append(&mut tags);
+        self.prune_dead_graphic_wrappers(&mut out, &wrappers);
         Some(out)
     }
 }
@@ -272,6 +274,7 @@ impl<'a> Lowerer<'a> {
                 clip_depth: None,
                 blend_mode,
                 is_bitmap_cached,
+                ratio: None,
             },
         );
         Some(())

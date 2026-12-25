@@ -9,9 +9,7 @@ use crate::xfl_place::{
     FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, emit_transition,
     swf_matrix,
 };
-use ash_xfl::{
-    ElementKind, FontItem, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
-};
+use ash_xfl::{ElementKind, FontItem, Layer, Matrix2d, SymbolItem, SymbolType, Timeline};
 use std::collections::{HashMap, HashSet};
 
 /// Package-relative file resolver for bitmap instances: name → bytes (`None` gates).
@@ -72,44 +70,14 @@ pub struct Lowerer<'a> {
     /// First font-resolution gate reason (diagnostic for the
     /// document-level failure), when a gate fired.
     pub(crate) font_gate_reason: Option<String>,
+    /// Shape tweens that stayed on the per-frame baking path,
+    /// with reasons (never silent).
+    pub(crate) morph_fallbacks: Vec<crate::xfl_morph_shape::MorphFallback>,
 }
 
 pub use crate::xfl_scripts::FrameScript;
 
 impl<'a> Lowerer<'a> {
-    /// Definition tags allocated so far, in id order.
-    #[must_use]
-    pub fn defs(&self) -> &[swf::Tag<'a>] {
-        &self.defs
-    }
-
-    /// Shape lowering with bitmap-fill resolution via this lowerer's chars.
-    fn lower_shape_resolved(&mut self, interior: &ShapeInterior, bake: bool) -> Option<swf::Shape> {
-        crate::xfl::lower_shape_with(interior, bake, &mut |path: &str| {
-            // Smoothing is the library item's `allowSmoothing`
-            // (absent item/attr = non-smoothed); the char itself
-            // resolves through the file resolver as before.
-            let is_smoothed = self
-                .bitmap_media
-                .get(path)
-                .is_some_and(|choice| choice.allow_smoothing);
-            self.bitmap_char(path).map(|id| (id, is_smoothed))
-        })
-    }
-
-    pub(crate) fn shape_char(&mut self, interior: &ShapeInterior, bake: bool) -> Option<u16> {
-        let mut shape = self.lower_shape_resolved(interior, bake)?;
-        let payload = shape_payload(&shape)?;
-        if let Some(id) = self.shape_ids.get(&payload) {
-            return Some(*id);
-        }
-        let id = self.alloc()?;
-        shape.id = id;
-        self.shape_ids.insert(payload, id);
-        self.defs.push(swf::Tag::DefineShape(Box::new(shape)));
-        Some(id)
-    }
-
     /// Lower (or fetch deduped) the `DefineButton2` for a button symbol.
     /// Button timelines carry one frame per state (0=Up, 1=Over,
     /// 2=Down, 3=HitTest); missing Down/Hit reuse the previous state,
@@ -157,6 +125,7 @@ impl<'a> Lowerer<'a> {
         let mask_clips = &plan.mask_clips;
         let mut tags = Vec::new();
         let mut previous: HashMap<u16, Placement<'a>> = HashMap::new();
+        let mut morph_cache: HashMap<(usize, usize, usize), Option<u16>> = HashMap::new();
         for f in 0..total_frames {
             let mut active: HashMap<u16, Placement<'a>> = HashMap::new();
             let mut frame_shapes: Vec<FrameShape> = Vec::new();
@@ -167,34 +136,23 @@ impl<'a> Lowerer<'a> {
                 };
                 let merge_ok = !plan.no_merge.contains(&fi);
                 for (ei, element) in frame.elements.iter().enumerate() {
-                    let placed = crate::xfl_tween::placed_element(
+                    let slot = format!("{li}:{ei}");
+                    let mut ctx = crate::xfl_frame::FrameElementCtx {
                         layer,
                         frame,
                         f,
+                        fi,
                         ei,
                         element,
-                        self.frame_rate,
-                    )?;
-                    // Loop baking is orthogonal when the placed
-                    // element clones the authored instance.
-                    let loop_bake_ok = matches!(
-                        frame.tween_type.as_deref(),
-                        None | Some("none" | "motion" | "classic" | "shape" | "motion object")
-                    );
-                    let span_start = crate::xfl_place::span_start_index(layer, frame);
-                    self.place_element(
-                        placed,
-                        &Matrix2d::default(),
-                        &format!("{li}:{ei}"),
+                        slot: &slot,
                         depths,
-                        &mut active,
-                        &mut frame_shapes,
+                        active: &mut active,
+                        frame_shapes: &mut frame_shapes,
                         merge_ok,
                         nesting,
-                        span_start,
-                        f,
-                        loop_bake_ok,
-                    )?;
+                        morph_cache: &mut morph_cache,
+                    };
+                    self.place_frame_element(&mut ctx)?;
                 }
             }
             self.finish_frame_shapes(&mut frame_shapes, &mut active)?;
@@ -227,7 +185,7 @@ impl<'a> Lowerer<'a> {
         clippy::too_many_lines,
         reason = "placement recursion carries transform, slot key, depths, nesting and accumulator"
     )]
-    fn place_element(
+    pub(crate) fn place_element(
         &mut self,
         element: &'a ash_xfl::TimelineElement,
         parent: &Matrix2d,
@@ -362,6 +320,7 @@ impl<'a> Lowerer<'a> {
                         clip_depth: None,
                         blend_mode,
                         is_bitmap_cached,
+                        ratio: None,
                     },
                 );
                 Some(())

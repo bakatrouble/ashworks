@@ -4,6 +4,7 @@
 //! `morphedShape`). Singular matrices gate.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
+use super::xfl_morph_support::{morph_bounds_at, morph_points_at, single_morph};
 use ash_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
@@ -72,49 +73,16 @@ fn mid_bounds_and_anchors(
 ) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
     let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds: Vec<swf::Rectangle<swf::Twips>> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.shape_bounds),
-            _ => None,
-        })
-        .collect();
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    let mut points = Vec::new();
-    let mut pen = (0i32, 0i32);
-    for record in &shapes[2].shape {
-        match record {
-            swf::ShapeRecord::StyleChange(change) => {
-                if let Some(mv) = change.move_to {
-                    pen = (mv.x.get(), mv.y.get());
-                    points.push(pen);
-                }
-            }
-            swf::ShapeRecord::StraightEdge { delta } => {
-                pen = (pen.0 + delta.dx.get(), pen.1 + delta.dy.get());
-                points.push(pen);
-            }
-            swf::ShapeRecord::CurvedEdge {
-                control_delta,
-                anchor_delta,
-            } => {
-                pen = (
-                    pen.0 + control_delta.dx.get() + anchor_delta.dx.get(),
-                    pen.1 + control_delta.dy.get() + anchor_delta.dy.get(),
-                );
-                points.push(pen);
-            }
-        }
-    }
-    (points, bounds[2])
+    let morph = single_morph(&lowerer);
+    let points = morph_points_at(&morph, 0.5);
+    let (x_min, y_min, x_max, y_max) = morph_bounds_at(&morph, 0.5);
+    let bounds = swf::Rectangle {
+        x_min: swf::Twips::new(x_min),
+        x_max: swf::Twips::new(x_max),
+        y_min: swf::Twips::new(y_min),
+        y_max: swf::Twips::new(y_max),
+    };
+    (points, bounds)
 }
 
 #[test]

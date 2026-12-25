@@ -18,6 +18,7 @@ pub mod xfl_button;
 pub(crate) mod xfl_decompose;
 pub(crate) mod xfl_document;
 pub(crate) mod xfl_filters;
+pub(crate) mod xfl_frame;
 pub(crate) mod xfl_gradient;
 pub(crate) mod xfl_hints;
 pub(crate) mod xfl_leaves;
@@ -26,6 +27,8 @@ pub(crate) mod xfl_mask;
 pub(crate) mod xfl_measure;
 pub(crate) mod xfl_merge;
 pub(crate) mod xfl_morph;
+pub(crate) mod xfl_morph_emit;
+pub(crate) mod xfl_morph_shape;
 pub(crate) mod xfl_paint;
 pub mod xfl_place;
 pub(crate) mod xfl_publish;
@@ -67,6 +70,7 @@ pub use xfl_bitmap::{
     lower_document, lower_document_with_generator, lower_document_with_package,
     lower_document_with_package_and_generator,
 };
+pub use xfl_morph_shape::{MorphFallback, MorphFallbackReason};
 pub use xfl_registration::{
     DocumentRegistration, LinkedRegistration, RegistrationGate, RegistrationRecord,
     RegistrationReport, SymbolRegistration, defined_sprite_ids, linkage_records,

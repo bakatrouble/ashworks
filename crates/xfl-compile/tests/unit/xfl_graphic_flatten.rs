@@ -55,6 +55,38 @@ fn graphic_single_shape_plain_placement_places_shape_char() {
 }
 
 #[test]
+fn document_prunes_dead_single_shape_graphic_wrapper() {
+    let graphic = graphic_symbol("GSym", &["#FF0000"]);
+    let doc = ash_xfl::DomDocument {
+        stage: ash_xfl::Stage::default(),
+        raw_attrs: std::collections::BTreeMap::new(),
+        folders: vec![],
+        media: vec![],
+        fonts: vec![],
+        symbol_includes: vec![],
+        timelines: vec![timeline_with(vec![layer_with(
+            "Main",
+            ash_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![instance_element("GSym", Matrix2d::default())],
+                0,
+                None,
+            )],
+        )])],
+    };
+    let symbols = vec![graphic];
+    let tags = ash_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
+    assert!(
+        tags.iter().any(|t| matches!(t, swf::Tag::DefineShape(_))),
+        "shape character placed directly"
+    );
+    assert!(
+        tags.iter().all(|t| !matches!(t, swf::Tag::DefineSprite(_))),
+        "dead single-shape graphic wrapper sprite pruned"
+    );
+}
+
+#[test]
 fn graphic_single_shape_baked_variant_places_shape_char() {
     // Loop-baked variants of single-shape graphic frames also
     // flatten to the shape character (no variant sprite).

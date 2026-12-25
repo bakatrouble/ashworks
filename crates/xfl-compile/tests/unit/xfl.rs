@@ -321,12 +321,14 @@ fn document_instance_lowers_sprite_and_place() {
     };
     let symbols = vec![star];
     let tags = ash_xfl_compile::lower_document(&doc, &symbols).expect("lowered");
-    assert_eq!(tags.len(), 4);
-    assert!(matches!(tags[0], swf::Tag::DefineShape(_)));
-    assert!(matches!(tags[1], swf::Tag::DefineSprite(_)));
-    let swf::Tag::PlaceObject(place) = &tags[2] else {
+    assert_eq!(tags.len(), 3, "shape, place, showframe (wrapper pruned)");
+    let swf::Tag::DefineShape(shape) = &tags[0] else {
+        panic!("shape definition expected");
+    };
+    let swf::Tag::PlaceObject(place) = &tags[1] else {
         panic!("root place expected");
     };
+    assert_eq!(place.action, swf::PlaceObjectAction::Place(shape.id));
     assert_eq!(place.depth, 1);
     assert_eq!(place.matrix.unwrap().tx, swf::Twips::new(200));
     assert_eq!(place.matrix.unwrap().ty, swf::Twips::new(100));

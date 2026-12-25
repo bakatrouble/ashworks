@@ -37,6 +37,8 @@ mod xfl_hint_morph;
 mod xfl_hint_multi;
 mod xfl_matrix_morph;
 mod xfl_merge;
+mod xfl_morph_fallback;
+mod xfl_morph_support;
 mod xfl_motion_filter;
 mod xfl_motion_gradient;
 mod xfl_motion_object;

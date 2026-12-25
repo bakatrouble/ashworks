@@ -7,6 +7,7 @@
 //! fill/winding groups, and grow/shrink-from-middle extras.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
+use super::xfl_morph_support::{morph_bounds_at, morph_points_at, single_morph};
 use ash_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
@@ -18,17 +19,6 @@ fn hint(key: &str, start: Pt, end: Pt) -> MorphHint {
         key: key.to_string(),
         raw_attrs: std::collections::BTreeMap::new(),
     }
-}
-
-fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
-    lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.shape_bounds),
-            _ => None,
-        })
-        .collect()
 }
 
 // --- Multi-contour hinted morphs ---
@@ -114,37 +104,6 @@ fn multi_hints() -> Vec<MorphHint> {
     ]
 }
 
-/// Absolute anchor points of one lowered shape (record walk).
-fn anchors_of(shape: &swf::Shape) -> Vec<(i32, i32)> {
-    let mut points = Vec::new();
-    let mut pen = (0i32, 0i32);
-    for record in &shape.shape {
-        match record {
-            swf::ShapeRecord::StyleChange(change) => {
-                if let Some(mv) = change.move_to {
-                    pen = (mv.x.get(), mv.y.get());
-                    points.push(pen);
-                }
-            }
-            swf::ShapeRecord::StraightEdge { delta } => {
-                pen = (pen.0 + delta.dx.get(), pen.1 + delta.dy.get());
-                points.push(pen);
-            }
-            swf::ShapeRecord::CurvedEdge {
-                control_delta,
-                anchor_delta,
-            } => {
-                pen = (
-                    pen.0 + control_delta.dx.get() + anchor_delta.dx.get(),
-                    pen.1 + control_delta.dy.get() + anchor_delta.dy.get(),
-                );
-                points.push(pen);
-            }
-        }
-    }
-    points
-}
-
 #[test]
 fn multi_contour_hinted_morph_pairs_bijectively() {
     let symbols = vec![multi_morpher(
@@ -154,28 +113,13 @@ fn multi_contour_hinted_morph_pairs_bijectively() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    assert_eq!(bounds.len(), 5);
-    let mid = &bounds[2];
+    let morph = single_morph(&lowerer);
     assert_eq!(
-        (
-            mid.x_min.get(),
-            mid.y_min.get(),
-            mid.x_max.get(),
-            mid.y_max.get()
-        ),
+        morph_bounds_at(&morph, 0.5),
         (200, 0, 2200, 2000),
         "outer contour midpoint bounds"
     );
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    let anchors = anchors_of(shapes[2]);
+    let anchors = morph_points_at(&morph, 0.5);
     // Inner contour lerps at p=0.5 (hand-derived by fraction,
     // perimeters 3200 vs 4000, knot fractions .25/.30):
     // knot (1400,600)->(2200,600) = (1800,600); start corner
@@ -190,12 +134,13 @@ fn multi_contour_hinted_morph_pairs_bijectively() {
             "inner anchor {expected:?} present"
         );
     }
-    let moves = shapes[2]
+    let moves = morph
+        .start
         .shape
         .iter()
         .filter(|r| matches!(r, swf::ShapeRecord::StyleChange(c) if c.move_to.is_some()))
         .count();
-    assert_eq!(moves, 2, "both contours present in the mid shape");
+    assert_eq!(moves, 2, "both contours present in the morph start shape");
 }
 
 #[test]
@@ -267,29 +212,14 @@ fn partially_hinted_leftover_pairs_by_area_group() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    let mid = &bounds[2];
-    assert_eq!(
-        (
-            mid.x_min.get(),
-            mid.y_min.get(),
-            mid.x_max.get(),
-            mid.y_max.get()
-        ),
-        (200, 0, 2200, 2000)
-    );
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    let anchors = anchors_of(shapes[2]);
+    let morph = single_morph(&lowerer);
+    assert_eq!(morph_bounds_at(&morph, 0.5), (200, 0, 2200, 2000));
+    let anchors = morph_points_at(&morph, 0.5);
     for expected in [(842, 600), (1742, 600), (1800, 1367), (858, 1400)] {
         assert!(
-            anchors.contains(&expected),
+            anchors
+                .iter()
+                .any(|p| (p.0 - expected.0).abs() <= 1 && (p.1 - expected.1).abs() <= 1),
             "leftover anchor {expected:?} present"
         );
     }
@@ -310,15 +240,8 @@ fn leftover_extras_grow_and_shrink_from_middle() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    let anchors = anchors_of(shapes[2]);
+    let morph = single_morph(&lowerer);
+    let anchors = morph_points_at(&morph, 0.5);
     let (cx, cy) = perimeter_middle(&triangle);
     let grown = (
         f64::midpoint(cx, 1100.0).round() as i32,
@@ -330,12 +253,13 @@ fn leftover_extras_grow_and_shrink_from_middle() {
             .any(|p| (p.0 - grown.0).abs() <= 1 && (p.1 - grown.1).abs() <= 1),
         "grown triangle anchor near {grown:?}"
     );
-    let moves = shapes[2]
+    let moves = morph
+        .start
         .shape
         .iter()
         .filter(|r| matches!(r, swf::ShapeRecord::StyleChange(c) if c.move_to.is_some()))
         .count();
-    assert_eq!(moves, 3, "grown contour present in the mid shape");
+    assert_eq!(moves, 3, "grown contour present in the morph start shape");
 
     // Winding mismatch: end inner reversed never pairs with the
     // start inner — it shrinks to its middle while the reversed
@@ -353,15 +277,8 @@ fn leftover_extras_grow_and_shrink_from_middle() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    let anchors = anchors_of(shapes[2]);
+    let morph = single_morph(&lowerer);
+    let anchors = morph_points_at(&morph, 0.5);
     // Start inner shrinks toward its middle (1000,1000):
     // corner (600,600) -> midpoint (800,800).
     assert!(anchors.contains(&(800, 800)), "shrink anchor present");

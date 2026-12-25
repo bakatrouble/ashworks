@@ -5,6 +5,7 @@
 //! mid-frame points below are hand-derived from that rule.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
+use super::xfl_morph_support::{morph_bounds_at, placed_morph_ratios, single_morph};
 use ash_xfl::{EdgeSegment, FillStyleEntry, MorphHint, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
@@ -84,17 +85,6 @@ fn corner_hints() -> Vec<MorphHint> {
     ]
 }
 
-fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
-    lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.shape_bounds),
-            _ => None,
-        })
-        .collect()
-}
-
 #[test]
 fn hinted_morph_resamples_differing_structures() {
     // Fractions (perimeters both 8000): hint a at 0.25 on both
@@ -108,28 +98,26 @@ fn hinted_morph_resamples_differing_structures() {
     let symbols = vec![hinted_morpher(corner_hints())];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    assert_eq!(bounds.len(), 5, "one baked shape per frame incl. keys");
-    let mid = &bounds[2];
+    let morph = single_morph(&lowerer);
     assert_eq!(
-        (
-            mid.x_min.get(),
-            mid.y_min.get(),
-            mid.x_max.get(),
-            mid.y_max.get()
-        ),
+        morph_bounds_at(&morph, 0.5),
         (200, 0, 2200, 2000),
         "mid-frame hinted bounds"
     );
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(shapes[2].shape.len(), 6, "style change + 5 resampled edges");
+    assert_eq!(
+        morph.start.shape.len(),
+        6,
+        "style change + 5 resampled edges (start)"
+    );
+    assert_eq!(
+        morph.end.shape.len(),
+        6,
+        "style change + 5 resampled edges (end)"
+    );
+    assert_eq!(
+        placed_morph_ratios(&lowerer),
+        vec![0, 16384, 32768, 49151, 65535]
+    );
 }
 
 #[test]
@@ -208,9 +196,11 @@ fn folded_vertex_hint_snaps_to_vertex_not_neighbor_branch() {
         lowerer.symbol_sprite(&symbols[0]).is_some(),
         "folded vertex hint lowers (vertex-first snap)"
     );
+    let morph = single_morph(&lowerer);
     assert_eq!(
-        shape_bounds(&lowerer).len(),
-        5,
-        "one baked shape per frame incl. keys"
+        morph.start.shape.len(),
+        morph.end.shape.len(),
+        "paired resampled records"
     );
+    assert_eq!(placed_morph_ratios(&lowerer).len(), 5);
 }

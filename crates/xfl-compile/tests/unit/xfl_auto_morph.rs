@@ -5,6 +5,7 @@
 //! anchors hand-derived from that rule; retained gates gate.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
+use super::xfl_morph_support::{morph_bounds_at, morph_points_at, single_morph};
 use ash_xfl::{EdgeSegment, FillStyleEntry, ShapeEdge, ShapeInterior};
 
 type Pt = (f64, f64);
@@ -55,61 +56,19 @@ fn auto_morpher(start: ShapeInterior, end: ShapeInterior) -> ash_xfl::SymbolItem
     )
 }
 
-fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<swf::Twips>> {
-    lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.shape_bounds),
-            _ => None,
-        })
-        .collect()
-}
-
-/// Absolute anchor points of one lowered shape (record walk).
-fn anchors_of(shape: &swf::Shape) -> Vec<(i32, i32)> {
-    let mut points = Vec::new();
-    let mut pen = (0i32, 0i32);
-    for record in &shape.shape {
-        match record {
-            swf::ShapeRecord::StyleChange(change) => {
-                if let Some(mv) = change.move_to {
-                    pen = (mv.x.get(), mv.y.get());
-                    points.push(pen);
-                }
-            }
-            swf::ShapeRecord::StraightEdge { delta } => {
-                pen = (pen.0 + delta.dx.get(), pen.1 + delta.dy.get());
-                points.push(pen);
-            }
-            swf::ShapeRecord::CurvedEdge {
-                control_delta,
-                anchor_delta,
-            } => {
-                pen = (
-                    pen.0 + control_delta.dx.get() + anchor_delta.dx.get(),
-                    pen.1 + control_delta.dy.get() + anchor_delta.dy.get(),
-                );
-                points.push(pen);
-            }
-        }
-    }
-    points
-}
-
 fn mid_anchors(symbols: &[ash_xfl::SymbolItem]) -> (Vec<(i32, i32)>, swf::Rectangle<swf::Twips>) {
     let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    let shapes: Vec<&swf::Shape> = lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some(shape.as_ref()),
-            _ => None,
-        })
-        .collect();
-    (anchors_of(shapes[2]), bounds[2])
+    let morph = single_morph(&lowerer);
+    let anchors = morph_points_at(&morph, 0.5);
+    let (x_min, y_min, x_max, y_max) = morph_bounds_at(&morph, 0.5);
+    let bounds = swf::Rectangle {
+        x_min: swf::Twips::new(x_min),
+        x_max: swf::Twips::new(x_max),
+        y_min: swf::Twips::new(y_min),
+        y_max: swf::Twips::new(y_max),
+    };
+    (anchors, bounds)
 }
 
 #[test]
@@ -196,7 +155,12 @@ fn unhinted_cost_search_offset_is_not_an_anchor() {
         (800, 600, 1800, 1400)
     );
     for expected in [(842, 600), (1742, 600), (1800, 1367), (858, 1400)] {
-        assert!(anchors.contains(&expected), "anchor {expected:?} present");
+        assert!(
+            anchors
+                .iter()
+                .any(|p| (p.0 - expected.0).abs() <= 1 && (p.1 - expected.1).abs() <= 1),
+            "anchor {expected:?} present"
+        );
     }
 }
 
@@ -259,7 +223,9 @@ fn unhinted_multi_contour_pairs_by_grouping() {
     );
     for expected in [(842, 600), (1742, 600), (1800, 1367), (858, 1400)] {
         assert!(
-            anchors.contains(&expected),
+            anchors
+                .iter()
+                .any(|p| (p.0 - expected.0).abs() <= 1 && (p.1 - expected.1).abs() <= 1),
             "inner anchor {expected:?} present"
         );
     }

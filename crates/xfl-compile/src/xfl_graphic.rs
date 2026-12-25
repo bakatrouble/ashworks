@@ -191,6 +191,84 @@ impl Lowerer<'_> {
     }
 }
 
+fn collect_tag_refs(tags: &[swf::Tag<'_>], out: &mut std::collections::HashSet<u16>) {
+    for tag in tags {
+        match tag {
+            swf::Tag::PlaceObject(place) => {
+                if let swf::PlaceObjectAction::Place(id) | swf::PlaceObjectAction::Replace(id) =
+                    place.action
+                {
+                    out.insert(id);
+                }
+            }
+            swf::Tag::RemoveObject(remove) => {
+                if let Some(id) = remove.character_id {
+                    out.insert(id);
+                }
+            }
+            swf::Tag::DefineSprite(sprite) => collect_tag_refs(&sprite.tags, out),
+            swf::Tag::DefineButton(button) | swf::Tag::DefineButton2(button) => {
+                for record in &button.records {
+                    out.insert(record.id);
+                }
+            }
+            swf::Tag::DefineScalingGrid { id, .. } | swf::Tag::DoInitAction { id, .. } => {
+                out.insert(*id);
+            }
+            swf::Tag::DefineButtonColorTransform(transform) => {
+                out.insert(transform.id);
+            }
+            swf::Tag::DefineButtonSound(sounds) => {
+                out.insert(sounds.id);
+            }
+            _ => {}
+        }
+    }
+}
+
+impl<'a> Lowerer<'a> {
+    /// Unreferenced single-shape Graphic wrapper sprites:
+    /// single-shape graphics place their shape character directly
+    /// (`single_shape_sprite_char`), so the wrapper DefineSprite
+    /// is dead unless linkage or another tag references it.
+    pub(crate) fn dead_graphic_wrappers(&self) -> std::collections::HashSet<u16> {
+        self.sprite_ids
+            .iter()
+            .filter_map(|(name, id)| {
+                let symbol = self.symbols.get(name.as_str())?;
+                (symbol.symbol_type == ash_xfl::SymbolType::Graphic
+                    && self.single_shape_sprite_char(*id).is_some())
+                .then_some(*id)
+            })
+            .collect()
+    }
+
+    /// Drop dead Graphic wrapper sprites from the final tag list.
+    pub(crate) fn prune_dead_graphic_wrappers(
+        &self,
+        tags: &mut Vec<swf::Tag<'a>>,
+        wrappers: &std::collections::HashSet<u16>,
+    ) {
+        if wrappers.is_empty() {
+            return;
+        }
+        let mut referenced = std::collections::HashSet::new();
+        collect_tag_refs(tags, &mut referenced);
+        for (_, id) in &self.linkage_bindings {
+            referenced.insert(*id);
+        }
+        for (_, id, _) in &self.generated_classes {
+            referenced.insert(*id);
+        }
+        tags.retain(|tag| match tag {
+            swf::Tag::DefineSprite(sprite) => {
+                !wrappers.contains(&sprite.id) || referenced.contains(&sprite.id)
+            }
+            _ => true,
+        });
+    }
+}
+
 impl<'a> Lowerer<'a> {
     /// Single-frame variant sprite of `symbol` showing
     /// graphic frame for the given loop spec at this parent

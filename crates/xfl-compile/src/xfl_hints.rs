@@ -230,7 +230,7 @@ pub(crate) fn resample_core(
 }
 
 /// Hinted resample: knots from snapped fractions.
-fn resample_pair(
+pub(crate) fn resample_pair(
     edge_a: &ShapeEdge,
     edge_b: &ShapeEdge,
     fractions: &[(f64, f64)],

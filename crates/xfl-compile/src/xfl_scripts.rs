@@ -183,6 +183,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             registration_gates: Vec::new(),
             project_fonts: HashMap::new(),
             font_gate_reason: None,
+            morph_fallbacks: Vec::new(),
         }
     }
 

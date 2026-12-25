@@ -75,6 +75,8 @@ pub(crate) struct Placement<'a> {
     pub(crate) blend_mode: Option<swf::BlendMode>,
     /// Authored `cacheAsBitmap="true"` (PO3 cache flag).
     pub(crate) is_bitmap_cached: Option<bool>,
+    /// Morph placement ratio (`0..=65535`); absent on non-morphs.
+    pub(crate) ratio: Option<u16>,
 }
 
 #[expect(
@@ -107,7 +109,7 @@ pub(crate) fn place_tag<'a>(
         depth,
         matrix: include_matrix.then_some(placement.matrix),
         color_transform: placement.color_transform,
-        ratio: None,
+        ratio: placement.ratio,
         name,
         clip_depth: placement.clip_depth,
         class_name: None,

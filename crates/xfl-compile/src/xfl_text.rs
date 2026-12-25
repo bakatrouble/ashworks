@@ -55,6 +55,7 @@ impl<'a> Lowerer<'a> {
                 clip_depth: None,
                 blend_mode,
                 is_bitmap_cached,
+                ratio: None,
             },
         );
         Some(())

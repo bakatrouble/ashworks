@@ -148,11 +148,15 @@ pub fn paint_fill_with_bitmap(
                 entries,
             )?;
             Some(match focal_point_ratio {
-                Some(ratio) => swf::FillStyle::FocalGradient {
+                // A zero focal point is a plain radial gradient;
+                // decompiler XFL writes focalPointRatio="0" for
+                // radial fills, and SWF focal gradients only
+                // carry a nonzero focal point.
+                Some(ratio) if *ratio != 0.0 => swf::FillStyle::FocalGradient {
                     gradient: grad,
                     focal_point: focal_quantized(*ratio),
                 },
-                None => swf::FillStyle::RadialGradient(grad),
+                _ => swf::FillStyle::RadialGradient(grad),
             })
         }
         FillKind::Bitmap {

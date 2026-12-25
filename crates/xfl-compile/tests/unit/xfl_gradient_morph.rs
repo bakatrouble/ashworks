@@ -1,17 +1,17 @@
 //! Gradient stop/transform interpolation in morphs:
-//! equal-kind gradients with equal
-//! stop counts blend per Phoenix `blendFillContents` +
-//! `blendEntries` + decomposed `blendTransforms` (Auto);
-//! None defaults follow gradient lowering. Spread/interp
-//! normalized equality, stop-count and kind gates retained.
+//! equal-kind gradients with equal stop counts travel as
+//! start/end style pairs in the emitted DefineMorphShape (the
+//! player blends stops and matrices per ratio); mixed
+//! radial/focal pairs promote the radial side to focal 0.
+//! Spread/interp normalized equality, stop-count and kind
+//! gates retained.
 
 use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
+use super::xfl_morph_support::{placed_morph_ratios, single_morph};
 use ash_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeEdge, ShapeInterior,
     StrokeStyleEntry,
 };
-use std::f64::consts::FRAC_PI_8;
-use std::f64::consts::SQRT_2;
 
 type Pt = (f64, f64);
 const SQUARE: [Pt; 4] = [(0.0, 0.0), (2000.0, 0.0), (2000.0, 2000.0), (0.0, 2000.0)];
@@ -68,19 +68,6 @@ fn morpher(start: ShapeInterior, end: ShapeInterior) -> ash_xfl::SymbolItem {
     )
 }
 
-fn shapes_of(symbols: &[ash_xfl::SymbolItem]) -> Vec<swf::Shape> {
-    let mut lowerer = ash_xfl_compile::Lowerer::new(symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    lowerer
-        .defs()
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::DefineShape(shape) => Some((**shape).clone()),
-            _ => None,
-        })
-        .collect()
-}
-
 fn gradient1(hex: &str) -> FillKind {
     FillKind::LinearGradient {
         spread_method: None,
@@ -108,30 +95,10 @@ fn linear(entries: Vec<GradientEntry>, matrix: Option<Matrix2d>) -> FillKind {
     }
 }
 
-fn record_of(shape: &swf::Shape) -> Option<swf::Gradient> {
-    match &shape.styles.fill_styles.first()? {
-        swf::FillStyle::LinearGradient(g) | swf::FillStyle::RadialGradient(g) => Some(g.clone()),
-        swf::FillStyle::FocalGradient { gradient, .. } => Some(gradient.clone()),
-        _ => None,
-    }
-}
-
-fn find_gradient(shapes: &[swf::Shape], first_ratio: u8) -> swf::Shape {
-    shapes
-        .iter()
-        .find(|s| {
-            record_of(s).is_some_and(|g| g.records.first().is_some_and(|r| r.ratio == first_ratio))
-        })
-        .expect("shape with gradient")
-        .clone()
-}
-
 #[test]
 fn linear_gradient_stops_and_matrix_blend() {
-    // p=0.5: stop0 ratio 0->0.5 = 0.25 (byte 64), color
-    // #FF0000->#0000FF = (128,0,128); stop1 #FFFFFF->#000000
-    // = (128,128,128), alpha 1->0 = 128. Matrix identity ->
-    // scale2+tx5px: mid scale 1.5, tx 2.5px = 50 twips.
+    // Player interpolates stop ratios/colors and gradient matrix
+    // between the morph's start/end style tables at each ratio.
     let start = linear(
         vec![stop("#FF0000", 0.0, None), stop("#FFFFFF", 1.0, None)],
         None,
@@ -161,31 +128,49 @@ fn linear_gradient_stops_and_matrix_blend() {
         interior(start, &SQUARE),
         interior(end, &SQUARE_END),
     )];
-    let shapes = shapes_of(&symbols);
-    let mid = find_gradient(&shapes, 64);
-    let g = record_of(&mid).expect("mid gradient");
-    assert_eq!(g.records.len(), 2);
-    let (r0, r1) = (&g.records[0], &g.records[1]);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let morph = single_morph(&lowerer);
+    let swf::FillStyle::LinearGradient(start_g) = &morph.start.fill_styles[0] else {
+        panic!("start linear gradient expected");
+    };
+    let swf::FillStyle::LinearGradient(end_g) = &morph.end.fill_styles[0] else {
+        panic!("end linear gradient expected");
+    };
+    assert_eq!(start_g.records.len(), 2);
     assert_eq!(
-        (r0.color.r, r0.color.g, r0.color.b, r0.color.a),
-        (128, 0, 128, 255)
+        (
+            start_g.records[0].ratio,
+            start_g.records[0].color.r,
+            start_g.records[0].color.a
+        ),
+        (0, 255, 255)
     );
     assert_eq!(
-        (r1.color.r, r1.color.g, r1.color.b, r1.color.a),
-        (128, 128, 128, 128)
+        (
+            end_g.records[0].ratio,
+            end_g.records[0].color.b,
+            end_g.records[0].color.a
+        ),
+        (128, 255, 255)
     );
-    assert_eq!(r1.ratio, 255);
-    assert_eq!(g.matrix.a.get(), 98_304);
-    assert_eq!(g.matrix.d.get(), 98_304);
-    assert_eq!((g.matrix.tx.get(), g.matrix.ty.get()), (50, 0));
+    assert_eq!((end_g.records[1].color.r, end_g.records[1].color.a), (0, 0));
+    assert_eq!(
+        (end_g.matrix.a.get(), end_g.matrix.d.get()),
+        (131_072, 131_072)
+    );
+    assert_eq!((end_g.matrix.tx.get(), end_g.matrix.ty.get()), (100, 0));
+    assert_eq!(
+        placed_morph_ratios(&lowerer),
+        vec![0, 16384, 32768, 49151, 65535]
+    );
 }
 
 #[test]
 fn radial_focal_and_rotation_matrix_blend() {
-    // Focal: None (plain radial) blends as 0.0 -> 0.5: mid
-    // focal 0.25 -> Fixed8 byte 64/256. Rotation 0 -> 180deg:
-    // mid theta -90deg (the angle_delta tie-break
-    // wraps +pi to -pi): a=d=0, b=-1, c=1 raw.
+    // Mixed radial/focal pair promotes the radial side to focal 0
+    // (one SWF morph fill variant); end matrix is the authored
+    // 180-degree rotation, start identity.
     let radial = |focal: Option<f64>, matrix: Option<Matrix2d>, c0: &str, c1: &str| {
         FillKind::RadialGradient {
             spread_method: None,
@@ -213,46 +198,45 @@ fn radial_focal_and_rotation_matrix_blend() {
         interior(start, &SQUARE),
         interior(end, &SQUARE_END),
     )];
-    let shapes = shapes_of(&symbols);
-    let mid = shapes
-        .iter()
-        .find(|s| {
-            matches!(
-                s.styles.fill_styles.first(),
-                Some(swf::FillStyle::FocalGradient { .. })
-            ) && s
-                .styles
-                .fill_styles
-                .iter()
-                .any(|f| matches!(f, swf::FillStyle::FocalGradient { focal_point, .. } if *focal_point == swf::Fixed8::from_f32(0.25)))
-        })
-        .expect("mid focal shape");
-    let g = record_of(mid).expect("mid gradient");
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let morph = single_morph(&lowerer);
     assert_eq!(
-        (
-            g.records[0].color.r,
-            g.records[0].color.g,
-            g.records[0].color.b
-        ),
-        (128, 0, 128)
+        morph.version, 2,
+        "focal gradient requires DefineMorphShape2"
+    );
+    let swf::FillStyle::FocalGradient {
+        gradient: start_g,
+        focal_point: start_focal,
+    } = &morph.start.fill_styles[0]
+    else {
+        panic!("promoted start focal gradient expected");
+    };
+    let swf::FillStyle::FocalGradient {
+        gradient: end_g,
+        focal_point: end_focal,
+    } = &morph.end.fill_styles[0]
+    else {
+        panic!("end focal gradient expected");
+    };
+    assert_eq!(*start_focal, swf::Fixed8::from_f32(0.0));
+    assert_eq!(*end_focal, swf::Fixed8::from_f32(128.0 / 256.0));
+    assert_eq!(
+        (start_g.records[0].color.r, start_g.records[0].color.b),
+        (255, 0)
     );
     assert_eq!(
-        (
-            g.records[1].color.r,
-            g.records[1].color.g,
-            g.records[1].color.b
-        ),
-        (128, 128, 128)
+        (end_g.records[0].color.r, end_g.records[0].color.b),
+        (0, 255)
     );
-    assert_eq!(g.matrix.a.get(), 0);
-    assert_eq!(g.matrix.b.get(), -65_536);
-    assert_eq!(g.matrix.c.get(), 65_536);
-    assert_eq!(g.matrix.d.get(), 0);
+    assert_eq!((end_g.matrix.a.get(), end_g.matrix.b.get()), (-65_536, 0));
+    assert_eq!((end_g.matrix.c.get(), end_g.matrix.d.get()), (0, -65_536));
 }
 
 #[test]
 fn stroke_gradient_paint_blends() {
-    // Stroke paint stops #000000 -> #FFFFFF: mid (128,128,128).
+    // Stroke paint stops #000000 -> #FFFFFF travel in the
+    // complex line style pair (DefineMorphShape2).
     let grad_paint = |hex: &str| FillKind::LinearGradient {
         spread_method: None,
         interpolation_method: None,
@@ -278,18 +262,19 @@ fn stroke_gradient_paint_blends() {
     }];
     end.edges[0].stroke_style = 1;
     let symbols = vec![morpher(start, end)];
-    let shapes = shapes_of(&symbols);
-    let mid = shapes
-        .iter()
-        .find(|s| {
-            matches!(
-                s.styles.line_styles.first().map(swf::LineStyle::fill_style),
-                Some(swf::FillStyle::LinearGradient(g))
-                    if g.records.first().is_some_and(|r| r.color.r == 128)
-            )
-        })
-        .expect("mid shape with blended stroke gradient");
-    assert_eq!(mid.styles.line_styles[0].width().get(), 40);
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let morph = single_morph(&lowerer);
+    assert_eq!(morph.version, 2, "complex line style requires v2");
+    assert_eq!(morph.start.line_styles[0].width().get(), 40);
+    let swf::FillStyle::LinearGradient(start_g) = morph.start.line_styles[0].fill_style() else {
+        panic!("start stroke gradient expected");
+    };
+    let swf::FillStyle::LinearGradient(end_g) = morph.end.line_styles[0].fill_style() else {
+        panic!("end stroke gradient expected");
+    };
+    assert_eq!(start_g.records[0].color.r, 0);
+    assert_eq!(end_g.records[0].color.r, 255);
 }
 
 #[test]
@@ -356,10 +341,8 @@ fn gradient_morph_retained_gates() {
 #[test]
 fn skewed_gradient_matrix_blends() {
     // Start identity gradient matrix; end skewed (a=1,b=1,
-    // c=0,d=1): Phoenix parts sx=sqrt(2), skewY=pi/4, sy=1,
-    // skewX=0. Mid: sx=(1+sqrt(2))/2, sy=1, skewX=0,
-    // skewY=pi/8. Recompose: a=sx*cos(pi/8), b=sx*sin(pi/8),
-    // c=0, d=1. (Slice-22 deviation test, now landed.)
+    // c=0,d=1) travels in the morph end style table; the
+    // player blends the matrix per ratio.
     let symbols = vec![morpher(
         interior(linear(vec![stop("#FF0000", 0.0, None)], None), &SQUARE),
         interior(
@@ -377,22 +360,26 @@ fn skewed_gradient_matrix_blends() {
             &SQUARE_END,
         ),
     )];
-    let shapes = shapes_of(&symbols);
-    let sx = f64::midpoint(1.0, SQRT_2);
-    let want_a = sx * FRAC_PI_8.cos();
-    let want_b = sx * FRAC_PI_8.sin();
-    let mid = shapes
-        .iter()
-        .find(|s| {
-            record_of(s).is_some_and(|g| (f64::from(g.matrix.a.to_f32()) - want_a).abs() < 0.002)
-        })
-        .expect("mid shape with blended skewed gradient matrix");
-    let g = record_of(mid).expect("mid gradient");
-    assert!(
-        (f64::from(g.matrix.b.to_f32()) - want_b).abs() < 0.002,
-        "b={} want {want_b}",
-        g.matrix.b.to_f32()
+    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let morph = single_morph(&lowerer);
+    let swf::FillStyle::LinearGradient(start_g) = &morph.start.fill_styles[0] else {
+        panic!("start linear gradient expected");
+    };
+    let swf::FillStyle::LinearGradient(end_g) = &morph.end.fill_styles[0] else {
+        panic!("end linear gradient expected");
+    };
+    assert_eq!(
+        (start_g.matrix.a.get(), start_g.matrix.b.get()),
+        (65_536, 0)
     );
-    assert!(g.matrix.c.to_f32().abs() < 0.002);
-    assert!((f64::from(g.matrix.d.to_f32()) - 1.0).abs() < 0.002);
+    assert_eq!(
+        (end_g.matrix.a.get(), end_g.matrix.b.get()),
+        (65_536, 65_536)
+    );
+    assert_eq!((end_g.matrix.c.get(), end_g.matrix.d.get()), (0, 65_536));
+    assert_eq!(
+        placed_morph_ratios(&lowerer),
+        vec![0, 16384, 32768, 49151, 65535]
+    );
 }

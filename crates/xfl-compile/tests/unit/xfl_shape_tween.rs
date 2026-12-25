@@ -1,18 +1,13 @@
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    reason = "test expectations round before casting; authored coords are small"
-)]
 //! Shape-tween lowering tests: identical-
-//! structure shape spans morph per frame (linear point lerp
-//! under the shared eased progress); structure mismatches,
-//! style/matrix changes and hinted spans gate. Expected bounds
-//! are computed in-test from the authored key points.
+//! structure shape spans emit DefineMorphShape with per-frame
+//! ratio placements (linear/eased progress); structure
+//! mismatches, style/matrix changes and hinted spans gate.
 
 use super::xfl::{
     frame_with, instance_element, layer_with, shape_element, solid, symbol_with, timeline_with,
 };
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
+use super::xfl_morph_support::{placed_morph_ratios, single_morph};
 use ash_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior};
 
 type Pt = (i32, i32);
@@ -89,16 +84,6 @@ fn shape_bounds(lowerer: &ash_xfl_compile::Lowerer<'_>) -> Vec<swf::Rectangle<sw
         .collect()
 }
 
-fn expected_bounds(progress: f64) -> (Pt, Pt) {
-    let lerp = |s: i32, e: i32| (f64::from(s) + (f64::from(e) - f64::from(s)) * progress) as i32;
-    let xs: Vec<i32> = START.iter().zip(END).map(|(s, e)| lerp(s.0, e.0)).collect();
-    let ys: Vec<i32> = START.iter().zip(END).map(|(s, e)| lerp(s.1, e.1)).collect();
-    (
-        (*xs.iter().min().unwrap(), *ys.iter().min().unwrap()),
-        (*xs.iter().max().unwrap(), *ys.iter().max().unwrap()),
-    )
-}
-
 #[test]
 fn shape_tween_morphs_identical_structure_per_frame() {
     let symbols = vec![morpher_symbol(
@@ -109,21 +94,40 @@ fn shape_tween_morphs_identical_structure_per_frame() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    assert_eq!(bounds.len(), 5, "one baked shape per frame incl. keys");
-    for (f, rect) in bounds.iter().enumerate() {
-        let (min, max) = expected_bounds(f as f64 / 4.0);
-        assert_eq!(
-            (
-                rect.x_min.get(),
-                rect.y_min.get(),
-                rect.x_max.get(),
-                rect.y_max.get()
-            ),
-            (min.0, min.1, max.0, max.1),
-            "frame {f} bounds"
-        );
-    }
+    let morph = single_morph(&lowerer);
+    assert_eq!(morph.version, 1);
+    assert_eq!(
+        (
+            morph.start.shape_bounds.x_min.get(),
+            morph.start.shape_bounds.y_min.get(),
+            morph.start.shape_bounds.x_max.get(),
+            morph.start.shape_bounds.y_max.get()
+        ),
+        (0, 0, 2000, 1000),
+        "start morph bounds"
+    );
+    assert_eq!(
+        (
+            morph.end.shape_bounds.x_min.get(),
+            morph.end.shape_bounds.y_min.get(),
+            morph.end.shape_bounds.x_max.get(),
+            morph.end.shape_bounds.y_max.get()
+        ),
+        (400, 200, 3200, 1800),
+        "end morph bounds"
+    );
+    assert_eq!(
+        placed_morph_ratios(&lowerer),
+        vec![0, 16384, 32768, 49151, 65535],
+        "linear per-frame ratios incl terminal end keyframe"
+    );
+    assert!(
+        lowerer
+            .defs()
+            .iter()
+            .all(|t| !matches!(t, swf::Tag::DefineShape(_))),
+        "no baked per-frame shapes"
+    );
 }
 
 #[test]
@@ -136,39 +140,19 @@ fn shape_tween_eases_with_acceleration() {
     )];
     let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    // t=0.5 -> p = 0.5 - 0.5*0.5*0.5 = 0.375 for span frame 2.
-    let (min, max) = expected_bounds(0.375);
-    let rect = &bounds[2];
+    let morph = single_morph(&lowerer);
     assert_eq!(
         (
-            rect.x_min.get(),
-            rect.y_min.get(),
-            rect.x_max.get(),
-            rect.y_max.get()
+            morph.start.shape_bounds.x_max.get(),
+            morph.end.shape_bounds.x_max.get()
         ),
-        (min.0, min.1, max.0, max.1)
+        (2000, 3200)
     );
-}
-
-#[test]
-fn group_shape_tween_morphs_members() {
-    let group = |points: [Pt; 4]| {
-        let mut el = quad_element(points);
-        el.kind = ash_xfl::ElementKind::Group;
-        let member = quad_element(points);
-        el.shape = None;
-        el.members = vec![member];
-        el
-    };
-    let symbols = vec![morpher_symbol(group(START), group(END), "shape", None)];
-    let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
-    let bounds = shape_bounds(&lowerer);
-    assert_eq!(bounds.len(), 5);
-    let (min, max) = expected_bounds(0.5);
-    let rect = &bounds[2];
-    assert_eq!((rect.x_min.get(), rect.x_max.get()), (min.0, max.0));
+    // p = t - 0.5*t*(1-t) at t = 1/4, 1/2, 3/4.
+    assert_eq!(
+        placed_morph_ratios(&lowerer),
+        vec![0, 10240, 24576, 43007, 65535]
+    );
 }
 
 #[test]
