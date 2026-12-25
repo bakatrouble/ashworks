@@ -296,3 +296,58 @@ fn mp3_sound_file_name_has_dot_extension() {
         "dotless legacy name present"
     );
 }
+
+fn fla_mode_asset_files(pairs: &[(u16, &str)], scripts: &[&str]) -> Vec<String> {
+    use ffdec_avm2::exporters::settings::script_export_settings::ScriptExportFlags;
+    use ffdec_swf::exporters::modes::script_export_mode::ScriptExportMode;
+    let swf = swf_with_tags(&[
+        file_attributes_as3(),
+        symbol_class_tag(pairs),
+        define_bits_jpeg2(3, &[0xFF, 0xD8, 1, 2]),
+        define_shape_with_bitmap_fill(2, 3),
+        define_sprite(4, 2),
+    ]);
+    let abc = Rc::new(super::as3_script_exporter_test::fixture_abc(vec![]));
+    let packs: Vec<ScriptPack> = scripts
+        .iter()
+        .map(|name| ScriptPack {
+            package_name: "pack".to_string(),
+            script_name: (*name).to_string(),
+            namespace_suffix: String::new(),
+            abc: abc.clone(),
+            script_index: 0,
+            trait_indices: Vec::new(),
+            is_simple: true,
+        })
+        .collect();
+    let settings = ScriptExportSettings::new(
+        ScriptExportMode::As,
+        ScriptExportFlags::EXPORT_EMBED_FLA_MODE,
+        Some("/_assets/".to_string()),
+    );
+    export_embedded_assets(&swf, &packs, &settings, &swf.abc_index())
+        .into_iter()
+        .map(|f| f.file_name)
+        .collect()
+}
+
+#[test]
+fn fla_mode_exports_assets_swf_for_multi_class_sprites() {
+    // `[Embed(source=".../assets.swf", symbol=...)]` survives in FLA
+    // mode for a character bound to several classes, so the symbol
+    // must be present for the class to recompile.
+    let files = fla_mode_asset_files(&[(4, "pack.A"), (4, "pack.B")], &["A", "B"]);
+    assert!(
+        files.iter().any(|f| f == "_assets/assets.swf"),
+        "assets.swf missing: {files:?}"
+    );
+}
+
+#[test]
+fn fla_mode_skips_assets_swf_for_single_class_sprites() {
+    let files = fla_mode_asset_files(&[(4, "pack.A")], &["A"]);
+    assert!(
+        !files.iter().any(|f| f.ends_with("assets.swf")),
+        "unexpected assets.swf: {files:?}"
+    );
+}

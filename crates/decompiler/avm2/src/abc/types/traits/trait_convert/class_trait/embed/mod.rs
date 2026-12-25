@@ -188,7 +188,8 @@ fn image_embed_extension(tag: &ResolvedTag) -> Option<&'static str> {
 
 /// Bound class names of a character (Java
 /// `CharacterTag.getClassNames`).
-fn class_names_count(character: &ResolvedTag) -> usize {
+#[must_use]
+pub fn class_names_count(character: &ResolvedTag) -> usize {
     match character {
         ResolvedTag::DefineSprite(t) => t.class_names.len(),
         ResolvedTag::DefineBinaryData(t) => t.class_names.len(),

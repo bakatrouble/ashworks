@@ -50,6 +50,9 @@ use ffdec_swf::tags::resolved_tag::ResolvedTag;
 use super::{IGNORE_CLIKE_PACKAGES, is_font_tag, is_image_tag, is_sound_tag};
 
 mod assets_swf;
+mod tag_refs;
+
+use tag_refs::{asset_tag, fla_multi_class_asset, image_tag_ref};
 
 pub use assets_swf::synthesize_assets_swf;
 use ffdec_swf::exporters::sound_exporter::sound_format::MP3;
@@ -147,6 +150,11 @@ pub fn export_embedded_assets(
                 image_tags.push(image_ref);
             }
         }
+        // Sprites and non-MP3 sounds bound to several classes keep
+        // their `[Embed(source=".../assets.swf", symbol=...)]` in FLA
+        // mode (`TraitClass.java:227-257`), so the symbol must exist
+        // in the exported assets.swf for the class to recompile.
+        asset_tags.extend(fla_multi_class_asset(settings, character));
         if !settings.export_embed_fla_mode() {
             // Java :638-647: sprites and non-MP3
             // sounds ride in assets.swf; MP3
@@ -290,31 +298,6 @@ fn export_image_files(
         }
     }
     ret
-}
-
-/// `assets.swf` rider tag for a pack character
-/// (Java :638-653): sprites and non-MP3 sounds
-/// in non-FLA mode; `None` otherwise.
-fn asset_tag(character: &ResolvedTag) -> Option<&ResolvedTag> {
-    match character {
-        ResolvedTag::DefineSprite(_) => Some(character),
-        ResolvedTag::DefineSound(tag) if tag.sound_format != MP3 => Some(character),
-        _ => None,
-    }
-}
-
-/// Image tag reference for the exporter (Java
-/// `ImageTag` implementors).
-fn image_tag_ref(tag: &ResolvedTag) -> Option<ImageTagRef<'_>> {
-    match tag {
-        ResolvedTag::DefineBits(t) => Some(ImageTagRef::DefineBits(t)),
-        ResolvedTag::DefineBitsJpeg2(t) => Some(ImageTagRef::DefineBitsJpeg2(t)),
-        ResolvedTag::DefineBitsJpeg3(t) => Some(ImageTagRef::DefineBitsJpeg3(t)),
-        ResolvedTag::DefineBitsJpeg4(t) => Some(ImageTagRef::DefineBitsJpeg4(t)),
-        ResolvedTag::DefineBitsLossless(t) => Some(ImageTagRef::DefineBitsLossless(t)),
-        ResolvedTag::DefineBitsLossless2(t) => Some(ImageTagRef::DefineBitsLossless2(t)),
-        _ => None,
-    }
 }
 
 /// Duplicate export-file disambiguation (Java
