@@ -10,6 +10,7 @@ use std::io::Read as _;
 
 use flate2::read::ZlibDecoder;
 
+use ffdec_swf::helpers::jpeg_fixer::fix_jpeg;
 use ffdec_swf::numconv::{wrap_u8_u16, wrap_usize_u32};
 use ffdec_swf::tags::resolved_tag::ResolvedTag;
 
@@ -295,15 +296,20 @@ fn png_dimensions(data: &[u8]) -> Option<(u32, u32)> {
 }
 
 fn convert_jpeg3(image_data: &[u8], alpha_data: &[u8]) -> Option<ConvertedImage> {
+    // Java `DefineBitsJPEG3Tag.getImage()` / `getOriginalImageData()`
+    // repair concatenated JPEG streams through JpegFixer before
+    // decoding or passing the bytes through
+    // (`DefineBitsJPEG3Tag.java:188-216`).
+    let fixed = fix_jpeg(image_data);
     let extension = signature_extension(image_data);
     if alpha_data.is_empty() {
         let (width, height) = if extension == ".jpg" {
-            jpeg_dimensions(image_data).unwrap_or((0, 0))
+            jpeg_dimensions(&fixed).unwrap_or((0, 0))
         } else {
-            png_dimensions(image_data).unwrap_or((0, 0))
+            png_dimensions(&fixed).unwrap_or((0, 0))
         };
         return Some(ConvertedImage {
-            bytes: image_data.to_vec(),
+            bytes: fixed,
             extension,
             width,
             height,
@@ -313,7 +319,7 @@ fn convert_jpeg3(image_data: &[u8], alpha_data: &[u8]) -> Option<ConvertedImage>
     // Merge alpha plane into RGBA and PNG-encode
     // (Java ImageTag converted data for
     // HasSeparateAlphaChannel).
-    let img = image::load_from_memory(image_data).ok()?;
+    let img = image::load_from_memory(&fixed).ok()?;
     let mut rgba = img.to_rgba8();
     let (width, height) = (rgba.width(), rgba.height());
     let alpha = zlib_decompress(alpha_data)?;

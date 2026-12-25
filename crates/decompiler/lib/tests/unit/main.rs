@@ -257,6 +257,7 @@ mod xfl_determinism_test;
 mod xfl_export_test;
 mod xfl_font_roundtrip_test;
 mod xfl_instance_color_test;
+mod xfl_jpeg3_concat_test;
 mod xfl_mask_depth_test;
 mod xfl_morph_endings_test;
 mod xfl_morph_tween_test;
