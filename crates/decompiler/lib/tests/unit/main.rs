@@ -145,6 +145,7 @@ mod ir_lower_as2_test;
 mod ir_lower_call_test;
 mod ir_lower_corpus_test;
 mod ir_lower_decl_test;
+mod ir_lower_findproperty_test;
 mod ir_lower_flow_test;
 mod ir_lower_test;
 mod ir_tokens_sample_test;

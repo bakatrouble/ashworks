@@ -303,6 +303,7 @@ impl Lower<'_> {
         dot: bool,
         null_cond: bool,
     ) -> ast::Expr {
+        let base = base.filter(|b| !Self::is_find_property_base(b));
         let Some(base) = base else {
             return names::name_expr(display).unwrap_or_else(|| Self::placeholder(display));
         };
@@ -355,6 +356,24 @@ impl Lower<'_> {
                     format!("[{display}]")
                 }
             )),
+        }
+    }
+}
+
+impl Lower<'_> {
+    /// Member receiver that is a (pop-resolved) `findproperty`:
+    /// Java prints such a receiver as the bare property name, the
+    /// same as a direct `findproperty` receiver (`formatProperty`
+    /// empty-base chain), even when a branch spilled the receiver
+    /// through the stack before the pops were resolved.
+    fn is_find_property_base(expr: &ExprRef) -> bool {
+        let mut current = expr;
+        loop {
+            match &current.kind {
+                ExprKind::FindProperty { .. } => return true,
+                ExprKind::Pop(Some(resolved), _) => current = resolved,
+                _ => return false,
+            }
         }
     }
 }
