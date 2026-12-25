@@ -8,7 +8,11 @@
 
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 use crate::compc::args::CompcInvocation;
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 /// The configured output (`-output`), required by compc.
 #[must_use]
@@ -48,12 +52,24 @@ pub fn bad_link_report(args: &CompcInvocation) -> Option<String> {
 
 /// Emit the reference export-failure line for an unwritable `-link-report`.
 pub fn emit_link_report_failure(output: &str, report: &str, stderr: &mut dyn std::fmt::Write) {
-    let _ = writeln!(
-        stderr,
-        "Error: unable to export SWC {}: : {} (No such file or directory)",
+    emit_link_report_failure_recorded(output, report, stderr, None);
+}
+
+/// [`emit_link_report_failure`] plus typed record collection.
+pub(crate) fn emit_link_report_failure_recorded(
+    output: &str,
+    report: &str,
+    stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
+) {
+    let block = DiagnosticBlock::pathless_error(format!(
+        "unable to export SWC {}: : {} (No such file or directory)",
         display_path(output),
         report
-    );
+    ))
+    .with_code(ReportedCode::Output);
+    let _ = write!(stderr, "{}", block.render());
+    collect_block(records, &block);
 }
 
 /// `true` when the SWC temporary file's parent directory is missing.
@@ -75,12 +91,23 @@ pub fn output_tmp_unwritable(args: &CompcInvocation) -> bool {
 /// (missing parent directory). Exit-code contract is unchanged: callers
 /// still return success, matching the reference's functional behavior.
 pub fn emit_bad_output(args: &CompcInvocation, stderr: &mut dyn std::fmt::Write) {
+    emit_bad_output_recorded(args, stderr, None);
+}
+
+/// [`emit_bad_output`] plus typed record collection.
+pub(crate) fn emit_bad_output_recorded(
+    args: &CompcInvocation,
+    stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
+) {
     let tmp = args
         .output
         .as_deref()
         .map_or_else(String::new, |o| format!("{o}.tmp"));
-    let _ = writeln!(
-        stderr,
-        "error: cannot create output '{tmp}': No such file or directory"
-    );
+    let block = DiagnosticBlock::lower_error(format!(
+        "cannot create output '{tmp}': No such file or directory"
+    ))
+    .with_code(ReportedCode::Output);
+    let _ = write!(stderr, "{}", block.render());
+    collect_block(records, &block);
 }

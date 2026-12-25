@@ -275,6 +275,51 @@ fn unpositioned_error_without_file() {
 }
 
 #[test]
+fn swc_load_error_structured_json_and_sarif_carry_code() {
+    let dir = scratch("struct-swc");
+    std::fs::write(dir.join("Solo.as"), "package { public class Solo {} }\n").unwrap();
+    std::fs::write(
+        dir.join("bad.swc"),
+        "this is not a zip file at all, just text ".repeat(4),
+    )
+    .unwrap();
+    let swc = dir.join("bad.swc").to_string_lossy().into_owned();
+    let lib_arg = format!("-compiler.library-path+={swc}");
+    let (text_code, _, text_err) = compile(&dir, "Solo.as", &[&lib_arg]);
+    assert_eq!(text_code, 1, "stderr was: {text_err}");
+    assert!(
+        text_err.contains("Error: unable to load SWC bad.swc"),
+        "{text_err}"
+    );
+
+    let out_path = dir.join("swc.json");
+    let out_arg = out_path.to_string_lossy().into_owned();
+    let output_arg = format!("--diagnostics-output={out_arg}");
+    let (code, _, err) = compile(
+        &dir,
+        "Solo.as",
+        &[&lib_arg, "--diagnostics-format=json", &output_arg],
+    );
+    assert_eq!(code, text_code, "stderr was: {err}");
+    assert!(!err.contains("Error:"), "structured stderr was: {err}");
+    let doc = std::fs::read_to_string(&out_path).expect("read swc.json");
+    assert!(doc.contains("\"code\": \"config\""), "{doc}");
+    assert!(doc.contains("unable to load SWC bad.swc"), "{doc}");
+
+    let sarif_path = dir.join("swc.sarif");
+    let sarif_arg = sarif_path.to_string_lossy().into_owned();
+    let output_arg = format!("--diagnostics-output={sarif_arg}");
+    let (code, _, err) = compile(
+        &dir,
+        "Solo.as",
+        &[&lib_arg, "--diagnostics-format=sarif", &output_arg],
+    );
+    assert_eq!(code, text_code, "stderr was: {err}");
+    let doc = std::fs::read_to_string(&sarif_path).expect("read swc.sarif");
+    assert!(doc.contains("\"ruleId\": \"config\""), "{doc}");
+}
+
+#[test]
 fn explicit_text_format_is_byte_identical_to_default() {
     let dir = scratch("struct-text");
     two_error_fixture(&dir);

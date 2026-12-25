@@ -177,6 +177,7 @@ pub(crate) fn build_source_path(
 pub(crate) fn sort_theme_roots(
     theme_files: &[PathBuf],
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&super::driver_typed::DiagnosticCollector>,
 ) -> (Vec<Source>, Vec<PathBuf>) {
     let mut css_roots = Vec::new();
     let mut theme_swcs: Vec<PathBuf> = Vec::new();
@@ -190,11 +191,13 @@ pub(crate) fn sort_theme_roots(
             Some("css") => css_roots.push(Source::file(theme, ash_resolve::mime::CSS)),
             Some("swc") => theme_swcs.push(theme.clone()),
             _ => {
-                let _ = writeln!(
-                    stderr,
-                    "warning: unsupported theme file (only .css/.swc staged): {}",
+                let block = DiagnosticBlock::lower_warning(format!(
+                    "unsupported theme file (only .css/.swc staged): {}",
                     theme.display()
-                );
+                ))
+                .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(records, &block);
             }
         }
     }
@@ -230,5 +233,5 @@ pub(crate) struct Staged {
     /// Lint pass runs only on a clean analyze (`As3Compiler.java:
     /// 792-811`), so stage warnings print only after the driver
     /// compile succeeds.
-    pub(crate) pending_warnings: Vec<String>,
+    pub(crate) pending_warnings: Vec<DiagnosticBlock>,
 }

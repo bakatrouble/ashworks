@@ -2,11 +2,9 @@
 //!
 //! The CLIs render diagnostics as reference text on the `stderr` writer
 //! threaded through the whole pipeline (no `eprintln!` in either CLI).
-//! That writer is the one collection point: in structured modes the
-//! caller wraps it in [`CaptureWriter`], renders from typed records
-//! carried beside the text ([`render::emit_structured_with_records`]) and
-//! uses the text parser only for producer families still on the legacy
-//! fallback ([`parse_text_diagnostics`]). Text mode never wraps the
+//! Producers build typed [`ReportedRecord`]s at the point the text is
+//! built; structured modes render those records directly
+//! ([`render::emit_structured_with_records`]). Text mode never wraps the
 //! writer, so its bytes are untouched. See
 //!  for schemas and gaps.
 //!
@@ -16,11 +14,10 @@
 //! slice, so a later multi-target driver can render one document per
 //! group without touching this module.
 
-pub mod parse;
 pub mod render;
 
 use ash_asc_semantics::semantics::validate::CheckDiagnostic;
-pub use parse::parse_text_diagnostics;
+use ash_resolve::{ReportedRecord, ReportedSeverity};
 pub use render::{render, render_json, render_sarif};
 
 /// Diagnostic severity.
@@ -113,13 +110,33 @@ pub struct DiagnosticRecord {
     /// Byte-offset span `(start, end)` into the source file
     /// when the typed source carried one:
     /// resolution diagnostics carry their full byte `Span`;
-    /// text-parsed and line/column-only sources stay `None`
-    /// — never derived from message text. Not emitted in
-    /// JSON/SARIF (schema unchanged); pretty renderers use it.
+    /// line/column-only sources stay `None` — never derived from
+    /// message text. Not emitted in JSON/SARIF (schema unchanged);
+    /// pretty renderers use it.
     pub byte_span: Option<(usize, usize)>,
 }
 
 impl DiagnosticRecord {
+    /// Convert a typed producer record into the structured record shape.
+    /// The source type's severity, code, and byte span pass through.
+    #[must_use]
+    pub fn from_reported(record: &ReportedRecord) -> Self {
+        let severity = match record.severity {
+            ReportedSeverity::Error => Severity::Error,
+            ReportedSeverity::Warning => Severity::Warning,
+        };
+        Self {
+            file: record.file.clone(),
+            line: record.line,
+            column: record.column,
+            severity,
+            message: record.message.clone(),
+            code: record.code.clone(),
+            target: None,
+            byte_span: record.byte_span,
+        }
+    }
+
     /// Unpositioned record with no code/target.
     #[must_use]
     pub fn new(severity: Severity, message: impl Into<String>) -> Self {
@@ -334,64 +351,5 @@ where
         (code, Some(capture.captured().to_string()))
     } else {
         (body(stderr), None)
-    }
-}
-
-/// [`run_maybe_captured`] + [`emit_structured`] in one call: run
-/// `body`, render its captured diagnostics (structured modes only),
-/// and return the body's exit code unchanged.
-pub fn run_structured<F>(
-    format: DiagnosticsFormat,
-    tool_name: &str,
-    tool_version: &str,
-    output: Option<&std::path::Path>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-    body: F,
-) -> std::process::ExitCode
-where
-    F: FnOnce(&mut dyn std::fmt::Write, &mut dyn std::fmt::Write) -> std::process::ExitCode,
-{
-    let (code, captured) = run_maybe_captured(format, stderr, |err| body(stdout, err));
-    if let Some(text) = &captured {
-        emit_structured(
-            format,
-            tool_name,
-            tool_version,
-            text,
-            output,
-            stdout,
-            stderr,
-        );
-    }
-    code
-}
-
-/// Render captured stderr text as a structured document to `output`
-/// (or stdout). A failed file write reports on `stderr` and loses
-/// the document; the compile exit code is the caller's to keep.
-pub fn emit_structured(
-    format: DiagnosticsFormat,
-    tool_name: &str,
-    tool_version: &str,
-    captured: &str,
-    output: Option<&std::path::Path>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) {
-    let records = parse_text_diagnostics(captured);
-    let Some(document) = render(&records, format, tool_name, tool_version) else {
-        return;
-    };
-    if let Some(path) = output {
-        if let Err(error) = std::fs::write(path, &document) {
-            let _ = writeln!(
-                stderr,
-                "Error: cannot write diagnostics to '{}': {error}",
-                path.display()
-            );
-        }
-    } else {
-        let _ = write!(stdout, "{document}");
     }
 }

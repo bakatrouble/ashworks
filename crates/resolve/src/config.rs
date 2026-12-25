@@ -200,6 +200,24 @@ pub struct ReportedRecord {
     pub byte_span: Option<(usize, usize)>,
 }
 
+/// Typed record for one `SubCompilerFailed` failure: the legacy
+/// `{stage:?} failed for {source}: {message}` text with the stable
+/// `compiler-failure` code.
+#[must_use]
+pub fn subcompiler_failure_record(stage: Stage, source: &str, message: &str) -> ReportedRecord {
+    ReportedRecord {
+        file: Some(source.to_string()),
+        line: None,
+        column: None,
+        severity: ReportedSeverity::Error,
+        message: format!("{stage:?} failed for {source}: {message}"),
+        code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+        found: None,
+        label: None,
+        byte_span: None,
+    }
+}
+
 /// Driver failure modes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompileError {

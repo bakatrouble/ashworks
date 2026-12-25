@@ -6,6 +6,10 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
+use super::super::driver_typed::{DiagnosticCollector, collect_block};
 use super::super::help::{HELP_SUFFIX, start_message};
 use super::resolve::{TargetConfig, resolve_path};
 use super::types::{ProjectFile, TargetKind};
@@ -47,12 +51,17 @@ pub(super) fn open_error(
     shown: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> ExitCode {
+    let block = DiagnosticBlock::file_line(
+        "command line",
+        ReportedSeverity::Error,
+        format!("unable to open '{shown}'"),
+    )
+    .with_code(ReportedCode::Config);
     let _ = write!(stdout, "{}", start_message());
-    let _ = write!(
-        stderr,
-        "command line: Error: unable to open '{shown}'\n{HELP_SUFFIX}"
-    );
+    let _ = write!(stderr, "{}\n{HELP_SUFFIX}", block.render());
+    collect_block(records, &block);
     ExitCode::from(1)
 }
 
@@ -62,16 +71,24 @@ pub(super) fn project_error(
     line: Option<usize>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> ExitCode {
-    let _ = write!(stdout, "{}", start_message());
-    match line {
-        Some(line) => {
-            let _ = writeln!(stderr, "{shown}({line}): Error: {message}");
-        }
-        None => {
-            let _ = writeln!(stderr, "{shown}: Error: {message}");
-        }
+    let block = match line {
+        Some(line) => DiagnosticBlock::file_positioned_line(
+            shown,
+            u32::try_from(line).unwrap_or(u32::MAX),
+            ReportedSeverity::Error,
+            message,
+        ),
+        None => DiagnosticBlock::file_error(shown, message),
     }
+    .with_code(ReportedCode::Config);
+    let _ = write!(stdout, "{}", start_message());
+    let _ = write!(stderr, "{}", block.render());
+    if line.is_some() {
+        let _ = writeln!(stderr);
+    }
+    collect_block(records, &block);
     ExitCode::from(1)
 }
 

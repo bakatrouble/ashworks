@@ -4,7 +4,7 @@
 
 use ash_asc_semantics::semantics::validate::{CheckDiagnostic, check_sources_both};
 use ash_prelink::diag::DiagnosticBlock;
-use ash_resolve::{ReportedCode, ReportedRecord};
+use ash_resolve::ReportedCode;
 
 type WarningRow = (String, u32, u32, DiagnosticBlock);
 
@@ -22,8 +22,7 @@ pub(crate) fn as3_all_warnings(
     lint: bool,
     binding: bool,
     includes: &[String],
-    records: Option<&super::driver_typed::DiagnosticCollector>,
-) -> Vec<String> {
+) -> Vec<DiagnosticBlock> {
     let files = sibling_sources(target, text);
     let mut entries: Vec<WarningRow> = Vec::new();
     if lint {
@@ -110,16 +109,7 @@ pub(crate) fn as3_all_warnings(
         super::text_warnings::remote_class_alias_warnings(&root, &display_root, includes),
     ));
     entries.sort_by(|a, b| (&a.0, a.1, a.2).cmp(&(&b.0, b.1, b.2)));
-    let mut texts = Vec::with_capacity(entries.len());
-    let mut typed: Vec<ReportedRecord> = Vec::with_capacity(entries.len());
-    for (_, _, _, block) in entries {
-        texts.push(block.render());
-        typed.push(block.into_record());
-    }
-    if let Some(collector) = records {
-        collector.extend(typed);
-    }
-    texts
+    entries.into_iter().map(|(_, _, _, block)| block).collect()
 }
 
 /// The target plus every `.as` file next to it, in stable order.

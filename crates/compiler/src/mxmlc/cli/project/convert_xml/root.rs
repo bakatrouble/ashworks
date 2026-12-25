@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 use roxmltree::Node;
 
 use super::parse::{parse_compiler, parse_frame};
@@ -41,13 +43,14 @@ fn parse_rsl_path(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<(), Conver
                 let _ = scalar_text(ctx, child, dotted)?;
                 if !policy_seen {
                     policy_seen = true;
-                    acc.warnings.push(format!(
-                        "{}: Warning: unsupported configuration variable \
-                         'runtime-shared-library-path.policy-file-url' policy file URLs are not \
-                         representable in ashworks.toml runtime-shared-library-path values; \
-                         the policy URL was omitted",
-                        ctx.shown
-                    ));
+                    acc.warnings.push(
+                        DiagnosticBlock::file_error_with(
+                            ctx.shown,
+                            ReportedSeverity::Warning,
+                            "unsupported configuration variable 'runtime-shared-library-path.policy-file-url' policy file URLs are not representable in ashworks.toml runtime-shared-library-path values; the policy URL was omitted",
+                        )
+                        .with_code(ReportedCode::Config),
+                    );
                 }
             }
             other => {

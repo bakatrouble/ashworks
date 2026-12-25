@@ -11,8 +11,9 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use ash_config::compat::CompatError;
-use ash_resolve::{NamespaceManifests, SwcLibpath, SymbolTable};
+use ash_resolve::{NamespaceManifests, ReportedRecord, SwcLibpath, SymbolTable};
 
+use super::driver_typed::DiagnosticCollector;
 use super::framework::FrameworkInputs;
 use crate::mxmlc::staging::ExtraConfig;
 use crate::mxmlc::staging::swc_side::PARTIAL_EXTERNS;
@@ -27,12 +28,14 @@ pub(crate) enum SwcSideTemplate {
     /// Load-phase failure (`SwcNotLoaded`): no output file is written.
     LoadFailed {
         diagnostics: String,
+        records: Vec<ReportedRecord>,
         code: ExitCode,
     },
     /// Partial-externs gate: each target still gets its (empty) output
     /// file, at its own output path.
     PartialExterns {
         diagnostics: String,
+        records: Vec<ReportedRecord>,
     },
 }
 
@@ -46,6 +49,7 @@ pub(crate) struct ReadyTemplate {
     /// (first-wins table: replay order does not matter).
     pub(crate) seed_pairs: Vec<(ash_ids::QName, ash_ids::Symbol)>,
     pub(crate) diagnostics: String,
+    pub(crate) records: Vec<ReportedRecord>,
 }
 
 /// Per-invocation cache of immutable loads shared across targets.
@@ -161,15 +165,21 @@ impl SharedLoads {
     /// it (typed in-memory compiles write nothing on this path).
     pub(crate) fn swc_side(
         &mut self,
-        build: impl FnOnce(&mut SymbolTable, &mut String) -> Result<SwcSide, ExitCode>,
+        build: impl FnOnce(
+            &mut SymbolTable,
+            &mut String,
+            &DiagnosticCollector,
+        ) -> Result<SwcSide, ExitCode>,
         symbols: &mut SymbolTable,
         stderr: &mut dyn std::fmt::Write,
+        records: Option<&DiagnosticCollector>,
         output_path: Option<&str>,
     ) -> Result<SwcSide, ExitCode> {
         if self.swc_side.is_none() {
             let mut scratch = SymbolTable::default();
             let mut diagnostics = String::new();
-            let template = match build(&mut scratch, &mut diagnostics) {
+            let built_records = DiagnosticCollector::new();
+            let template = match build(&mut scratch, &mut diagnostics, &built_records) {
                 Ok((libpath, link_libraries, link_externs)) => {
                     SwcSideTemplate::Ready(Box::new(ReadyTemplate {
                         libpath,
@@ -181,12 +191,20 @@ impl SharedLoads {
                             .map(|(q, s)| (*q, *s))
                             .collect(),
                         diagnostics,
+                        records: built_records.take(),
                     }))
                 }
                 Err(code) if code == ExitCode::from(PARTIAL_EXTERNS) => {
-                    SwcSideTemplate::PartialExterns { diagnostics }
+                    SwcSideTemplate::PartialExterns {
+                        diagnostics,
+                        records: built_records.take(),
+                    }
                 }
-                Err(code) => SwcSideTemplate::LoadFailed { diagnostics, code },
+                Err(code) => SwcSideTemplate::LoadFailed {
+                    diagnostics,
+                    records: built_records.take(),
+                    code,
+                },
             };
             self.swc_side = Some(template);
         }
@@ -195,6 +213,9 @@ impl SharedLoads {
         match self.swc_side.as_ref() {
             Some(SwcSideTemplate::Ready(ready)) => {
                 let _ = write!(stderr, "{}", ready.diagnostics);
+                if let Some(collector) = records {
+                    collector.extend(ready.records.clone());
+                }
                 for (def, owner) in &ready.seed_pairs {
                     symbols.define(def, owner.as_str());
                 }
@@ -204,12 +225,25 @@ impl SharedLoads {
                     ready.link_externs.clone(),
                 ))
             }
-            Some(SwcSideTemplate::LoadFailed { diagnostics, code }) => {
+            Some(SwcSideTemplate::LoadFailed {
+                diagnostics,
+                records: template_records,
+                code,
+            }) => {
                 let _ = write!(stderr, "{diagnostics}");
+                if let Some(collector) = records {
+                    collector.extend(template_records.clone());
+                }
                 Err(*code)
             }
-            Some(SwcSideTemplate::PartialExterns { diagnostics }) => {
+            Some(SwcSideTemplate::PartialExterns {
+                diagnostics,
+                records: template_records,
+            }) => {
                 let _ = write!(stderr, "{diagnostics}");
+                if let Some(collector) = records {
+                    collector.extend(template_records.clone());
+                }
                 if let Some(path) = output_path {
                     let _ = std::fs::write(path, []);
                 }
@@ -242,7 +276,7 @@ pub(crate) fn swc_side_for(
             let output_path = super::compile::derived_output(request);
             let side_path = (request.sink.is_none()).then_some(output_path.as_str());
             lock_shared(shared).swc_side(
-                |scratch, buf| {
+                |scratch, buf, collector| {
                     load_swc_side(
                         target,
                         tokens,
@@ -254,10 +288,12 @@ pub(crate) fn swc_side_for(
                         theme_swcs.clone(),
                         scratch,
                         buf,
+                        Some(collector),
                     )
                 },
                 symbols,
                 stderr,
+                request.records,
                 side_path,
             )
         }
@@ -272,6 +308,7 @@ pub(crate) fn swc_side_for(
             theme_swcs,
             symbols,
             stderr,
+            request.records,
         ) {
             Err(code) if code == ExitCode::from(PARTIAL_EXTERNS) => {
                 if request.sink.is_none() {

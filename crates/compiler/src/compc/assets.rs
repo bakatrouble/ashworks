@@ -6,7 +6,11 @@
 
 use std::path::Path;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 use crate::compc::args::CompcInvocation;
+use crate::compc::error::CompcError;
 use crate::compc::library::export::file_modtime;
 use crate::compc::roots::Roots;
 
@@ -23,14 +27,20 @@ pub struct ExtraFile {
 
 /// `-include-file=zipName,sourcePath` entries plus icons referenced by
 /// `[IconFile("…")]` (resolved beside the class source).
-pub fn collect(args: &CompcInvocation, roots: &Roots) -> Result<Vec<ExtraFile>, String> {
+pub(crate) fn collect(args: &CompcInvocation, roots: &Roots) -> Result<Vec<ExtraFile>, CompcError> {
     let mut out: Vec<ExtraFile> = Vec::new();
     for pair in &args.include_files {
         let Some((name, source)) = pair.split_once(',') else {
             continue;
         };
-        let bytes = std::fs::read(source.trim())
-            .map_err(|e| format!("could not read include-file '{source}': {e}"))?;
+        let bytes = std::fs::read(source.trim()).map_err(|e| {
+            CompcError::line(
+                DiagnosticBlock::pathless_error(format!(
+                    "could not read include-file '{source}': {e}"
+                ))
+                .with_code(ReportedCode::MissingSource),
+            )
+        })?;
         let modtime = file_modtime(Path::new(source.trim()));
         push(&mut out, name.trim(), bytes, modtime);
     }

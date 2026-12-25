@@ -216,7 +216,9 @@ pub(crate) fn validate_movie(
     let cli_movie = match framework::movie_overrides(args) {
         Ok(overrides) => overrides,
         Err(message) => {
-            let _ = writeln!(stderr, "error: {message}");
+            let block = DiagnosticBlock::lower_error(message).with_code(ReportedCode::Config);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Err(ExitCode::from(2));
         }
     };
@@ -290,6 +292,7 @@ pub(crate) fn validate_movie(
             target,
             stdout,
             stderr,
+            records,
         );
     }
     Ok(ValidatedMovie {

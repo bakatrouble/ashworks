@@ -11,6 +11,7 @@ pub mod args;
 pub mod assets;
 pub mod config;
 pub mod deps;
+pub(crate) mod error;
 pub mod help;
 pub(crate) mod jobs_flag;
 pub mod library;
@@ -20,6 +21,12 @@ pub mod roots;
 pub(crate) mod watch;
 
 use std::process::ExitCode;
+
+use ash_driver::structdiag::render::emit_structured_with_records;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 /// `bin/acompc` equivalent: the reference launcher execs
 /// `compc +configname=air "$@"`, so AIR library compiles load
@@ -46,11 +53,36 @@ pub fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    let collector = DiagnosticCollector::new();
+    run_with_records(raw, stdout, stderr, &collector)
+}
+
+/// [`run`] collecting every typed diagnostic record this invocation
+/// emits, in stderr order.
+pub(crate) fn run_with_records(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    outer: &DiagnosticCollector,
+) -> ExitCode {
+    let local = DiagnosticCollector::new();
+    let code = run_collect(raw, stdout, stderr, &local);
+    outer.extend(local.take());
+    code
+}
+
+fn run_collect(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    records: &DiagnosticCollector,
+) -> ExitCode {
     let args = match args::CompcInvocation::parse(raw) {
         Ok(args) => args,
         Err(error) => {
             let _ = write!(stdout, "{}", help::start_message());
             let _ = write!(stderr, "{}", error.line);
+            records.extend(vec![error.record().clone()]);
             return ExitCode::from(1);
         }
     };
@@ -66,15 +98,21 @@ pub fn run(
     // the one collection point; text mode never wraps the writer).
     let format =
         ash_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
-    ash_driver::structdiag::run_structured(
-        format,
-        "compc",
-        env!("CARGO_PKG_VERSION"),
-        args.diagnostics_output.as_deref().map(std::path::Path::new),
-        stdout,
-        stderr,
-        |out, err| run_parsed(&args, None, None, out, err),
-    )
+    let (code, captured) = ash_driver::structdiag::run_maybe_captured(format, stderr, |err| {
+        run_parsed(&args, None, None, Some(records), stdout, err)
+    });
+    if captured.is_some() {
+        emit_structured_with_records(
+            format,
+            "compc",
+            env!("CARGO_PKG_VERSION"),
+            &records.snapshot(),
+            args.diagnostics_output.as_deref().map(std::path::Path::new),
+            stdout,
+            stderr,
+        );
+    }
+    code
 }
 
 /// Typed-entry body: the structured-diagnostics wrap
@@ -86,20 +124,29 @@ pub(crate) fn run_parsed_typed(
     args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
     progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    records: Option<&DiagnosticCollector>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let format =
         ash_driver::structdiag::DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
-    ash_driver::structdiag::run_structured(
-        format,
-        "compc",
-        env!("CARGO_PKG_VERSION"),
-        args.diagnostics_output.as_deref().map(std::path::Path::new),
-        stdout,
-        stderr,
-        |out, err| run_parsed(args, sink, progress, out, err),
-    )
+    let local = DiagnosticCollector::new();
+    let collector = records.unwrap_or(&local);
+    let (code, captured) = ash_driver::structdiag::run_maybe_captured(format, stderr, |err| {
+        run_parsed(args, sink, progress, Some(collector), stdout, err)
+    });
+    if captured.is_some() {
+        emit_structured_with_records(
+            format,
+            "compc",
+            env!("CARGO_PKG_VERSION"),
+            &collector.snapshot(),
+            args.diagnostics_output.as_deref().map(std::path::Path::new),
+            stdout,
+            stderr,
+        );
+    }
+    code
 }
 
 /// Post-parse body, split out of [`run`] so structured mode can wrap
@@ -108,18 +155,19 @@ fn run_parsed(
     args: &args::CompcInvocation,
     sink: Option<&crate::compile_api::ArtifactSink>,
     progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    records: Option<&DiagnosticCollector>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     // Watch composition is a usage error: reject before any config
     // load or compile, exactly like other command-line errors.
     if args.is_watch_mode()
-        && let Err(code) = watch::validate_watch_composition(args, stdout, stderr)
+        && let Err(code) = watch::validate_watch_composition(args, stdout, stderr, records)
     {
         return code;
     }
     let tokens = config::token_context(args);
-    let Ok(config) = config::resolve(args, &tokens, stdout, stderr) else {
+    let Ok(config) = config::resolve_recorded(args, &tokens, stdout, stderr, records) else {
         let _ = write!(stdout, "{}", help::start_message());
         let _ = write!(stderr, "{}", help::HELP_SUFFIX);
         return ExitCode::from(1);
@@ -130,19 +178,23 @@ fn run_parsed(
     // exited in [`run`]. Failures take the StartMessage +
     // reference-shaped line + help-suffix shape, exit 1.
     if let Some(body) = args.jobs.as_deref().and_then(jobs_flag::jobs_error) {
+        let block = DiagnosticBlock::file_line("command line", ReportedSeverity::Error, body)
+            .with_code(ReportedCode::Usage);
         let _ = write!(stdout, "{}", help::start_message());
-        let _ = writeln!(stderr, "command line: Error: {body}");
-        let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+        let _ = write!(stderr, "{}\n{}", block.render(), help::HELP_SUFFIX);
+        collect_block(records, &block);
         return ExitCode::from(1);
     }
     // `output` is a required configuration variable for compc.
     if args.output.is_none() {
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            "configuration variable 'output' was not set",
+        )
+        .with_code(ReportedCode::Config);
         let _ = write!(stdout, "{}", help::start_message());
-        let _ = write!(
-            stderr,
-            "Error: configuration variable 'output' was not set\n{}",
-            help::HELP_SUFFIX
-        );
+        let _ = write!(stderr, "{}\n{}", block.render(), help::HELP_SUFFIX);
+        collect_block(records, &block);
         return ExitCode::from(1);
     }
     // `CompcConfiguration.validateSwcInputs`: no classes, sources,
@@ -154,23 +206,25 @@ fn run_parsed(
         && args.include_files.is_empty()
         && args.include_resource_bundles.is_empty()
     {
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            "nothing was specified to be included in the library",
+        )
+        .with_code(ReportedCode::Config);
         let _ = write!(stdout, "{}", help::start_message());
-        let _ = write!(
-            stderr,
-            "Error: nothing was specified to be included in the library\n{}",
-            help::HELP_SUFFIX
-        );
+        let _ = write!(stderr, "{}\n{}", block.render(), help::HELP_SUFFIX);
+        collect_block(records, &block);
         return ExitCode::from(1);
     }
     let resolved = match roots::resolve(args) {
         Ok(resolved) => resolved,
-        Err(error) => return error.emit(stdout, stderr),
+        Err(error) => return error.emit_recorded(stdout, stderr, records),
     };
     if let Err(error) = roots::check_icons(&resolved) {
-        return error.emit(stdout, stderr);
+        return error.emit_recorded(stdout, stderr, records);
     }
     if let Err(error) = roots::check_resource_bundles(args, &config.locales) {
-        return error.emit(stdout, stderr);
+        return error.emit_recorded(stdout, stderr, records);
     }
     // Write-failure probes are check-mode exceptions (no writes are
     // attempted, mirroring `mxmlc` check mode): skipped entirely
@@ -181,11 +235,11 @@ fn run_parsed(
         && sink.is_none()
         && let Some(report) = output::bad_link_report(args)
     {
-        output::emit_link_report_failure(output_raw, &report, stderr);
+        output::emit_link_report_failure_recorded(output_raw, &report, stderr, records);
         return ExitCode::from(1);
     }
     if !args.is_check_mode() && sink.is_none() && output::output_tmp_unwritable(args) {
-        output::emit_bad_output(args, stderr);
+        output::emit_bad_output_recorded(args, stderr, records);
         return ExitCode::SUCCESS;
     }
     // Watch mode: iteration 1 runs the same roots → build tail as
@@ -198,19 +252,19 @@ fn run_parsed(
         args,
         &config,
         &resolved,
-        library::BuildSeams { sink, progress },
+        library::BuildSeams {
+            sink,
+            progress,
+            records,
+        },
         stdout,
         stderr,
     ) {
         Ok(()) => ExitCode::SUCCESS,
-        // `\u{1}`-marked messages are preformatted compiler
-        // error text (bundle directive validation), written
-        // verbatim instead of the generic `Error:` framing.
-        Err(message) => {
-            if let Some(raw) = message.strip_prefix('\u{1}') {
-                let _ = write!(stderr, "{raw}");
-            } else {
-                let _ = writeln!(stderr, "Error: {message}");
+        Err(error) => {
+            let _ = write!(stderr, "{}", error.render());
+            if let Some(collector) = records {
+                collector.extend(error.records());
             }
             ExitCode::from(1)
         }

@@ -1,19 +1,11 @@
 //! Facade diagnostic types: semver-stable mirrors of the structured
 //! records the CLIs render as text (`ash_driver::structdiag`).
 //!
-//! Records are parsed from the captured stderr text with the same
-//! header parser the structured-diagnostics modes use, then converted
-//! field-for-field. Typed records carried by compiler failures, unit
-//! diagnostics, warnings and stage errors overlay their text-parsed
-//! counterparts (code, byte span, found character, label, severity);
-//! everything not yet typed stays on the text-parse fallback.
-//!
-//! Fallback scope: direct CLI/config/usage lines, SWC library-load
-//! diagnostics, `compc` library errors and driver internal placeholders
-//! still rely on the parser; the adapter, analyzer, validation, warning
-//! and compiler-stage producer families carry typed records.
+//! Every producer builds a typed [`ash_resolve::ReportedRecord`] at the
+//! point the text is built; the facade converts those records
+//! field-for-field and never parses rendered stderr text.
 
-use ash_driver::structdiag::{DiagnosticRecord, Severity as RecordSeverity};
+use ash_driver::structdiag::Severity as RecordSeverity;
 
 /// Diagnostic severity (`Error:` token vs `Warning:` token).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,51 +53,22 @@ pub struct Diagnostic {
     pub severity: Severity,
     /// Exact text-mode message (after the `Error:`/`Warning:` token).
     pub message: String,
-    /// Stable rule id when the source type stamped one; on the
-    /// text-parsed path always `None`, and for facade-validation
-    /// failures the `flex-compiler.*` code (see `Diagnostics`).
+    /// Stable rule id when the source type stamped one, and for
+    /// facade-validation failures the `flex-compiler.*` code (see
+    /// `Diagnostics`).
     pub code: Option<String>,
     /// Byte-offset span `(start, end)` into `file`'s source,
-    /// when the typed source carried one (the
-    /// text-parsed path leaves it `None` — line/column only).
+    /// when the typed source carried one (line/column-only sources
+    /// leave it `None`).
     pub byte_span: Option<(usize, usize)>,
     /// Span label supplied by the typed source (e.g.
-    /// ``unexpected `§` ``); `None` for text-parsed records.
-    /// Pretty renderers use it verbatim and never derive a label
-    /// from message text.
+    /// ``unexpected `§` ``); line/column-only sources leave it
+    /// `None`. Pretty renderers use it verbatim and never derive a
+    /// label from message text.
     pub label: Option<String>,
     /// Offending source character for typed lexical failures;
     /// drives the modern renderer's placeholder note.
     pub found: Option<char>,
-}
-
-/// Parse captured pipeline stderr text into facade
-/// diagnostics (the header grammar). Used by the
-/// modern `flex` front end to re-render compatibility-pipeline
-/// output in pretty/short form on the paths where
-/// no structured `Diagnostics` value is at hand.
-#[must_use]
-pub fn parse_text_diagnostics(text: &str) -> Vec<Diagnostic> {
-    ash_driver::structdiag::parse_text_diagnostics(text)
-        .iter()
-        .map(Diagnostic::from)
-        .collect()
-}
-
-impl From<&DiagnosticRecord> for Diagnostic {
-    fn from(record: &DiagnosticRecord) -> Self {
-        Self {
-            file: record.file.clone(),
-            line: record.line,
-            column: record.column,
-            severity: record.severity.into(),
-            message: record.message.clone(),
-            code: record.code.clone(),
-            byte_span: record.byte_span,
-            label: None,
-            found: None,
-        }
-    }
 }
 
 impl Diagnostic {
@@ -157,65 +120,28 @@ pub struct Diagnostics {
 }
 
 impl Diagnostics {
-    /// Build from a captured pipeline run: records parsed from
-    /// `stderr`; typed records overlay their parsed text counterparts
-    /// (matching by message, in order), and anything not yet typed
-    /// stays on the text-parse fallback. A failing run with no
-    /// parseable record gains one fallback `Error` record carrying the
-    /// first stderr line (the raw text is preserved regardless).
+    /// Build from a captured pipeline run: records are the typed
+    /// producer records collected beside the stderr text.
     #[must_use]
-    pub(crate) fn from_capture(exit_code: u8, stdout: String, stderr: String) -> Self {
-        Self::from_capture_with_records(exit_code, stdout, stderr, &[])
-    }
-
-    /// Overlay typed records on the text-parsed records: each typed
-    /// record replaces its text-parsed counterpart (exact message and
-    /// severity match, in emission order) with the typed code, byte
-    /// span, found character, label and severity; everything not yet
-    /// typed stays on the text-parse fallback.
-    #[must_use]
-    pub(crate) fn from_capture_with_records(
+    pub(crate) fn from_records(
         exit_code: u8,
         stdout: String,
         stderr: String,
         typed: &[ash_resolve::ReportedRecord],
     ) -> Self {
-        let mut records = merge_capture_records(&stderr, typed);
-        if exit_code != 0 && records.is_empty() {
-            let message = stderr
-                .lines()
-                .map(str::trim)
-                .find(|line| !line.is_empty())
-                .unwrap_or("compilation failed")
-                .to_string();
-            records.push(Diagnostic {
-                file: None,
-                line: None,
-                column: None,
-                severity: Severity::Error,
-                message,
-                code: None,
-                byte_span: None,
-                label: None,
-                found: None,
-            });
-        }
         Self {
-            records,
+            records: typed.iter().map(Diagnostic::from_record).collect(),
             exit_code,
             stdout,
             stderr,
         }
     }
 
-    /// Records for a successful run: text-parsed warnings with typed
-    /// records overlaid (the capture path's merge rule).
+    /// Records for a successful run: the typed records collected beside
+    /// the stderr text.
     #[must_use]
-    pub(crate) fn records_from_capture(
-        stderr: &str,
-        typed: &[ash_resolve::ReportedRecord],
-    ) -> Vec<Diagnostic> {
-        merge_capture_records(stderr, typed)
+    pub(crate) fn records_from_records(typed: &[ash_resolve::ReportedRecord]) -> Vec<Diagnostic> {
+        typed.iter().map(Diagnostic::from_record).collect()
     }
 
     /// Assemble from pre-parsed records (output-unreadable path).
@@ -317,52 +243,6 @@ impl Diagnostics {
     pub(crate) fn push(&mut self, diagnostic: Diagnostic) {
         self.records.push(diagnostic);
     }
-}
-
-fn severity_matches(typed: ash_resolve::ReportedSeverity, text: RecordSeverity) -> bool {
-    matches!(
-        (typed, text),
-        (ash_resolve::ReportedSeverity::Error, RecordSeverity::Error)
-            | (
-                ash_resolve::ReportedSeverity::Warning,
-                RecordSeverity::Warning
-            )
-    )
-}
-
-/// Parse captured stderr and overlay the typed records on their
-/// text-parsed counterparts (exact message + severity match, in
-/// emission order).
-fn merge_capture_records(stderr: &str, typed: &[ash_resolve::ReportedRecord]) -> Vec<Diagnostic> {
-    let parsed = ash_driver::structdiag::parse_text_diagnostics(stderr);
-    let mut consumed = vec![false; typed.len()];
-    let mut records: Vec<Diagnostic> = Vec::with_capacity(parsed.len().max(typed.len()));
-    for record in &parsed {
-        let matched = typed.iter().enumerate().position(|(index, candidate)| {
-            !consumed[index]
-                && candidate.message == record.message
-                && severity_matches(candidate.severity, record.severity)
-        });
-        if let Some(index) = matched {
-            consumed[index] = true;
-            records.push(Diagnostic::from_record(&typed[index]));
-        } else {
-            records.push(Diagnostic::from(record));
-        }
-    }
-    let unmatched: Vec<&ash_resolve::ReportedRecord> = typed
-        .iter()
-        .zip(&consumed)
-        .filter_map(|(record, used)| (!*used).then_some(record))
-        .collect();
-    if !unmatched.is_empty()
-        && records
-            .iter()
-            .all(|record| record.severity != Severity::Error)
-    {
-        records.extend(unmatched.into_iter().map(Diagnostic::from_record));
-    }
-    records
 }
 
 impl std::fmt::Display for Diagnostics {

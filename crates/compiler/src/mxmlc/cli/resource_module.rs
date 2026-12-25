@@ -5,6 +5,11 @@
 
 use std::path::PathBuf;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
+use super::driver_typed::{DiagnosticCollector, collect_block};
+
 /// Targetless resource-module gate (see module docs): `None` when not
 /// a resource-module compile, else the generated source path or the
 /// resolution error (already printed to `stderr`).
@@ -14,6 +19,7 @@ pub(crate) fn resource_module_target(
     source_path: &[String],
     locales: &[String],
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Option<Result<String, std::process::ExitCode>> {
     if !file_specs_empty || include_resource_bundles.is_empty() {
         return None;
@@ -29,18 +35,18 @@ pub(crate) fn resource_module_target(
         .collect();
     for bundle in &bundles {
         if !bundle_resolvable(bundle, locales, source_path) {
-            if locales.len() == 1 {
-                let _ = writeln!(
-                    stderr,
-                    "Error: Unable to resolve resource bundle \"{bundle}\" for locale \"{}\".",
+            let message = if locales.len() == 1 {
+                format!(
+                    "Unable to resolve resource bundle \"{bundle}\" for locale \"{}\".",
                     locales[0]
-                );
+                )
             } else {
-                let _ = writeln!(
-                    stderr,
-                    "Error: Unable to resolve resource bundle \"{bundle}\"."
-                );
-            }
+                format!("Unable to resolve resource bundle \"{bundle}\".")
+            };
+            let block =
+                DiagnosticBlock::pathless_error(message).with_code(ReportedCode::ResourceBundle);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Some(Err(std::process::ExitCode::from(1)));
         }
     }

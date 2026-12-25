@@ -45,6 +45,7 @@ mod assemble_write;
 pub mod cache_wire;
 pub mod check_validate;
 pub mod closure;
+mod command_line;
 pub mod compile;
 pub mod component_warn;
 pub mod diagnostics;
@@ -96,10 +97,39 @@ pub(crate) mod xfl_target;
 
 use std::process::ExitCode;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
+use driver_typed::{DiagnosticCollector, collect_block};
+
 pub fn run(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let collector = DiagnosticCollector::new();
+    run_with_records(raw, stdout, stderr, &collector)
+}
+
+/// [`run`] collecting every typed diagnostic record this invocation
+/// emits, in stderr order.
+pub(crate) fn run_with_records(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    records: &DiagnosticCollector,
+) -> ExitCode {
+    let local = DiagnosticCollector::new();
+    let code = run_collect(raw, stdout, stderr, &local);
+    records.extend(local.take());
+    code
+}
+
+fn run_collect(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    records: &DiagnosticCollector,
 ) -> ExitCode {
     // `+token [value]` pre-scan (`CommandLineConfigurator` START mode
     // `+`/`++` branch, `CommandLineConfigurator.java:104-140`): token
@@ -112,12 +142,15 @@ pub fn run(
     let (filtered, custom_tokens) = match extract_plus_tokens(raw) {
         Ok(pair) => pair,
         Err(name) => {
+            let block = DiagnosticBlock::file_line(
+                "command line",
+                ReportedSeverity::Error,
+                format!("no value provided for token '{name}'"),
+            )
+            .with_code(ReportedCode::Usage);
             let _ = write!(stdout, "{}", help::start_message());
-            let _ = write!(
-                stderr,
-                "command line: Error: no value provided for token '{name}'\n{}",
-                help::HELP_SUFFIX
-            );
+            let _ = write!(stderr, "{}\n{}", block.render(), help::HELP_SUFFIX);
+            collect_block(Some(records), &block);
             return ExitCode::from(1);
         }
     };
@@ -135,7 +168,7 @@ pub fn run(
     // `ashworks.toml`, then exit. Checked before project mode so project
     // auto-discovery never hijacks a conversion invocation.
     if let Some(code) =
-        project::convert::maybe_run_convert(&filtered, stdout, stderr, &custom_tokens)
+        project::convert::maybe_run_convert(&filtered, stdout, stderr, &custom_tokens, records)
     {
         return code;
     }
@@ -143,10 +176,19 @@ pub fn run(
     // no file-spec was given): each resolved target compiles through its
     // own `run` below exactly like the equivalent CLI flags. `None`
     // falls through to the ordinary driver unchanged.
-    if let Some(code) = project::maybe_run_project(&filtered, stdout, stderr, &custom_tokens) {
+    if let Some(code) =
+        project::maybe_run_project(&filtered, stdout, stderr, &custom_tokens, records)
+    {
         return code;
     }
-    driver::run_after_prescan(&filtered, stdout, stderr, !had_bare, &custom_tokens)
+    driver::run_after_prescan(
+        &filtered,
+        stdout,
+        stderr,
+        !had_bare,
+        &custom_tokens,
+        records,
+    )
 }
 
 /// `bin/amxmlc` equivalent: the reference launcher execs

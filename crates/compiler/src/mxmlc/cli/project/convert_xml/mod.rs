@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
 use roxmltree::Node;
 
 use super::absolutize_lexical;
@@ -49,8 +50,8 @@ pub struct ConvertedConfig {
     pub output: Option<String>,
     /// `<file-specs>` values (rebased), when present.
     pub file_specs: Vec<String>,
-    /// Warning lines (full text, no trailing newline).
-    pub warnings: Vec<String>,
+    /// Typed warning blocks in emission order.
+    pub warnings: Vec<DiagnosticBlock>,
 }
 
 /// One conversion failure: `{path}({line}): Error: {message}` shape
@@ -60,7 +61,7 @@ pub struct ConvertError {
     pub path: String,
     pub message: String,
     pub line: Option<usize>,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<DiagnosticBlock>,
 }
 
 fn err(path: &str, message: String, line: Option<usize>) -> ConvertError {
@@ -133,7 +134,7 @@ struct Acc {
     srcs: HashMap<&'static str, usize>,
     output: Option<String>,
     file_specs: Vec<String>,
-    warnings: Vec<String>,
+    warnings: Vec<DiagnosticBlock>,
 }
 
 struct Ctx<'a> {

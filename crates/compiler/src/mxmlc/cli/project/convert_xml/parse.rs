@@ -1,6 +1,8 @@
 //! Element parsers for the converter (define/namespace/frame/RSL/
 //! compiler container); see `super`.
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 use roxmltree::Node;
 
 use crate::mxmlc::cli::project::types::FrameDef;
@@ -228,11 +230,14 @@ fn compiler_bool(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<(), Convert
 
 pub(super) fn parse_compiler(acc: &mut Acc, ctx: &Ctx<'_>, node: Node) -> Result<(), ConvertError> {
     if node.attribute("file-path").is_some() {
-        acc.warnings.push(format!(
-            "{}: Warning: unsupported attribute 'file-path' on 'compiler' \
-             (child config files are not loaded by the converter) and was omitted",
-            ctx.shown
-        ));
+        acc.warnings.push(
+            DiagnosticBlock::file_error_with(
+                ctx.shown,
+                ReportedSeverity::Warning,
+                "unsupported attribute 'file-path' on 'compiler' (child config files are not loaded by the converter) and was omitted",
+            )
+            .with_code(ReportedCode::Config),
+        );
     }
     check_container_text(ctx, node, "compiler")?;
     for child in elems(node) {

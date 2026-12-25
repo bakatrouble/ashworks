@@ -76,11 +76,12 @@ pub(crate) fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
 /// pre-scan. Returns `Some(code)` when project mode handled the
 /// invocation, `None` to fall through to the ordinary driver (help /
 /// version, unparseable argv, no project context at all).
-pub fn maybe_run_project(
+pub(crate) fn maybe_run_project(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     custom_tokens: &[(String, String)],
+    records: &super::driver_typed::DiagnosticCollector,
 ) -> Option<ExitCode> {
     let normalized = normalize_java_flags(raw);
     let Ok(parsed) = MxmlcArgs::try_parse_from(
@@ -129,7 +130,8 @@ pub fn maybe_run_project(
     // they print like non-watch, keep the process watching the
     // project path, and succeed on the fixing edit.
     if parsed.is_watch_mode() {
-        if let Err(code) = super::watch::validate_project_watch_composition(&parsed, stdout, stderr)
+        if let Err(code) =
+            super::watch::validate_project_watch_composition(&parsed, stdout, stderr, Some(records))
         {
             return Some(code);
         }
@@ -157,6 +159,7 @@ pub fn maybe_run_project(
                     tokens.clone(),
                     stdout,
                     stderr,
+                    records,
                 )
             },
         ));
@@ -172,6 +175,7 @@ pub fn maybe_run_project(
         tokens,
         stdout,
         stderr,
+        records,
     ))
 }
 
@@ -194,6 +198,7 @@ fn run_project_iteration(
     tokens: Vec<String>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: &super::driver_typed::DiagnosticCollector,
 ) -> ExitCode {
     let Ok(text) = std::fs::read_to_string(project_path) else {
         let given = parsed
@@ -202,12 +207,19 @@ fn run_project_iteration(
             .as_deref()
             .unwrap_or(shown)
             .to_string();
-        return open_error(&given, stdout, stderr);
+        return open_error(&given, stdout, stderr, Some(records));
     };
     let project = match parse_project_str(&text) {
         Ok(project) => project,
         Err(error) => {
-            return project_error(shown, &error.message, error.line, stdout, stderr);
+            return project_error(
+                shown,
+                &error.message,
+                error.line,
+                stdout,
+                stderr,
+                Some(records),
+            );
         }
     };
     // `--target` selections already parsed by `MxmlcArgs` (the legacy
@@ -222,6 +234,7 @@ fn run_project_iteration(
             None,
             stdout,
             stderr,
+            Some(records),
         );
     }
     if !parsed.file_specs.is_empty() {
@@ -235,6 +248,7 @@ fn run_project_iteration(
             tokens,
             stdout,
             stderr,
+            records,
         );
     }
     run_targets(
@@ -248,6 +262,7 @@ fn run_project_iteration(
         parsed.is_check_mode(),
         stdout,
         stderr,
+        records,
     )
 }
 
@@ -268,13 +283,14 @@ fn run_filespec(
     tokens: Vec<String>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: &super::driver_typed::DiagnosticCollector,
 ) -> ExitCode {
     let mut argv = tokens;
     if parsed.file_specs.len() > 1 {
         let target = defaults_target(project, project_dir, parsed.file_specs[0].clone());
         argv.extend(argv_for_target(&target, explicit, false));
         argv.extend(base);
-        return super::run(&argv, stdout, stderr);
+        return super::run_with_records(&argv, stdout, stderr, records);
     }
     let one = &parsed.file_specs[0];
     let one_abs = absolutize_lexical(cwd, Path::new(one));
@@ -285,7 +301,7 @@ fn run_filespec(
         .unwrap_or_else(|| defaults_target(project, project_dir, one.clone()));
     argv.extend(argv_for_target(&effective, explicit, false));
     argv.extend(base);
-    super::run(&argv, stdout, stderr)
+    super::run_with_records(&argv, stdout, stderr, records)
 }
 
 /// No CLI file-spec: compile every selected target sequentially
@@ -311,10 +327,13 @@ fn run_targets(
     check: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: &super::driver_typed::DiagnosticCollector,
 ) -> ExitCode {
     let targets = match apply_selection(project.resolved_targets(project_dir), selection) {
         Ok(targets) => targets,
-        Err(message) => return project_error(shown, &message, None, stdout, stderr),
+        Err(message) => {
+            return project_error(shown, &message, None, stdout, stderr, Some(records));
+        }
     };
     if targets.is_empty() {
         return project_error(
@@ -323,6 +342,7 @@ fn run_targets(
             None,
             stdout,
             stderr,
+            Some(records),
         );
     }
     if targets.len() > 1 && explicit.contains("output") && !check {
@@ -332,20 +352,21 @@ fn run_targets(
             None,
             stdout,
             stderr,
+            Some(records),
         );
     }
     for target in &targets {
         let code = match target.kind {
             TargetKind::Library => {
                 let argv = compc_argv_for_target(target, explicit, base);
-                crate::compc::run(&argv, stdout, stderr)
+                crate::compc::run_with_records(&argv, stdout, stderr, records)
             }
             TargetKind::Application => {
                 let mut argv = tokens.to_owned();
                 argv.extend(argv_for_target(target, explicit, false));
                 argv.extend(base.to_owned());
                 argv.push(target.main.clone());
-                super::run(&argv, stdout, stderr)
+                super::run_with_records(&argv, stdout, stderr, records)
             }
         };
         if code != ExitCode::SUCCESS {

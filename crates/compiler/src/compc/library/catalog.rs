@@ -9,16 +9,28 @@
 
 use std::path::Path;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 use super::{Unit, defs, digest, export, factory};
 use crate::compc::deps;
+use crate::compc::error::CompcError;
 use crate::compc::roots::RootSource;
 use ash_as3::signature::asc::checksum;
 
-fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("could not read '{}': {e}", path.display()))?;
-    let program =
-        ash_asc_parser::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, CompcError> {
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        CompcError::line(
+            DiagnosticBlock::pathless_error(format!("could not read '{}': {e}", path.display()))
+                .with_code(ReportedCode::MissingSource),
+        )
+    })?;
+    let program = ash_asc_parser::parser::parse(&text).map_err(|e| {
+        CompcError::line(
+            DiagnosticBlock::pathless_error(format!("{}: {e}", path.display()))
+                .with_code(ReportedCode::Validation),
+        )
+    })?;
     let deps = deps::unit_dependencies(&program);
     let [inheritance, types, namespaces, expressions] = deps::split(&deps);
     let checksum = checksum(&program, &text);
@@ -40,9 +52,9 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
 /// at every `jobs` (`1` = pool of one worker; empty roots =
 /// trivial empty install). (always pool, never
 /// inline; pool-build failure panics immediately.)
-pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Unit>, String> {
+pub(super) fn compile_units(roots: &[RootSource], jobs: usize) -> Result<Vec<Unit>, CompcError> {
     let pool = crate::build_pool(crate::resolve_threads(jobs, roots.len()));
-    let results: Vec<Result<Unit, String>> = pool.install(|| {
+    let results: Vec<Result<Unit, CompcError>> = pool.install(|| {
         use rayon::prelude::*;
         roots
             .par_iter()

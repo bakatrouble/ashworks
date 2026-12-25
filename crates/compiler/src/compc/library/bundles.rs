@@ -9,6 +9,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use ash_swc::{LIBRARY_SWF, SwcArchive, library_script_payloads};
 
 use super::Unit;
@@ -17,6 +19,7 @@ use super::export::file_modtime;
 use crate::compc::args::CompcInvocation;
 use crate::compc::assets::ExtraFile;
 use crate::compc::config::Config;
+use crate::compc::error::CompcError;
 use crate::compc::roots;
 
 /// The `.properties` files to add to the archive, one per
@@ -24,12 +27,12 @@ use crate::compc::roots;
 pub(super) fn archive_files(
     args: &CompcInvocation,
     config: &Config,
-) -> Result<Vec<ExtraFile>, String> {
+) -> Result<Vec<ExtraFile>, CompcError> {
     let mut names: Vec<String> = args.include_resource_bundles.clone();
     names.sort();
     names.dedup();
     let mut out = Vec::new();
-    let mut directive_errors = String::new();
+    let mut directive_blocks = Vec::new();
     for name in &names {
         let rel = roots::bundle_rel_path(name);
         let mut found = false;
@@ -38,16 +41,23 @@ pub(super) fn archive_files(
                 continue;
             };
             found = true;
-            let bytes = std::fs::read(&path)
-                .map_err(|e| format!("could not read resource bundle '{}': {e}", path.display()))?;
-            // `PropertyText.load` directive validation (`\u{1}`-
-            // marked raw errors render through the lib.rs Err
-            // convention for preformatted compiler errors).
+            let bytes = std::fs::read(&path).map_err(|e| {
+                CompcError::line(
+                    DiagnosticBlock::pathless_error(format!(
+                        "could not read resource bundle '{}': {e}",
+                        path.display()
+                    ))
+                    .with_code(ReportedCode::ResourceBundle),
+                )
+            })?;
+            // `PropertyText.load` directive validation (raw rows render
+            // through the lib.rs Err convention for preformatted
+            // compiler errors).
             let text = String::from_utf8_lossy(&bytes);
             let dir = path.parent().unwrap_or(Path::new(""));
             let directives =
                 bundle_props::validate_directives(&text, &path.display().to_string(), dir);
-            directive_errors.push_str(&directives.errors);
+            directive_blocks.extend(directives.blocks);
             out.push(ExtraFile {
                 name: format!("locale/{locale}/{rel}.properties"),
                 bytes,
@@ -89,14 +99,17 @@ pub(super) fn archive_files(
             }
         }
         if !found {
-            return Err(format!(
-                "could not find source for resource bundle {}.",
-                roots::to_colon(name)
+            return Err(CompcError::line(
+                DiagnosticBlock::pathless_error(format!(
+                    "could not find source for resource bundle {}.",
+                    roots::to_colon(name)
+                ))
+                .with_code(ReportedCode::ResourceBundle),
             ));
         }
     }
-    if !directive_errors.is_empty() {
-        return Err(format!("\u{1}{directive_errors}"));
+    if !directive_blocks.is_empty() {
+        return Err(CompcError::raw(directive_blocks));
     }
     Ok(out)
 }

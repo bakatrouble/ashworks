@@ -3,6 +3,7 @@
 //! adapters. (Extracted from `flex-compiler-core`'s `api` module
 //! in the split; the driver re-exports both names.)
 
+use crate::config::subcompiler_failure_record;
 use crate::mime;
 use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
 
@@ -185,12 +186,17 @@ pub trait SubCompiler: Send + Sync {
         _unit: &CompilationUnit,
         _symbols: &SymbolTable,
     ) -> Result<crate::prepared::PreparedGenerate, CompileError> {
+        let message = "generate_prepare unsupported".to_string();
         Err(CompileError::SubCompilerFailed {
             stage: Stage::Generate,
             source: source.name.clone(),
-            message: "generate_prepare unsupported".to_string(),
+            records: vec![subcompiler_failure_record(
+                Stage::Generate,
+                &source.name,
+                &message,
+            )],
+            message,
             kind: crate::SubCompilerFailureKind::Other,
-            records: Vec::new(),
         })
     }
     /// Record half of batch `generate`.
@@ -210,12 +216,17 @@ pub trait SubCompiler: Send + Sync {
         _prepared: &crate::prepared::PreparedGenerate,
         _symbols: &SymbolTable,
     ) -> Result<(), CompileError> {
+        let message = "generate_emit unsupported".to_string();
         Err(CompileError::SubCompilerFailed {
             stage: Stage::Generate,
             source: source.name.clone(),
-            message: "generate_emit unsupported".to_string(),
+            records: vec![subcompiler_failure_record(
+                Stage::Generate,
+                &source.name,
+                &message,
+            )],
+            message,
             kind: crate::SubCompilerFailureKind::Other,
-            records: Vec::new(),
         })
     }
     /// Emit half of batch `generate`.
@@ -236,12 +247,17 @@ pub trait SubCompiler: Send + Sync {
         _prepared: crate::prepared::PreparedGenerate,
         _symbols: &SymbolTable,
     ) -> Result<(), CompileError> {
+        let message = "generate_emit unsupported".to_string();
         Err(CompileError::SubCompilerFailed {
             stage: Stage::Generate,
             source: source.name.clone(),
-            message: "generate_emit unsupported".to_string(),
+            records: vec![subcompiler_failure_record(
+                Stage::Generate,
+                &source.name,
+                &message,
+            )],
+            message,
             kind: crate::SubCompilerFailureKind::Other,
-            records: Vec::new(),
         })
     }
     fn generate(

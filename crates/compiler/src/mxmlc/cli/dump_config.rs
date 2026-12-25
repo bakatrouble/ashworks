@@ -4,8 +4,11 @@
 use std::process::ExitCode;
 
 use ash_config::FlexConfig;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
+use super::driver_typed::{DiagnosticCollector, collect_block};
 
 /// `-dump-config` side effect (dumps the config, then links).
 /// Returns `Some(code)` when the driver should stop.
@@ -15,6 +18,7 @@ pub(crate) fn maybe_dump_config(
     sink: Option<&crate::compile_api::ArtifactSink>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Option<ExitCode> {
     let dump_path = parsed.output_extras.dump_config.as_ref()?;
     // The reference prints the tracked `output` value as given on the
@@ -54,11 +58,13 @@ pub(crate) fn maybe_dump_config(
         // already on stdout.
         let _ = write!(stdout, "{}", super::help::start_message());
         let shown_str = shown.display().to_string();
-        let _ = write!(
-            stderr,
-            "Error: unable to open '{shown_str}'\n{}",
-            super::help::HELP_SUFFIX
-        );
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Error,
+            format!("unable to open '{shown_str}'"),
+        )
+        .with_code(ReportedCode::Output);
+        let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+        collect_block(records, &block);
         return Some(ExitCode::from(1));
     }
     if let Some(sink) = sink {

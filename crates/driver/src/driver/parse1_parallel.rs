@@ -145,12 +145,17 @@ impl Driver<'_> {
                     self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
+                    let message = "internal: missing parse1 outcome".to_string();
                     let e = CompileError::SubCompilerFailed {
                         stage: Stage::Parse1,
                         source: sources[si].name.clone(),
-                        message: "internal: missing parse1 outcome".to_string(),
+                        records: vec![ash_resolve::config::subcompiler_failure_record(
+                            Stage::Parse1,
+                            &sources[si].name,
+                            &message,
+                        )],
+                        message,
                         kind: crate::SubCompilerFailureKind::Other,
-                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Parse1, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());

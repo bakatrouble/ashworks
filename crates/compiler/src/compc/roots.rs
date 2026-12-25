@@ -8,9 +8,13 @@
 
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 use crate::compc::args::CompcInvocation;
 use crate::compc::help::HELP_SUFFIX;
 use crate::compc::help::start_message;
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 /// One root source the library compiles.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,22 +53,15 @@ pub enum RootError {
 }
 
 impl RootError {
-    /// Print the failure exactly like the reference (`start_message` only for
-    /// the configuration-level unknown-namespace error) and return 1.
-    pub fn emit(
-        &self,
-        stdout: &mut dyn std::fmt::Write,
-        stderr: &mut dyn std::fmt::Write,
-    ) -> std::process::ExitCode {
-        let body = match self {
+    /// Typed block, CLI-help suffix, and stdout banner flag for this
+    /// failure.
+    fn block(&self) -> (DiagnosticBlock, &'static str, bool) {
+        let message = match self {
             Self::MissingClass { qname } => format!("could not find source for class {qname}."),
             Self::MissingClassInNamespace { qname, uri } => {
                 format!("could not find source for class {qname} in namespace {uri}.")
             }
-            Self::UnknownNamespace { uri } => {
-                let _ = write!(stdout, "{}", start_message());
-                format!("unknown namespace '{uri}'")
-            }
+            Self::UnknownNamespace { uri } => format!("unknown namespace '{uri}'"),
             Self::MissingIconFile { icon, source_name } => {
                 format!("could not find IconFile '{icon}' referenced in {source_name}.")
             }
@@ -72,17 +69,40 @@ impl RootError {
                 format!("could not find source for resource bundle {name}.")
             }
         };
-        // Only the configuration-level unknown-namespace error carries the
-        // CLI-help suffix; the compile-phase "could not find source" errors
-        // print the single `Error:` line.
-        let suffix = match self {
-            Self::UnknownNamespace { .. } => HELP_SUFFIX,
+        let (code, suffix, banner) = match self {
+            Self::UnknownNamespace { .. } => (ReportedCode::Config, HELP_SUFFIX, true),
             // `SwcException.NoResourceBundleSource` is logged with its
             // trailing empty line by the reference toolkit.
-            Self::MissingResourceBundle { .. } => "\n",
-            _ => "",
+            Self::MissingResourceBundle { .. } => (ReportedCode::ResourceBundle, "\n", false),
+            _ => (ReportedCode::MissingSource, "", false),
         };
-        let _ = write!(stderr, "Error: {body}\n{suffix}");
+        let block = DiagnosticBlock::pathless_error(message).with_code(code);
+        (block, suffix, banner)
+    }
+
+    /// Print the failure exactly like the reference (`start_message` only for
+    /// the configuration-level unknown-namespace error) and return 1.
+    pub fn emit(
+        &self,
+        stdout: &mut dyn std::fmt::Write,
+        stderr: &mut dyn std::fmt::Write,
+    ) -> std::process::ExitCode {
+        self.emit_recorded(stdout, stderr, None)
+    }
+
+    /// [`Self::emit`] plus typed record collection.
+    pub(crate) fn emit_recorded(
+        &self,
+        stdout: &mut dyn std::fmt::Write,
+        stderr: &mut dyn std::fmt::Write,
+        records: Option<&DiagnosticCollector>,
+    ) -> std::process::ExitCode {
+        let (block, suffix, banner) = self.block();
+        if banner {
+            let _ = write!(stdout, "{}", start_message());
+        }
+        let _ = write!(stderr, "{}{suffix}", block.render());
+        collect_block(records, &block);
         std::process::ExitCode::from(1)
     }
 }

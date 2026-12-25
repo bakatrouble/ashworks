@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use ash_swc::{
     CatalogComponent, CatalogFile, CatalogInput, CatalogScript, SwcArchive,
     assemble_archive_with_payloads, compute_sha256_hex, library_swf_with_payloads, render,
@@ -11,6 +13,7 @@ use ash_swc::{
 use super::Unit;
 use crate::compc::args::CompcInvocation;
 use crate::compc::assets::ExtraFile;
+use crate::compc::error::CompcError;
 use crate::compc::order;
 use crate::compc::roots::Roots;
 use ash_swc::write::dostime::repro_epoch_millis;
@@ -147,7 +150,10 @@ pub(super) fn write_output(
     root_class: &str,
     extras: &[ExtraFile],
     stdout: &mut dyn std::fmt::Write,
-) -> Result<(), String> {
+) -> Result<(), CompcError> {
+    let output_error = |message: String| {
+        CompcError::line(DiagnosticBlock::pathless_error(message).with_code(ReportedCode::Output))
+    };
     if args.directory {
         let dir = Path::new(output);
         let swf = library_swf_with_payloads(script_payloads, root_class);
@@ -183,7 +189,8 @@ pub(super) fn write_output(
             }
             return Ok(());
         }
-        std::fs::create_dir_all(dir).map_err(|e| format!("cannot create '{output}': {e}"))?;
+        std::fs::create_dir_all(dir)
+            .map_err(|e| output_error(format!("cannot create '{output}': {e}")))?;
         let digest = compute_sha256_hex(&swf);
         let catalog = render(&CatalogInput {
             scripts,
@@ -193,16 +200,16 @@ pub(super) fn write_output(
             digest: &digest,
         });
         std::fs::write(dir.join("catalog.xml"), catalog)
-            .map_err(|e| format!("cannot write catalog.xml: {e}"))?;
+            .map_err(|e| output_error(format!("cannot write catalog.xml: {e}")))?;
         std::fs::write(dir.join("library.swf"), swf)
-            .map_err(|e| format!("cannot write library.swf: {e}"))?;
+            .map_err(|e| output_error(format!("cannot write library.swf: {e}")))?;
         for extra in extras {
             let path = dir.join(&extra.name);
             if let Some(parent) = path.parent() {
                 let _ = std::fs::create_dir_all(parent);
             }
             std::fs::write(&path, &extra.bytes)
-                .map_err(|e| format!("cannot write {}: {e}", extra.name))?;
+                .map_err(|e| output_error(format!("cannot write {}: {e}", extra.name)))?;
         }
         return Ok(());
     }
@@ -227,7 +234,8 @@ pub(super) fn write_output(
             crate::compile_api::ArtifactKind::Swc,
         );
     } else {
-        std::fs::write(output, &archive).map_err(|e| format!("cannot write '{output}': {e}"))?;
+        std::fs::write(output, &archive)
+            .map_err(|e| output_error(format!("cannot write '{output}': {e}")))?;
         let len =
             std::fs::metadata(output).map_or(len, |m| usize::try_from(m.len()).unwrap_or(len));
         let shown = shown_output(output);

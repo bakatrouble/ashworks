@@ -17,7 +17,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ash_config::FlexConfig;
-use ash_resolve::SwcLibpath;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity, SwcLibpath};
+
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 pub use super::config_entries::config_external_entries;
 pub(crate) use super::config_entries::{
@@ -161,6 +164,7 @@ pub(crate) fn load_library_inputs(
     inputs: &[LibraryInput],
     extern_inputs: &[LibraryInput],
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>), ExitCode> {
     if libpath.is_none() && (!inputs.is_empty() || !extern_inputs.is_empty()) {
         *libpath = Some(SwcLibpath::default());
@@ -168,10 +172,10 @@ pub(crate) fn load_library_inputs(
     let mut link_paths: Vec<PathBuf> = Vec::new();
     let mut extern_paths: Vec<PathBuf> = Vec::new();
     for input in inputs {
-        load_input(libpath, input, &mut link_paths, stderr)?;
+        load_input(libpath, input, &mut link_paths, stderr, records)?;
     }
     for input in extern_inputs {
-        load_input(libpath, input, &mut extern_paths, stderr)?;
+        load_input(libpath, input, &mut extern_paths, stderr, records)?;
     }
     Ok((link_paths, extern_paths))
 }
@@ -183,17 +187,32 @@ fn load_input(
     input: &LibraryInput,
     link_paths: &mut Vec<PathBuf>,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     let base = basename_of(&input.display);
     // The error the reference wraps in `SwcNotLoaded`: the location is
     // the basename, the cause carries the full path.
     if let Err(cause) = load_single(libpath, &input.path) {
-        let _ = writeln!(stderr, "Error: unable to load SWC {base}: {cause}");
+        let block = DiagnosticBlock::pathless_error(format!("unable to load SWC {base}: {cause}"))
+            .with_code(ReportedCode::Config);
+        let _ = write!(stderr, "{}", block.render());
+        collect_block(records, &block);
         return Err(ExitCode::from(1));
     }
     if let Some(version_warning) = check_lib_version(libpath.as_ref(), &input.path, &input.display)
     {
-        let _ = writeln!(stderr, "{version_warning}");
+        let block = DiagnosticBlock::pathless_line(
+            ReportedSeverity::Warning,
+            format!(
+                "{} version {} is incompatible with compiler version {}.",
+                version_warning.display,
+                version_warning.version,
+                ash_swc::COMPILER_LIB_VERSION
+            ),
+        )
+        .with_code(ReportedCode::Config);
+        let _ = writeln!(stderr, "{}", block.render());
+        collect_block(records, &block);
     }
     if !link_paths.contains(&input.path) {
         link_paths.push(input.path.clone());
@@ -231,14 +250,23 @@ fn render_cache_fault(fault: &ash_swc::CacheError, path: &Path) -> String {
 /// `Swc.OldVersion` compiler warning for SWCs newer than the compiler's
 /// library version (`swc.Swc.OldVersion=${swc} version ${swcVer} is
 /// incompatible with compiler version ${compilerVer}.`, exit 0).
-fn check_lib_version(libpath: Option<&SwcLibpath>, path: &Path, display: &str) -> Option<String> {
+struct VersionWarning {
+    display: String,
+    version: String,
+}
+
+fn check_lib_version(
+    libpath: Option<&SwcLibpath>,
+    path: &Path,
+    display: &str,
+) -> Option<VersionWarning> {
     let cached = libpath?.cache_location(&path.to_string_lossy())?;
     let swc_version = cached.catalog.versions.lib_version.clone()?;
     if ash_swc::is_newer_lib_version(Some(swc_version.as_str())) {
-        Some(format!(
-            "Warning: {display} version {swc_version} is incompatible with compiler version {}.",
-            ash_swc::COMPILER_LIB_VERSION
-        ))
+        Some(VersionWarning {
+            display: display.to_string(),
+            version: swc_version,
+        })
     } else {
         None
     }
@@ -290,6 +318,7 @@ pub(crate) fn check_partial_externs(
     display_for_location: &[(String, String)],
     externs: &[String],
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     if externs.is_empty() {
         return Ok(());
@@ -328,11 +357,13 @@ pub(crate) fn check_partial_externs(
                     } else if let Some(first) = external {
                         let mut defs = script.defs.clone();
                         defs.sort();
-                        let _ = writeln!(
-                            stderr,
-                            "Error: Inconsistant linkage in {display}({}) - '{first}' is marked as extern, but '{def}' is not.",
+                        let block = DiagnosticBlock::pathless_error(format!(
+                            "Inconsistant linkage in {display}({}) - '{first}' is marked as extern, but '{def}' is not.",
                             defs.join(", ")
-                        );
+                        ))
+                        .with_code(ReportedCode::Link);
+                        let _ = write!(stderr, "{}", block.render());
+                        collect_block(records, &block);
                         return Err(ExitCode::from(1));
                     }
                 }

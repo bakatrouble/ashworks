@@ -12,8 +12,11 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use ash_config::{ConfigError, FlexConfig, LocaleOccurrence, TokenContext};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
+use super::driver_typed::{DiagnosticCollector, collect_block};
 
 /// Resolve the token context: `--flexlib` (or `+flexlib`) >
 /// `$FLEX_HOME/frameworks` > `"."` (single owner for the order is
@@ -48,14 +51,17 @@ pub(crate) fn read_config_file(
     path: &str,
     explicit: bool,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<Option<String>, ConfigError> {
     match std::fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !explicit => {
-            let _ = writeln!(
-                stderr,
-                "warning: default config '{path}' not found; using baked-in defaults"
-            );
+            let block = DiagnosticBlock::lower_warning(format!(
+                "default config '{path}' not found; using baked-in defaults"
+            ))
+            .with_code(ReportedCode::Config);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             Ok(None)
         }
         Err(e) => Err(ConfigError::Io(format!("cannot read '{path}': {e}"))),
@@ -76,6 +82,7 @@ pub(crate) fn resolve_config(
     scanned_locale: Option<&[LocaleOccurrence]>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(FlexConfig, Vec<String>, Vec<String>), ExitCode> {
     let mut layers: Vec<(String, bool)> = Vec::new();
     if parsed.invocation.load_config.is_empty() || parsed.load_config_append() {
@@ -103,21 +110,24 @@ pub(crate) fn resolve_config(
         // `defaults: Error: unable to open '…'` exit 1). Without an explicit
         // flexlib the missing default only warns (hermetic runs).
         if !explicit && parsed.tokens.flexlib.is_some() && !Path::new(path).is_file() {
-            let _ = writeln!(
-                stderr,
-                "{}",
-                ash_config::compat::CompatError::cannot_open("defaults", path).to_reference_line()
-            );
+            let err = ash_config::compat::CompatError::cannot_open("defaults", path);
+            let block = super::diagnostics::compat_error_block(&err);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Err(ExitCode::from(1));
         }
         // A directory as `-load-config` is `Error: <path> (Is a directory)`
         // with no `StartMessage` and no help suffix;
         // sentinel exit 3 tells `run()` to skip both.
         if *explicit && Path::new(path).is_dir() {
-            let _ = writeln!(stderr, "Error: {} (Is a directory)", absolutize(path));
+            let block =
+                DiagnosticBlock::pathless_error(format!("{} (Is a directory)", absolutize(path)))
+                    .with_code(ReportedCode::Config);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Err(ExitCode::from(3));
         }
-        match read_config_file(path, *explicit, stderr) {
+        match read_config_file(path, *explicit, stderr, records) {
             Ok(Some(text)) => {
                 loaded.push(path.clone());
                 // Strict `FileConfigurator` parity: unknown elements, wrong
@@ -133,7 +143,20 @@ pub(crate) fn resolve_config(
                             absolutize(loaded_path)
                         );
                     }
-                    let _ = write!(stderr, "{}", strict.to_reference_line(&absolutize(path)));
+                    let shown = absolutize(path);
+                    let block = match (strict.line, strict.excerpt.as_deref()) {
+                        (Some(line), Some(excerpt)) => DiagnosticBlock::generic_excerpt(
+                            &shown,
+                            line,
+                            false,
+                            &strict.body,
+                            excerpt,
+                        ),
+                        _ => DiagnosticBlock::file_error(&shown, &strict.body),
+                    }
+                    .with_code(ReportedCode::Config);
+                    let _ = write!(stderr, "{}", block.render());
+                    collect_block(records, &block);
                     return Err(ExitCode::from(4));
                 }
                 file_layers.push((text, tokens));
@@ -144,12 +167,15 @@ pub(crate) fn resolve_config(
                 // open '...'`; the `run()` wrapper adds
                 // `StartMessage` + the help suffix.
                 let msg = e.to_string();
-                if msg.contains("cannot read") {
+                let block = if msg.contains("cannot read") {
                     let shown = path.clone();
-                    let _ = writeln!(stderr, "command line: Error: unable to open '{shown}'");
+                    DiagnosticBlock::file_error("command line", format!("unable to open '{shown}'"))
                 } else {
-                    let _ = writeln!(stderr, "error: {e}");
+                    DiagnosticBlock::lower_error(format!("{e}"))
                 }
+                .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                collect_block(records, &block);
                 return Err(ExitCode::from(1));
             }
         }
@@ -162,7 +188,10 @@ pub(crate) fn resolve_config(
     let config = match FlexConfig::resolve(&file_refs, &parsed.cli_overrides(scanned_locale)) {
         Ok(config) => config,
         Err(e) => {
-            let _ = writeln!(stderr, "error: {e}");
+            let block =
+                DiagnosticBlock::lower_error(format!("{e}")).with_code(ReportedCode::Config);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Err(ExitCode::from(1));
         }
     };

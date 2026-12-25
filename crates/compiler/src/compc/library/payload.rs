@@ -6,6 +6,7 @@ use std::path::Path;
 use crate::compc::args::CompcInvocation;
 use crate::compc::config::Config;
 use crate::compc::roots::Roots;
+use crate::mxmlc::cli::driver_typed::DiagnosticCollector;
 
 use super::Unit;
 use crate::compc::roots::relative_dir;
@@ -48,6 +49,7 @@ pub(super) fn compile_payloads(
     root_text: &str,
     units: &mut [Unit],
     progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    records: Option<&DiagnosticCollector>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn ash_driver::Benchmark,
@@ -148,6 +150,9 @@ pub(super) fn compile_payloads(
     // on the stderr channel `main` already plumbs in.
     for warning in &driver.warnings {
         let _ = writeln!(stderr, "{warning}\n");
+    }
+    if let Some(collector) = records {
+        collector.extend(driver.warning_records.clone());
     }
     let Ok(input) = compiled else {
         return;

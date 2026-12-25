@@ -162,9 +162,6 @@ pub(crate) fn run_driver(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
-            if let Some(records) = request.records {
-                records.extend_from_error(&error);
-            }
             // Java `compile` finally emits `OutputTime`
             // (`CompilerAPI.java:1671`) on the error return too, after
             // the marks up to the failure; the caller adds the
@@ -186,37 +183,37 @@ pub(crate) fn run_driver(
             if let Some(collector) = request.records {
                 collector.extend(driver.warning_records.clone());
             }
-            super::driver_typed::collect_blocks(request.records, &pre_probe);
-            let pre_probe_strings: Vec<String> = pre_probe
-                .iter()
-                .map(|block| {
-                    let rendered = block.render();
-                    rendered.strip_suffix('\n').unwrap_or(&rendered).to_string()
-                })
-                .collect();
             let mapped = super::drive_errors::map_driver_error(
                 &error,
                 target,
                 text,
-                pre_probe_strings,
+                &pre_probe,
                 request.args.diagnostics_extras.effective_max_errors(),
                 stdout,
                 stderr,
+                request.records,
             );
             // Lint pass is per-unit in the reference: warnings for
             // clean sibling units still print (after the error), the
             // errored target unit's warnings stay suppressed
             // (`As3Compiler.java:792-811` per-unit analyze4).
             let target_abs = super::all_warnings::absolutize(target);
-            let siblings: Vec<&String> = pending_warnings
+            let siblings: Vec<&ash_prelink::diag::DiagnosticBlock> = pending_warnings
                 .iter()
-                .filter(|warning| !warning.starts_with(&target_abs))
+                .filter(|warning| {
+                    !warning
+                        .record()
+                        .file
+                        .as_deref()
+                        .is_some_and(|file| file.starts_with(&target_abs))
+                })
                 .collect();
             if !siblings.is_empty() {
                 let _ = writeln!(stderr);
             }
             for warning in siblings {
-                let _ = writeln!(stderr, "{warning}");
+                let _ = writeln!(stderr, "{}", warning.render());
+                super::driver_typed::collect_block(request.records, warning);
             }
             return Err(mapped);
         }
@@ -237,7 +234,8 @@ pub(crate) fn run_driver(
     // Buffered stage lint warnings print only on a clean driver
     // compile (the reference Lint pass is skipped on errored units).
     for warning in &pending_warnings {
-        let _ = writeln!(stderr, "{warning}");
+        let _ = writeln!(stderr, "{}", warning.render());
+        super::driver_typed::collect_block(request.records, warning);
     }
     print_unit_diagnostics(&link_input, request.records, stderr);
     super::drive_post::check_post_diagnostics(

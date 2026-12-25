@@ -4,21 +4,29 @@
 
 use std::process::ExitCode;
 
-use ash_resolve::{CompileError, SubCompilerFailureKind};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{
+    CompileError, ReportedCode, ReportedRecord, ReportedSeverity, SubCompilerFailureKind,
+};
 
-use super::diagnostics;
+use super::driver_typed::DiagnosticCollector;
 
 /// Map a driver failure to reference-shaped stderr (component-type split,
 /// prolog rejection, base-class fold, ASC diagnostics) with the matching
-/// exit code.
+/// exit code, collecting every emitted record.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "failure mapping threads target, text, probe blocks, cap, writers and record sink"
+)]
 pub(crate) fn map_driver_error(
     error: &CompileError,
     target: &str,
     text: &str,
-    pre_probe: Vec<String>,
+    pre_probe: &[DiagnosticBlock],
     max_errors: usize,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> ExitCode {
     // Aggregate failures (error-cap bail or multi-failure settle):
     // every recorded failure renders individually, in record order —
@@ -38,37 +46,81 @@ pub(crate) fn map_driver_error(
         }
         let mut total = 0_usize;
         for entry in recorded {
-            let (body, entry_count, _) = render_driver_error(entry, target, text, Vec::new());
-            total += entry_count;
-            let _ = write!(stderr, "{body}");
+            let rendered = render_driver_error(entry, target, text, &[]);
+            total += rendered.count;
+            let _ = write!(stderr, "{}", rendered.body);
+            if let Some(collector) = records {
+                collector.extend(rendered.records);
+            }
         }
         return ExitCode::from(u8::try_from(total % 256).unwrap_or(u8::MAX));
     }
-    let (body, count, too_many_info) = render_driver_error(error, target, text, pre_probe);
+    let rendered = render_driver_error(error, target, text, pre_probe);
     // `CompilerAPI.tooManyErrors` (errorCount > 100,
     // `flex2/compiler/CompilerAPI.java:4851`): info line on stdout.
     // A lifted cap (`--max-errors=0`) suppresses it — nothing was
     // cut short.
-    if too_many_info && count > 100 && max_errors <= 100 {
+    if rendered.too_many_info && rendered.count > 100 && max_errors <= 100 {
         let _ = writeln!(stdout, "Encountered too many errors!");
     }
-    let _ = write!(stderr, "{body}");
-    ExitCode::from(u8::try_from(count % 256).unwrap_or(u8::MAX))
+    let _ = write!(stderr, "{}", rendered.body);
+    if let Some(collector) = records {
+        collector.extend(rendered.records);
+    }
+    ExitCode::from(u8::try_from(rendered.count % 256).unwrap_or(u8::MAX))
+}
+
+/// Rendered driver failure: reference-shaped body, `Error:` count,
+/// whether the `tooManyErrors` info line applies, and typed records.
+struct Rendered {
+    body: String,
+    count: usize,
+    too_many_info: bool,
+    records: Vec<ReportedRecord>,
+}
+
+fn generic_record(target: &str, message: String) -> ReportedRecord {
+    ReportedRecord {
+        file: Some(target.to_string()),
+        line: None,
+        column: None,
+        severity: ReportedSeverity::Error,
+        message,
+        code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+        found: None,
+        label: None,
+        byte_span: None,
+    }
 }
 
 /// Render one non-aggregate driver failure to its reference-shaped
 /// stderr body (trailing newline included), its `Error:` count, and
 /// whether the `tooManyErrors` info line applies to it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one linear match over the reference driver failure shapes"
+)]
 fn render_driver_error(
     error: &CompileError,
     target: &str,
     text: &str,
-    pre_probe: Vec<String>,
-) -> (String, usize, bool) {
+    pre_probe: &[DiagnosticBlock],
+) -> Rendered {
     // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
     // verbatim with the reference exit rule (`Error:` count mod 256).
-    if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
-        return (body.clone(), *errors, true);
+    if let CompileError::ReportedDiagnostics {
+        body,
+        errors,
+        records,
+        ..
+    } = error
+    {
+        return Rendered {
+            body: body.clone(),
+            count: *errors,
+            too_many_info: true,
+            records: records.clone(),
+        };
     }
     let message = error.to_string();
     // `flex-mxml` codegen aborts on the first unresolvable component
@@ -78,22 +130,39 @@ fn render_driver_error(
     // failing component the probe lines alone are emitted;
     // otherwise the driver's message is kept and the probe appends
     // the remaining sites.
-    if let Some(name) = diagnostics::component_type_name(&message) {
+    if let Some(name) = super::diagnostics::component_type_name(&message) {
         let type_marker = format!(": {name}.");
         let tag_marker = format!(":{name}>");
-        let (hits, rest): (Vec<String>, Vec<String>) = pre_probe
-            .into_iter()
-            .partition(|line| line.contains(&type_marker) || line.contains(&tag_marker));
-        let mut site_errors = if hits.is_empty() {
-            vec![format!("{target}: Error: {message}")]
+        let mut hits: Vec<(String, ReportedRecord)> = Vec::new();
+        let mut rest: Vec<(String, ReportedRecord)> = Vec::new();
+        for block in pre_probe {
+            let rendered = block.render();
+            let line = rendered.strip_suffix('\n').unwrap_or(&rendered).to_string();
+            let entry = (line, block.record().clone());
+            if entry.0.contains(&type_marker) || entry.0.contains(&tag_marker) {
+                hits.push(entry);
+            } else {
+                rest.push(entry);
+            }
+        }
+        let mut site_errors: Vec<(String, ReportedRecord)> = if hits.is_empty() {
+            vec![(
+                format!("{target}: Error: {message}"),
+                generic_record(target, message),
+            )]
         } else {
             hits
         };
         site_errors.extend(rest);
-        // Reference blocks are blank-line separated, no trailing
-        // blank (`B1\n\nB2\n`).
         let count = site_errors.len();
-        return (format!("{}\n", site_errors.join("\n\n")), count, false);
+        let records = site_errors.iter().map(|(_, r)| r.clone()).collect();
+        let body: Vec<String> = site_errors.into_iter().map(|(line, _)| line).collect();
+        return Rendered {
+            body: format!("{}\n", body.join("\n\n")),
+            count,
+            too_many_info: false,
+            records,
+        };
     }
     // Xerces `ContentIllegalInProlog` (`XMLDocumentScannerMMImpl.java:879`),
     // carried as a structured sub-compiler failure kind. The offending first
@@ -106,17 +175,32 @@ fn render_driver_error(
         }
     ) {
         let first = text.lines().next().unwrap_or("");
-        return (
-            format!("{target}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"),
-            1,
-            false,
-        );
+        let block =
+            DiagnosticBlock::asc_block(target, 1, 1, "Content is not allowed in prolog.", first)
+                .with_code(ReportedCode::MxmlParse);
+        let body = block.render();
+        let record = block.into_record();
+        return Rendered {
+            body,
+            count: 1,
+            too_many_info: false,
+            records: vec![record],
+        };
     }
     // `flex-mxml` root-tag rejection mirrors
     // `InterfaceCompiler.BaseClassNotFound` (no excerpt, no column
     // — the reference prints one line).
-    if let Some(detail) = diagnostics::base_class_error(&message) {
-        return (format!("{target}: Error: {detail}\n"), 1, false);
+    if let Some(detail) = super::diagnostics::base_class_error(&message) {
+        let block = DiagnosticBlock::file_error(target, detail.to_string())
+            .with_code(ReportedCode::CompilerFailure);
+        let body = block.render();
+        let record = block.into_record();
+        return Rendered {
+            body,
+            count: 1,
+            too_many_info: false,
+            records: vec![record],
+        };
     }
     // `asc-frontend` usage analysis aborts the driver on the first
     // failing phase with that phase's strict-method errors and
@@ -150,14 +234,21 @@ fn render_driver_error(
         && let Some((body, count)) =
             super::asc_blocks::render_records(&typed, target, text, &file_text)
     {
-        return (body, count, true);
+        return Rendered {
+            body,
+            count,
+            too_many_info: true,
+            records: typed,
+        };
     }
-    if let Some((body, count)) =
-        super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
-    {
-        return (body, count, true);
+    let block =
+        DiagnosticBlock::file_error(target, message).with_code(ReportedCode::CompilerFailure);
+    let body = block.render();
+    let record = block.into_record();
+    Rendered {
+        body,
+        count: 1,
+        too_many_info: false,
+        records: vec![record],
     }
-    // Import-only messages are handled by `render_asc_diagnostics`
-    // above (same bytes as the old per-import loop).
-    (format!("{target}: Error: {message}\n"), 1, false)
 }

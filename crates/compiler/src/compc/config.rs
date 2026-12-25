@@ -7,8 +7,11 @@
 //! layers apply.
 
 use ash_config::{FlexConfig, TokenContext};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 
 use crate::compc::args::CompcInvocation;
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 /// Resolved settings the pipeline reads.
 #[derive(Debug, Clone)]
@@ -92,6 +95,20 @@ pub fn resolve(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Config, String> {
+    resolve_recorded(args, tokens, stdout, stderr, None)
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "config layering, path checks and reference diagnostic emission form one sequential commit path"
+)]
+pub(crate) fn resolve_recorded(
+    args: &CompcInvocation,
+    tokens: &TokenContext,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
+) -> Result<Config, String> {
     let mut paths: Vec<(String, bool)> = Vec::new();
     if args.load_config.is_empty() {
         paths.push((tokens.default_config_path(), false));
@@ -107,13 +124,19 @@ pub fn resolve(
                 texts.push(text);
             }
             Err(e) if !explicit && e.kind() == std::io::ErrorKind::NotFound => {
-                let _ = writeln!(
-                    stderr,
-                    "warning: default config '{path}' not found; using baked-in defaults"
-                );
+                let block = DiagnosticBlock::lower_warning(format!(
+                    "default config '{path}' not found; using baked-in defaults"
+                ))
+                .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                collect_block(records, &block);
             }
             Err(e) => {
-                let _ = writeln!(stderr, "command line: Error: unable to open '{path}'");
+                let block =
+                    DiagnosticBlock::file_error("command line", format!("unable to open '{path}'"))
+                        .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                collect_block(records, &block);
                 return Err(e.to_string());
             }
         }
@@ -141,7 +164,10 @@ pub fn resolve(
     let config = match FlexConfig::resolve(&refs, &overrides) {
         Ok(config) => config,
         Err(e) => {
-            let _ = writeln!(stderr, "error: {e}");
+            let block =
+                DiagnosticBlock::lower_error(format!("{e}")).with_code(ReportedCode::Config);
+            let _ = write!(stderr, "{}", block.render());
+            collect_block(records, &block);
             return Err(e.to_string());
         }
     };
@@ -169,11 +195,21 @@ pub fn resolve(
         for path in candidates {
             let p = std::path::Path::new(&path);
             if !p.exists() {
-                let _ = writeln!(stderr, "command line: Error: unable to open '{path}'");
+                let block =
+                    DiagnosticBlock::file_error("command line", format!("unable to open '{path}'"))
+                        .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                collect_block(records, &block);
                 return Err(format!("unable to open '{path}'"));
             }
             if !p.is_dir() {
-                let _ = writeln!(stderr, "command line: Error: '{path}' is not a directory");
+                let block = DiagnosticBlock::file_error(
+                    "command line",
+                    format!("'{path}' is not a directory"),
+                )
+                .with_code(ReportedCode::Config);
+                let _ = write!(stderr, "{}", block.render());
+                collect_block(records, &block);
                 return Err(format!("'{path}' is not a directory"));
             }
         }

@@ -28,9 +28,12 @@ use std::process::ExitCode;
 use ash_config::{FlexConfig, TokenContext};
 use ash_driver::structdiag::DiagnosticsFormat;
 use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::{CompileRequest, compile_target, derived_output};
+use super::driver_typed::{DiagnosticCollector, collect_block};
 use crate::mxmlc::staging::config::parse_extra_config_files;
 
 /// Reference-shaped usage rejection: StartMessage on stdout, one
@@ -40,10 +43,13 @@ pub(crate) fn reject(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     message: &str,
+    records: Option<&DiagnosticCollector>,
 ) -> ExitCode {
+    let block = DiagnosticBlock::file_line("command line", ReportedSeverity::Error, message)
+        .with_code(ReportedCode::Usage);
     let _ = write!(stdout, "{}", super::help::start_message());
-    let _ = writeln!(stderr, "command line: Error: {message}");
-    let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+    let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+    collect_block(records, &block);
     ExitCode::from(1)
 }
 
@@ -55,9 +61,10 @@ pub(crate) fn validate_watch_composition(
     parsed: &MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     match composition_message(parsed, true) {
-        Some(message) => Err(reject(stdout, stderr, message)),
+        Some(message) => Err(reject(stdout, stderr, message, records)),
         None => Ok(()),
     }
 }
@@ -72,9 +79,10 @@ pub(crate) fn validate_project_watch_composition(
     parsed: &MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     match composition_message(parsed, false) {
-        Some(message) => Err(reject(stdout, stderr, message)),
+        Some(message) => Err(reject(stdout, stderr, message, records)),
         None => Ok(()),
     }
 }

@@ -6,6 +6,9 @@ use std::process::ExitCode;
 use ash_config::{LocaleOccurrence, TokenContext};
 use ash_driver::structdiag::render::emit_structured_with_records;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::driver::{LoadedConfigParts, LoadedDriverConfig, run_after_parse};
 use super::is_interspersed;
@@ -26,10 +29,10 @@ pub(crate) fn scanned_locale_for<'a>(
     storage
 }
 
-/// Thread-safe collector for the typed records carried by driver
-/// failures during a typed compile. The driver still renders the
-/// legacy text to stderr; the compiler facade overlays these records
-/// on the text-parsed diagnostics for the errors they cover.
+/// Thread-safe collector for the typed records emitted during a typed
+/// compile. The driver renders legacy text to stderr from the same
+/// producer blocks; the compiler facade converts these records
+/// directly into its diagnostics.
 #[derive(Default)]
 pub(crate) struct DiagnosticCollector {
     records: std::sync::Mutex<Vec<ash_resolve::ReportedRecord>>,
@@ -38,14 +41,6 @@ pub(crate) struct DiagnosticCollector {
 impl DiagnosticCollector {
     pub(crate) fn new() -> Self {
         Self::default()
-    }
-
-    /// Record every typed diagnostic carried by `error` (aggregates
-    /// are flattened in record order).
-    pub(crate) fn extend_from_error(&self, error: &ash_resolve::CompileError) {
-        let mut collected = Vec::new();
-        error.collect_reported_records(&mut collected);
-        self.extend(collected);
     }
 
     /// Append a batch of typed records (stage warnings, errors).
@@ -76,10 +71,7 @@ impl DiagnosticCollector {
 
 /// Extend the typed-record collector (when present) with a block's
 /// structured record.
-pub(crate) fn collect_block(
-    records: Option<&DiagnosticCollector>,
-    block: &ash_prelink::diag::DiagnosticBlock,
-) {
+pub(crate) fn collect_block(records: Option<&DiagnosticCollector>, block: &DiagnosticBlock) {
     if let Some(collector) = records {
         collector.extend(vec![block.record().clone()]);
     }
@@ -87,10 +79,7 @@ pub(crate) fn collect_block(
 
 /// Extend the typed-record collector (when present) with every block's
 /// structured record.
-pub(crate) fn collect_blocks(
-    records: Option<&DiagnosticCollector>,
-    blocks: &[ash_prelink::diag::DiagnosticBlock],
-) {
+pub(crate) fn collect_blocks(records: Option<&DiagnosticCollector>, blocks: &[DiagnosticBlock]) {
     if let Some(collector) = records {
         collector.extend(blocks.iter().map(|b| b.record().clone()).collect());
     }
@@ -125,16 +114,21 @@ pub(crate) fn run_parsed_typed(
     let format = ash_driver::structdiag::DiagnosticsFormat::from_flag(
         parsed.diagnostics.diagnostics_format.as_deref(),
     );
+    let local = DiagnosticCollector::new();
+    let collector = seams.records.unwrap_or(&local);
+    let seams = TypedSeams {
+        records: Some(collector),
+        ..seams
+    };
     let (code, captured) = ash_driver::structdiag::run_maybe_captured(format, stderr, |err| {
         run_after_parse(parsed, &[], &tokens, locale_occurrences, seams, stdout, err)
     });
-    if let Some(text) = captured {
-        let records = seams.records.map_or_default(DiagnosticCollector::snapshot);
+    if captured.is_some() {
+        let records = collector.snapshot();
         emit_structured_with_records(
             format,
             "mxmlc",
             env!("CARGO_PKG_VERSION"),
-            &text,
             &records,
             parsed.diagnostics_extras.diagnostics_output.as_deref(),
             stdout,
@@ -169,6 +163,7 @@ pub(crate) fn resolve_driver_targets(
         &parsed.paths.source_path,
         &config.compiler.locale.value,
         stderr,
+        records,
     ) {
         return result.map(|generated| {
             (
@@ -199,19 +194,21 @@ pub(crate) fn resolve_driver_targets(
     // The config above resolved with no sibling `<target>-config.xml`
     // layer: one invocation, one shared config (see `multi_target`).
     if !parsed.output_extras.target.is_empty() {
-        let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr)?;
+        let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr, records)?;
         return Ok((config, config_texts, loaded, specs));
     }
     // Exactly one file-spec (`Mxmlc`: OnlyOneSource / MustSpecifyTarget).
     let target: super::multi_target::TargetSpec = match parsed.file_specs.as_slice() {
         [one] => super::multi_target::TargetSpec::application(one.clone()),
         [] => {
+            let block = DiagnosticBlock::pathless_line(
+                ReportedSeverity::Error,
+                "a target file must be specified",
+            )
+            .with_code(ReportedCode::Usage);
             let _ = write!(stdout, "{}", super::help::start_message());
-            let _ = write!(
-                stderr,
-                "Error: a target file must be specified\n{}",
-                super::help::HELP_SUFFIX
-            );
+            let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+            collect_block(records, &block);
             return Err(ExitCode::from(1));
         }
         _ => {
@@ -219,20 +216,25 @@ pub(crate) fn resolve_driver_targets(
             // is `default arguments may not be interspersed`, not
             // `OnlyOneSource` (reference `CommandLineConfiguration`).
             if is_interspersed(raw, &parsed.file_specs) {
+                let block = DiagnosticBlock::file_line(
+                    "command line",
+                    ReportedSeverity::Error,
+                    "default arguments may not be interspersed with other options",
+                )
+                .with_code(ReportedCode::Usage);
                 let _ = write!(stdout, "{}", super::help::start_message());
-                let _ = write!(
-                    stderr,
-                    "command line: Error: default arguments may not be interspersed with other options\n{}",
-                    super::help::HELP_SUFFIX
-                );
+                let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+                collect_block(records, &block);
                 return Err(ExitCode::from(1));
             }
+            let block = DiagnosticBlock::pathless_line(
+                ReportedSeverity::Error,
+                "only one source is allowed in the filespec",
+            )
+            .with_code(ReportedCode::Usage);
             let _ = write!(stdout, "{}", super::help::start_message());
-            let _ = write!(
-                stderr,
-                "Error: only one source is allowed in the filespec\n{}",
-                super::help::HELP_SUFFIX
-            );
+            let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+            collect_block(records, &block);
             return Err(ExitCode::from(1));
         }
     };

@@ -32,9 +32,12 @@ use std::process::ExitCode;
 use std::sync::Mutex;
 
 use ash_config::{FlexConfig, TokenContext};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use super::arg_defs::mxmlc_arg_defs::MxmlcArgs;
 use super::compile::{CompileRequest, compile_target};
+use super::driver_typed::{DiagnosticCollector, collect_block};
 use crate::mxmlc::movie::frame_abcs::cached_pool;
 
 /// Target kind for one [`TargetSpec`]. Only applications compile in
@@ -135,22 +138,27 @@ pub(crate) fn validate_target_specs(
     parsed: &MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<Vec<TargetSpec>, ExitCode> {
     fn fail(
         stdout: &mut dyn std::fmt::Write,
         stderr: &mut dyn std::fmt::Write,
-        line: &str,
+        message: String,
+        records: Option<&DiagnosticCollector>,
     ) -> ExitCode {
+        let block = DiagnosticBlock::file_line("command line", ReportedSeverity::Error, message)
+            .with_code(ReportedCode::Usage);
         let _ = write!(stdout, "{}", super::help::start_message());
-        let _ = writeln!(stderr, "{line}");
-        let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+        let _ = write!(stderr, "{}\n{}", block.render(), super::help::HELP_SUFFIX);
+        collect_block(records, &block);
         ExitCode::from(1)
     }
     if !parsed.file_specs.is_empty() {
         return Err(fail(
             stdout,
             stderr,
-            "command line: Error: --target may not be combined with file-spec arguments",
+            "--target may not be combined with file-spec arguments".to_string(),
+            records,
         ));
     }
     let mut specs = Vec::with_capacity(parsed.output_extras.target.len());
@@ -158,8 +166,8 @@ pub(crate) fn validate_target_specs(
         match TargetSpec::parse(raw) {
             Ok(spec) => specs.push(spec),
             Err(why) => {
-                let line = format!("command line: Error: invalid --target '{raw}': {why}");
-                return Err(fail(stdout, stderr, &line));
+                let message = format!("invalid --target '{raw}': {why}");
+                return Err(fail(stdout, stderr, message, records));
             }
         }
     }
@@ -167,22 +175,24 @@ pub(crate) fn validate_target_specs(
         return Err(fail(
             stdout,
             stderr,
-            "command line: Error: --output may not be combined with --target=<source>=<output>",
+            "--output may not be combined with --target=<source>=<output>".to_string(),
+            records,
         ));
     }
     if parsed.output_extras.link_report.is_some() && specs.len() > 1 {
         return Err(fail(
             stdout,
             stderr,
-            "command line: Error: -link-report may not be used with multiple --target targets",
+            "-link-report may not be used with multiple --target targets".to_string(),
+            records,
         ));
     }
     let mut outputs: Vec<String> = Vec::with_capacity(specs.len());
     for spec in &specs {
         let output = spec.resolved_output();
         if outputs.contains(&output) {
-            let line = format!("command line: Error: duplicate --target output '{output}'");
-            return Err(fail(stdout, stderr, &line));
+            let message = format!("duplicate --target output '{output}'");
+            return Err(fail(stdout, stderr, message, records));
         }
         outputs.push(output);
     }
@@ -227,6 +237,7 @@ pub(crate) fn run_targets(
     sink: Option<&crate::compile_api::ArtifactSink>,
     overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    records: Option<&DiagnosticCollector>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -250,18 +261,22 @@ pub(crate) fn run_targets(
             specs.len() > 1,
         )
     };
-    let results: Vec<(String, String, u32)> = pool.install(|| {
-        if sequential {
-            specs.iter().map(compile_one).collect()
-        } else {
-            use rayon::prelude::*;
-            specs.par_iter().map(compile_one).collect()
-        }
-    });
+    let results: Vec<(String, String, u32, Vec<ash_resolve::ReportedRecord>)> =
+        pool.install(|| {
+            if sequential {
+                specs.iter().map(compile_one).collect()
+            } else {
+                use rayon::prelude::*;
+                specs.par_iter().map(compile_one).collect()
+            }
+        });
     let mut total_errors: u32 = 0;
-    for (out_buf, err_buf, errors) in &results {
+    for (out_buf, err_buf, errors, target_records) in &results {
         let _ = write!(stdout, "{out_buf}");
         let _ = write!(stderr, "{err_buf}");
+        if let Some(collector) = records {
+            collector.extend(target_records.clone());
+        }
         total_errors += errors;
     }
     ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
@@ -347,19 +362,18 @@ fn compile_spec(
     overlays: Option<&std::collections::BTreeMap<std::path::PathBuf, String>>,
     progress: Option<&std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
     multi: bool,
-) -> (String, String, u32) {
+) -> (String, String, u32, Vec<ash_resolve::ReportedRecord>) {
     if spec.kind == TargetKind::Library {
-        return (
-            String::new(),
-            format!(
-                "Error: library targets are not supported in multi-target mode: {}\n",
-                spec.source
-            ),
-            1,
-        );
+        let block = DiagnosticBlock::pathless_error(format!(
+            "library targets are not supported in multi-target mode: {}",
+            spec.source
+        ))
+        .with_code(ReportedCode::Usage);
+        return (String::new(), block.render(), 1, vec![block.into_record()]);
     }
     let mut out_buf = String::new();
     let mut err_buf = String::new();
+    let target_records = DiagnosticCollector::new();
     let code = compile_target(
         &CompileRequest {
             target: &spec.source,
@@ -375,10 +389,10 @@ fn compile_spec(
             sink,
             overlays,
             progress,
-            records: None,
+            records: Some(&target_records),
         },
         &mut out_buf,
         &mut err_buf,
     );
-    (out_buf, err_buf, exit_value(code))
+    (out_buf, err_buf, exit_value(code), target_records.take())
 }

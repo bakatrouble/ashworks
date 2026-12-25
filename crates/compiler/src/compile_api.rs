@@ -6,6 +6,8 @@
 use std::path::PathBuf;
 
 use ash_config::LocaleOccurrence;
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use crate::compc::args::CompcInvocation;
 use crate::compile_api_artifacts::collect_artifacts_memory;
@@ -199,11 +201,11 @@ fn compile_typed_with_sink(
     validate(req)?;
     let (exit_code, stdout, stderr, records) = run_typed(req, sink);
     if exit_code != 0 {
-        return Err(Diagnostics::from_capture_with_records(
+        return Err(Diagnostics::from_records(
             exit_code, stdout, stderr, &records,
         ));
     }
-    let diagnostics: Vec<Diagnostic> = Diagnostics::records_from_capture(&stderr, &records);
+    let diagnostics: Vec<Diagnostic> = Diagnostics::records_from_records(&records);
     let check_only = req.config.check_only();
     let collected = match sink {
         Some(sink) => {
@@ -274,12 +276,21 @@ fn validate(req: &CompileRequest) -> Result<(), Diagnostics> {
                     .filter(|p| !p.is_empty())
                     .count();
                 if got != 2 {
-                    return Err(Diagnostics::from_capture(
+                    let block = DiagnosticBlock::file_line(
+                        "command line",
+                        ReportedSeverity::Error,
+                        format!(
+                            "configuration variable 'compiler.define' expected 2 argument(s), got {got}"
+                        ),
+                    )
+                    .with_code(ReportedCode::Usage);
+                    let stderr = format!("{}\n{HELP_SUFFIX}", block.render());
+                    let record = block.into_record();
+                    return Err(Diagnostics::from_records(
                         1,
                         start_message(),
-                        format!(
-                            "command line: Error: configuration variable 'compiler.define' expected 2 argument(s), got {got}\n{HELP_SUFFIX}"
-                        ),
+                        stderr,
+                        &[record],
                     ));
                 }
             }
@@ -334,6 +345,7 @@ fn run_typed(
             args,
             sink,
             req.progress.as_option(),
+            Some(&records),
             &mut stdout,
             &mut stderr,
         ),

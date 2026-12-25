@@ -11,13 +11,17 @@
 
 use std::path::Path;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
 use ash_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
 
 use crate::compc::args::CompcInvocation;
 use crate::compc::assets::{self, ExtraFile};
 use crate::compc::config::Config;
+use crate::compc::error::CompcError;
 use crate::compc::order::{self, UnitDefs};
 use crate::compc::roots::Roots;
+use crate::mxmlc::cli::driver_typed::DiagnosticCollector;
 
 pub(crate) mod bench_wire;
 pub mod bundle_props;
@@ -75,12 +79,19 @@ fn load_included(
     swc: &str,
     units: &mut Vec<Unit>,
     metadata: &mut Vec<String>,
-) -> Result<(), String> {
-    let archive =
-        SwcArchive::open(Path::new(swc)).map_err(|e| format!("unable to load SWC {swc}: {e}"))?;
-    let catalog = archive
-        .parse_catalog()
-        .map_err(|e| format!("unable to read SWC {swc}: {e}"))?;
+) -> Result<(), CompcError> {
+    let archive = SwcArchive::open(Path::new(swc)).map_err(|e| {
+        CompcError::line(
+            DiagnosticBlock::pathless_error(format!("unable to load SWC {swc}: {e}"))
+                .with_code(ReportedCode::Config),
+        )
+    })?;
+    let catalog = archive.parse_catalog().map_err(|e| {
+        CompcError::line(
+            DiagnosticBlock::pathless_error(format!("unable to read SWC {swc}: {e}"))
+                .with_code(ReportedCode::Config),
+        )
+    })?;
     // Included scripts ride with their original ABC payloads (matched
     // by DoAbc2 name, the catalog script name).
     let payloads: std::collections::HashMap<String, Vec<u8>> = archive
@@ -179,10 +190,12 @@ pub fn build(
         BuildSeams {
             sink: None,
             progress: None,
+            records: None,
         },
         stdout,
         stderr,
     )
+    .map_err(|error| error.legacy_message())
 }
 
 /// [`build`] with the typed-entry artifact sink:
@@ -195,6 +208,7 @@ pub fn build(
 pub(crate) struct BuildSeams<'a> {
     pub(crate) sink: Option<&'a crate::compile_api::ArtifactSink>,
     pub(crate) progress: Option<&'a std::sync::Arc<dyn ash_driver::BuildProgressSink>>,
+    pub(crate) records: Option<&'a DiagnosticCollector>,
 }
 
 pub(crate) fn build_with_sink(
@@ -204,7 +218,7 @@ pub(crate) fn build_with_sink(
     seams: BuildSeams<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<(), String> {
+) -> Result<(), CompcError> {
     let mut session = bench_wire::BenchSession::new(config.benchmark);
     let result = build_library(args, config, roots, seams, stdout, stderr, session.bench());
     if result.is_err() && !args.is_check_mode() {
@@ -226,8 +240,8 @@ fn build_library(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     bench: &mut dyn ash_driver::Benchmark,
-) -> Result<(), String> {
-    let (sink, progress) = (seams.sink, seams.progress);
+) -> Result<(), CompcError> {
+    let (sink, progress, records) = (seams.sink, seams.progress, seams.records);
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
@@ -247,8 +261,12 @@ fn build_library(
         .flat_map(|unit| unit.font_faces.iter().cloned())
         .collect();
     let root_text = root_source(&root_class, &font_faces);
-    let root_program = ash_asc_parser::parser::parse(&root_text)
-        .map_err(|e| format!("generated root class parse: {e}"))?;
+    let root_program = ash_asc_parser::parser::parse(&root_text).map_err(|e| {
+        CompcError::line(
+            DiagnosticBlock::pathless_error(format!("generated root class parse: {e}"))
+                .with_code(ReportedCode::GeneratedCode),
+        )
+    })?;
     // The root checksum varies per case: `root_text` embeds
     // `root_class`, which is derived from the compiled unit
     // checksums, so a fixed pin is not valid here. The value is
@@ -280,6 +298,7 @@ fn build_library(
         &root_text,
         &mut units,
         progress,
+        records,
         stdout,
         stderr,
         bench,

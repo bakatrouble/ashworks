@@ -320,12 +320,17 @@ impl Driver<'_> {
                         true
                     }
                     None => {
+                        let message = "internal: missing stage outcome".to_string();
                         let e = CompileError::SubCompilerFailed {
                             stage,
                             source: sources[si].name.clone(),
-                            message: "internal: missing stage outcome".to_string(),
+                            records: vec![ash_resolve::config::subcompiler_failure_record(
+                                stage,
+                                &sources[si].name,
+                                &message,
+                            )],
+                            message,
                             kind: crate::SubCompilerFailureKind::Other,
-                            records: Vec::new(),
                         };
                         self.wrap_error(e, stage, &sources[si]);
                         true

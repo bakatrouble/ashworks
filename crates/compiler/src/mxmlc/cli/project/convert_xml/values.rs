@@ -1,6 +1,8 @@
 //! Value decoding helpers for the converter (booleans, Java ints,
 //! wrapper lists, named-arg pairs); see `super`.
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 use roxmltree::Node;
 
 use super::{
@@ -61,14 +63,20 @@ pub(super) fn int_value(ctx: &Ctx<'_>, node: Node, dotted: &str) -> Result<i128,
 
 pub(super) fn warn(acc: &mut Acc, ctx: &Ctx<'_>, dotted: &str) {
     let line = xml_line(ctx.text, dotted.rsplit('.').next().unwrap_or(dotted));
-    let shown = match line {
-        Some(line) => format!("{}({line})", ctx.shown),
-        None => ctx.shown.to_string(),
-    };
-    acc.warnings.push(format!(
-        "{shown}: Warning: unsupported configuration variable '{dotted}' \
-         is not representable in ashworks.toml and was omitted"
-    ));
+    let message = format!(
+        "unsupported configuration variable '{dotted}' is not representable in ashworks.toml and was omitted"
+    );
+    let block = match line {
+        Some(line) => DiagnosticBlock::file_positioned_line(
+            ctx.shown,
+            u32::try_from(line).unwrap_or(u32::MAX),
+            ReportedSeverity::Warning,
+            message,
+        ),
+        None => DiagnosticBlock::file_error_with(ctx.shown, ReportedSeverity::Warning, message),
+    }
+    .with_code(ReportedCode::Config);
+    acc.warnings.push(block);
 }
 
 /// Wrapper list (`<theme><filename>…</filename></theme>` shape):

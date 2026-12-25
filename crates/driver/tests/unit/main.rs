@@ -77,6 +77,7 @@ mod generated_loader;
 mod generated_loaders;
 mod generated_watchers;
 mod grammar_residue;
+mod hook_records;
 mod i18n;
 mod i18n_escaping;
 mod implements;

@@ -2,6 +2,7 @@
 //! seam with `mxmlc`): records, exit code and text parity.
 
 use ash_compiler::compc::args::CompcInvocation;
+use ash_compiler::{TargetKind, compile_argv};
 use std::process::ExitCode;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
@@ -56,6 +57,98 @@ fn missing_output_error_is_structured_with_same_exit_code() {
         "{doc}"
     );
     assert!(doc.contains("\"file\": null"), "{doc}");
+    assert!(doc.contains("\"code\": \"config\""), "{doc}");
+}
+
+#[test]
+fn parse_error_record_survives_facade() {
+    let err = compile_argv(&["--definitely-unknown".to_string()], TargetKind::Library)
+        .expect_err("unknown compc flag must fail");
+    let record = &err.records()[0];
+    assert_eq!(record.file.as_deref(), Some("command line"));
+    assert_eq!(record.code.as_deref(), Some("usage"));
+    assert!(
+        record
+            .message
+            .contains("unknown configuration variable 'definitely-unknown'"),
+        "{record:?}"
+    );
+}
+
+#[test]
+fn config_and_library_errors_carry_structured_codes() {
+    let dir = scratch("structdiag-lib");
+    let flexlib = dir.join("frameworks");
+    std::fs::create_dir_all(&flexlib).expect("flexlib dir");
+    let missing_src = dir.join("missing-src");
+    let out_path = dir.join("config.json");
+    let mut args = vec![
+        format!("--flexlib={}", flexlib.display()),
+        format!("--source-path={}", missing_src.display()),
+        "-include-classes=com.acme.Foo".to_string(),
+        format!("--output={}", dir.join("out.swc").display()),
+        "--diagnostics-format=json".to_string(),
+        format!("--diagnostics-output={}", out_path.display()),
+    ];
+    let (code, _, err) = run(&args);
+    assert_eq!(code, ExitCode::from(1));
+    assert!(!err.contains("Error:"), "structured stderr was: {err}");
+    let doc = std::fs::read_to_string(&out_path).expect("read config.json");
+    assert!(
+        doc.contains("\"message\": \"unable to open '") && doc.contains("\"code\": \"config\""),
+        "{doc}"
+    );
+    assert!(
+        doc.contains("\"severity\": \"warning\"")
+            && doc.contains("default config '")
+            && doc.contains("using baked-in defaults"),
+        "{doc}"
+    );
+
+    // Library root failure: missing class surfaces with missing-source.
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).expect("src dir");
+    let out_path = dir.join("lib.json");
+    args = vec![
+        format!("--flexlib={}", flexlib.display()),
+        format!("--source-path={}", src.display()),
+        "-include-classes=com.acme.Missing".to_string(),
+        format!("--output={}", dir.join("out.swc").display()),
+        "--diagnostics-format=json".to_string(),
+        format!("--diagnostics-output={}", out_path.display()),
+    ];
+    let (code, _, err) = run(&args);
+    assert_eq!(code, ExitCode::from(1));
+    assert!(!err.contains("Error:"), "structured stderr was: {err}");
+    let doc = std::fs::read_to_string(&out_path).expect("read lib.json");
+    assert!(
+        doc.contains("\"message\": \"could not find source for class com.acme:Missing.\""),
+        "{doc}"
+    );
+    assert!(doc.contains("\"code\": \"missing-source\""), "{doc}");
+
+    // Library build failure (unparseable root source) carries validation.
+    std::fs::create_dir_all(src.join("com/acme")).expect("pkg dir");
+    std::fs::write(
+        src.join("com/acme/Broken.as"),
+        "package com.acme { public class Broken { this is not valid } }",
+    )
+    .expect("write broken source");
+    let out_path = dir.join("build.json");
+    args = vec![
+        format!("--flexlib={}", flexlib.display()),
+        format!("--source-path={}", src.display()),
+        "-include-classes=com.acme.Broken".to_string(),
+        format!("--output={}", dir.join("out.swc").display()),
+        "--diagnostics-format=json".to_string(),
+        format!("--diagnostics-output={}", out_path.display()),
+    ];
+    let (code, _, err) = run(&args);
+    assert_eq!(code, ExitCode::from(1));
+    assert!(!err.contains("Error:"), "structured stderr was: {err}");
+    let doc = std::fs::read_to_string(&out_path).expect("read build.json");
+    assert!(doc.contains("\"code\": \"validation\""), "{doc}");
+    assert!(doc.contains("Broken.as"), "{doc}");
 }
 
 #[test]

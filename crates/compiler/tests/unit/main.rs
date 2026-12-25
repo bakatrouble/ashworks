@@ -12,5 +12,6 @@
 mod as2;
 mod compile;
 mod config_gap;
+mod producer_records;
 mod semantic_records;
 mod typed_api;

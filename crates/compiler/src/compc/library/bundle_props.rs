@@ -10,6 +10,9 @@
 
 use std::path::Path;
 
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::ReportedCode;
+
 /// One parsed properties entry: decoded key/value, the
 /// 1-based physical line where the entry starts, and that
 /// raw line's text (for error excerpts).
@@ -27,9 +30,11 @@ pub struct Directives {
     /// `#symbol` split), in file order. Only meaningful when
     /// `errors` is empty (an unresolvable source aborts).
     pub embeds: Vec<String>,
-    /// Fully formatted error text (empty when clean); the
-    /// caller returns it as a raw (marker-prefixed) error.
+    /// Fully formatted error text (empty when clean); derived from
+    /// [`Self::blocks`] and kept for callers/tests that inspect text.
     pub errors: String,
+    /// Typed error blocks in emission order.
+    pub blocks: Vec<DiagnosticBlock>,
 }
 
 /// Parse Java `.properties` text into entries (comments,
@@ -173,7 +178,7 @@ const EMBED_PREFIX: &str = "Embed(";
 pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
     let mut class_refs = Vec::new();
     let mut embeds = Vec::new();
-    let mut errors = String::new();
+    let mut blocks: Vec<DiagnosticBlock> = Vec::new();
     for (_key, entry) in parse_properties(text) {
         let value = entry.value.as_str();
         if let Some(rest) = value.strip_prefix(CLASS_REF_PREFIX) {
@@ -187,10 +192,15 @@ pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
             if param.is_empty() {
                 // `parameter.charAt(0)` throws; compc catches
                 // and prints the throwable message.
+                blocks.push(
+                    DiagnosticBlock::pathless_error("Index 0 out of bounds for length 0")
+                        .with_code(ReportedCode::Validation),
+                );
                 return Directives {
                     class_refs,
                     embeds,
-                    errors: format!("{errors}Error: Index 0 out of bounds for length 0\n\n"),
+                    errors: render_raw_blocks(&blocks),
+                    blocks,
                 };
             }
             if param == "null" {
@@ -202,25 +212,40 @@ pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
             if valid {
                 class_refs.push(param[1..param.len() - 1].to_string());
             } else {
-                use std::fmt::Write as _;
-                let _ = write!(
-                    errors,
-                    "{file}({}): Error: Invalid ClassReference directive in resource bundle.  It must contain a single String parameter.\n\n{}\n\n",
-                    entry.line, entry.raw_line
+                blocks.push(
+                    DiagnosticBlock::generic_excerpt(
+                        file,
+                        u32::try_from(entry.line).unwrap_or(u32::MAX),
+                        false,
+                        "Invalid ClassReference directive in resource bundle.  It must contain a single String parameter.",
+                        &entry.raw_line,
+                    )
+                    .with_code(ReportedCode::ResourceBundle),
                 );
             }
         } else if value.starts_with(EMBED_PREFIX) {
             if let Some(source) = embed_source(value) {
                 embeds.push(source);
             }
-            errors.push_str(&embed_errors(value, &entry, file, dir));
+            embed_errors(value, &entry, file, dir, &mut blocks);
         }
     }
     Directives {
         class_refs,
         embeds,
-        errors,
+        errors: render_raw_blocks(&blocks),
+        blocks,
     }
+}
+
+/// Raw rendering of directive blocks (each row followed by a blank line).
+fn render_raw_blocks(blocks: &[DiagnosticBlock]) -> String {
+    let mut out = String::new();
+    for block in blocks {
+        out.push_str(&block.render());
+        out.push('\n');
+    }
+    out
 }
 
 /// `Embed(...)` validation: unresolvable or missing source
@@ -228,22 +253,33 @@ pub fn validate_directives(text: &str, file: &str, dir: &Path) -> Directives {
 /// `tokenizeAndResolveSource`, once from `create`); a missing
 /// source parameter logs once. A resolvable source is valid
 /// and harvested into `Directives.embeds` for archiving.
-fn embed_errors(value: &str, entry: &Entry, file: &str, dir: &Path) -> String {
-    let row = format!(
-        "{file}({}): Error: Invalid Embed directive in stylesheet - can't resolve source '{value}'.\n\n{}\n\n",
-        entry.line, entry.raw_line
-    );
+fn embed_errors(
+    value: &str,
+    entry: &Entry,
+    file: &str,
+    dir: &Path,
+    blocks: &mut Vec<DiagnosticBlock>,
+) {
+    let row = || {
+        DiagnosticBlock::generic_excerpt(
+            file,
+            u32::try_from(entry.line).unwrap_or(u32::MAX),
+            false,
+            format!("Invalid Embed directive in stylesheet - can't resolve source '{value}'."),
+            &entry.raw_line,
+        )
+        .with_code(ReportedCode::ResourceBundle)
+    };
     match embed_source(value) {
-        None => row,
+        None => blocks.push(row()),
         Some(source) => {
             let path_part = source.split('#').next().unwrap_or(&source);
             let resolved = dir.join(path_part).is_file()
                 || Path::new(path_part).is_file()
                 || Path::new(path_part).is_absolute();
-            if resolved {
-                String::new()
-            } else {
-                format!("{row}{row}")
+            if !resolved {
+                blocks.push(row());
+                blocks.push(row());
             }
         }
     }

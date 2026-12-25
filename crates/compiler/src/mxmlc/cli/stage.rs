@@ -150,7 +150,7 @@ pub(crate) fn stage_inputs(
         .collect();
 
     check_package_rule(target, mime, text, stderr, request.records)?;
-    let mut pending_warnings: Vec<String> = Vec::new();
+    let mut pending_warnings: Vec<DiagnosticBlock> = Vec::new();
     let mut symbols = SymbolTable::default();
 
     // AS3 semantic probe errors surface here in reference shape (exit ==
@@ -179,7 +179,6 @@ pub(crate) fn stage_inputs(
                 config.compiler.show_actionscript_warnings.value,
                 config.compiler.show_binding_warnings.value,
                 &swc_rsl.includes,
-                request.records,
             ));
         }
     }
@@ -253,7 +252,7 @@ pub(crate) fn stage_inputs(
         }
         return Err(ExitCode::from(1));
     }
-    let (css_roots, theme_swcs) = sort_theme_roots(&theme_files, stderr);
+    let (css_roots, theme_swcs) = sort_theme_roots(&theme_files, stderr, request.records);
     roots.extend(css_roots);
     let flexlib_bundles = match &request.shared {
         Some(shared) => super::shared_loads::lock_shared(shared).flexlib_properties(|| {

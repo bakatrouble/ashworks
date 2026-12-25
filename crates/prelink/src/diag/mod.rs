@@ -44,6 +44,13 @@ pub enum BlockStyle {
     /// Bare `{line}: {message}` line (CSS parse warnings stored as
     /// unit diagnostics, no trailing newline).
     LineMessage,
+    /// `{path}({line}): {level}: {msg}` (no trailing newline; converter
+    /// warnings printed with `writeln!`).
+    FilePositionedLine,
+    /// Lowercase `warning: {msg}\n` (non-diagnostic-token CLI notices).
+    LowerWarning,
+    /// Lowercase `error: {msg}\n`.
+    LowerError,
 }
 
 /// One typed diagnostic block: record plus the metadata needed to
@@ -162,6 +169,73 @@ impl DiagnosticBlock {
         ash_resolve::Diagnostic::with_record(self.render(), self.record.clone())
     }
 
+    /// Positioned single-line diagnostic without a trailing newline.
+    #[must_use]
+    pub fn file_positioned_line(
+        path: &str,
+        line: u32,
+        severity: ReportedSeverity,
+        message: impl Into<String>,
+    ) -> Self {
+        let message = message.into();
+        let record = ReportedRecord {
+            file: Some(path.to_string()),
+            line: (line > 0).then_some(line),
+            column: None,
+            severity,
+            message,
+            code: Some(ReportedCode::Diagnostic.as_str().to_string()),
+            found: None,
+            label: None,
+            byte_span: None,
+        };
+        Self {
+            record,
+            style: BlockStyle::FilePositionedLine,
+            line: Some(i32::try_from(line).unwrap_or(i32::MAX)),
+            excerpt: None,
+            header_path: None,
+            prefix: None,
+        }
+    }
+
+    /// Lowercase `warning: {message}\n` line.
+    #[must_use]
+    pub fn lower_warning(message: impl Into<String>) -> Self {
+        Self::lower_line(ReportedSeverity::Warning, BlockStyle::LowerWarning, message)
+    }
+
+    /// Lowercase `error: {message}\n` line.
+    #[must_use]
+    pub fn lower_error(message: impl Into<String>) -> Self {
+        Self::lower_line(ReportedSeverity::Error, BlockStyle::LowerError, message)
+    }
+
+    fn lower_line(
+        severity: ReportedSeverity,
+        style: BlockStyle,
+        message: impl Into<String>,
+    ) -> Self {
+        Self {
+            record: ReportedRecord {
+                file: None,
+                line: None,
+                column: None,
+                severity,
+                message: message.into(),
+                code: Some(ReportedCode::Diagnostic.as_str().to_string()),
+                found: None,
+                label: None,
+                byte_span: None,
+            },
+            style,
+            line: None,
+            excerpt: None,
+            header_path: None,
+            prefix: None,
+        }
+    }
+
     fn render_lines(&self) -> String {
         let path = self
             .header_path
@@ -218,6 +292,11 @@ impl DiagnosticBlock {
                 format!("{path}\n\n{level}: {message}\n")
             }
             BlockStyle::LineMessage => format!("{line}: {message}"),
+            BlockStyle::FilePositionedLine => {
+                format!("{path}({line}): {level}: {message}")
+            }
+            BlockStyle::LowerWarning => format!("warning: {message}\n"),
+            BlockStyle::LowerError => format!("error: {message}\n"),
         }
     }
 }

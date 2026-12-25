@@ -3,9 +3,13 @@
 
 use std::path::Path;
 
+use ash_linker::{FrameworkScript, RslLink};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
+use super::driver_typed::{DiagnosticCollector, collect_block};
 use crate::mxmlc::staging::validate::MISSING_FACTORY_CLASS_WARNING;
 use crate::mxmlc::staging::validate::required_rsl_lines;
-use ash_linker::{FrameworkScript, RslLink};
 
 /// Absolute display form of the target (reference diagnostic paths).
 #[must_use]
@@ -22,6 +26,10 @@ pub(crate) fn absolute_target(target: &str) -> String {
 
 /// RSL progress lines for the movie (`Required RSLs:` + URLs, or the
 /// loader-less warning). Extracted from [`super::movie_emit::assemble_movie`].
+#[expect(
+    clippy::too_many_arguments,
+    reason = "RSL progress threads framework scripts, links, URLs, loader flag, writers and record sink"
+)]
 pub(crate) fn emit_rsl_progress(
     framework: &[FrameworkScript],
     rsl_links: &[RslLink],
@@ -30,13 +38,18 @@ pub(crate) fn emit_rsl_progress(
     target: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) {
     if !has_loader {
         let display = absolute_target(target);
-        let _ = writeln!(
-            stderr,
-            "{display}: Warning: {MISSING_FACTORY_CLASS_WARNING}"
-        );
+        let block = DiagnosticBlock::file_error_with(
+            &display,
+            ReportedSeverity::Warning,
+            MISSING_FACTORY_CLASS_WARNING,
+        )
+        .with_code(ReportedCode::PreLink);
+        let _ = write!(stderr, "{}", block.render());
+        collect_block(records, &block);
         return;
     }
     let _ = writeln!(stdout, "Required RSLs:");

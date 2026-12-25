@@ -13,6 +13,7 @@ use ash_config::{FlexConfig, TokenContext};
 use ash_resolve::{SwcLibpath, SymbolTable};
 
 use crate::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
+use crate::mxmlc::cli::driver_typed::DiagnosticCollector;
 use crate::mxmlc::cli::framework;
 use crate::mxmlc::staging::ExtraConfig;
 use crate::mxmlc::staging::paths;
@@ -69,6 +70,7 @@ pub(crate) fn load_swc_side(
     theme_swcs: Vec<PathBuf>,
     symbols: &mut SymbolTable,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<SwcSide, ExitCode> {
     let mut libpath = framework::seed_framework_symbols(symbols, tokens, args.effective_jobs());
     // CLI/config library-path entries (CLI first): missing entries stay
@@ -119,8 +121,13 @@ pub(crate) fn load_swc_side(
     }
     // Reference-shaped load faults (`SwcNotLoaded`, exit 1) plus the
     // `OldVersion` version warning (exit 0); then the partial-externs gate.
-    let (mut link_libraries, link_externs) =
-        swc_inputs::load_library_inputs(&mut libpath, &library_inputs, &extern_inputs, stderr)?;
+    let (mut link_libraries, link_externs) = swc_inputs::load_library_inputs(
+        &mut libpath,
+        &library_inputs,
+        &extern_inputs,
+        stderr,
+        records,
+    )?;
     // Seed the definitions of exactly the SWCs declared by the layered
     // config/CLI paths (extern group in `CompilerSwcContext.load`). No
     // implicit playerglobal seed, no filename test: a renamed custom
@@ -165,8 +172,14 @@ pub(crate) fn load_swc_side(
     // while load-phase failures leave none. The caller owns the write
     // (sentinel [`PARTIAL_EXTERNS`]): the path is per-target in
     // multi-target mode, where this build may be a cached template.
-    if swc_inputs::check_partial_externs(libpath.as_ref(), &displays, &extern_symbols, stderr)
-        .is_err()
+    if swc_inputs::check_partial_externs(
+        libpath.as_ref(),
+        &displays,
+        &extern_symbols,
+        stderr,
+        records,
+    )
+    .is_err()
     {
         return Err(ExitCode::from(PARTIAL_EXTERNS));
     }

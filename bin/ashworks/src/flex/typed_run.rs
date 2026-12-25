@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use super::diag_render::{ModernDiag, emit_stderr, write_simple_error};
 use ash_compiler::compc::args::CompcInvocation;
 use ash_compiler::mxmlc::cli::arg_defs::mxmlc_arg_defs::MxmlcArgs;
-use ash_compiler::mxmlc::cli::run;
+use ash_compiler::{TargetKind, compile_argv};
 
 /// Materialize typed-compile artifacts to disk (slice
 /// 1 made `compile_typed` emission in-memory; this front end is
@@ -108,13 +108,18 @@ pub(crate) fn run_facade_app(
     stderr: &mut dyn std::fmt::Write,
     diag: ModernDiag,
 ) -> ExitCode {
-    let mut captured_stdout = String::new();
-    let mut captured_stderr = String::new();
-    let code = run(argv, &mut captured_stdout, &mut captured_stderr);
-    let _ = write!(stdout, "{captured_stdout}");
-    let records = ash_compiler::parse_text_diagnostics(&captured_stderr);
-    emit_stderr(&records, &captured_stderr, diag, stderr);
-    code
+    match compile_argv(argv, TargetKind::Application) {
+        Ok(output) => {
+            let _ = write!(stdout, "{}", output.stdout);
+            emit_stderr(&output.diagnostics, &output.stderr, diag, stderr);
+            ExitCode::SUCCESS
+        }
+        Err(diagnostics) => {
+            let _ = write!(stdout, "{}", diagnostics.stdout());
+            emit_stderr(diagnostics.records(), diagnostics.stderr(), diag, stderr);
+            ExitCode::from(diagnostics.exit_code())
+        }
+    }
 }
 
 /// Render a `ashworks`-surface clap error the clap way: help/version to

@@ -58,6 +58,7 @@ pub(crate) struct ScriptSources {
 
 #[expect(
     clippy::too_many_arguments,
+    clippy::too_many_lines,
     reason = "driver wiring threads the script-source pieces verbatim"
 )]
 pub(crate) fn script_sources(
@@ -87,11 +88,17 @@ pub(crate) fn script_sources(
         for qname in root_qnames {
             let path = scripts_dir.join(qname_relpath(qname));
             if !path.is_file() {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: XFL scripts source not found for {qname} (scripts/{})",
-                    qname_relpath(qname)
-                );
+                let block = ash_prelink::diag::DiagnosticBlock::file_line(
+                    target,
+                    ash_resolve::ReportedSeverity::Error,
+                    format!(
+                        "XFL scripts source not found for {qname} (scripts/{})",
+                        qname_relpath(qname)
+                    ),
+                )
+                .with_code(ash_resolve::ReportedCode::Xfl);
+                let _ = writeln!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(request.records, &block);
                 return Err(ExitCode::from(1));
             }
             if root_target.is_empty() {
@@ -129,10 +136,14 @@ pub(crate) fn script_sources(
         }
         for rel in &root_rels {
             if !script_entries.iter().any(|name| name == rel) {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: XFL scripts source not found ({rel})"
-                );
+                let block = ash_prelink::diag::DiagnosticBlock::file_line(
+                    target,
+                    ash_resolve::ReportedSeverity::Error,
+                    format!("XFL scripts source not found ({rel})"),
+                )
+                .with_code(ash_resolve::ReportedCode::Xfl);
+                let _ = writeln!(stderr, "{}", block.render());
+                super::driver_typed::collect_block(request.records, &block);
                 return Err(ExitCode::from(1));
             }
         }

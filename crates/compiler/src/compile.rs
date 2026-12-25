@@ -24,13 +24,17 @@ use crate::compc::args::CompcInvocation;
 use crate::compc::help::start_message;
 use crate::compc::help::version_string;
 use crate::compile_api::{CompileConfig, CompileRequest, CompileResult, compile_typed_disk};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedRecord, ReportedSeverity};
+
 use crate::diagnostics::{Diagnostic, Diagnostics};
 use crate::mxmlc::cli::driver::parse_command_line;
+use crate::mxmlc::cli::driver_typed::DiagnosticCollector;
 use crate::mxmlc::cli::early_exit::early_exit;
 use crate::mxmlc::cli::extract_plus_tokens;
 use crate::mxmlc::cli::help::HELP_SUFFIX;
 use crate::mxmlc::cli::help::start_message as help_start_message;
-use crate::mxmlc::cli::run;
+use crate::mxmlc::cli::run_with_records as run_app_records;
 use crate::project::{Project, TargetKind};
 
 /// Successful compile result: the written output plus everything the
@@ -86,14 +90,17 @@ pub(crate) fn exit_code_of(code: ExitCode) -> u8 {
 }
 
 /// Run one legacy pipeline invocation with in-memory writers.
-fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String) {
+fn run_capture(kind: TargetKind, argv: &[String]) -> (u8, String, String, Vec<ReportedRecord>) {
     let mut stdout = String::new();
     let mut stderr = String::new();
+    let records = DiagnosticCollector::new();
     let code = match kind {
-        TargetKind::Application => run(argv, &mut stdout, &mut stderr),
-        TargetKind::Library => crate::compc::run(argv, &mut stdout, &mut stderr),
+        TargetKind::Application => run_app_records(argv, &mut stdout, &mut stderr, &records),
+        TargetKind::Library => {
+            crate::compc::run_with_records(argv, &mut stdout, &mut stderr, &records)
+        }
     };
-    (exit_code_of(code), stdout, stderr)
+    (exit_code_of(code), stdout, stderr, records.take())
 }
 
 /// Read the bytes a successful pipeline run wrote at `path` (a
@@ -158,37 +165,50 @@ fn compile_argv_app(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
     let (filtered, custom_tokens) = match extract_plus_tokens(argv) {
         Ok(pair) => pair,
         Err(name) => {
-            return Err(Diagnostics::from_capture(
-                1,
-                help_start_message(),
-                format!("command line: Error: no value provided for token '{name}'\n{HELP_SUFFIX}"),
-            ));
+            let block = DiagnosticBlock::file_line(
+                "command line",
+                ReportedSeverity::Error,
+                format!("no value provided for token '{name}'"),
+            )
+            .with_code(ReportedCode::Usage);
+            let stdout = help_start_message();
+            let stderr = format!("{}\n{HELP_SUFFIX}", block.render());
+            let record = block.into_record();
+            return Err(Diagnostics::from_records(1, stdout, stderr, &[record]));
         }
     };
     let mut stdout = String::new();
     let mut stderr = String::new();
     let append = filtered.iter().any(|a| a.contains("load-config+="));
     let normalized = ash_config::normalize::normalize_java_flags(&filtered);
-    let parsed = match parse_command_line(normalized, append, &mut stdout, &mut stderr) {
+    let parse_records = DiagnosticCollector::new();
+    let parsed = match parse_command_line(
+        normalized,
+        append,
+        &mut stdout,
+        &mut stderr,
+        Some(&parse_records),
+    ) {
         Ok(parsed) => parsed,
         Err(code) => {
-            return Err(Diagnostics::from_capture(
+            return Err(Diagnostics::from_records(
                 exit_code_of(code),
                 stdout,
                 stderr,
+                &parse_records.take(),
             ));
         }
     };
     if let Some(code) = early_exit(&parsed, &filtered, &mut stdout) {
-        return finish_argv(argv, exit_code_of(code), stdout, stderr);
+        return finish_argv(argv, exit_code_of(code), stdout, stderr, &[]);
     }
     let front_end_mode = !parsed.invocation.convert_config.is_empty()
         || parsed.invocation.project.is_some()
         || parsed.is_watch_mode()
         || (parsed.file_specs.is_empty() && parsed.output_extras.target.is_empty());
     if front_end_mode {
-        let (code, out, err) = run_capture(TargetKind::Application, argv);
-        return finish_argv(argv, code, out, err);
+        let (code, out, err, records) = run_capture(TargetKind::Application, argv);
+        return finish_argv(argv, code, out, err, &records);
     }
     let locale_scan = ash_config::normalize::scan_locale_occurrences(&filtered);
     let req = CompileRequest {
@@ -211,20 +231,25 @@ fn compile_argv_lib(argv: &[String]) -> Result<CompileOutput, Diagnostics> {
         Err(error) => {
             stdout.push_str(&start_message());
             stderr.push_str(&error.line);
-            return Err(Diagnostics::from_capture(1, stdout, stderr));
+            return Err(Diagnostics::from_records(
+                1,
+                stdout,
+                stderr,
+                std::slice::from_ref(error.record()),
+            ));
         }
     };
     if parsed_args.version {
         stdout.push_str(&version_string());
-        return finish_argv(argv, 0, stdout, stderr);
+        return finish_argv(argv, 0, stdout, stderr, &[]);
     }
     if parsed_args.help {
         stdout.push_str(&start_message());
-        return finish_argv(argv, 0, stdout, stderr);
+        return finish_argv(argv, 0, stdout, stderr, &[]);
     }
     if parsed_args.is_watch_mode() {
-        let (code, out, err) = run_capture(TargetKind::Library, argv);
-        return finish_argv(argv, code, out, err);
+        let (code, out, err, records) = run_capture(TargetKind::Library, argv);
+        return finish_argv(argv, code, out, err, &records);
     }
     let req = CompileRequest::library(parsed_args);
     compile_typed_disk(&req).map(CompileOutput::from)
@@ -237,18 +262,18 @@ fn finish_argv(
     exit_code: u8,
     stdout: String,
     stderr: String,
+    records: &[ReportedRecord],
 ) -> Result<CompileOutput, Diagnostics> {
     if exit_code != 0 {
-        return Err(Diagnostics::from_capture(exit_code, stdout, stderr));
+        return Err(Diagnostics::from_records(
+            exit_code, stdout, stderr, records,
+        ));
     }
     let check_only = argv
         .iter()
         .any(|arg| arg == "--check" || arg == "-check" || arg.starts_with("--check="));
     let output_path = scan_output_path(argv);
-    let diagnostics: Vec<Diagnostic> = ash_driver::structdiag::parse_text_diagnostics(&stderr)
-        .iter()
-        .map(Diagnostic::from)
-        .collect();
+    let diagnostics: Vec<Diagnostic> = Diagnostics::records_from_records(records);
     let bytes = if check_only {
         Vec::new()
     } else {

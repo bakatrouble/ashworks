@@ -40,11 +40,14 @@ use std::process::ExitCode;
 
 use ash_driver::structdiag::DiagnosticsFormat;
 use ash_driver::watch::{WatchSpec, absolutize_lexical, run_watch};
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
 
 use crate::compc::args::CompcInvocation;
 use crate::compc::config::Config;
 use crate::compc::help;
 use crate::compc::{library, roots};
+use crate::mxmlc::cli::driver_typed::{DiagnosticCollector, collect_block};
 
 /// Reference-shaped usage rejection (compc StartMessage shape):
 /// banner on stdout, one `command line: Error:` line plus the
@@ -53,10 +56,13 @@ pub(crate) fn reject(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     message: &str,
+    records: Option<&DiagnosticCollector>,
 ) -> ExitCode {
+    let block = DiagnosticBlock::file_line("command line", ReportedSeverity::Error, message)
+        .with_code(ReportedCode::Usage);
     let _ = write!(stdout, "{}", help::start_message());
-    let _ = writeln!(stderr, "command line: Error: {message}");
-    let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+    let _ = write!(stderr, "{}\n{}", block.render(), help::HELP_SUFFIX);
+    collect_block(records, &block);
     ExitCode::from(1)
 }
 
@@ -70,12 +76,14 @@ pub(crate) fn validate_watch_composition(
     args: &CompcInvocation,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    records: Option<&DiagnosticCollector>,
 ) -> Result<(), ExitCode> {
     if args.is_check_mode() {
         return Err(reject(
             stdout,
             stderr,
             "--watch may not be combined with --check",
+            records,
         ));
     }
     let format = DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
@@ -84,6 +92,7 @@ pub(crate) fn validate_watch_composition(
             stdout,
             stderr,
             "--watch may not be used with structured diagnostics (-diagnostics-format json/sarif)",
+            records,
         ));
     }
     Ok(())
@@ -128,10 +137,21 @@ fn compile_once(
     if let Err(error) = roots::check_resource_bundles(args, &config.locales) {
         return error.emit(stdout, stderr);
     }
-    match library::build(args, config, &resolved, stdout, stderr) {
+    match library::build_with_sink(
+        args,
+        config,
+        &resolved,
+        library::BuildSeams {
+            sink: None,
+            progress: None,
+            records: None,
+        },
+        stdout,
+        stderr,
+    ) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            let _ = writeln!(stderr, "Error: {message}");
+        Err(error) => {
+            let _ = write!(stderr, "{}", error.render());
             ExitCode::from(1)
         }
     }

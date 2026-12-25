@@ -39,6 +39,6 @@ pub use compile_api::{
 };
 pub use diagnostics::{
     Diagnostic, Diagnostics, INVALID_PROJECT_CODE, INVALID_REQUEST_CODE, OUTPUT_UNREADABLE_CODE,
-    Severity, parse_text_diagnostics,
+    Severity,
 };
 pub use project::{Project, TargetKind};

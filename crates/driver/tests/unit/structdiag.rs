@@ -5,16 +5,34 @@ use std::fmt::Write as _;
 
 use ash_asc_semantics::semantics::validate::{CheckDiagnostic, DiagKind};
 use ash_driver::structdiag::{
-    CaptureWriter, DiagnosticRecord, DiagnosticsFormat, Severity, group_by_target,
-    parse_text_diagnostics, render, render_json, render_sarif,
+    CaptureWriter, DiagnosticRecord, DiagnosticsFormat, Severity, group_by_target, render,
+    render_json, render_sarif,
 };
 
-/// Representative captured stderr: one positioned error block, one
-/// colon warning block, one bare error, plus non-diagnostic lines.
-const SAMPLE_TEXT: &str = "/work/src/App.as(2): col: 9 Error: Definition a:B could not be found.\n\nimport a.B;\n        ^\n\n/work/src/App.as(3): col: 5: Warning: Something odd.\n\nlet x;\n    ^\nError: Unsupported file type: /work/x.txt\n\nUse 'mxmlc -help' for information about using the command line.\n";
-
 fn golden_records() -> Vec<DiagnosticRecord> {
-    let mut records = parse_text_diagnostics(SAMPLE_TEXT);
+    let mut records = vec![
+        DiagnosticRecord {
+            file: Some("/work/src/App.as".to_string()),
+            line: Some(2),
+            column: Some(9),
+            severity: Severity::Error,
+            message: "Definition a:B could not be found.".to_string(),
+            code: None,
+            target: None,
+            byte_span: None,
+        },
+        DiagnosticRecord {
+            file: Some("/work/src/App.as".to_string()),
+            line: Some(3),
+            column: Some(5),
+            severity: Severity::Warning,
+            message: "Something odd.".to_string(),
+            code: None,
+            target: None,
+            byte_span: None,
+        },
+        DiagnosticRecord::new(Severity::Error, "Unsupported file type: /work/x.txt"),
+    ];
     let asc = ash_asc_semantics::semantics::Diagnostic {
         path: "/work/src/B.as".to_string(),
         message: "Access of undefined property i.".to_string(),
@@ -29,48 +47,6 @@ fn golden_records() -> Vec<DiagnosticRecord> {
     };
     records.push(DiagnosticRecord::from_asc_diagnostic(&asc).with_target("B.as"));
     records
-}
-
-#[test]
-fn parse_covers_reference_header_shapes() {
-    let records = parse_text_diagnostics(SAMPLE_TEXT);
-    assert_eq!(records.len(), 3, "{records:?}");
-    assert_eq!(
-        records[0],
-        DiagnosticRecord {
-            file: Some("/work/src/App.as".to_string()),
-            line: Some(2),
-            column: Some(9),
-            severity: Severity::Error,
-            message: "Definition a:B could not be found.".to_string(),
-            code: None,
-            target: None,
-            byte_span: None,
-        }
-    );
-    assert_eq!(records[1].severity, Severity::Warning);
-    assert_eq!(records[1].line, Some(3));
-    assert_eq!(records[1].column, Some(5));
-    assert_eq!(records[1].message, "Something odd.");
-    assert_eq!(records[2].file, None);
-    assert_eq!(records[2].line, None);
-    assert_eq!(records[2].message, "Unsupported file type: /work/x.txt");
-}
-
-#[test]
-fn parse_handles_file_and_line_only_shapes() {
-    let text = "/work/a.mxml(7):  Error: Type was not found.\n\n<Widget/>\n/work/a.mxml: Error: file level.\ncommand line: Error: unknown variable.\nDefaults: Warning: careful.\n";
-    let records = parse_text_diagnostics(text);
-    assert_eq!(records.len(), 4, "{records:?}");
-    assert_eq!(records[0].file.as_deref(), Some("/work/a.mxml"));
-    assert_eq!(records[0].line, Some(7));
-    assert_eq!(records[0].column, None);
-    assert_eq!(records[1].file.as_deref(), Some("/work/a.mxml"));
-    assert_eq!(records[1].line, None);
-    // Pseudo-sources pass through verbatim as the file token.
-    assert_eq!(records[2].file.as_deref(), Some("command line"));
-    assert_eq!(records[3].severity, Severity::Warning);
-    assert_eq!(records[3].file.as_deref(), Some("Defaults"));
 }
 
 #[test]
@@ -348,11 +324,15 @@ fn typed_conversions_thread_byte_spans() {
     assert_eq!(record.line, Some(2));
     assert_eq!(record.column, Some(5));
     assert_eq!(record.code, None);
-    // Text-parsed and line-only sources never invent spans,
-    // and the span never leaks into the JSON schema.
-    for record in parse_text_diagnostics(SAMPLE_TEXT) {
-        assert_eq!(record.byte_span, None);
-    }
+    // Line/column-only records never carry byte spans, and the span
+    // never leaks into the JSON schema.
+    let line_only = DiagnosticRecord {
+        file: Some("/work/T.as".to_string()),
+        line: Some(2),
+        column: Some(5),
+        ..DiagnosticRecord::new(Severity::Error, "line only")
+    };
+    assert_eq!(line_only.byte_span, None);
     let json = render_json(&[record], "mxmlc", "0.1.0");
     assert!(!json.contains("byte_span"), "{json}");
     assert!(!json.contains("\"span\""), "{json}");

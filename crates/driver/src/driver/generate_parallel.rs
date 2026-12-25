@@ -138,12 +138,17 @@ impl Driver<'_> {
                     self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
+                    let message = "internal: missing emit result".to_string();
                     let e = CompileError::SubCompilerFailed {
                         stage: Stage::Generate,
                         source: sources[si].name.clone(),
-                        message: "internal: missing emit result".to_string(),
+                        records: vec![ash_resolve::config::subcompiler_failure_record(
+                            Stage::Generate,
+                            &sources[si].name,
+                            &message,
+                        )],
+                        message,
                         kind: crate::SubCompilerFailureKind::Other,
-                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Generate, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());
@@ -362,13 +367,22 @@ impl Driver<'_> {
                                 Some(prepared) => {
                                     compiler.generate_emit(source, unit, prepared, symbols)
                                 }
-                                None => Err(CompileError::SubCompilerFailed {
-                                    stage: Stage::Generate,
-                                    source: source.name.clone(),
-                                    message: "missing prepared generate".to_string(),
-                                    kind: crate::SubCompilerFailureKind::Other,
-                                    records: Vec::new(),
-                                }),
+                                None => {
+                                    let message = "missing prepared generate".to_string();
+                                    Err(CompileError::SubCompilerFailed {
+                                        stage: Stage::Generate,
+                                        source: source.name.clone(),
+                                        records: vec![
+                                            ash_resolve::config::subcompiler_failure_record(
+                                                Stage::Generate,
+                                                &source.name,
+                                                &message,
+                                            ),
+                                        ],
+                                        message,
+                                        kind: crate::SubCompilerFailureKind::Other,
+                                    })
+                                }
                             };
                             emit_results[group[slot]] = Some(result);
                         }

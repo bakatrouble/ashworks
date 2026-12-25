@@ -12,9 +12,8 @@
 //! `flex-driver` (it would create a cycle: flex-driver will depend
 //! on flex-as2). Text rendering here emits the same header grammar
 //! the repo's text diagnostics use
-//! (`{path}({line}): col: {col} Error: {message}`, see
-//! `crates/driver/src/structdiag/parse.rs`) so our lines parse
-//! back through `parse_text_diagnostics` unchanged.
+//! (`{path}({line}): col: {col} Error: {message}`), identical to the
+//! typed block renderers.
 
 use crate::span::Span;
 use std::fmt::Write as _;

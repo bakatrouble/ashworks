@@ -8,6 +8,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use crate::cache_hash::Hash64;
+use crate::config::subcompiler_failure_record;
 use crate::sanitize_ident;
 use crate::{
     CompileError, ReportedCode, ReportedRecord, ReportedSeverity, Source, Stage,
@@ -26,21 +27,22 @@ pub fn fail_kind(
     message: String,
     kind: SubCompilerFailureKind,
 ) -> CompileError {
-    let display = format!("{stage:?} failed for {}: {message}", source.name);
     let records = if kind == SubCompilerFailureKind::Other {
+        vec![subcompiler_failure_record(stage, &source.name, &message)]
+    } else {
+        // `PrologRejected` carries the reference shape's record: the
+        // renderer emits the offending first line + caret alongside it.
         vec![ReportedRecord {
             file: Some(source.name.clone()),
-            line: None,
-            column: None,
+            line: Some(1),
+            column: Some(1),
             severity: ReportedSeverity::Error,
-            message: display,
-            code: Some(ReportedCode::CompilerFailure.as_str().to_string()),
+            message: "Content is not allowed in prolog.".to_string(),
+            code: Some(ReportedCode::MxmlParse.as_str().to_string()),
             found: None,
             label: None,
             byte_span: None,
         }]
-    } else {
-        Vec::new()
     };
     CompileError::SubCompilerFailed {
         stage,

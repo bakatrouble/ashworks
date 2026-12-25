@@ -27,6 +27,9 @@
 /// `include-*`, `size-report`, `compute-digest`,
 /// `verbose-stacktraces` here, `project`/`swf-version` there).
 /// Verbatim from the former hand-written `clap_args` copy.
+use ash_prelink::diag::DiagnosticBlock;
+use ash_resolve::{ReportedCode, ReportedSeverity};
+
 use crate::compc::arg_defs::ClapArgs;
 use crate::compc::help::HELP_SUFFIX;
 const JAVA_LONG_FLAGS: &[&str] = &[
@@ -166,13 +169,24 @@ pub struct CompcInvocation {
 pub struct ParseError {
     /// Full stderr body, including the help suffix.
     pub line: String,
+    /// Typed record behind the `command line: Error:` line.
+    record: Box<ash_resolve::ReportedRecord>,
 }
 
 impl ParseError {
-    fn new(body: &str) -> Self {
+    fn new(message: &str) -> Self {
+        let block = DiagnosticBlock::file_line("command line", ReportedSeverity::Error, message)
+            .with_code(ReportedCode::Usage);
         Self {
-            line: format!("{body}\n{HELP_SUFFIX}"),
+            line: format!("{}\n{HELP_SUFFIX}", block.render()),
+            record: Box::new(block.into_record()),
         }
+    }
+
+    /// Typed record for this parse failure.
+    #[must_use]
+    pub(crate) fn record(&self) -> &ash_resolve::ReportedRecord {
+        &self.record
     }
 }
 
@@ -251,7 +265,7 @@ fn parse_error(error: &clap::Error) -> ParseError {
         && let Some(var) = extract_dup_var(&msg)
     {
         return ParseError::new(&format!(
-            "command line: Error: configuration variable '{var}' must only be set once"
+            "configuration variable '{var}' must only be set once"
         ));
     }
     // Fixed-count variable without its value: `IncorrectArgumentCount`
@@ -260,7 +274,7 @@ fn parse_error(error: &clap::Error) -> ParseError {
         && let Some(var) = extract_required_var(&msg)
     {
         return ParseError::new(&format!(
-            "command line: Error: configuration variable '{var}' expected 1 argument(s), got 0"
+            "configuration variable '{var}' expected 1 argument(s), got 0"
         ));
     }
     // Boolean with a non-`true`/`false` value.
@@ -268,13 +282,11 @@ fn parse_error(error: &clap::Error) -> ParseError {
         && let Some((value, var)) = extract_invalid_value(&msg)
     {
         return ParseError::new(&format!(
-            "command line: Error: invalid value '{value}' for configuration variable '{var}'"
+            "invalid value '{value}' for configuration variable '{var}'"
         ));
     }
     let var = extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
-    ParseError::new(&format!(
-        "command line: Error: unknown configuration variable '{var}'"
-    ))
+    ParseError::new(&format!("unknown configuration variable '{var}'"))
 }
 
 /// Quoted span after `marker` in a clap error rendering.

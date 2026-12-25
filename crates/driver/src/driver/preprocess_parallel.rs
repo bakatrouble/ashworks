@@ -117,12 +117,17 @@ impl Driver<'_> {
                     self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
+                    let message = "internal: missing preprocess outcome".to_string();
                     let e = CompileError::SubCompilerFailed {
                         stage: Stage::Preprocess,
                         source: sources[si].name.clone(),
-                        message: "internal: missing preprocess outcome".to_string(),
+                        records: vec![ash_resolve::config::subcompiler_failure_record(
+                            Stage::Preprocess,
+                            &sources[si].name,
+                            &message,
+                        )],
+                        message,
                         kind: crate::SubCompilerFailureKind::Other,
-                        records: Vec::new(),
                     };
                     self.wrap_error(e, Stage::Preprocess, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());
