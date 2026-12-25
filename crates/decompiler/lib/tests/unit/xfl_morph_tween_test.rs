@@ -28,7 +28,7 @@ fn tag_header(id: u16, len: usize) -> Vec<u8> {
     code.to_le_bytes().to_vec()
 }
 
-fn morph_payload() -> Vec<u8> {
+fn morph_payload(fills: usize) -> Vec<u8> {
     use ffdec_swf::tags::define_morph_shape_tag::DefineMorphShapeTag;
     use ffdec_swf::tags::resolved_tag::ResolvedTag;
     use ffdec_swf::types::fill_style::FillStyle;
@@ -85,12 +85,14 @@ fn morph_payload() -> Vec<u8> {
     morph.start_bounds = Rect::new(0, 400, 0, 400);
     morph.end_bounds = Rect::new(0, 800, 0, 800);
     morph.morph_fill_styles = MorphFillStyleArray {
-        fill_styles: vec![MorphFillStyle {
-            fill_style_type: FillStyle::SOLID,
-            start_color: Some(Rgba::new(255, 0, 0, 255)),
-            end_color: Some(Rgba::new(0, 0, 255, 255)),
-            ..MorphFillStyle::default()
-        }],
+        fill_styles: (0..fills)
+            .map(|_| MorphFillStyle {
+                fill_style_type: FillStyle::SOLID,
+                start_color: Some(Rgba::new(255, 0, 0, 255)),
+                end_color: Some(Rgba::new(0, 0, 255, 255)),
+                ..MorphFillStyle::default()
+            })
+            .collect(),
     };
     morph.morph_line_styles = MorphLineStyleArray::V1(Vec::new());
     morph.start_edges = edges(200, 200);
@@ -101,6 +103,10 @@ fn morph_payload() -> Vec<u8> {
 }
 
 fn morph_swf(placements: &[(i32, i32)]) -> Vec<u8> {
+    morph_swf_fills(placements, 1)
+}
+
+fn morph_swf_fills(placements: &[(i32, i32)], fills: usize) -> Vec<u8> {
     use ffdec_swf::tags::place_object2_tag::PlaceObject2Tag;
     use ffdec_swf::tags::resolved_tag::ResolvedTag;
 
@@ -110,7 +116,7 @@ fn morph_swf(placements: &[(i32, i32)]) -> Vec<u8> {
         body.extend_from_slice(payload);
     };
     push(&mut body, 69, &[0, 0, 0, 0]);
-    push(&mut body, 46, &morph_payload());
+    push(&mut body, 46, &morph_payload(fills));
     let mut previous_depth: Option<i32> = None;
     for (depth, ratio) in placements {
         let mut place = PlaceObject2Tag::new();
@@ -176,6 +182,36 @@ fn morph_ratio_progression_recovers_shape_tween() {
     assert_eq!(tween.morph_hints[0].key, "0");
     assert_eq!(tween.morph_hints[0].start_point, Some((0.0, 0.0)));
     assert_eq!(tween.morph_hints[0].end_point, Some((0.0, 0.0)));
+    assert_eq!(tween.elements.len(), 1, "{tween:?}");
+    assert!(tween.elements[0].shape.is_some(), "{tween:?}");
+}
+
+#[test]
+fn short_morph_span_recovers_raw_shape_tween() {
+    let bytes = morph_swf(&[(1, 0), (1, 65535)]);
+    let swf = Swf::from_bytes(&bytes).expect("morph SWF parses");
+    let export = convert_swf(
+        &swf,
+        XflExportSettings::default(),
+        FlaVersion::Mx2004,
+        "probe",
+    )
+    .expect("conversion succeeds");
+    let timeline = &export.document.timelines[0];
+    let shape_frames: Vec<&ash_xfl::Frame> = timeline
+        .layers
+        .iter()
+        .flat_map(|layer| &layer.frames)
+        .filter(|frame| frame.tween_type.as_deref() == Some("shape"))
+        .collect();
+    assert_eq!(shape_frames.len(), 1, "timeline: {timeline:?}");
+    let tween = shape_frames[0];
+    assert_eq!(tween.duration, 1, "{tween:?}");
+    assert_eq!(
+        tween.raw_attrs.get("acceleration").map(String::as_str),
+        Some("0")
+    );
+    assert!(!tween.has_morph_hints, "{tween:?}");
     assert_eq!(tween.elements.len(), 1, "{tween:?}");
     assert!(tween.elements[0].shape.is_some(), "{tween:?}");
 }

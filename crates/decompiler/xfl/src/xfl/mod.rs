@@ -40,6 +40,7 @@ pub mod fla_version;
 pub mod initializer_analysis;
 pub mod morph_contour;
 pub mod morph_shape_endings;
+pub mod morph_shape_raw;
 pub mod morph_shape_symbols;
 pub mod morph_shape_tween;
 pub mod morph_shape_tween_apply;

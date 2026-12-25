@@ -14,6 +14,9 @@ use crate::xfl::classic_tween_detector::apply_classic_tweens;
 use crate::xfl::converter::character::character_id;
 use crate::xfl::converter::character::is_morph_shape;
 use crate::xfl::converter::context::Converter;
+use crate::xfl::morph_shape_raw::{
+    RawMorphSample, apply_raw_morph_tweens, matrix_key, reconcile_morph_spans,
+};
 use crate::xfl::morph_shape_tween::MorphSample;
 use crate::xfl::morph_shape_tween::sample;
 use crate::xfl::morph_shape_tween_apply::apply_shape_tweens;
@@ -121,6 +124,7 @@ struct DepthCollapseWalk<'a, 'b> {
     instance_starts: std::collections::HashSet<i32>,
     registration_points: std::collections::HashMap<String, (f64, f64)>,
     morph_samples: std::collections::BTreeMap<usize, MorphSample>,
+    raw_morph_samples: std::collections::BTreeMap<usize, RawMorphSample>,
     last_tween_instance: Option<i64>,
     last_elements: Vec<TimelineElement>,
     last_key: Option<FrameKey>,
@@ -140,6 +144,7 @@ impl<'a, 'b> DepthCollapseWalk<'a, 'b> {
             instance_starts: std::collections::HashSet::new(),
             registration_points: std::collections::HashMap::new(),
             morph_samples: std::collections::BTreeMap::new(),
+            raw_morph_samples: std::collections::BTreeMap::new(),
             last_tween_instance: None,
             last_elements: Vec::new(),
             last_key: None,
@@ -191,26 +196,36 @@ impl<'a, 'b> DepthCollapseWalk<'a, 'b> {
     /// `MorphShapeTween.sample` in convertFrames); wrapped
     /// morphs convert as library symbols instead.
     fn record_morph_sample(&mut self, offset: usize, elements: &[TimelineElement]) {
-        if let Some(state) = self
+        let Some(state) = self
             .timeline
             .frames
             .get(offset)
             .and_then(|frame| frame.layer(self.depth))
-            && state.character_id > 0
-            && !self.converter.morph_symbols.contains(state.character_id)
-            && self
+        else {
+            return;
+        };
+        let character_id = state.character_id;
+        if character_id <= 0
+            || self.converter.morph_symbols.contains(character_id)
+            || !self
                 .converter
                 .swf
-                .get_character(state.character_id)
+                .get_character(character_id)
                 .is_some_and(is_morph_shape)
-            && let Some(sample) = sample(
-                self.converter,
-                state.character_id,
-                state.ratio,
-                &state.matrix.clone().unwrap_or_default(),
-                elements,
-            )
         {
+            return;
+        }
+        let matrix = state.matrix.clone().unwrap_or_default();
+        let ratio = state.ratio.clamp(0, 65535);
+        self.raw_morph_samples.insert(
+            offset,
+            RawMorphSample {
+                character_id,
+                ratio,
+                matrix_key: matrix_key(&matrix),
+            },
+        );
+        if let Some(sample) = sample(self.converter, character_id, state.ratio, &matrix, elements) {
             self.morph_samples.insert(offset, sample);
         }
     }
@@ -316,7 +331,14 @@ impl<'a, 'b> DepthCollapseWalk<'a, 'b> {
         // Shape-tween recovery runs before classic/motion
         // detection on the same frames (Java order,
         // XFLConverter.java:3283-3288).
-        let frames = apply_shape_tweens(frames, &self.morph_samples, &self.instance_starts);
+        // Reconciled morph spans: sampled when every frame sampled,
+        // raw fallback otherwise.
+        let mut samples = self.morph_samples;
+        let raw_morphs =
+            reconcile_morph_spans(self.raw_morph_samples, &mut samples, &self.instance_starts);
+        let frames = apply_shape_tweens(frames, &samples, &self.instance_starts);
+        // Raw fallback for morphs outside the single-contour sampler.
+        let frames = apply_raw_morph_tweens(frames, &raw_morphs, &self.instance_starts);
         // Classic/motion recovery over the collapsed samples.
         apply_classic_tweens(
             frames,
