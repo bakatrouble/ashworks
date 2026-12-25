@@ -301,3 +301,60 @@ fn final_process_switch_merge() {
         "case value replaced by the prev switch expression"
     );
 }
+
+#[test]
+fn final_process_has_next_if_with_dup_temp_converts_to_for_in() {
+    // `for (x in o) return x;` compiles to an `if (hasnext)`
+    // whose body opens with the dup'd temp of the nextname
+    // result followed by the loop variable assignment.
+    let next = || {
+        Expr::new(ExprKind::Next {
+            value: false,
+            index: local(0),
+            obj: local(1),
+            local_reg: None,
+        })
+    };
+    let mut list: Vec<Stmt> = vec![Stmt::If {
+        cond: Expr::new(ExprKind::HasNext {
+            obj: Some(local(1)),
+            index: Some(local(0)),
+        }),
+        then_: vec![
+            Stmt::TempAssign {
+                index: 2,
+                value: Some(next()),
+            },
+            Stmt::Expr(Expr::new(ExprKind::AssignLocal {
+                reg: 5,
+                value: Some(next()),
+                compound_op: None,
+                compound_value: None,
+                ty: None,
+                hide_value: false,
+                declared_ty: None,
+            })),
+            Stmt::Return(Some(local(5))),
+        ],
+        els: vec![],
+        decision_part: None,
+        on_true_part: None,
+        on_false_part: None,
+    }];
+    run(&mut list);
+    let Stmt::ForIn {
+        each, expr, body, ..
+    } = &list[0]
+    else {
+        panic!("temp-first hasnext-if converted to for-in: {:?}", list[0]);
+    };
+    assert!(!*each, "nextname converts to for-in");
+    let ExprKind::Binary { left, .. } = &expr.kind else {
+        panic!("for-in expression kept: {expr:?}");
+    };
+    assert!(
+        matches!(&left.kind, ExprKind::Local { reg: 5, .. }),
+        "loop variable is the assigned register: {left:?}"
+    );
+    assert_eq!(body.len(), 1, "both next assignments dropped: {body:?}");
+}

@@ -13,9 +13,9 @@ use crate::ir::{BinOp, Expr, ExprKind, ExprRef, Stmt};
 
 /// Direct-next parts of an enumeration loop body.
 pub(super) struct DirectParts {
-    is_value: bool,
-    gti: ExprRef,
-    var_name: ExprRef,
+    pub(super) is_value: bool,
+    pub(super) gti: ExprRef,
+    pub(super) var_name: ExprRef,
 }
 
 /// Outcome of [`direct_next_parts`].

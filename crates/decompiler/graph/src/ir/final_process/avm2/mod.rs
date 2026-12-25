@@ -17,6 +17,7 @@ pub mod equal;
 pub mod equal_groups;
 pub mod filter;
 pub mod find;
+pub mod has_next_temp;
 pub mod invert;
 pub mod switch;
 pub mod switch_fold;
@@ -297,6 +298,10 @@ fn walk_exprs(exprs: &mut Vec<ExprRef>, _level: i32, ctx: &mut Avm2FinalCtx<'_>)
 fn has_next_ifs(list: &mut Vec<Stmt>) {
     let mut i = 0;
     while i < list.len() {
+        if has_next_temp::rewrite(list, i) {
+            i += 1;
+            continue;
+        }
         let Stmt::If {
             cond, then_, els, ..
         } = &list[i]
