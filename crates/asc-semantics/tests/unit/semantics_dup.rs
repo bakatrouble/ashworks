@@ -239,3 +239,28 @@ fn member_fn_before_var_reports_only_conflict() {
         "{all:?}"
     );
 }
+
+#[test]
+fn static_var_and_instance_accessor_share_a_name() {
+    // Static slots live on the class object, accessors on the
+    // instance: `static var locale` beside `get locale()` is no
+    // duplicate (Flex `ResourceBundle` declares exactly this).
+    let resolution = resolve_one(
+        "package p {\npublic class A {\nstatic var locale:String;\npublic function get locale():String { return null; }\n}\n}\n",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    let instance = resolve_one(
+        "package p {\npublic class A {\nvar locale:String;\npublic function get locale():String { return null; }\n}\n}\n",
+    );
+    assert!(
+        messages(&instance)
+            .iter()
+            .any(|(m, _, _)| m == "Duplicate function definition."),
+        "instance var still collides: {:?}",
+        messages(&instance)
+    );
+}

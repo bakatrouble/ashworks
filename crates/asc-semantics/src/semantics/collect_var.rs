@@ -58,7 +58,12 @@ impl CollectVisitor<'_> {
             } else {
                 BindingKind::Var
             };
-            self.resolver.bind_node(target, &b.name, kind, b.span, b.id);
+            // Static class members live in the static map only, so an
+            // instance accessor of the same name does not collide.
+            let is_static = self.resolver.scopes[target.0].kind == ScopeKind::Class
+                && v.attrs.has_modifier(ash_asc_parser::ast::Modifiers::STATIC);
+            self.resolver
+                .bind_node_kind(target, &b.name, kind, b.span, b.id, is_static);
             self.resolver
                 .record_decl(file, target, b.name, b.ty.as_ref());
             if self.resolver.scopes[scope.0].kind == ScopeKind::Package
