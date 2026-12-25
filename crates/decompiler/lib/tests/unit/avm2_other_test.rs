@@ -233,3 +233,36 @@ fn throw_and_return_execute_and_translate() {
         "returnvalue queues its item"
     );
 }
+
+#[test]
+fn global_getslot_names_class_trait_slot() {
+    // Java `searchSlotName` accepts every `TraitWithSlot`
+    // (InstructionDefinition.java:533): a class trait in the
+    // script's slot table names `getglobalscope; getslot N`.
+    use ash_abc_core::structured::{Script, Trait};
+    let mut abc = make_abc();
+    abc.scripts.push(Script {
+        init_method: 0,
+        traits: vec![Trait {
+            name: 3,
+            kind: 4,
+            slot_or_disp: 1,
+            type_or_target: 0,
+            value: 0,
+            value_kind: 0,
+            metadata: None,
+        }],
+    });
+    let abc_rc = Rc::new(abc);
+    let mut fx = Fixture::new();
+    fx.local_data = crate::avm2_property_fixture::make_local_data(&abc_rc);
+    fx.local_data.shared.script_index = 0;
+    fx.translate(avm2_instructions::GetGlobalScope, Vec::new());
+    fx.translate(avm2_instructions::GetSlot, vec![1]);
+    let popped = fx.stack.pop().expect("getslot pushes item");
+    let popped_rc = must_rc(popped);
+    let item = popped_rc
+        .as_item::<GetSlotAvm2Item>()
+        .expect("get slot item");
+    assert_eq!(item.slot_name_index, Some(3), "class trait names the slot");
+}

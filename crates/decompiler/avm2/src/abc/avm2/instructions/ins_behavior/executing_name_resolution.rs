@@ -189,9 +189,12 @@ fn search_slot_name_filtered(
         None
     };
 
+    // Java `searchSlotName` accepts every `TraitWithSlot`
+    // (InstructionDefinition.java:533): slot, class, function
+    // and const traits.
     if let Some(traits) = traits
         && let Some(trait_) = resolved_slot_trait(traits, slot_index)
-        && is_slot_const_trait(trait_)
+        && is_trait_with_slot(trait_)
         && (multi_name_index == -1
             || i32::try_from(trait_.name).unwrap_or(i32::MAX) == multi_name_index)
     {
@@ -201,6 +204,12 @@ fn search_slot_name_filtered(
         );
     }
     (None, None)
+}
+
+/// Trait carrying a slot index (Java `TraitWithSlot`: ABC
+/// tags slot 0, class 4, function 5, const 6).
+fn is_trait_with_slot(trait_: &ash_abc_core::structured::Trait) -> bool {
+    matches!(trait_.tag(), 0 | 4 | 5 | 6)
 }
 
 /// Slot trait at `slot_index` under AVM runtime slot
