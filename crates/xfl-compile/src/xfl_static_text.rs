@@ -280,8 +280,8 @@ impl<'a> Lowerer<'a> {
         }
         let fresh = match crate::xfl_static_fresh::transcode_fresh(&synthetic, project_fonts) {
             crate::xfl_static_fresh::FreshFonts::Ready(fresh) => fresh,
-            crate::xfl_static_fresh::FreshFonts::Gate(face) => {
-                self.note_gate(format!("unresolved font family '{face}' for static text"));
+            crate::xfl_static_fresh::FreshFonts::Gate(reason) => {
+                self.note_gate(reason);
                 return None;
             }
         };

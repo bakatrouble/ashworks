@@ -22,6 +22,18 @@ use crate::xfl_text_html::{effective_style, initial_text, multi_run_html};
 use ash_xfl::Matrix2d;
 use std::collections::HashMap;
 
+/// Static text rendered with device fonts (`fontRenderingMode`
+/// `device`): Flash publishes it as a read-only unselectable
+/// `DefineEditText` over an empty device font, never as
+/// outline `DefineText`.
+fn is_device_static(data: &ash_xfl::TextData) -> bool {
+    !data.dynamic
+        && data
+            .raw_attrs
+            .get("fontRenderingMode")
+            .is_some_and(|mode| mode == "device")
+}
+
 impl<'a> Lowerer<'a> {
     /// Placement for one text element in a sprite timeline
     /// (extracted from `place_element`): resolved char +
@@ -113,7 +125,7 @@ impl<'a> Lowerer<'a> {
         element: &'a ash_xfl::TimelineElement,
     ) -> Option<crate::xfl_static_text::TextChar> {
         let data = element.text.as_ref()?;
-        if !data.dynamic {
+        if !data.dynamic && !is_device_static(data) {
             return self.static_text_char(data);
         }
         if data.runs.len() > 1 {
@@ -127,7 +139,8 @@ impl<'a> Lowerer<'a> {
         let run = &data.runs[0];
         let align = crate::xfl_static_text::dynamic_align(run)?;
         let textformat = crate::xfl_static_text::textformat_attrs(run)?;
-        let (font_id, display_face, embedded) = self.resolve_field_font(run)?;
+        let (font_id, display_face, embedded) =
+            self.resolve_field_font(run, is_device_static(data))?;
         let initial = initial_text(align, &textformat, run, display_face);
         self.emit_edit_text(data, run, font_id, initial, embedded)
             .map(crate::xfl_static_text::TextChar::Char)
@@ -157,7 +170,11 @@ impl<'a> Lowerer<'a> {
     /// style-ignoring shape. Returns the font id, the
     /// display face for initial HTML, and whether the
     /// font carries embedded glyphs.
-    fn resolve_field_font(&mut self, run: &'a ash_xfl::TextRun) -> Option<(u16, &'a str, bool)> {
+    fn resolve_field_font(
+        &mut self,
+        run: &'a ash_xfl::TextRun,
+        device: bool,
+    ) -> Option<(u16, &'a str, bool)> {
         let face = run.face.as_deref()?;
         if face.is_empty() {
             return None;
@@ -166,7 +183,13 @@ impl<'a> Lowerer<'a> {
         let italic = crate::xfl_static_text::run_flag(run, "italic");
         let generic = matches!(face, "_sans" | "_serif" | "_typewriter");
         let stripped = face.strip_suffix('*').unwrap_or(face);
-        let library_item = self.library_font_item(face);
+        // Device-rendered static text never embeds outlines:
+        // the face substitutes by name in the player.
+        let library_item = if device {
+            None
+        } else {
+            self.library_font_item(face)
+        };
         if let Some(item) = library_item {
             return Some((
                 self.library_font_char(item, stripped, bold, italic)?,
@@ -174,9 +197,10 @@ impl<'a> Lowerer<'a> {
                 true,
             ));
         }
-        if face.ends_with('*') {
+        if face.ends_with('*') && !device {
             return None;
         }
+        let face = if device { stripped } else { face };
         let (style_bold, style_italic) = if generic {
             (false, false)
         } else {
@@ -227,14 +251,15 @@ impl<'a> Lowerer<'a> {
             displays.push(if is_library { stripped } else { face });
         }
         let html = multi_run_html(data, &displays, &wraps);
-        let (font_id, _, embedded) = self.resolve_field_font(first)?;
+        let device = is_device_static(data);
+        let (font_id, _, embedded) = self.resolve_field_font(first, device)?;
         // Emit embedded chars for library runs beyond the
         // field run (deduped by item+style) so HTML faces
         // resolve against glyphs present in the SWF.
         for run in &data.runs[1..] {
             let face = run.face.as_deref()?;
             let stripped = face.strip_suffix('*').unwrap_or(face);
-            if let Some(item) = self.library_font_item(face) {
+            if let Some(item) = self.library_font_item(face).filter(|_| !device) {
                 let (bold, italic) = effective_style(run, face);
                 self.library_font_char(item, stripped, bold, italic)?;
             }
@@ -299,14 +324,16 @@ impl<'a> Lowerer<'a> {
             x_max: swf::Twips::new((data.width * 20.0).round() as i32 + 40),
             y_max: swf::Twips::new((data.height * 20.0).round() as i32 + 40),
         };
-        let not_selectable = data
+        // Static text fields are unselectable unless authored
+        // selectable; dynamic fields default selectable.
+        let selectable = data
             .raw_attrs
             .get("isSelectable")
-            .is_some_and(|v| v == "false");
-        let multiline = data
-            .raw_attrs
-            .get("lineType")
-            .is_some_and(|v| v == "multiline");
+            .map_or(data.dynamic, |v| v != "false");
+        let line_type = data.raw_attrs.get("lineType").map(String::as_str);
+        let multiline = line_type.is_some_and(|v| v == "multiline");
+        // `multiline no wrap` keeps line breaks without wrapping.
+        let no_wrap_multiline = line_type.is_some_and(|v| v == "multiline no wrap");
         let edit = swf::EditText::new()
             .with_id(id)
             .with_bounds(bounds)
@@ -317,8 +344,8 @@ impl<'a> Lowerer<'a> {
             .with_initial_text(Some(swf::SwfStr::from_utf8_str(initial)))
             .with_max_length(max_length)
             .with_is_read_only(!data.input)
-            .with_is_selectable(!not_selectable)
-            .with_is_multiline(multiline)
+            .with_is_selectable(selectable)
+            .with_is_multiline(multiline || no_wrap_multiline)
             .with_is_word_wrap(multiline)
             // Embedded library fonts publish with glyph
             // outlines (Flash `useOutlines`); device faces

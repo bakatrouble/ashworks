@@ -23,6 +23,7 @@ mod xfl_component;
 mod xfl_conv_disp;
 mod xfl_cubics_pkg;
 mod xfl_depth;
+mod xfl_device_static_text;
 mod xfl_document_timeline;
 mod xfl_filter;
 mod xfl_gate_reasons;
