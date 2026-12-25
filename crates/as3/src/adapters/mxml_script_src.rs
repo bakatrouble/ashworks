@@ -59,6 +59,7 @@ pub(super) fn validate_script_sources(
             source: source.name.clone(),
             body: blocks.join("\n"),
             errors: blocks.len(),
+            records: Vec::new(),
         }),
     )
 }

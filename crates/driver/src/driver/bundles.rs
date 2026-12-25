@@ -228,6 +228,7 @@ fn unresolved(source: &str, message: &str) -> CompileError {
         source: source.to_string(),
         body: format!("Error: {message}\n"),
         errors: 1,
+        records: Vec::new(),
     }
 }
 

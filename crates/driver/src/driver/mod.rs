@@ -224,10 +224,15 @@ impl<'a> Driver<'a> {
                     CompileError::ReportedDiagnostics { source, .. } => source.clone(),
                     _ => String::new(),
                 };
+                let mut records = Vec::new();
+                for entry in &extra_errors {
+                    entry.collect_reported_records(&mut records);
+                }
                 let combined = CompileError::ReportedDiagnostics {
                     source,
                     body: extra_errors.iter().map(ToString::to_string).collect(),
                     errors: extra_errors.len(),
+                    records,
                 };
                 self.errors.push(combined.clone());
                 return Err(combined);

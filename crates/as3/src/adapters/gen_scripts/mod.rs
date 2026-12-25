@@ -99,6 +99,7 @@ pub(crate) fn check_generated_scripts(
             source: input.source.name.clone(),
             errors: blocks.len(),
             body: report::join_blocks(&blocks),
+            records: Vec::new(),
         });
     }
     render_script_diagnostics(
@@ -359,6 +360,7 @@ fn render_script_diagnostics(
             source: input.source.name.clone(),
             body: report::join_blocks(&import_blocks),
             errors,
+            records: Vec::new(),
         });
     }
     if blocks.is_empty() {
@@ -371,5 +373,6 @@ fn render_script_diagnostics(
         source: input.source.name.clone(),
         body: report::join_blocks(&blocks),
         errors: blocks.len(),
+        records: Vec::new(),
     })
 }

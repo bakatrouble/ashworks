@@ -251,6 +251,7 @@ impl Driver<'_> {
                     source: name.clone(),
                     body: format!("{name}: Error: The definition is in circular inheritance.\n"),
                     errors: 1,
+                    records: Vec::new(),
                 };
                 self.errors.push(error.clone());
                 self.errored_units.insert(name.clone());

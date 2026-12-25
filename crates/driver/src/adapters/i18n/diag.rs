@@ -104,6 +104,7 @@ pub(super) fn prop_diagnostics(
             source: source.name.clone(),
             body: report::join_blocks(&blocks),
             errors,
+            records: Vec::new(),
         });
     }
     Ok(warnings)

@@ -97,6 +97,7 @@ pub(crate) fn check_class_filename(
         source: source.name.clone(),
         body: format!("{display}: Error: {message}\n"),
         errors: 1,
+        records: Vec::new(),
     };
     // Any duplicated name defers the whole file-spec check to the
     // semantic duplicate-definition diagnostics (they win over both

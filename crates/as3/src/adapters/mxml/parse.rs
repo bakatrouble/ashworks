@@ -107,6 +107,7 @@ pub(super) fn parse_all_mxml(
                 source: source.name.clone(),
                 body: super::super::report::join_blocks(&blocks),
                 errors: blocks.len(),
+                records: Vec::new(),
             })
         }
     }
@@ -237,6 +238,7 @@ pub(super) fn generate_error(
                     &wrong.to_string(),
                 ),
                 errors: 1,
+                records: Vec::new(),
             }
         }
         err => {
@@ -289,6 +291,7 @@ pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> 
                 ),
             ),
             errors: 1,
+            records: Vec::new(),
         });
     }
     Ok(())

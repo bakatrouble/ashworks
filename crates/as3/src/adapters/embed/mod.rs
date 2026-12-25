@@ -185,6 +185,7 @@ pub fn validate_embeds(
         source: source.name.clone(),
         body: report::join_blocks(&blocks),
         errors,
+        records: Vec::new(),
     })
 }
 
@@ -263,6 +264,7 @@ pub fn validate_mxml_embeds(
         source: source.name.clone(),
         body: report::join_blocks(&blocks),
         errors,
+        records: Vec::new(),
     })
 }
 

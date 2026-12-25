@@ -344,6 +344,7 @@ pub fn render_validation_errors(
         source: source.name.clone(),
         body: super::report::join_blocks(&blocks),
         errors: blocks.len(),
+        records: Vec::new(),
     }
 }
 

@@ -219,6 +219,7 @@ pub fn validate_mxml_bindings(
         source: source.name.clone(),
         body: report::join_blocks(&blocks),
         errors,
+        records: Vec::new(),
     })
 }
 
@@ -322,6 +323,7 @@ fn syntax_bail(
         source: source.name.clone(),
         body: report::join_blocks(&blocks),
         errors,
+        records: Vec::new(),
     })
 }
 

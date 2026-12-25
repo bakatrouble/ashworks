@@ -46,6 +46,7 @@ pub(crate) fn parse_generated(
                     source: source.name.clone(),
                     body: report::join_blocks(&blocks),
                     errors: blocks.len(),
+                    records: Vec::new(),
                 });
             }
             let path = embed::display_path(source);
@@ -80,6 +81,7 @@ pub(crate) fn parse_generated(
                 source: source.name.clone(),
                 body: report::join_blocks(&blocks),
                 errors: blocks.len(),
+                records: Vec::new(),
             })
         }
     }

@@ -30,7 +30,7 @@ pub mod workflow;
 pub use api::{
     CompilerSlot, NoPreLink, PreCompileExtension, PreCompileInputs, PreLink, Stage, SubCompiler,
 };
-pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
+pub use config::{CompileConfig, CompileError, ReportedRecord, SubCompilerFailureKind};
 pub use resolve::{ClasspathOverlap, NamespaceManifests, SwcLibpath};
 pub use resolve_state::{MultiName, UnitResolveState};
 pub use source::{

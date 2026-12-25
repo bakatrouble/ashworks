@@ -45,5 +45,6 @@ pub fn css_diagnostics_error(
         source: source.name.clone(),
         body: report::join_blocks(blocks),
         errors,
+        records: Vec::new(),
     }
 }

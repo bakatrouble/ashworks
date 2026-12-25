@@ -161,6 +161,7 @@ impl SubCompiler for FxgAdapter {
                     source: source.name.clone(),
                     body: super::report::join_blocks(std::slice::from_ref(&block)),
                     errors: 1,
+                    records: Vec::new(),
                 });
             }
         }

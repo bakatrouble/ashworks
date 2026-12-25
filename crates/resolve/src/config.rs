@@ -93,6 +93,35 @@ pub enum SubCompilerFailureKind {
     PrologRejected,
 }
 
+/// One typed diagnostic emitted next to a
+/// [`CompileError::ReportedDiagnostics`] text body. The text body stays
+/// the rendering source of truth; callers that surface structured
+/// diagnostics consume these records directly instead of re-parsing
+/// the rendered stderr. Defined here (not in `ash-driver`) so both the
+/// resolver and the driver can carry it without a dependency cycle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReportedRecord {
+    /// Source path as printed by the text renderer, when known.
+    pub file: Option<String>,
+    /// 1-based line, when the diagnostic carries one.
+    pub line: Option<u32>,
+    /// 1-based column, when the diagnostic carries one.
+    pub column: Option<u32>,
+    /// Exact text-mode message (without the `Error:` header token).
+    pub message: String,
+    /// Stable rule id when the source type stamped one.
+    pub code: Option<String>,
+    /// Offending source character for lexical failures (used by the
+    /// modern pretty renderer's placeholder note).
+    pub found: Option<char>,
+    /// Span label supplied by the typed source (never derived from
+    /// message text by the renderer).
+    pub label: Option<String>,
+    /// Byte-offset span `(start, end)` into `file`'s source, when the
+    /// source type carried one (point spans are `(offset, offset)`).
+    pub byte_span: Option<(usize, usize)>,
+}
+
 /// Driver failure modes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompileError {
@@ -132,6 +161,10 @@ pub enum CompileError {
         source: String,
         body: String,
         errors: usize,
+        /// Structured records for the diagnostics in `body`, when the
+        /// emitting stage had typed diagnostics (empty for stages that
+        /// only render text yet).
+        records: Vec<ReportedRecord>,
     },
 }
 
@@ -185,6 +218,23 @@ impl CompileError {
             CompileError::TooManyErrors { count, errors }
             | CompileError::MultipleFailures { count, errors } => Some((*count, errors)),
             _ => None,
+        }
+    }
+
+    /// Append the structured records carried by this failure (and any
+    /// aggregate's children) to `out`.
+    pub fn collect_reported_records(&self, out: &mut Vec<ReportedRecord>) {
+        match self {
+            CompileError::ReportedDiagnostics { records, .. } => {
+                out.extend(records.iter().cloned());
+            }
+            CompileError::TooManyErrors { errors, .. }
+            | CompileError::MultipleFailures { errors, .. } => {
+                for entry in errors {
+                    entry.collect_reported_records(out);
+                }
+            }
+            _ => {}
         }
     }
 }

@@ -182,6 +182,7 @@ fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError 
             source,
             body,
             errors,
+            records,
         } => {
             let normalized: Vec<String> = blocks
                 .iter()
@@ -200,6 +201,7 @@ fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError 
                 source,
                 body: combined,
                 errors,
+                records,
             }
         }
         other => other,

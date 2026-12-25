@@ -59,6 +59,7 @@ pub(crate) fn expand_script_includes(
                     source: source.name.clone(),
                     body: report::join_blocks(&blocks),
                     errors: blocks.len(),
+                    records: Vec::new(),
                 });
             }
         }

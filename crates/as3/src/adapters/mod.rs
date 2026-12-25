@@ -11,9 +11,10 @@
 
 use std::sync::Arc;
 
+use ash_asc_parser::AscCode;
 use ash_prelink::report;
 use ash_resolve::cache_hash::Hash64;
-use ash_resolve::{CompileError, Source, Stage};
+use ash_resolve::{CompileError, ReportedRecord, Source, Stage};
 
 pub(crate) use ash_resolve::adapter_support::{
     ParseMemo, dotted, fail, fail_kind, file_stem, memo_text_key,
@@ -94,6 +95,46 @@ type ExpandedParse = (
     Vec<asc::IncludeSegment>,
 );
 
+/// One ASC parse-phase diagnostic: position, message, and the typed
+/// metadata needed to build a structured record next to the text block.
+struct AscDiagnostic {
+    offset: usize,
+    line: u32,
+    column: u32,
+    message: String,
+    code: AscCode,
+    found: Option<char>,
+}
+
+impl AscDiagnostic {
+    const fn untyped(offset: usize, line: u32, column: u32, message: String) -> Self {
+        Self {
+            offset,
+            line,
+            column,
+            message,
+            code: AscCode::Uncoded,
+            found: None,
+        }
+    }
+
+    fn code_id(&self) -> Option<String> {
+        (self.code != AscCode::Uncoded).then(|| self.code.as_str().to_string())
+    }
+
+    fn label(&self) -> Option<String> {
+        if self.code == AscCode::UnexpectedCharacter {
+            self.found.map(|ch| format!("unexpected `{ch}`"))
+        } else {
+            None
+        }
+    }
+
+    fn byte_span(&self) -> Option<(usize, usize)> {
+        (self.offset != usize::MAX).then_some((self.offset, self.offset))
+    }
+}
+
 fn parse_asc_with_expanded(
     source: &Source,
     stage: Stage,
@@ -111,12 +152,14 @@ fn parse_asc_with_expanded(
     // Errors carry their expanded-text byte offset (`usize::MAX` for
     // missing-include diagnostics, which never land in a segment) so
     // include-origin failures render with their true file origin.
-    let mut errors: Vec<(usize, u32, u32, String)> = Vec::new();
+    let mut errors: Vec<AscDiagnostic> = Vec::new();
     if source.file_path.is_some() || std::path::Path::new(&source.name).exists() {
         errors.extend(
             source_text::include_diagnostics(source, &text)
                 .into_iter()
-                .map(|(line, column, message)| (usize::MAX, line, column, message)),
+                .map(|(line, column, message)| {
+                    AscDiagnostic::untyped(usize::MAX, line, column, message)
+                }),
         );
     }
     // `include "file";` pastes file text inline before parsing (the ASC
@@ -124,7 +167,9 @@ fn parse_asc_with_expanded(
     let (expanded, segments, cycles) = asc::expand_includes_mapped(source, &text);
     // Include-trail re-entry (`Parser.java:4839-4845`) at the quote's
     // expanded offset, so segment mapping renders the true origin.
-    errors.extend(asc::cycle_diagnostics(&expanded, &cycles));
+    errors.extend(asc::cycle_diagnostics(&expanded, &cycles).into_iter().map(
+        |(offset, line, column, message)| AscDiagnostic::untyped(offset, line, column, message),
+    ));
     let mut program: Option<Arc<ash_asc_parser::ast::Program>> = None;
     if errors.is_empty() {
         // In-compile memo: identical expanded text +
@@ -146,7 +191,14 @@ fn parse_asc_with_expanded(
             }
             Err(syntax) => {
                 for error in syntax {
-                    errors.push((error.offset, error.line, error.column, error.message));
+                    errors.push(AscDiagnostic {
+                        offset: error.offset,
+                        line: error.line,
+                        column: error.column,
+                        message: error.message,
+                        code: error.code,
+                        found: error.found,
+                    });
                 }
             }
         }
@@ -162,33 +214,77 @@ fn parse_asc_with_expanded(
             segments,
         ));
     }
-    errors.sort_by_key(|(_, line, column, _)| (*line, *column));
+    errors.sort_by_key(|e| (e.line, e.column));
     let path = embed::display_path(source);
-    // Expanded coordinates for excerpts (missing includes splice nothing,
-    // so their positions match the original text line for line).
-    let excerpt_lines: Vec<&str> = expanded.lines().collect();
-    let mut blocks = Vec::with_capacity(errors.len());
-    for (offset, line, column, message) in &errors {
-        // Diagnostics inside included text render in the reference
-        // generated-code form with the included file's coordinates
-        // (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
-        if let Some((file, file_line, file_col)) =
-            asc::include_origin(&segments, &expanded, *offset)
-        {
-            blocks.push(format!(
-                "{path}\n\nError: {message} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]\n"
-            ));
-            continue;
-        }
-        let excerpt = excerpt_lines
-            .get(line.saturating_sub(1) as usize)
-            .copied()
-            .unwrap_or("");
-        blocks.push(report::asc_block(&path, *line, *column, message, excerpt));
-    }
+    let (blocks, records) = render_asc_diagnostics(&errors, &expanded, &segments, &path);
     Err(CompileError::ReportedDiagnostics {
         source: source.name.clone(),
         body: report::join_blocks(&blocks),
         errors: errors.len(),
+        records,
     })
+}
+
+/// Render the text blocks and typed records for one ASC parse failure
+/// (records mirror the block's header fields plus typed metadata).
+fn render_asc_diagnostics(
+    errors: &[AscDiagnostic],
+    expanded: &str,
+    segments: &[asc::IncludeSegment],
+    path: &str,
+) -> (Vec<String>, Vec<ReportedRecord>) {
+    // Expanded coordinates for excerpts (missing includes splice nothing,
+    // so their positions match the original text line for line).
+    let excerpt_lines: Vec<&str> = expanded.lines().collect();
+    let mut blocks = Vec::with_capacity(errors.len());
+    let mut records = Vec::with_capacity(errors.len());
+    for entry in errors {
+        let code = entry.code_id();
+        let label = entry.label();
+        // Diagnostics inside included text render in the reference
+        // generated-code form with the included file's coordinates
+        // (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
+        if let Some((file, file_line, file_col)) =
+            asc::include_origin(segments, expanded, entry.offset)
+        {
+            let message = format!(
+                "{} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]",
+                entry.message
+            );
+            blocks.push(format!("{path}\n\nError: {message}\n"));
+            records.push(ReportedRecord {
+                file: None,
+                line: None,
+                column: None,
+                message,
+                code,
+                found: entry.found,
+                label,
+                byte_span: None,
+            });
+            continue;
+        }
+        let excerpt = excerpt_lines
+            .get(entry.line.saturating_sub(1) as usize)
+            .copied()
+            .unwrap_or("");
+        blocks.push(report::asc_block(
+            path,
+            entry.line,
+            entry.column,
+            &entry.message,
+            excerpt,
+        ));
+        records.push(ReportedRecord {
+            file: Some(path.to_string()),
+            line: Some(entry.line),
+            column: Some(entry.column),
+            message: entry.message.clone(),
+            code,
+            found: entry.found,
+            label,
+            byte_span: entry.byte_span(),
+        });
+    }
+    (blocks, records)
 }
