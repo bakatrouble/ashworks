@@ -22,14 +22,15 @@ pub(crate) fn publish_strict_override(
             } else {
                 let _ = writeln!(
                     stderr,
-                    "{target}: Error: unsupported publish header settings"
+                    "{target}: Error: {}",
+                    ash_xfl_compile::publish_settings_problem(&settings)
                 );
                 None
             }
         }
         Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+        Err(error) => {
+            let _ = writeln!(stderr, "{target}: Error: {error}");
             None
         }
     }
@@ -54,14 +55,15 @@ pub(crate) fn publish_omit_trace_override(
             } else {
                 let _ = writeln!(
                     stderr,
-                    "{target}: Error: unsupported publish header settings"
+                    "{target}: Error: {}",
+                    ash_xfl_compile::publish_settings_problem(&settings)
                 );
                 None
             }
         }
         Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+        Err(error) => {
+            let _ = writeln!(stderr, "{target}: Error: {error}");
             None
         }
     }

@@ -143,8 +143,9 @@ pub fn lower_document_full_report<'a>(
     let package_name = document_package
         .unwrap_or_else(|| package.document_package_name())
         .to_string();
-    let Ok(settings) = package.parse_publish_settings() else {
-        return (None, None);
+    let settings = match package.parse_publish_settings() {
+        Ok(settings) => settings,
+        Err(error) => return (None, Some(error.to_string())),
     };
     let authored = settings
         .as_ref()
@@ -163,7 +164,15 @@ pub fn lower_document_full_report<'a>(
         lowerer = lowerer.with_publish_settings(settings);
     }
     let Some(tags) = lowerer.document_tags(document) else {
-        return (None, lowerer.font_gate_reason().map(str::to_string));
+        let reason = lowerer.gate_reason().map_or_else(
+            || {
+                "the document timeline could not be lowered (a library item, media file or \
+                 timeline construct is unsupported; no finer diagnostic was recorded)"
+                    .to_string()
+            },
+            str::to_string,
+        );
+        return (None, Some(reason));
     };
     (
         Some(LoweredDocument {

@@ -20,6 +20,39 @@ pub struct PublishHeaderOptions {
     pub version: Option<u8>,
 }
 
+/// First malformed or unusable authored publish property of
+/// the active flash profile (`None` = all usable). Names the
+/// `PublishSettings.xml` key and why it gates.
+#[must_use]
+pub fn publish_flash_problem(flash: &ash_xfl::PublishFlashProps) -> Option<String> {
+    let malformed = |key: &str, parsed: bool| {
+        (!parsed && flash.raw.contains_key(key)).then(|| {
+            format!(
+                "PublishSettings.xml: {key}='{}' is not a valid value",
+                flash.raw.get(key).map_or("", String::as_str)
+            )
+        })
+    };
+    malformed("CompressMovie", flash.compress_movie.is_some())
+        .or_else(|| malformed("CompressionType", flash.compression_type.is_some()))
+        .or_else(|| malformed("OmitTraceActions", flash.omit_trace_actions.is_some()))
+        .or_else(|| malformed("Quality", flash.quality.is_some()))
+        .or_else(
+            || match (flash.version, flash.raw.contains_key("Version")) {
+                (Some(v @ (0 | 256..)), _) => Some(format!(
+                    "PublishSettings.xml: Version={v} is outside the SWF version range 1..=255"
+                )),
+                (None, true) => Some(format!(
+                    "PublishSettings.xml: Version='{}' is not a number",
+                    flash.raw.get("Version").map_or("", String::as_str)
+                )),
+                _ => None,
+            },
+        )
+        .or_else(|| malformed("AS3Strict", flash.as3_strict.is_some()))
+        .or_else(|| malformed("AS3Optimize", flash.as3_optimize.is_some()))
+}
+
 /// Derive header options from one flash section; `None`
 /// gates present-but-unusable authored values (malformed
 /// CompressMovie/CompressionType/Version text, version 0
@@ -175,6 +208,10 @@ impl<'a> Lowerer<'a> {
         // Stage/document-level scale grids have no character
         // to bind to (see xfl_scale_grid).
         if crate::xfl_scale_grid::document_scale_grid_gated(document) {
+            self.note_gate(
+                "DOMDocument/stage carries a scale-grid attribute with no character to bind it to"
+                    .to_string(),
+            );
             return None;
         }
         let Some(active) = self.publish_settings.as_ref().and_then(|s| s.active()) else {
@@ -185,51 +222,48 @@ impl<'a> Lowerer<'a> {
             .as_ref()
             .is_some_and(|f| f.flash_enabled == Some(false))
         {
+            self.note_gate(
+                "PublishSettings.xml: PublishFormatProperties/flash is 0 (SWF publishing disabled)"
+                    .to_string(),
+            );
             return None;
         }
-        if let Some(flash) = &active.flash {
-            if flash.override_sounds {
+        let Some(flash) = active.flash.clone() else {
+            return Some(());
+        };
+        if flash.override_sounds {
+            self.note_gate(
+                "PublishSettings.xml: OverrideSounds=1 has no lowering owner".to_string(),
+            );
+            return None;
+        }
+        if let Some(problem) = publish_flash_problem(&flash) {
+            self.note_gate(problem);
+            return None;
+        }
+        // DocumentClass: the derived document class is
+        // `<package>.MainTimeline`; an authored class
+        // equal to it is a no-op, any other authored
+        // class is a root override this lowering cannot
+        // honor -> gate, unless the driver declared it
+        // adapter-owned (`with_authored_document_class`:
+        // the driver compiles that class from
+        // `scripts/*.as` as the root unit). Unknown
+        // package cannot verify a match -> gate.
+        if let Some(authored) = &flash.document_class {
+            let derived = match &self.authored_document_class {
+                Some(override_qname) => Some(override_qname.clone()),
+                None => self
+                    .document_package
+                    .as_deref()
+                    .map(|pkg| format!("{pkg}.MainTimeline")),
+            };
+            if derived.as_deref() != Some(authored.as_str()) {
+                self.note_gate(format!(
+                    "PublishSettings.xml: DocumentClass '{authored}' differs from the derived '{}' and is not adapter-owned",
+                    derived.as_deref().unwrap_or("<unknown package>.MainTimeline")
+                ));
                 return None;
-            }
-            // OmitTraceActions malformed text gates (the
-            // adapter derivation refuses it too); authored
-            // values are owned downstream by timeline ABC
-            // generation (see `publish_omit_trace`).
-            omit_trace_of(flash)?;
-            if flash.quality.is_none() && flash.raw.contains_key("Quality") {
-                return None;
-            }
-            // Present-but-unusable header settings gate here
-            // too (the linker derivation would refuse them).
-            flash_header_options(flash)?;
-            // AS3Strict malformed text gates (the adapter
-            // derivation refuses it too).
-            as3_strict_of(flash)?;
-            // AS3Optimize is caller-owned downstream (driver
-            // adapter selection + link peephole honor the
-            // authored choice on the wired path); malformed
-            // authored text still gates here.
-            as3_optimize_of(flash)?;
-            // DocumentClass: the derived document class is
-            // `<package>.MainTimeline`; an authored class
-            // equal to it is a no-op, any other authored
-            // class is a root override this lowering cannot
-            // honor -> gate, unless the driver declared it
-            // adapter-owned (`with_authored_document_class`:
-            // the driver compiles that class from
-            // `scripts/*.as` as the root unit). Unknown
-            // package cannot verify a match -> gate.
-            if let Some(authored) = &flash.document_class {
-                let derived = match &self.authored_document_class {
-                    Some(override_qname) => Some(override_qname.clone()),
-                    None => self
-                        .document_package
-                        .as_deref()
-                        .map(|pkg| format!("{pkg}.MainTimeline")),
-                };
-                if derived.as_deref() != Some(authored.as_str()) {
-                    return None;
-                }
             }
         }
         Some(())
@@ -262,4 +296,16 @@ pub(crate) fn apply_package_publish_settings<'a>(
         Ok(None) => Some(lowerer),
         Err(_) => None,
     }
+}
+
+/// Human-readable reason the active publish profile gates
+/// (first malformed flash property); falls back to a generic
+/// description when only a downstream derivation declined.
+#[must_use]
+pub fn publish_settings_problem(settings: &ash_xfl::PublishSettings) -> String {
+    settings
+        .active()
+        .and_then(|profile| profile.flash.as_ref())
+        .and_then(publish_flash_problem)
+        .unwrap_or_else(|| "PublishSettings.xml: unusable publish header settings".to_string())
 }

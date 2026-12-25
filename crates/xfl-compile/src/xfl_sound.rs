@@ -276,13 +276,9 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// DefineSound char for one library sound item name,
-    /// deduped by name; `None` gates (no resolver, missing or
-    /// unsupported bytes). Returns (id, sample rate Hz).
-    /// Resolve one library sound item's bytes to
-    /// (format, num_samples, payload, rate_hz): registered
-    /// `soundDataHRef` first, then `href`, then the name
-    /// verbatim, through the file resolver. `None` gates.
+    /// Resolve one library sound's bytes to (format,
+    /// num_samples, payload, rate_hz): `soundDataHRef`, then
+    /// `href`, then the name, via the file resolver.
     pub(crate) fn resolve_sound(
         &self,
         name: &str,
@@ -310,11 +306,15 @@ impl<'a> Lowerer<'a> {
         None
     }
 
+    /// DefineSound char (id, rate Hz), deduped by name.
     pub(crate) fn sound_char(&mut self, name: &str) -> Option<(u16, u32)> {
         if let Some(hit) = self.sound_chars.get(name) {
             return Some(*hit);
         }
-        let (format, num_samples, payload, rate_hz) = self.resolve_sound(name)?;
+        let Some((format, num_samples, payload, rate_hz)) = self.resolve_sound(name) else {
+            self.note_gate(format!("sound '{name}': audio missing or undecodable"));
+            return None;
+        };
         let id = self.alloc()?;
         let data: &'a [u8] = Box::leak(payload.into_boxed_slice());
         self.defs.push(swf::Tag::DefineSound(swf::Sound {

@@ -43,7 +43,7 @@ fn static_unresolvable_library_face_gates_document() {
         let doc = document(true);
         let mut lowerer = ash_xfl_compile::Lowerer::new(&[]);
         let none = lowerer.document_tags(&doc).is_none();
-        let reason = lowerer.font_gate_reason().map(str::to_string);
+        let reason = lowerer.gate_reason().map(str::to_string);
         assert!(
             reason.as_deref().is_some_and(|r| r.contains(face)),
             "gate diagnostic names the face: {reason:?}"

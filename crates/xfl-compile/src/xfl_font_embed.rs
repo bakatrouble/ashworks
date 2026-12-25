@@ -130,14 +130,14 @@ impl<'a> Lowerer<'a> {
     /// Font gate diagnostic recorded at the first unresolved
     /// face (surfaced by the document-lowering report path).
     #[must_use]
-    pub fn font_gate_reason(&self) -> Option<&str> {
-        self.font_gate_reason.as_deref()
+    pub fn gate_reason(&self) -> Option<&str> {
+        self.gate_reason.as_deref()
     }
 
     /// Record the first font gate reason.
-    pub(crate) fn note_font_gate(&mut self, reason: String) {
-        if self.font_gate_reason.is_none() {
-            self.font_gate_reason = Some(reason);
+    pub(crate) fn note_gate(&mut self, reason: String) {
+        if self.gate_reason.is_none() {
+            self.gate_reason = Some(reason);
         }
     }
 
@@ -238,7 +238,7 @@ impl<'a> Lowerer<'a> {
     ) -> Option<u16> {
         let key: crate::xfl_static_text::SharedFontKey = (display_name.to_string(), bold, italic);
         let Some((range_set, extra_set)) = authored_embed_charset(item) else {
-            self.note_font_gate(format!(
+            self.note_gate(format!(
                 "library font '{display_name}' has no embeddable charset"
             ));
             return None;
@@ -248,11 +248,11 @@ impl<'a> Lowerer<'a> {
         let charset: Vec<char> = charset_set.into_iter().collect();
         let family = item.raw_attrs.get("font")?.trim();
         if family.is_empty() {
-            self.note_font_gate(format!("library font '{display_name}' has no family name"));
+            self.note_gate(format!("library font '{display_name}' has no family name"));
             return None;
         }
         let Some(bytes) = self.font_bytes_for(family, bold, italic) else {
-            self.note_font_gate(format!(
+            self.note_gate(format!(
                 "unresolved font family '{family}' for library font '{display_name}'"
             ));
             return None;
@@ -276,13 +276,13 @@ impl<'a> Lowerer<'a> {
                 &ash_media::font::FontOptions::default(),
                 &missing,
             ) else {
-                self.note_font_gate(format!(
+                self.note_gate(format!(
                     "font transcoding failed for library font '{display_name}'"
                 ));
                 return None;
             };
             if let Some(missing_ch) = transcode.set.missing.iter().find(|c| extra_set.contains(c)) {
-                self.note_font_gate(format!(
+                self.note_gate(format!(
                     "library font '{display_name}' lacks authored glyph '{missing_ch}'"
                 ));
                 return None;
@@ -295,7 +295,7 @@ impl<'a> Lowerer<'a> {
             &ash_media::font::FontOptions::default(),
             &charset,
         ) else {
-            self.note_font_gate(format!(
+            self.note_gate(format!(
                 "font transcoding failed for library font '{display_name}'"
             ));
             return None;
@@ -305,14 +305,14 @@ impl<'a> Lowerer<'a> {
         // zero coverage, or any authored embeddedCharacter
         // the family lacks, gates before emission.
         if let Some(missing) = transcode.set.missing.iter().find(|c| extra_set.contains(c)) {
-            self.note_font_gate(format!(
+            self.note_gate(format!(
                 "library font '{display_name}' lacks authored glyph '{missing}'"
             ));
             return None;
         }
         let found: BTreeSet<char> = transcode.set.glyphs.iter().map(|g| g.character).collect();
         if !range_set.is_empty() && found.is_disjoint(&range_set) {
-            self.note_font_gate(format!(
+            self.note_gate(format!(
                 "library font '{display_name}' covers none of its embed ranges"
             ));
             return None;

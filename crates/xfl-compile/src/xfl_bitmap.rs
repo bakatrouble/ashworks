@@ -56,23 +56,50 @@ impl<'a> Lowerer<'a> {
         self.register_sound_media(&document.media);
         self.frame_rate = document.stage.frame_rate;
         if document.timelines.is_empty() {
+            self.note_gate("DOMDocument.xml has no <timelines> entry".to_string());
             return None;
         }
         let (pending_class, externally_owned) = match self.prepare_document_class(document) {
             TimelinePrep::Scriptless => (None, false),
             TimelinePrep::Ready(class_name, abc) => (Some((class_name, abc)), false),
             TimelinePrep::ExternallyOwned => (None, true),
-            TimelinePrep::Gated => return None,
+            TimelinePrep::Gated => {
+                self.note_gate(
+                    "frame scripts on the document timeline could not be turned into a \
+                     timeline class (script generator declined or none configured)"
+                        .to_string(),
+                );
+                return None;
+            }
         };
         let allow_scripts = pending_class.is_some() || externally_owned;
-        let mut tags = self.append_document_scenes(document, allow_scripts)?;
+        let Some(mut tags) = self.append_document_scenes(document, allow_scripts) else {
+            self.note_gate(
+                "a timeline layer, frame or element on the document scenes is unsupported \
+                 (no finer diagnostic was recorded)"
+                    .to_string(),
+            );
+            return None;
+        };
         if let Some((class_name, abc)) = pending_class {
             self.record_timeline_class(class_name, 0, abc);
         }
         // Exported linkage library defines + bindings (Flash
         // publish defines the whole library, placed or not).
-        self.lower_linkage_symbols()?;
-        self.lower_linkage_media(document)?;
+        if self.lower_linkage_symbols().is_none() {
+            self.note_gate(
+                "an exported library symbol (linkage class) could not be lowered \
+                 (no finer diagnostic was recorded)"
+                    .to_string(),
+            );
+            return None;
+        }
+        if self.lower_linkage_media(document).is_none() {
+            self.note_gate(
+                "an exported library media item (linkage class) could not be lowered".to_string(),
+            );
+            return None;
+        }
         let wrappers = self.dead_graphic_wrappers();
         let mut out = std::mem::take(&mut self.defs);
         out.append(&mut tags);
@@ -163,82 +190,6 @@ pub fn lower_document_with_package_and_generator<'a>(
 }
 
 impl<'a> Lowerer<'a> {
-    /// Bitmap character for one package-relative source, deduped
-    /// by (width, height, zlib payload). `None` gates: no resolver,
-    /// missing file, or undecodable bytes.
-    pub(crate) fn bitmap_char(&mut self, source: &str) -> Option<u16> {
-        // Name-form references read through the item's href;
-        // href-form and unregistered sources read verbatim.
-        let file_source = self.bitmap_hrefs.get(source).map_or(source, String::as_str);
-        let bytes = self.file_resolver.as_ref()?(file_source)?;
-        if let Some(choice) = self.bitmap_media.get(source).copied()
-            && choice.imported_jpeg
-        {
-            // Imported JPEG bytes publish verbatim.
-            let asset = ash_media::image::transcode_jpeg(&bytes).ok()?;
-            if let Some(id) = self.imported_jpeg_ids.get(&asset.data) {
-                return Some(*id);
-            }
-            let id = self.alloc()?;
-            self.imported_jpeg_ids.insert(asset.data.clone(), id);
-            let data: &'a [u8] = Box::leak(asset.data.into_boxed_slice());
-            self.defs.push(swf::Tag::DefineBitsJpeg2 {
-                id,
-                jpeg_data: data,
-            });
-            return Some(id);
-        }
-        if let Some(choice) = self.bitmap_media.get(source).copied()
-            && choice.jpeg
-        {
-            let asset = ash_media::image::transcode_jpeg3(&bytes, choice.quality).ok()?;
-            let key = (
-                asset.width,
-                asset.height,
-                asset.jpeg_data.clone(),
-                asset.alpha_data.clone(),
-            );
-            if let Some(id) = self.jpeg_ids.get(&key) {
-                return Some(*id);
-            }
-            let id = self.alloc()?;
-            self.jpeg_ids.insert(key, id);
-            let data: &'a [u8] = Box::leak(asset.jpeg_data.into_boxed_slice());
-            let alpha_data: &'a [u8] = Box::leak(asset.alpha_data.into_boxed_slice());
-            self.defs
-                .push(swf::Tag::DefineBitsJpeg3(swf::DefineBitsJpeg3 {
-                    id,
-                    version: 3,
-                    deblocking: swf::Fixed8::ZERO,
-                    data,
-                    alpha_data,
-                }));
-            return Some(id);
-        }
-        let asset = ash_media::image::transcode_png(&bytes).ok()?;
-        let zlib = ash_media::zlib::zlib_compress_best(&asset.argb);
-        let key = (asset.width, asset.height, zlib.clone());
-        if let Some(id) = self.bitmap_ids.get(&key) {
-            return Some(*id);
-        }
-        let id = self.alloc()?;
-        self.bitmap_ids.insert(key, id);
-        // Tags borrow with the input lifetime; the generated
-        // payload is leaked (few chars per run; same pattern as
-        // `initial_text` in xfl_text).
-        let data: &'a [u8] = Box::leak(zlib.into_boxed_slice());
-        self.defs
-            .push(swf::Tag::DefineBitsLossless(swf::DefineBitsLossless {
-                version: 2,
-                id,
-                format: swf::BitmapFormat::Rgb32,
-                width: asset.width,
-                height: asset.height,
-                data,
-            }));
-        Some(id)
-    }
-
     /// Placement for one bitmap-instance element in a sprite
     /// timeline (extracted from `place_element`): resolved
     /// char + composed matrix/cxform/name/filters/blend/cache; no clip.

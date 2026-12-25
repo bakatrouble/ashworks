@@ -69,7 +69,7 @@ pub struct Lowerer<'a> {
     pub(crate) project_fonts: HashMap<String, Vec<u8>>,
     /// First font-resolution gate reason (diagnostic for the
     /// document-level failure), when a gate fired.
-    pub(crate) font_gate_reason: Option<String>,
+    pub(crate) gate_reason: Option<String>,
     /// Shape tweens that stayed on the per-frame baking path,
     /// with reasons (never silent).
     pub(crate) morph_fallbacks: Vec<crate::xfl_morph_shape::MorphFallback>,

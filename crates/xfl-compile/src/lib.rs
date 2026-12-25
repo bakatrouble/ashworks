@@ -12,6 +12,7 @@
 
 pub mod xfl;
 pub(crate) mod xfl_bitmap;
+pub(crate) mod xfl_bitmap_char;
 pub(crate) mod xfl_bitmap_choice;
 pub(crate) mod xfl_blend;
 pub mod xfl_button;
@@ -35,7 +36,7 @@ pub(crate) mod xfl_publish;
 pub(crate) mod xfl_scale_grid;
 pub use xfl_publish::{
     PublishHeaderOptions, publish_as3_optimize, publish_as3_strict, publish_header_options,
-    publish_omit_trace,
+    publish_omit_trace, publish_settings_problem,
 };
 pub(crate) mod xfl_filter_curves;
 pub(crate) mod xfl_filter_support;

@@ -73,7 +73,8 @@ fn publish_movie_config(
             let Some(opts) = ash_xfl_compile::publish_header_options(&settings) else {
                 let _ = writeln!(
                     stderr,
-                    "{target}: Error: unsupported publish header settings"
+                    "{target}: Error: {}",
+                    ash_xfl_compile::publish_settings_problem(&settings)
                 );
                 return None;
             };
@@ -87,8 +88,8 @@ fn publish_movie_config(
             Some(config)
         }
         Ok(None) => Some(config),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+        Err(error) => {
+            let _ = writeln!(stderr, "{target}: Error: {error}");
             None
         }
     }
@@ -380,14 +381,15 @@ fn publish_optimize_override(
             } else {
                 let _ = writeln!(
                     stderr,
-                    "{target}: Error: unsupported publish header settings"
+                    "{target}: Error: {}",
+                    ash_xfl_compile::publish_settings_problem(&settings)
                 );
                 None
             }
         }
         Ok(None) => Some(None),
-        Err(_) => {
-            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+        Err(error) => {
+            let _ = writeln!(stderr, "{target}: Error: {error}");
             None
         }
     }

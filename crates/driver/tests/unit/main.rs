@@ -154,6 +154,7 @@ mod transitive_wildcard;
 mod watcher_dep;
 mod watcher_identity;
 mod xfl_adapter;
+mod xfl_gate_report;
 
 mod benchmark_timing;
 mod binding_chains;
