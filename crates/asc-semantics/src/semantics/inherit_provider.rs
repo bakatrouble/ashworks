@@ -163,7 +163,38 @@ impl Provider<'_> {
         let per_file = self
             .ns_file
             .and_then(|f| self.resolver.namespace_uris_by_file.get(f));
-        normalize_ns_with(view, per_file, &self.resolver.namespace_uris)
+        let mapped = normalize_ns_with(view, per_file, &self.resolver.namespace_uris);
+        if mapped != *view {
+            return mapped;
+        }
+        self.imported_namespace(view).unwrap_or(mapped)
+    }
+
+    /// A user namespace written in a package other than its
+    /// definition (`use namespace flash_proxy;`, `mx_internal`):
+    /// the member's package keys no definition, so resolve the word
+    /// to a unique source definition elsewhere, else to a library
+    /// namespace of that simple name.
+    fn imported_namespace(&self, view: &NamespaceView) -> Option<NamespaceView> {
+        if view.kind != NsKind::Custom {
+            return None;
+        }
+        let name = view.uri.strip_prefix("user:")?.rsplit_once(':')?.1;
+        let mut found = self
+            .resolver
+            .namespace_uris
+            .iter()
+            .filter(|((_, n), _)| n == name)
+            .map(|(_, uri)| uri);
+        let uri = match (found.next(), found.next()) {
+            (Some(uri), None) => Some(uri.clone()),
+            (Some(_), Some(_)) => None,
+            (None, _) => self.catalog?.namespace_uri_by_name(name),
+        }?;
+        Some(NamespaceView {
+            kind: NsKind::Custom,
+            uri,
+        })
     }
 
     pub(crate) fn trait_matches(

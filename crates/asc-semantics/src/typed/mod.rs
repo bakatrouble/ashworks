@@ -339,6 +339,13 @@ pub trait ClassCatalog {
         }
         None
     }
+
+    /// URI of the namespace definition whose simple name is `name`
+    /// (library `const`/`namespace` script traits such as
+    /// `flash.utils.flash_proxy`); `None` when unknown.
+    fn namespace_uri_by_name(&self, _name: &str) -> Option<String> {
+        None
+    }
 }
 
 impl ClassCatalog for () {

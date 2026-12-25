@@ -33,6 +33,7 @@ mod semantics_lookup;
 mod semantics_member_load;
 mod semantics_outside_pkg;
 mod semantics_override;
+mod semantics_override_imported_ns;
 mod semantics_override_validate;
 mod semantics_resolve;
 mod semantics_super_context;

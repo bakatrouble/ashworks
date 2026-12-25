@@ -269,6 +269,16 @@ impl<'a> AbcMemberTables<'a> {
 }
 
 impl ClassCatalog for AbcMemberTables<'_> {
+    fn namespace_uri_by_name(&self, name: &str) -> Option<String> {
+        let (location, canonical) = self.owner_def(name)?;
+        let catalog = ash_swc::catalog_from_swc(Path::new(&location)).ok()?;
+        catalog
+            .namespace_values()
+            .iter()
+            .find(|(dotted, _)| *dotted == canonical)
+            .map(|(_, uri)| uri.clone())
+    }
+
     fn class_view(&self, qname: &str) -> Option<ClassView> {
         let dotted = qname.replace(':', ".");
         let parsed = ash_ids::QName::parse_any(&dotted);
