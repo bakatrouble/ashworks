@@ -114,6 +114,7 @@ impl Resolver {
             }
             self.check_import(import, catalog);
         }
+        self.imports = imports; // the coercion walk below reads them
         if flow_errors {
             // Collection-time literal coercions are analyze4-shaped
             // too (`ConstantEvaluator` binding evaluation): drop

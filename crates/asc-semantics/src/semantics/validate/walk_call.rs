@@ -2,7 +2,7 @@ use ash_asc_parser::ast::{Expr, ExprKind, SelectorKind};
 use ash_asc_parser::lexer::Span;
 use ash_asc_parser::visit::Visit;
 
-use super::builtin_call::imports_name;
+use super::builtin_call::{imported_package, imports_name};
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
 use super::{CheckDiagnostic, DiagKind};
@@ -73,14 +73,34 @@ impl Walker<'_, '_> {
             })
     }
 
-    pub(crate) fn class_method(&self, class: &str, method: &str) -> Option<&MethodSig> {
+    /// Table entry for a written class name. One definition of that
+    /// simple name is taken as is; with several, the file's explicit
+    /// `import` wins, then the enclosing package, and an unresolvable
+    /// tie yields `None` (no signature is better than the wrong one).
+    pub(crate) fn class_info(&self, class: &str) -> Option<&ClassInfo> {
         let simple = simple_name(class);
-        let info = self
+        let candidates: Vec<&ClassInfo> = self
             .checks
             .tables
             .classes
             .iter()
-            .find(|c| c.name == simple)?;
+            .filter(|c| c.name == simple)
+            .collect();
+        let pick = |package: &str| candidates.iter().find(|c| c.package == package).copied();
+        if let Some(package) = imported_package(self.checks.text, simple) {
+            // The import names the definition: another class of the
+            // same simple name is not it (an imported interface or
+            // SWC class has no table entry here).
+            return pick(package);
+        }
+        match candidates.as_slice() {
+            [only] => Some(only),
+            _ => pick(&self.package),
+        }
+    }
+
+    pub(crate) fn class_method(&self, class: &str, method: &str) -> Option<&MethodSig> {
+        let info = self.class_info(class)?;
         info.methods.iter().find_map(|m| {
             if m.name == *method && !m.sig.is_getter && !m.sig.is_setter {
                 Some(&m.sig)

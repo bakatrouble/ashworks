@@ -18,12 +18,19 @@ impl Provider<'_> {
         if let Some(hit) = self.views.get(&candidate) {
             return hit.clone();
         }
-        let found = self.resolve_local(&candidate, hint_package).or_else(|| {
-            let catalog = self.catalog?;
-            catalog
-                .class_view(&candidate)
-                .or_else(|| catalog.resolve_class(Some(hint_package), simple_of(&candidate)))
-        });
+        // A package-qualified request names exactly one definition:
+        // a same-simple-name class in another package is not it.
+        let explicit = request.contains('.') || request.contains(':');
+        let found = self
+            .resolve_local(&candidate, hint_package, explicit)
+            .or_else(|| {
+                let catalog = self.catalog?;
+                catalog.class_view(&candidate).or_else(|| {
+                    (!explicit)
+                        .then(|| catalog.resolve_class(Some(hint_package), simple_of(&candidate)))
+                        .flatten()
+                })
+            });
         if let Some(view) = &found {
             self.views
                 .insert(view.qname.replace(':', "."), found.clone());
@@ -32,7 +39,12 @@ impl Provider<'_> {
         found
     }
 
-    fn resolve_local(&self, candidate: &str, hint_package: &str) -> Option<ClassView> {
+    fn resolve_local(
+        &self,
+        candidate: &str,
+        hint_package: &str,
+        explicit: bool,
+    ) -> Option<ClassView> {
         let simple = simple_of(candidate);
         // Best match wins, ranked (exact, class-before-interface,
         // fqname): `packages`/`classes` iteration is per-process
@@ -48,8 +60,9 @@ impl Provider<'_> {
                     let fq = info.fqname.replace(':', ".");
                     let exact = fq == candidate;
                     if !exact
-                        && !(simple_of(&fq) == simple
-                            && (package_of(&fq) == hint_package || candidate.contains('.')))
+                        && (explicit
+                            || !(simple_of(&fq) == simple
+                                && (package_of(&fq) == hint_package || candidate.contains('.'))))
                     {
                         continue;
                     }
@@ -92,7 +105,9 @@ impl Provider<'_> {
         for rec in &self.resolver.class_vars {
             let dotted = qualify(Some(&rec.package), &rec.name);
             if dotted == candidate
-                || (rec.name == simple && (rec.package == hint_package || candidate.contains('.')))
+                || (!explicit
+                    && rec.name == simple
+                    && (rec.package == hint_package || candidate.contains('.')))
             {
                 return Some(Self::view_for_record(rec));
             }

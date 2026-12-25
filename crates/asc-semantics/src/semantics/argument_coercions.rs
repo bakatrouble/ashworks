@@ -46,6 +46,30 @@ pub(crate) fn printed_type(ty: &str) -> String {
 }
 
 impl Resolver {
+    /// A written simple type name qualified through the file's
+    /// explicit `import a.b.Name;` (the import shadows same-package
+    /// and same-simple-name definitions elsewhere); other spellings
+    /// pass through unchanged.
+    fn import_qualified(&self, file: usize, name: &str) -> String {
+        if !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+        {
+            return name.to_string();
+        }
+        self.imports
+            .iter()
+            .find_map(|imp| match imp.path {
+                ash_asc_parser::ast::ImportPath::Named(qname)
+                    if imp.file == file && qname.name.as_str() == name && !imp.path.is_bare() =>
+                {
+                    Some(imp.path.to_string())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| name.to_string())
+    }
+
     /// Method parameter types for `receiver.method` over the class
     /// chain (own view first, then ancestors), or `None` when the
     /// receiver or method is unknowable.
@@ -158,7 +182,8 @@ impl Resolver {
             match &callee.kind {
                 ExprKind::Ident(name) => {
                     let simple = name.rsplit('.').next().unwrap_or(name);
-                    self.lookup_params(state, name, simple, true, false)
+                    let receiver = self.import_qualified(file, name);
+                    self.lookup_params(state, &receiver, simple, true, false)
                 }
                 _ => None,
             }
@@ -173,11 +198,15 @@ impl Resolver {
                         ExprKind::This => self.bare_callee_params(state, method),
                         ExprKind::Super => self.lookup_super_params(state, method),
                         _ => match self.infer_type(base, state) {
-                            Some(ty) => self.lookup_params(state, &ty, method, false, false),
+                            Some(ty) => {
+                                let receiver = self.import_qualified(file, &ty);
+                                self.lookup_params(state, &receiver, method, false, false)
+                            }
                             None => match &base.kind {
                                 // `ClassName.method(…)` static shape.
                                 ExprKind::Ident(recv) => {
-                                    self.lookup_params(state, recv, method, false, true)
+                                    let receiver = self.import_qualified(file, recv);
+                                    self.lookup_params(state, &receiver, method, false, true)
                                 }
                                 _ => None,
                             },

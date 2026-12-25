@@ -55,15 +55,18 @@ impl Walker<'_, '_> {
 /// or a bare `import name;`): such a binding shadows the global
 /// builtin for the table check (conservative: only ever suppresses).
 pub(crate) fn imports_name(text: &str, name: &str) -> bool {
-    text.lines().any(|line| {
+    imported_package(text, name).is_some()
+}
+
+/// Package of the explicit `import pkg.name;` in `text` (`Some("")`
+/// for a bare `import name;`), `None` when `name` is not imported.
+pub(crate) fn imported_package<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    text.lines().find_map(|line| {
         let line = line.trim().trim_end_matches(';').trim_end();
-        let Some(rest) = line.strip_prefix("import ") else {
-            return false;
-        };
-        let rest = rest.trim_end();
-        rest == name
-            || rest
-                .strip_suffix(name)
-                .is_some_and(|head| head.ends_with('.'))
+        let rest = line.strip_prefix("import ")?.trim_end();
+        if rest == name {
+            return Some("");
+        }
+        rest.strip_suffix(name)?.strip_suffix('.')
     })
 }
