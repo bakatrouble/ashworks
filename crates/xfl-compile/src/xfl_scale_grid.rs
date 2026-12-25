@@ -8,11 +8,14 @@
 //! its definition (Java `DefineScalingGrid` targets
 //! sprite/button characters; the in-tree linker precedent
 //! emits right after the sprite). Validation: all four
-//! corners required and finite, `left < right`,
-//! `top < bottom` (twips = px * 20; negative corners
-//! admitted — splitter rects are absolute symbol-space
-//! coordinates, bounds may start negative, and FFDec
-//! exports splitter/20 verbatim, XFLConverter.java:2014).
+//! corners required, finite and within the twips range
+//! (twips = px * 20; negative corners admitted — splitter
+//! rects are absolute symbol-space coordinates, bounds may
+//! start negative, and FFDec exports splitter/20 verbatim,
+//! XFLConverter.java:2014). Corner order is not checked:
+//! SWFs in the wild carry inverted or degenerate splitter
+//! rects that the player loads, so they pass through
+//! unchanged.
 //! Instance- and stage-level grid attrs have no evidenced
 //! form and gate loudly.
 
@@ -61,8 +64,8 @@ pub(crate) fn authored_scale_grid(
         || !bottom.is_finite()
         || left < -max_px
         || top < -max_px
-        || left >= right
-        || top >= bottom
+        || right < -max_px
+        || bottom < -max_px
         || right > max_px
         || bottom > max_px
     {

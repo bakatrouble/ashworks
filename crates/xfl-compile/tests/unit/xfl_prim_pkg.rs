@@ -242,20 +242,52 @@ fn negative_scale_grid_corners_emit_absolute_rect() {
 }
 
 #[test]
+fn inverted_and_degenerate_scale_grids_pass_through_unchanged() {
+    // SWFs carry splitter rects the player loads although the
+    // corners are inverted or collapsed; the round trip keeps
+    // them verbatim instead of gating the document.
+    for (tag, attrs, expected) in [
+        (
+            "grid-inverted",
+            r#"scaleGridLeft="90" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
+            (1800, 200, 200, 1200),
+        ),
+        (
+            "grid-degenerate",
+            r#"scaleGridLeft="10" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
+            (200, 200, 200, 1200),
+        ),
+        (
+            "grid-thin-inverted",
+            r#"scaleGridLeft="61.95" scaleGridRight="189" scaleGridTop="0.05" scaleGridBottom="-0.05""#,
+            (1239, 3780, 1, -1),
+        ),
+    ] {
+        let (dir, _package, _doc, symbols) = synth_prim_package_attrs(tag, attrs, OVAL_EL);
+        let mut lowerer = ash_xfl_compile::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_some(), "{tag} lowers");
+        let (_, _, rect) = grid_tag(&lowerer).expect("scaling grid emitted");
+        assert_eq!(
+            (
+                rect.x_min.get(),
+                rect.x_max.get(),
+                rect.y_min.get(),
+                rect.y_max.get()
+            ),
+            expected,
+            "{tag}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
 fn malformed_symbol_scale_grids_gate() {
     for (tag, attrs) in [
         ("grid-partial", r#"scaleGridLeft="10""#),
         (
             "grid-banana",
             r#"scaleGridLeft="10" scaleGridRight="90" scaleGridTop="10" scaleGridBottom="banana""#,
-        ),
-        (
-            "grid-inverted",
-            r#"scaleGridLeft="90" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
-        ),
-        (
-            "grid-degenerate",
-            r#"scaleGridLeft="10" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
         ),
         // The single-attr spelling has no evidenced lowering
         // form: it gates instead of being silently ignored.
