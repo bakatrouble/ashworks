@@ -12,8 +12,9 @@ use ffdec_swf::dotted_chain::DottedChain;
 
 use std::collections::HashSet;
 
-use super::common::{modifiers_string, owned_parameters};
+use super::common::{ModifiersInputs, modifiers_string, owned_parameters};
 use super::method::{FLAG_NATIVE, lookup_body_by_index, plain_name};
+use crate::abc_indexing::AbcIndexing;
 use crate::avm2_code::method_asm::return_type_raw;
 
 /// Read-only inputs of [`signature_parts`].
@@ -26,6 +27,7 @@ pub(super) struct SignaturePartsInputs<'a> {
     pub class_index: i32,
     pub script_index: i32,
     pub fully_qualified_names: &'a [DottedChain],
+    pub abc_index: Option<&'a AbcIndexing>,
 }
 
 #[must_use]
@@ -53,7 +55,7 @@ pub(super) fn signature_parts(
         .get(usize::try_from(trait_.method_info()).unwrap_or(usize::MAX));
     let body_ref = lookup_body_by_index(abc, trait_.method_info());
     let is_native = method.is_some_and(|m| m.flags & FLAG_NATIVE != 0);
-    let base = modifiers_string(
+    let base = modifiers_string(&ModifiersInputs {
         abc,
         pool,
         trait_,
@@ -61,7 +63,8 @@ pub(super) fn signature_parts(
         inside_interface,
         class_index,
         script_index,
-    );
+        abc_index: inputs.abc_index,
+    });
     let mut modifiers = String::new();
     if native_first && body_ref.is_none() {
         modifiers.push_str("native ");

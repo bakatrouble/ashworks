@@ -240,6 +240,7 @@ mod tag_write_gaps_test;
 mod text_formatted_test;
 mod timeline_test;
 mod trait_convert_test;
+mod trait_cross_abc_namespace_test;
 mod trait_method_info_test;
 mod translate_self_newfunction_test;
 mod translate_stack_test;

@@ -16,7 +16,7 @@ use super::Lower;
 use super::decl::{attrs_of, metadata_of};
 use super::names;
 use crate::avm2_constant_pool::Avm2ConstantPool;
-use crate::decl_tokens::common::{metadata_entries, modifiers_string};
+use crate::decl_tokens::common::{ModifiersInputs, metadata_entries, modifiers_string};
 use crate::ir::names::PrintCtx;
 use crate::ir::{Dialect, ExprRef, Stmt};
 use crate::value_kind::{is_namespace_value_kind, value_kind_as_string};
@@ -108,15 +108,16 @@ impl Lower<'_> {
                 .get(usize::try_from(class_index).unwrap_or(usize::MAX))
                 .is_some_and(|instance| instance.flags & 0x04 != 0);
         let mods = if show_modifier {
-            modifiers_string(
+            modifiers_string(&ModifiersInputs {
                 abc,
-                &pool,
+                pool: &pool,
                 trait_,
                 is_static,
                 inside_interface,
                 class_index,
                 script_index,
-            )
+                abc_index: self.ctx().abc_index.as_deref(),
+            })
         } else {
             String::new()
         };

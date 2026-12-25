@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use ash_abc_core::structured::{Abc, Trait};
 
+use crate::abc_indexing::AbcIndexing;
 use crate::avm2_code::method_asm::method_param_specs;
 use crate::avm2_constant_pool::Avm2ConstantPool;
 use crate::avm2_constant_pool::namespace_kind_to_prefix;
@@ -57,17 +58,51 @@ fn resolve_private_kind(
     }
 }
 
+/// Inputs of [`modifiers_string`].
+pub struct ModifiersInputs<'a> {
+    pub abc: &'a Rc<Abc>,
+    pub pool: &'a Avm2ConstantPool,
+    pub trait_: &'a Trait,
+    pub is_static: bool,
+    pub inside_interface: bool,
+    pub class_index: i32,
+    pub script_index: i32,
+    /// SWF-wide index: a custom namespace declared in another
+    /// ABC resolves through it (Java
+    /// `getSwf().getAbcIndex().nsValueToName`).
+    pub abc_index: Option<&'a AbcIndexing>,
+}
+
+/// Alias of a custom namespace declared in any ABC of the
+/// SWF (Java `ABC.findScriptOrGlobalNamespace` falling back
+/// to `AbcIndexing.nsValueToName`).
+fn indexed_namespace_alias(
+    pool: &Avm2ConstantPool,
+    name_index: i32,
+    nskind: i32,
+    abc_index: Option<&AbcIndexing>,
+) -> Option<String> {
+    if nskind != 8 {
+        return None;
+    }
+    let uri = pool.multiname_simple_namespace_name(name_index)?;
+    let chain = abc_index?.ns_value_to_name(&uri.to_raw_string())?;
+    (!chain.is_empty()).then(|| chain.get_last().to_string())
+}
+
 /// Modifiers text (trailing space, Java `getModifiers` core).
 #[must_use]
-pub fn modifiers_string(
-    abc: &Rc<Abc>,
-    pool: &Avm2ConstantPool,
-    trait_: &Trait,
-    is_static: bool,
-    inside_interface: bool,
-    class_index: i32,
-    script_index: i32,
-) -> String {
+pub fn modifiers_string(inputs: &ModifiersInputs<'_>) -> String {
+    let ModifiersInputs {
+        abc,
+        pool,
+        trait_,
+        is_static,
+        inside_interface,
+        class_index,
+        script_index,
+        abc_index,
+    } = *inputs;
     let mut out = String::new();
     if trait_.is_final() && !is_static {
         out.push_str("final ");
@@ -85,6 +120,7 @@ pub fn modifiers_string(
         }
     });
     let nskind = simple_ns_kind(pool, trait_);
+    let dc_name = dc_name.or_else(|| indexed_namespace_alias(pool, name_index, nskind, abc_index));
     if inside_interface {
         // no namespace identifier
     } else if nskind == 8 && dc_name.is_none() {

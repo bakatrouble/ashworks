@@ -205,6 +205,7 @@ pub fn method_trait_stmt(
             class_index,
             script_index,
             fully_qualified_names,
+            abc_index: Some(abc_index),
         },
     );
     let body = if is_interface_class(abc, class_index) || !has_body {
@@ -295,6 +296,7 @@ pub fn function_trait_stmt(
             class_index,
             script_index,
             fully_qualified_names,
+            abc_index: Some(abc_index),
         },
     );
     let body = converted_method_trait(
